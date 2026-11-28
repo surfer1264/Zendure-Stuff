@@ -6,6 +6,8 @@
 
 Mit wenigen Klicks zur lokalen Steuerung deiner Zendure-Flotte – einrichten, aktualisieren, fertig.
 
+🎬 **Video:** [Die Installation Schritt für Schritt](../videos/suite_installation.mp4) (1¼ Min.) · [alle Videos](../videos.md)
+
 **Inhalt**
 
 - [Der Configurator](#der-configurator)

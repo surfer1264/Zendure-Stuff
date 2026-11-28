@@ -10,6 +10,8 @@ Das Dashboard zeigt dir live Netzbezug, Ladestand und Leistung deiner Speicher. 
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/e97eb10d-fdc8-4017-aea4-978091dc903e" />
 
+🎬 **Video:** [Das Dashboard in Aktion](../videos/suite_dashboard.mp4) (1¼ Min.) · [alle Videos](../videos.md)
+
 
 **Inhalt**
 

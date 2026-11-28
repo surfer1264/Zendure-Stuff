@@ -8,6 +8,8 @@ Deine Zendure-Speicher (zenSDK-fähige Geräte ab SolarFlow 800) werden damit oh
 
 <img width="800" alt="Shelly-Zendure-Multi-Device-Controller: mehrere SolarFlow-Geräte, ein Shelly, Netzbezug ≈ 0 W" src="img/shelly_zendure_hero.gif" />
 
+🎬 **Videos:** [Warum die Suite?](videos/suite_warum.mp4) · [Systemüberblick](videos/suite_ueberblick.mp4) · [alle Videos](videos.md)
+
 ## 👉 Hier starten
 
 1. **Helfer herunterladen** – nur **eine** Datei, passend zu deinem Rechner – und starten:

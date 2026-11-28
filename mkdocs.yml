@@ -34,6 +34,7 @@ nav:
   - Start:
       - Startseite: readme.md
       - Prinzipien: prinzipien.md
+      - Videos: videos.md
   - Überblick:
       - Was die Suite kann: szscs.md
       - So arbeiten die Teile zusammen: architektur.md
