@@ -64,9 +64,9 @@ Ein Tipp auf die Zeile **„▾ Übersicht“** klappt die Übersicht ein. Einge
 
 ### Sperren und Entsperren
 
-Die Seite startet **gesperrt** – sie zeigt dann nur an, Hinweis „Nur Anzeige“ unter der Regelung. Ein Tipp auf das **Schloss** in der Kopfzeile gibt die Bedienung frei, das Symbol wechselt auf ein offenes Schloss. Nach 60 Sekunden ohne Eingabe sperrt sich die Seite von selbst wieder, ebenso nach jedem Neuladen. Gedacht ist das für Dashboards, die dauerhaft auf einem Tablet oder Zweitmonitor offen liegen.
+<img width="800" alt="image" src="https://github.com/user-attachments/assets/86987a45-4b82-4e8b-be50-9265ecce5c3d" />
 
-Die **Reserve (`minSoc`)** wird mit −/+ eingestellt und erst mit „Übernehmen“ gespeichert – ein versehentliches Antippen ändert also nichts, ein eigenes Schloss braucht es dort nicht.
+Die Seite startet **gesperrt** – sie zeigt dann nur an, Hinweis „Nur Anzeige“ unter der Regelung. Ein Tipp auf das **Schloss** in der Kopfzeile gibt die Bedienung frei, das Symbol wechselt auf ein offenes Schloss. Nach 60 Sekunden ohne Eingabe sperrt sich die Seite von selbst wieder, ebenso nach jedem Neuladen. Gedacht ist das für Dashboards, die dauerhaft auf einem Tablet oder Zweitmonitor offen liegen.
 
 ### Menü „Ansicht“
 
@@ -96,9 +96,9 @@ Ab 5.8.0 auf der Startseite. Sie gelten nicht, solange man in einem Eingabefeld 
 | **?** | zeigt die Kürzel kurz unten an |
 | **Esc** | schließt das Menü „Ansicht“ |
 
-### Neues Design (Startseite)
+### Startseite
 
-Ab 4.0.0 ist das neue Design die Startseite `http://<Proxy-Adresse>:8000/`, seit 5.5.0 das einzige Dashboard. Lesezeichen auf die früheren Adressen `/neu` und `/klassisch` landen auf der Startseite. Zum Gerätebereich gibt es die zusätzliche Ansicht **Energiefluss**. Der Umschalter **Geräte | Energiefluss** steht neben der Überschrift; die Wahl wird pro Browser gemerkt. Auf schmalen Bildschirmen füllt er die ganze Breite und die Überschrift entfällt. Rechts daneben schaltet der runde Knopf **Details** (Symbol `</>`, eingeschaltet farbig umrandet) KVS-Schlüssel (z. B. `zdmc_setpoint`), IP-Adressen und Rohcodes (`acMode`, `socLimit`, `gridReverse`) ein und aus, ebenfalls pro Browser gemerkt (Tastenkürzel **T**). Ohne sie zeigt das Dashboard nur Klartext.
+Zum Gerätebereich gibt es die zusätzliche Ansicht **Energiefluss**. Der Umschalter **Geräte | Energiefluss** steht neben der Überschrift; die Wahl wird pro Browser gemerkt. Auf schmalen Bildschirmen füllt er die ganze Breite und die Überschrift entfällt. Rechts daneben schaltet der runde Knopf **Details** (Symbol `</>`, eingeschaltet farbig umrandet) KVS-Schlüssel (z. B. `zdmc_setpoint`), IP-Adressen und Rohcodes (`acMode`, `socLimit`, `gridReverse`) ein und aus, ebenfalls pro Browser gemerkt (Tastenkürzel **T**). Ohne sie zeigt das Dashboard nur Klartext.
 
 | Bereich der Gerätekarte | Inhalt |
 |---|---|
@@ -111,7 +111,7 @@ Ab 4.0.0 ist das neue Design die Startseite `http://<Proxy-Adresse>:8000/`, seit
 | **Einstellungen** | Reiter **Regelung · Offgrid · Laden** – nur sichtbar, solange die Bedienung freigegeben ist. Nach dem Laden der Seite und nach jedem Entsperren steht jede Karte auf „Regelung“; nicht übernommene Änderungen (Reserve-Entwurf, gewählte Ladestufe) werden dabei verworfen. Der Reiter wird nicht gespeichert. „Offgrid“ erscheint nur bei Geräten mit Offgrid-Ausgang |
 | **Technische Details** | eigener Block mit den Rohwerten, nur mit der Taste **Details** |
 
-Auch die **Fußzeile** ist im neuen Design aufgeräumt: Sichtbar sind Version, Update-Hinweis, Abfragefehler und **Hilfe**. **Mehr ▾** klappt die Einrichtung auf (IP / Script-ID, ThingSpeak, ThingsBoard, Log-Bericht), dazu Verlauf und letzte Aktualisierung. Die Links zu `config_api` und `status_api` erscheinen nur bei eingeschalteten technischen Details.
+Auch die **Fußzeile** ist aufgeräumt: Sichtbar sind Version, Update-Hinweis, Abfragefehler und **Hilfe**. **Mehr ▾** klappt die Einrichtung auf (IP / Script-ID, ThingSpeak, ThingsBoard, Log-Bericht), dazu Verlauf und letzte Aktualisierung. Die Links zu `config_api` und `status_api` erscheinen nur bei eingeschalteten technischen Details.
 
 Die Ansicht **Energiefluss** zeigt PV, Gerät, Akku, Haus, Netz und Offgrid. Offgrid erscheint nur, wenn im gewählten Ausschnitt ein Gerät eine Offgrid-Steckdose hat; ist sie am Gerät ausgeschaltet, steht dort „Steckdose aus“. Der Browser merkt sich, welche Geräte eine Steckdose haben, damit der Knoten nicht verschwindet, wenn ein Gerät kurz offline ist. Punkte laufen in Flussrichtung, schneller und dicker bei mehr Leistung. Oben lässt sich zwischen Gesamt und einzelnen Geräten wählen, die Wahl merkt sich der Browser; Netz und Haus gelten immer für alle Geräte (Haus = Netzsaldo + Summe der Ausgänge + [Einspeisung](#einspeisung-im-energiefluss), falls eingerichtet). Auf schmalen Bildschirmen lässt sich das Diagramm seitlich schieben.
 
@@ -131,7 +131,7 @@ Anzeige: Der Knoten erscheint nur im **Energiefluss**, nur bei **Gesamt** und nu
 
 Neben der Uhr oben rechts stehen Sonnenaufgang und Sonnenuntergang des Tages (☀ 07:00–16:39). Der Proxy liest dafür einmal am Tag den Standort aus der Konfiguration des Dashboard-Shellys (`Sys.GetConfig`, nicht über das Script); gerechnet wird im Browser. Hat der Shelly keinen Standort, fehlt die Anzeige – eintragen lässt er sich in der Weboberfläche des Shellys unter Standort/Zeitzone. Auf schmalen Bildschirmen ist die Anzeige ausgeblendet.
 
-Im Energiefluss lässt sich oben rechts ein **Hintergrund nach Tageszeit** zuschalten: Ein runder Knopf schaltet bei jedem Antippen weiter **Aus → Bild → Bewegung**, sein Symbol zeigt den aktuellen Zustand (Standard: Aus, wird pro Browser gemerkt). Bei mehreren Speichern lässt sich die Geräteauswahl daneben waagerecht wischen, wenn sie nicht in eine Zeile passt. Die Sonne zieht von links (Osten) nach rechts (Westen), der Himmel wechselt stufenlos von Morgendämmerung über Tag und Abendrot bis zur Nacht mit Mond und Sternen; die Fenster des kleinen Hauses leuchten abends. Über das Jahr folgen Tageslänge, Sonnenhöhe und die Farben der Landschaft der Jahreszeit; der Mond zeigt seine echte Phase. Kommt deutlich weniger PV als an den besten Tagen der letzten zwei Wochen zur selben Uhrzeit, wird die Sonne etwas blasser und der Wolkenschleier dichter (die Vergleichswerte merkt sich der Browser; bei vollem Akku und in den ersten Tagen bleibt der Himmel klar). Dazu je nach Monat: Schnee auf Hügeln und Dach (Dezember bis Februar), blühende Bäume (April/Mai), ein goldenes Getreidefeld (Spätsommer) und buntes Laub (Herbst); auf der Südhalbkugel um ein halbes Jahr versetzt. Im hellen Modus zeigt der Energiefluss bei dunklem Himmel (ab der Dämmerung) die Farben des dunklen Modus, damit Linien und Kacheln auf dem Nachthimmel gut zu sehen sind. Bei „Bewegung“ ziehen zwei Wolken, die Sterne funkeln und im Hochsommer zieht nachts ab und zu eine Sternschnuppe. Gerechnet wird einmal pro Minute aus Sonnenauf- und -untergang; ohne Standort am Shelly fehlt der Schalter. „Ansicht zurücksetzen“ schaltet den Hintergrund wieder aus; bei „Bewegung reduzieren“ am Gerät steht alles still.
+Im Energiefluss lässt sich oben rechts ein **Hintergrund nach Tageszeit** zuschalten: Ein runder Knopf schaltet bei jedem Antippen weiter **Aus → Bild → Bewegung**, sein Symbol zeigt den aktuellen Zustand (Standard: Aus, wird pro Browser gemerkt). Bei mehreren Speichern lässt sich die Geräteauswahl daneben waagerecht wischen, wenn sie nicht in eine Zeile passt. 
 
 **Vollbild nur für den Energiefluss** (Handy und Tablet, nur im Querformat): Rechts neben dem Hintergrund-Knopf sitzt ein runder Knopf mit vier Ecken. Er holt den Energiefluss über das ganze Display, ohne seitliches Wischen; der Hintergrund läuft mit. Beenden mit demselben Knopf, mit der Zurück-Geste oder durch Drehen ins Hochformat. Solange es an ist, bleibt das Display an, wenn der Browser das erlaubt (nur über https, z. B. in Home Assistant). Am PC und im Hochformat gibt es den Knopf nicht. Auf dem iPhone bleiben in Safari die Browserleisten sichtbar; als App auf dem Home-Bildschirm füllt der Energiefluss das ganze Display.
 
@@ -177,6 +177,8 @@ Außerhalb der Fenster ist Entladen immer gesperrt. Soll ohne Ausnahme nach Zäh
 - An den Planzeiten schaltet der Proxy sofort. Dazwischen prüft er alle zwei Minuten auf vollen Akku, Zellspannung, manuelles Laden und Umstellen von Hand. Er liest dafür nur die Werte, die der Watchdog ohnehin holt (bzw. das offene Dashboard) – die Speicher werden nicht zusätzlich abgefragt.
 
 ### Was du einstellen kannst
+
+<img width="800" alt="image" src="https://github.com/user-attachments/assets/37cd6a69-93e6-4e93-bd67-9ba32e7488b6" />
 
 Alle Einstellungen gehen an den Controller und wirken bei dessen nächstem Regeltakt. Nach dem Speichern erscheint kurz eine Bestätigung, z. B. „Gespeichert: Akku 1 · Reserve (minSoc) 20 %“.
 
