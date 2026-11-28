@@ -6,7 +6,7 @@ Vier kurze Videos – jeweils ein bis anderthalb Minuten, ohne Sprecher, mit Mus
 
 ## Warum die Suite?
 
-Zendure-Nutzer wollen keine Technik, sondern Ruhe – drei Nutzer, was sie im Forum erleben und was die Suite dagegen tut.
+Warum gibt es die Suite – und für wen ist sie? Drei Nutzer, was sie erleben und was die Suite anders macht.
 
 [![Video: Warum die Suite?](videos/suite_warum.jpg)](videos/suite_warum.mp4)
 
