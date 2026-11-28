@@ -69,7 +69,7 @@ The [Configurator](../Multiconfigurator/readme_EN.md) takes the device list, gri
 
 In the [Deploy](Deploy) folder:
 
-1. **Create `myconfig.js` yourself** (not in the repository, listed in `.gitignore`). Content: only the `let CONFIG = { ... };` block, e.g. via "💾 Save CONFIG block only" in the [Configurator](../Multiconfigurator/readme_EN.md#functions-in-the-result-step).
+1. **Create `myconfig.js` yourself** (not in the repository, listed in `.gitignore`). Content: only the `let CONFIG = { ... };` block, e.g. via "💾 Save CONFIG block only" in the [Configurator](../Multiconfigurator/readme_EN.md#result-step).
 2. Enter `SHELLY_IP` and `SKRIPTNAME` (default `zd`) in `deploy.cmd`.
 3. Run `deploy.cmd`.
 
@@ -262,7 +262,7 @@ Lithium batteries should occasionally be fully charged so that the state of char
 
 From zenDash API 2.x and AkkuVolt Watchdog 1.x:
 
-1. Switch with the Configurator: [Switching from the old separate scripts](../Multiconfigurator/readme_EN.md#switching-from-the-old-separate-scripts).
+1. Switch with the Configurator: [Messages](../Multiconfigurator/readme_EN.md#messages) ("config in the old format").
 2. **Stop the old scripts and switch off "Run on startup"** (or delete them), otherwise messages arrive twice.
 3. Dashboard: enter the new script number in the proxy under `/setup`.
 

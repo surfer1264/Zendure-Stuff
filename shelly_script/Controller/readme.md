@@ -88,7 +88,7 @@ Wie das im Detail aussieht: [Install and Run Shelly Script](https://github.com/s
 
 Im Ordner [Deploy](Deploy) liegen Werkzeuge (Windows, Python 3 nötig), die deine eigene Konfiguration einsetzen, das Script verkleinern und hochladen:
 
-1. Im Ordner `Deploy` (neben `deploy.cmd`) die Datei **`myconfig.js` selbst anlegen** – sie liegt bewusst nicht im Repository. Sie enthält nur deinen Block `let CONFIG = { ... };`. Am einfachsten bekommst du ihn aus dem [Configurator](../Multiconfigurator/readme.md#die-funktionen-im-ergebnis-schritt) über „💾 Nur CONFIG-Block speichern“; alternativ den Block aus `zerooutput_multi_kvs_src.js` kopieren und anpassen. Kommentarzeilen davor oder danach stören nicht.
+1. Im Ordner `Deploy` (neben `deploy.cmd`) die Datei **`myconfig.js` selbst anlegen** – sie liegt bewusst nicht im Repository. Sie enthält nur deinen Block `let CONFIG = { ... };`. Am einfachsten bekommst du ihn aus dem [Configurator](../Multiconfigurator/readme.md#ergebnis-schritt) über „💾 Nur CONFIG-Block speichern“; alternativ den Block aus `zerooutput_multi_kvs_src.js` kopieren und anpassen. Kommentarzeilen davor oder danach stören nicht.
 
     ```js
     // myconfig.js – nur der CONFIG-Block

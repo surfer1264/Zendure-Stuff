@@ -69,7 +69,7 @@ Der [Configurator](../Multiconfigurator/readme.md) übernimmt Geräteliste, Netz
 
 Im Ordner [Deploy](Deploy):
 
-1. **`myconfig.js` selbst anlegen** (nicht im Repository, steht in `.gitignore`). Inhalt: nur der `let CONFIG = { ... };`-Block, z. B. über „💾 Nur CONFIG-Block speichern“ im [Configurator](../Multiconfigurator/readme.md#die-funktionen-im-ergebnis-schritt).
+1. **`myconfig.js` selbst anlegen** (nicht im Repository, steht in `.gitignore`). Inhalt: nur der `let CONFIG = { ... };`-Block, z. B. über „💾 Nur CONFIG-Block speichern“ im [Configurator](../Multiconfigurator/readme.md#ergebnis-schritt).
 2. In `deploy.cmd` `SHELLY_IP` und `SKRIPTNAME` (Standard `zd`) eintragen.
 3. `deploy.cmd` starten.
 
@@ -260,7 +260,7 @@ Lithium-Akkus sollten gelegentlich ganz voll werden, damit der Ladestand richtig
 
 Von zenDash-API 2.x und AkkuVolt-Watchdog 1.x:
 
-1. Umstieg mit dem Configurator: [Umstieg von den alten Einzelscripten](../Multiconfigurator/readme.md#umstieg-von-den-alten-einzelscripten).
+1. Umstieg mit dem Configurator: [Meldungen](../Multiconfigurator/readme.md#meldungen) („Config im alten Format“).
 2. Alte Scripte **stoppen und „Run on startup“ ausschalten** (oder löschen), sonst kommen Meldungen doppelt.
 3. Dashboard: neue Script-Nummer im Proxy unter `/setup` eintragen.
 

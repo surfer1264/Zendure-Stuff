@@ -82,9 +82,9 @@ Zwei Shellys (idealerweise einer davon ein **Shelly Pro 3EM**, der gleich den Ne
 
 Alle Programme liegen auf der **[Releases-Seite](https://github.com/surfer1264/Zendure-Stuff/releases/latest)**. Was du wofür brauchst und wie du die Dateien beim ersten Start freigibst:
 
-- **Helfer mit Configurator** – richtet alles ein, lädt die Scripte auf die Shellys, macht Updates: [Configurator → Download](Multiconfigurator/readme.md#empfohlen-der-lokale-helfer-exe-installer)
+- **Helfer mit Configurator** – richtet alles ein, lädt die Scripte auf die Shellys, macht Updates: [Configurator → Download](Multiconfigurator/readme.md#lokaler-helfer-empfohlen)
 - **Dashboard-Proxy** – öffnet das Dashboard im Browser, ohne Python-Installation: [Dashboard → Als Programm](zendash_watch_API_ZenSDK/dashboard.md#als-programm-unter-windows-oder-macos)
-- **Ohne Helfer:** der [Web-Configurator](Multiconfigurator/readme.md#alternative-nur-der-web-configurator) im Browser – hochladen musst du das Script dann selbst.
+- **Ohne Helfer:** der [Web-Configurator](Multiconfigurator/readme.md#web-configurator) im Browser – hochladen musst du das Script dann selbst.
 
 ---
 

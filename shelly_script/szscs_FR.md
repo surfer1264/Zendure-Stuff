@@ -74,9 +74,9 @@ Deux Shelly (idéalement l'un d'eux est un **Shelly Pro 3EM**, qui mesure aussi 
 
 Tous les programmes se trouvent sur la **[page des versions](https://github.com/surfer1264/Zendure-Stuff/releases/latest)**. Ce qu'il te faut pour quoi, et comment autoriser les fichiers au premier lancement :
 
-- **Assistant local avec configurateur** – configure tout, charge les scripts sur les Shelly, fait les mises à jour : [Configurateur → téléchargement](Multiconfigurator/readme_FR.md#recommandé--lassistant-local-installateur-exe)
+- **Assistant local avec configurateur** – configure tout, charge les scripts sur les Shelly, fait les mises à jour : [Configurateur → téléchargement](Multiconfigurator/readme_FR.md#assistant-local-recommandé)
 - **Proxy du tableau de bord** – ouvre le tableau de bord dans le navigateur, sans installer Python : [Tableau de bord → en tant que programme](zendash_watch_API_ZenSDK/dashboard_FR.md#en-tant-que-programme-sous-windows-ou-macos)
-- **Sans l'assistant :** le [configurateur web](Multiconfigurator/readme_FR.md#alternative--le-configurateur-web-seul) dans le navigateur – tu charges alors le script toi-même.
+- **Sans l'assistant :** le [configurateur web](Multiconfigurator/readme_FR.md#configurateur-web) dans le navigateur – tu charges alors le script toi-même.
 
 ---
 

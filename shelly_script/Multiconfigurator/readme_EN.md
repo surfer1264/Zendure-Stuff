@@ -4,215 +4,183 @@
 
 # The Configurator
 
-A few clicks to local control of your Zendure fleet – set up, update, done.
+Setup, update and upload of the scripts for local control of your Zendure batteries.
 
 > 🤖 This English version was translated from the [German original](readme.md) by Claude (Anthropic's AI). If anything is unclear or contradictory, the German version applies. The screenshots show the German interface.
 
 **Contents**
 
-1. [What does the configurator set up?](#1-what-does-the-configurator-set-up)
-2. [How do I set up the configurator?](#2-how-do-i-set-up-the-configurator)
-    * [Recommended: the local helper (EXE installer)](#recommended-the-local-helper-exe-installer)
-    * [Alternative: as a Home Assistant app](#alternative-as-a-home-assistant-app)
-    * [Alternative: web configurator only](#alternative-web-configurator-only)
-    * [Alternative: running it as a Python process](#alternative-running-it-as-a-python-process)
-3. [Initial setup](#3-initial-setup)
-    * [The process](#the-process)
-    * [Functions in the result step](#functions-in-the-result-step)
-4. [Update](#4-update)
-    * [How it works](#how-it-works)
-    * [What happens to your settings during an update](#what-happens-to-your-settings-during-an-update)
-    * [Update without the helper](#update-without-the-helper)
-    * [Switching from the old separate scripts](#switching-from-the-old-separate-scripts)
-5. [Replacing a Shelly](#5-replacing-a-shelly)
-6. [Error messages and problem situations](#6-error-messages-and-problem-situations)
-    * [Several scripts on one Shelly](#several-scripts-on-one-shelly)
-    * [Messages at a glance](#messages-at-a-glance)
-    * [Problems with the helper](#problems-with-the-helper)
-7. [How-tos](#7-how-tos)
-    * [Importing an existing configuration](#importing-an-existing-configuration)
-    * [Uploading a script manually](#uploading-a-script-manually)
-    * [Checking a Shelly's memory](#checking-a-shellys-memory)
-    * [Backing up your configuration](#backing-up-your-configuration)
-    * [Recording a log](#recording-a-log)
-    * [Resetting remembered IPs](#resetting-remembered-ips)
-    * [Verifying the download](#verifying-the-download)
-8. [Download](#8-download)
+- [The Configurator](#the-configurator)
+  - [1. Features](#1-features)
+  - [2. Starting the configurator](#2-starting-the-configurator)
+    - [Local helper (recommended)](#local-helper-recommended)
+    - [Home Assistant app](#home-assistant-app)
+    - [Web configurator](#web-configurator)
+    - [Python script](#python-script)
+  - [3. Initial setup](#3-initial-setup)
+    - [Steps](#steps)
+    - [Result step](#result-step)
+  - [4. Update](#4-update)
+    - [Update steps](#update-steps)
+    - [Settings carried over](#settings-carried-over)
+    - [Update without the helper](#update-without-the-helper)
+  - [5. Replacing a Shelly](#5-replacing-a-shelly)
+  - [6. Error messages](#6-error-messages)
+    - [Several scripts on one Shelly](#several-scripts-on-one-shelly)
+    - [Messages](#messages)
+    - [Problems with the helper](#problems-with-the-helper)
+  - [7. How-tos](#7-how-tos)
+    - [Importing a configuration](#importing-a-configuration)
+    - [Uploading a script manually](#uploading-a-script-manually)
+    - [Checking a Shelly's memory](#checking-a-shellys-memory)
+    - [Switching a script on and off](#switching-a-script-on-and-off)
+    - [Backing up the configuration](#backing-up-the-configuration)
+    - [Recording a log](#recording-a-log)
+    - [Resetting remembered IPs](#resetting-remembered-ips)
+    - [Verifying the download](#verifying-the-download)
+  - [8. Download](#8-download)
 
-Recent changes are listed in the [changelog](CHANGELOG.md) (German).
+Changes per version: [Changelog](CHANGELOG.md) (German).
 
 ---
 
-## 1. What does the configurator set up?
+## 1. Features
 
-The configurator is a wizard that guides you step by step through setting up your Zendure control. You answer a few questions about your devices – at the end, the matching scripts are running, fully configured, on your Shellys.
-
-Your system always consists of **two Shellys**:
+The configurator is a wizard: it asks for your devices, generates the configured scripts and uploads them to the Shellys.
 
 | Shelly | Script | Task |
-|---|---|---|
-| **Controller Shelly** | Controller (`zerooutput_multi_kvs`) | the control engine – manages charging and discharging of your batteries and holds the live-adjustable settings (KVS) |
-| **Dashboard Shelly** | zenDash-API + Watchdog (`zendash_watch`) | one shared script with two functions that can be switched off individually |
+| --- | --- | --- |
+| **Controller Shelly** | Controller (`zerooutput_multi_kvs`) | controls charging and discharging of the batteries, holds the live-editable settings (KVS) |
+| **Dashboard Shelly** | zenDash-API + Watchdog (`zendash_watch`) | one script, both functions can be switched off individually |
 
-Three functions run on them:
+- **Controller** – controls grid import/export via the batteries
+- **zenDash-API** – provides the data for the dashboard; Controller settings can be changed through it
+- **Watchdog** – reports battery full, temperature, cell voltage and device failure; summary in the morning and evening
 
-* **Controller** – regulates your grid import/export via your Zendure batteries
-* **zenDash-API** – provides the data for the dashboard with a live overview; you can also change the Controller's behaviour through it
-* **Watchdog** – reports exceptional situations (battery full, temperature, cell voltage, device unreachable) and sends a summary every morning and evening
-
-The functions can be combined freely – for example, zenDash-API and Watchdog can be added later when the Controller is already running. Information needed by several functions (device list, grid source, notifications) is asked **only once** and written into both scripts accordingly.
+The functions can be combined freely and added later. Shared input (device list, grid source, notifications) is asked for once and written into both scripts.
 
 <img width="892" height="978" alt="image" src="https://github.com/user-attachments/assets/86350077-8c76-42a8-8348-90ed8662dd67" />
 
-The configurator is available in **German, English and French**.
+Languages: German, English, French.
 
 ---
 
-## 2. How do I set up the configurator?
+## 2. Starting the configurator
 
-There are three ways. The **local helper** (= EXE file) is recommended, because direct upload, update, memory check and log recording only work with it.
+Direct upload, update, memory check, on/off switch and log recording are only available with the **local helper** (`zendure_local_helper.py`). It works the same in all variants; only the way it is started differs:
 
-There is **one** proxy (`zendure_local_helper.py`) that works the same everywhere. Only the way you start it differs:
-
-| Variant | Suitable for | Start | Browser opens by itself |
-|---|---|---|---|
-| **Ready-made program** | Windows or Mac with Apple Silicon, without Python | double-click | yes |
-| **Home Assistant** | anyone already running Home Assistant OS | as its own app | no |
+| Variant | Suitable for | Start | Browser opens |
+| --- | --- | --- | --- |
+| **Ready-made program** | Windows, Mac with Apple Silicon | double-click | yes |
+| **Home Assistant** | Home Assistant OS | as an app | no |
 | **Python script** | PC, laptop, Raspberry Pi | `python3 zendure_local_helper.py` | yes (only with a screen) |
+| **Web configurator** | any browser, without helper | link | – |
 
-### Recommended: the local helper (EXE installer)
+### Local helper (recommended)
 
-A small program for your computer. It opens the configurator in your browser automatically and handles the connection to your Shellys. Nothing to install, not even Python – download, start, done.
+Program without installation and without Python. Opens the configurator in the browser and connects it to the Shellys.
 
 👉 **[Current version (latest release)](https://github.com/surfer1264/Zendure-Stuff/releases/latest)**
 
-Direct downloads:
+- [Windows (64-bit)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows.exe)
+- [Windows (32-bit)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows-x86.exe)
+- [macOS](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-macos) – Apple Silicon only (M1 or newer)
 
-* [Windows (64-bit)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows.exe)
-* [Windows (32-bit)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows-x86.exe)
-* [macOS](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-macos) – Macs with Apple Silicon only (M1 or newer)
+The file is not signed; the operating system warns on first start:
 
-On first start, your operating system shows a warning because the file is not signed:
+- **Windows:** SmartScreen "Windows protected your PC" → "More info" → "Run anyway".
+- **macOS:** right-click → "Open" → "Open" again. If that fails (common from macOS Sequoia on): [macOS guide](local_helper/mcos_helper.md) (German).
 
-* **Windows:** At "Windows protected your PC" (SmartScreen), click "More info" → "Run anyway".
-* **macOS:** Right-click the file → "Open" → confirm "Open" again in the dialog. If that does not work (common from macOS Sequoia on), see the [detailed macOS guide](local_helper/mcos_helper.md) (German).
+[Verify](#verifying-the-download) the download (optional).
 
-If you want to make sure the file is unmodified, you can [verify it](#verifying-the-download).
+- The helper window must stay open during setup or update. To quit: close the window or `Ctrl+C`.
+- The helper only listens on `http://127.0.0.1:8787` and cannot be reached from the network.
+- After an upload it stores only the **IP addresses** of the two Shellys. Shelly passwords are kept in memory only until the helper is closed.
 
-**Important:** The helper window must stay open while you set up or update. Afterwards you can close it (or press `Ctrl+C`).
+### Home Assistant app
 
-**What the helper does – and what it doesn't:** It runs only on your own computer (`http://127.0.0.1:8787`) and cannot be reached from your network. After a successful upload it only remembers the **IP addresses** of your two Shellys – no configuration, no passwords. If a Shelly is password-protected, the configurator asks for the password; the helper keeps it only in memory until you close it.
-
-### Alternative: as a Home Assistant app
-
-If you use Home Assistant OS, you can also install the configurator together with the helper as an app – no EXE on your PC, and usable from a tablet or phone too. All functions of the helper are available.
+Configurator and helper as an app under Home Assistant OS, also usable from a tablet or phone. All helper functions.
 
 [![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fsurfer1264%2Fha-zendure-apps)
 
-In short: add the repository `https://github.com/surfer1264/ha-zendure-apps` in the app store (button above), install the app "Zendure Multi-Configurator", start it and choose "Open web UI".
+Add the repository `https://github.com/surfer1264/ha-zendure-apps` in the app store, install the app "Zendure Multi-Configurator", start it, "Open web UI".
 
 👉 **[Guide for the Home Assistant app](HA_zendure_installer/INSTALLATION.md)** (German)
 
-### Alternative: web configurator only
-
-Runs directly in the browser, no download:
+### Web configurator
 
 👉 [Open the web configurator](https://raw.githack.com/surfer1264/Zendure-Stuff/main/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html)
 
-With it you can configure everything and download the finished script – **but you then have to upload it yourself** via the Shelly's web interface ([instructions](#uploading-a-script-manually)). Update and memory check are not available without the helper.
+Configure and download the script without installing anything. Upload [manually](#uploading-a-script-manually); update and memory check are not available. If the helper is running in the background, the web configurator enables its functions.
 
-> Tip: If the helper is running in the background, the web configurator detects it as well and unlocks the additional functions.
+### Python script
 
-### Alternative: running it as a Python process
-
-Python is available or can be installed on every platform (Windows, Mac, Linux).
-
-Step 1: download the required files into one folder, see [8. Download](#8-download)
-
-For the Python script: open a terminal (Windows: Command Prompt) in the folder containing the files and start:
+For Windows, Mac and Linux with Python 3. Put the files from [8. Download](#8-download) into one folder and open a terminal there:
 
 ```bash
 python3 zendure_local_helper.py
 ```
 
-On Windows the command is often `python` or `py` instead of `python3`. The window must stay open while the dashboard is in use; quit with `Ctrl+C`.
-
-On start, the proxy shows a short overview (the helper's output is in German):
-
-```text
-Zendure Multi-Configurator 3.1.1 - lokaler Helfer laeuft auf http://127.0.0.1:8787/
-Oeffne den Configurator automatisch im Browser...
-Dieses Fenster offen lassen, solange hochgeladen wird.
-Nach Konfiguration bzw. Update bitte dieses Fenster schliessen (Strg+C).
-```
-
-On a computer with a screen, the browser opens automatically.
+On Windows possibly `python` or `py`. Keep the window open, quit with `Ctrl+C`. On a computer with a screen the browser opens automatically.
 
 ---
 
 ## 3. Initial setup
 
-Start the helper. In the start dialog, choose **"Configure from scratch or update manually"**.
+Start the helper, choose **"Configure from scratch or update manually"** in the start dialog.
 
-### The process
+### Steps
 
-1. **Start** – choose "Configure from scratch or update manually"
-2. **Functions** – select Controller, zenDash-API and/or Watchdog and enter the **IP addresses of your two Shellys**. If you already have a configuration, you can [import](#importing-an-existing-configuration) it here instead of entering everything again.
-3. **Devices** – your Zendure batteries with IP, maximum power and minSoc/maxSoc; for each device, whether the Watchdog should monitor it. **"Test"** next to the IP opens the battery's report (`/properties/report`) in a new tab – so you can see right away whether the IP is correct
-4. **Grid source** – where the grid power reading comes from: the Controller runs directly on a Shelly Pro 3EM, another Pro 3EM in the network, or a meter with a JSON interface (e.g. Zendure Smart Meter 3CT or D0, everHome EcoTracker, Tasmota, Shelly 3EM without Pro) For a JSON meter there are templates (Zendure 3CT, Zendure D0, everHome EcoTracker, Shelly 3EM non-Pro, Tasmota); for D0 and EcoTracker the template shows a setup note (D0: enable the local interface once via HEMS in the Zendure app; EcoTracker: switch on “Local HTTP server” in the everHome app – enabling via HEMS only concerns the meter, your batteries still stay removed from HEMS); enter the meter’s IP address in its own field, it is inserted into the URL automatically; for Tasmota also replace `<Gerät>` in the field name. Enter nested fields with dots, e.g. `StatusSNS.DVS7420.power`. "Test" opens the URL; the expandable help "How to find the field name" explains what to look for in the response.
-5. **Charge from grid** – which devices may absorb surplus from other systems
-6. **Notifications** – webhook, Signal or WhatsApp; shared by Controller and Watchdog
-7. **Watchdog thresholds** – Watchdog only: from when "battery full", low cell voltage and high temperature are reported, and from which value the message is armed again. Prefilled from your imported config or the defaults (99/90 %, 2.9/3.1 V, 45/30 °C).
-8. **Battery full / KVS** – how grid export is handled when the batteries are full, and whether you want to change settings live later (e.g. from the dashboard or Home Assistant)
-9. **Control parameters** – setpoint, hysteresis and the thresholds for distributing power, already prefilled with sensible values
-10. **Result** – a summary of your input with the version numbers and the finished scripts
+1. **Start** – "Configure from scratch or update manually".
+2. **Functions** – choose Controller, zenDash-API and/or Watchdog, enter the **IP addresses of both Shellys**. [Import](#importing-a-configuration) an existing configuration here.
+3. **Devices** – batteries with IP, maximum power, minSoc/maxSoc and Watchdog monitoring. **"Test"** opens the battery's report (`/properties/report`) in a new tab.
+4. **Grid source** – Controller on a Shelly Pro 3EM, another Pro 3EM in the network, or a meter with a JSON interface.
+    - Templates: Zendure Smart Meter 3CT, Zendure D0, everHome EcoTracker, Shelly 3EM non-Pro, Tasmota.
+    - D0: enable the local interface once via HEMS in the Zendure app (affects only the meter; the batteries stay removed from HEMS). EcoTracker: switch on "Local HTTP server" in the everHome app.
+    - Meter IP in its own field; it is inserted into the URL. Tasmota: replace `<Gerät>` in the field name.
+    - Nested fields with dots, e.g. `StatusSNS.DVS7420.power`. "Test" opens the URL; "How to find the field name" shows what to look for in the response.
+5. **Charge from grid** – devices that take surplus from other systems.
+6. **Notifications** – webhook, Signal or WhatsApp, shared by Controller and Watchdog.
+7. **Watchdog thresholds** – Watchdog only: alert and re-arm values for battery full, cell voltage, temperature. Defaults 99/90 %, 2.9/3.1 V, 45/30 °C.
+8. **Battery full / KVS** – grid export handling with full batteries; live settings (KVS) on/off.
+9. **Control parameters** – setpoint, hysteresis, thresholds for power distribution, prefilled.
+10. **Result** – summary with version numbers and the finished scripts.
 
-Steps that are not needed for your selection are skipped.
+Steps not needed are skipped.
 
-**About the control parameters:** The values are taken from your imported configuration or calculated from your device list using a rule of thumb. If you later change devices or power ratings, they are **not** adjusted automatically – please check them yourself. Meaning and recommendations are in the [Controller documentation](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/readme_EN.md).
+- **Control parameters** come from the imported configuration or are calculated from the device list. They are **not** adjusted when devices change later. Details: [Controller documentation](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/readme_EN.md).
+- **Without KVS** the dashboard only displays; changes have no effect on the Controller.
 
-**Without KVS:** If you switch off live settings (KVS), the dashboard can only display values – changes made in the dashboard will then have no effect on the Controller.
+### Result step
 
-### Functions in the result step
-
-The page is laid out from top to bottom:
-
-1. **Overview** – which script goes to which Shelly, with version (for an update "installed → new"). Below it, "Your choices" can be expanded; for an update they are collapsed.
-2. **Before uploading** – all settings in one place: control interval, debug output and, for an update, "Back up the current version".
-3. **Upload** *(helper only)* – "⚡ Upload directly" per script, with two scripts also "⚡ Upload both".
-4. **Dashboard proxy** – links to the matching proxy (only if the dashboard is included).
-5. **Save script or configuration** – per script, save or copy the complete script or just the CONFIG block. Without the helper this is the main path.
-6. **How to upload the script to your Shelly** – the instructions for uploading manually, expanded when there is no helper.
-
-The options in detail:
+1. **Overview** – script per Shelly with version (for an update "installed → new"), "Your choices" expandable.
+2. **Before uploading** – control interval, debug output, for an update "Back up the current version".
+3. **Upload** *(helper only)* – "⚡ Upload directly" per script, with two scripts "⚡ Upload both".
+4. **Dashboard proxy** – links to the matching proxy (only with dashboard).
+5. **Save script or configuration** – save or copy the complete script or the CONFIG block.
+6. **How to upload the script to your Shelly** – instructions for manual upload, expanded without helper.
 
 **⚡ Upload directly** *(helper only)*
 
-The most convenient way: one click, done. The script automatically goes to the right Shelly (Controller script to the Controller Shelly, zenDash-API + Watchdog to the Dashboard Shelly), is started and set up for autostart. If there are already other scripts on the Shelly, the configurator asks first – see [Several scripts on one Shelly](#several-scripts-on-one-shelly).
-
-With **"⚡ Upload both"** the configurator uploads the Controller first and then zenDash-API + Watchdog. If the first upload needs a confirmation or fails, it stops.
-
-After the first successful upload, the helper remembers the IPs and fills them in automatically next time.
+Uploads the script to the matching Shelly, starts it and enables autostart. If there are other scripts on the Shelly, a confirmation follows, see [Several scripts on one Shelly](#several-scripts-on-one-shelly). **"⚡ Upload both"** uploads the Controller first, then zenDash-API + Watchdog, and stops on a confirmation or error. After the first upload the helper fills in the IPs itself on the next start.
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/5082cdf4-1a6c-43a1-825c-8fc51bf18173" />
 
 **🔗 Save complete script from GitHub**
 
-Loads the current original script from GitHub, inserts your configuration and offers you the finished script as a file. You then only need to [upload it manually](#uploading-a-script-manually). Requires a brief internet connection.
-
-The file name contains the script version, e.g. `zerooutput_multi_kvs_mini_v5.1.7.js` or `zendash_watch_mini_v3.5.4.js`. This lets you keep several versions side by side and [import](#importing-an-existing-configuration) them again at any time.
+Loads the current script from GitHub (internet required), inserts the configuration and saves it as a file, e.g. `zerooutput_multi_kvs_mini_v5.4.0.js` or `zendash_watch_mini_v4.6.0.js`. Then [upload it manually](#uploading-a-script-manually). The file can be [imported](#importing-a-configuration) again.
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/d839f5b2-7433-4941-977c-a7c173ab7af2" />
 
 **📋 Copy / 💾 Save CONFIG block only**
 
-Only the configuration – for anyone who has customised their script or prefers to work by hand. Use it to replace the `let CONFIG = { ... };` block in your script. It is also your **backup copy**: save it, and you can import it again at any time.
+Only the `let CONFIG = { ... };` block – for inserting into your own script and as a backup to import again.
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/1ccd9b90-9d83-42b8-892b-932ad12df4db" />
 
 **🐞 Debug output**
 
-In the "Before uploading" section, a checkbox per script switches the verbose debug output on or off – before uploading or saving. This also works via [Update](#4-update): choose Update, tick the box, upload directly. Debug is meant for troubleshooting only (e.g. together with [Recording a log](#recording-a-log)) and should be switched off again afterwards.
+Checkbox per script under "Before uploading". Can also be toggled via [Update](#4-update): choose Update, tick the box, upload. For troubleshooting only (e.g. with [Recording a log](#recording-a-log)), switch off again afterwards.
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/49d74a5d-cfd2-4541-932f-54c40b60ff5b" />
 
@@ -220,200 +188,184 @@ In the "Before uploading" section, a checkbox per script switches the verbose de
 
 ## 4. Update
 
-When a new version of a script is available, you can bring your Shellys up to date in a few clicks – **your settings are kept**. Updating only works with the [local helper](#recommended-the-local-helper-exe-installer).
+Brings the scripts to the latest version; settings are kept. Only with the [local helper](#local-helper-recommended).
 
-### How it works
+### Update steps
 
-1. Start the helper and choose **"Update"** in the start dialog.
-2. Your Shellys' IPs are normally already filled in (remembered from the last upload). If not, enter them once – at least one.
-3. The configurator compares the installed versions with GitHub and shows a table:
+1. Start the helper, choose **"Update"** in the start dialog.
+2. Check the Shelly IPs (remembered from the last upload), at least one.
+3. The configurator compares the installed versions with GitHub:
 
     | Status | Meaning |
-    |---|---|
-    | **Update available** | A newer version exists – the changes are listed directly below. Ticked automatically. |
-    | **up to date** | Nothing to do. |
-    | **newer than GitHub** | You have a test or pre-release version – nothing to do. |
-    | **not installed** / **no unique script** | Update not possible, please use ["Configure from scratch or update manually"](#3-initial-setup). |
-    | **Shelly not reachable** | see [Error messages](#6-error-messages-and-problem-situations) |
+    | --- | --- |
+    | **Update available** | newer version, changes listed below, ticked automatically |
+    | **up to date** | nothing to do |
+    | **newer than GitHub** | test or pre-release version, nothing to do |
+    | **not installed** / **no unique script** | update not possible, ["Configure from scratch or update manually"](#3-initial-setup) |
+    | **Shelly not reachable** | see [Error messages](#6-error-messages) |
 
-    Below the table you can also see whether there is a new version of the configurator/helper itself – with a download link, or in the Home Assistant app with the way to update it in Home Assistant. A new configurator version is also shown at the top of the page as soon as you open it, without a click (this needs internet access; without it the note does not appear).
+    Below, it shows whether a new configurator/helper is available (download link, or in the Home Assistant app the way to update). This note also appears at the top when the page opens (internet required).
 
-4. Tick the scripts you want → **"Update now"**. The configurator reads your current configuration directly from the Shelly and jumps to the result.
-5. There, click **"⚡ Upload directly"**. The new script replaces the old one in the same slot (the script number stays the same – important e.g. for the dashboard proxy) and is started again.
-6. For the script "zenDash API + Watchdog", also check afterwards whether the **dashboard proxy** is current: from 5.0.0 on dashboard/proxy have their own version number, but a new script may require a newer dashboard, and new displays only come with a new dashboard. The configurator points this out in the update table and after uploading, with the download links (or the way in Home Assistant).
+4. Tick scripts → **"Update now"**. The configuration is read from the Shelly, the configurator jumps to the result.
+5. **"⚡ Upload directly"**. The new script replaces the old one under the same script number and is started.
+6. For "zenDash-API + Watchdog": check the **dashboard proxy**. Proxy and script have separate version numbers; a new script may require a newer proxy. The update table and the note after the upload give the download links or the way in Home Assistant.
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/fb19b123-4555-4be9-bc5d-39c16310bf12" />
 
-### What happens to your settings during an update
+### Settings carried over
 
-Everything is carried over – including values the wizard doesn't ask for (e.g. `dampingFactor`, `interval` or the Watchdog's warning thresholds). New settings that didn't exist in your old version get their default value.
-
-**Back up the old version:** With the helper, the result page shows the checkbox **"Back up the current version before uploading"** per script in the "Before uploading" section, ticked by default. The browser then saves the script that was running on the Shelly as a file before uploading, e.g. `zerooutput_multi_kvs_v5.3.12_backup_261113-0915.js`. The file contains your credentials (tokens, passwords, phone numbers) – do not share it. To go back to the old version, [upload it manually](#uploading-a-script-manually).
-
-**Control interval (`interval`):** The recommendation is 3000 ms + 500 ms per device, i.e. 3500 ms for one, 4000 ms for two and 4500 ms for three devices. For a new setup the wizard uses this value. The result page always shows the interval together with the recommendation, and you can change it there at any time: use the recommendation or enter your own value of at least 3000 ms. If a carried-over value differs, a notice with the option "Keep" is shown as well; without a decision the previous value stays.
+- All values are carried over, including those the wizard does not ask for (e.g. `dampingFactor`, `interval`, Watchdog thresholds). New settings get their default value.
+- **Back up the current version:** checkbox "Back up the current version before uploading" (on by default, helper only). Saves the previous script as a file, e.g. `zerooutput_multi_kvs_v5.3.12_backup_261113-0915.js`. The file contains credentials (tokens, passwords, phone numbers) – do not share it. To go back: [upload the file manually](#uploading-a-script-manually).
+- **Control interval (`interval`):** recommended 3000 ms + 500 ms per device (1 device 3500 ms, 2 devices 4000 ms, 3 devices 4500 ms), set on a new setup. The result page shows value and recommendation; can be set to the recommendation or a custom value of at least 3000 ms. If a carried-over value differs, "Keep" is offered as well; without a choice the previous value stays.
 
 ### Update without the helper
 
-Without the helper, use **"Configure from scratch or update manually"**: [import](#importing-an-existing-configuration) your configuration, click through, save the new script and [upload it manually](#uploading-a-script-manually).
+**"Configure from scratch or update manually"** → [import](#importing-a-configuration) the configuration → click through → save the script → [upload it manually](#uploading-a-script-manually).
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/e23c3b85-03a4-4502-9868-81c742d8e7c5" />
-
-### Switching from the old separate scripts
-
-zenDash-API and Watchdog are now **one** script (`zendash_watch`). Configurations of the old separate scripts (zenDash-API 2.x, Watchdog 1.x) **cannot** be imported. Here's how to switch:
-
-1. Choose "Configure from scratch or update manually" and import the **Controller configuration** – it provides devices, grid source and notifications. You add the rest in the wizard.
-2. When uploading directly to the Dashboard Shelly, the configurator detects the old scripts and asks whether they should be deleted → **"Yes, delete others and install"**.
-3. If old scripts are on a different Shelly (or you upload manually): **stop them there and switch off autostart** – otherwise they keep running in parallel and messages arrive twice.
 
 ---
 
 ## 5. Replacing a Shelly
 
-You're replacing a Shelly (defective, new model) or it has a new IP address? Here's how to take your configuration with you:
+For a new Shelly or a new IP address:
 
-1. **Back up your configuration.** If you have already saved the CONFIG block, use that. Otherwise, open the script in the old Shelly's web interface under "Scripts" and copy the complete `let CONFIG = { ... };` block.
-2. Start the helper and choose **"Configure from scratch or update manually"** (update doesn't work here, because nothing is installed on the new Shelly yet).
-3. In the "Functions" step, **import** the configuration – ideally Controller and zenDash-API + Watchdog one after the other.
-4. **Only then** enter the IP address of the new Shelly. Importing takes over the IPs from the old configuration and would overwrite an IP entered beforehand.
-5. Click through the wizard and **upload directly** to the new Shelly. From now on the helper remembers the new IP.
-6. On the **old** Shelly, stop the script and switch off autostart (or delete the script) if it stays on the network.
+1. **Back up the configuration:** use a saved CONFIG block or copy the `let CONFIG = { ... };` block from the old Shelly's web interface under "Scripts".
+2. Start the helper, **"Configure from scratch or update manually"** (update does not work, the new Shelly has no script yet).
+3. In the "Functions" step, **import** the configuration, Controller and zenDash-API + Watchdog one after the other.
+4. **Then** enter the new Shelly's IP – importing overwrites the IPs.
+5. Go through the wizard, **upload directly**. The helper remembers the new IP.
+6. On the **old** Shelly, stop the script and switch off autostart, or delete the script, if it stays on the network.
 
-Things to watch out for:
+Also note:
 
-* **Your Controller Shelly is also your Pro 3EM?** Then the grid measurement moves with it. Check in the "Grid source" step whether the setting is still correct.
-* **New IP of the Controller Shelly:** The zenDash-API reads its values from the Controller Shelly. So re-upload the script on the Dashboard Shelly as well, so that it knows the new address.
-* **New IP of a Zendure battery:** Not a Shelly replacement, but just as quick – "Configure from scratch or update manually", import the configuration, change the IP in the "Devices" step, re-upload both scripts.
-* Tip: Give your Shellys and batteries a **fixed IP address** in your router, and this won't happen in the first place.
+- **Controller Shelly is the Pro 3EM:** the grid measurement moves with it; check the "Grid source" step.
+- **New IP of the Controller Shelly:** re-upload the script on the Dashboard Shelly too; the zenDash-API reads from the Controller Shelly.
+- **New IP of a battery:** "Configure from scratch or update manually", import the configuration, change the IP in the "Devices" step, re-upload both scripts.
+- Fixed IP addresses in the router for Shellys and batteries avoid the problem.
 
 ---
 
-## 6. Error messages and problem situations
+## 6. Error messages
 
 ### Several scripts on one Shelly
 
-⚠️ **Exactly one script should run per Shelly.** Shellys have very little script memory. If there are other scripts on it – even stopped, old or test scripts – the new script may fail to start or crash during operation. For the Controller this means: **your control stops**.
+⚠️ **Exactly one script per Shelly.** Additional scripts – even stopped ones – can prevent start-up or operation. For the Controller this means control stops.
 
-That's why the configurator checks this before every direct upload. If it finds other scripts, it shows you the list (with status "running"/"stopped") and asks:
+Before every direct upload the configurator lists existing scripts with status ("running"/"stopped") and asks:
 
-* **"Yes, delete others and install"** – recommended. The other scripts are removed.
-* **"No, keep others and install"** – only if you know for sure that there's enough memory. Check it first with [Check memory](#checking-a-shellys-memory).
-* **"Cancel"** – nothing is changed on the Shelly.
+- **"Yes, delete others and install"** – recommended.
+- **"No, keep others and install"** – only with enough memory; [check memory](#checking-a-shellys-memory) first.
+- **"Cancel"** – no change.
 
-If there are several scripts **of the same type** on the Shelly (e.g. two Controllers), "keep" is not possible, because it would be unclear which one should be updated.
+With several scripts **of the same type** (e.g. two Controllers), "keep" is not possible. Controller and zenDash-API + Watchdog **never** run on the same Shelly; the configurator requires two different IPs.
 
-For the same reason, Controller and zenDash-API + Watchdog **never** run together on one Shelly. The configurator already checks in the first step that two different IP addresses are entered.
+### Messages
 
-### Messages at a glance
-
-| Message | What does it mean? | What to do? |
-|---|---|---|
-| "Update" is greyed out: *Only possible with the local helper* | The helper isn't running. | Start the [helper](#recommended-the-local-helper-exe-installer) – it opens the configurator itself. |
-| *Your local helper is older than this page …* | An old version of the helper is still running. | Close the helper, download the current version and start it again. |
-| *Shelly not reachable* | The Shelly doesn't respond. | Check the IP (in the Shelly app or router). Is the Shelly switched on? Is your computer on the same network (not the guest Wi-Fi)? |
-| Window *Password for Shelly …* | The Shelly's password protection is active. | Enter the password (the user is always `admin`). The helper keeps it only in memory until you close it. Without the helper: temporarily switch off password protection, upload manually, switch it back on. |
-| *Wrong password* | The password entered does not match. | Enter it again – it is the password from the Shelly app or web interface. |
-| *not installed – please use "Configure from scratch or update manually"* | There's no matching script on the Shelly. | Set it up via ["Configure from scratch or update manually"](#3-initial-setup). |
-| *no unique script – please use "Configure from scratch or update manually"* | There are several scripts of the same type on the Shelly. | "Configure from scratch or update manually" – let the other scripts be deleted when uploading. |
-| *Could not read the config from the Shelly* | The configuration can't be found in the script (e.g. edited by hand). | "Configure from scratch or update manually" and import the configuration from your backup. |
-| *Could not load versions from GitHub* / *GitHub version unknown* | No connection to GitHub. | Check your internet connection, "Check versions" again later. |
-| *The script "…" is already installed on … – but this device is set up here for "…". Are the IP addresses swapped?* | Controller and Dashboard IPs are probably swapped. | **Cancel** and check the IPs. Only delete if you really want to repurpose the Shelly. |
-| *There are n scripts on …* / *A different script is installed on …* | Other scripts on the Shelly. | see [Several scripts](#several-scripts-on-one-shelly) |
-| *Upload aborted – the script on the Shelly is incomplete* | The connection dropped during upload. **The script is not running now.** | Immediately "Upload directly" again. |
-| *Uploaded to …, but the script is not running* | The script was transferred but doesn't start. | Look at the log in the Shelly web interface under "Scripts". Common causes: too little memory (remove other scripts) or wrong device IPs. |
-| *⚠️ Only … bytes free* | Memory is tight. | Remove other scripts from the Shelly. |
-| *This is a config in the old format …* | Configuration of the old separate scripts. | see [Switching](#switching-from-the-old-separate-scripts) |
-| *Couldn't tell which product this config belongs to* | Copied incompletely. | Paste the complete block from `let CONFIG = {` to `};`. |
-| *Controller Shelly and Dashboard Shelly must be two different devices* | The same IP was entered twice. | Use two different Shellys. |
-| *Error: … check your internet connection …* when downloading the script | GitHub not reachable. | Check your internet connection. |
+| Message | Cause | Remedy |
+| --- | --- | --- |
+| "Update" greyed out: *Only possible with the local helper* | helper not running | start the [helper](#local-helper-recommended) |
+| *Your local helper is older than this page …* | old helper version | close the helper, start the current version |
+| *Shelly not reachable* | Shelly does not respond | check IP, power and network (not guest Wi-Fi) |
+| Window *Password for Shelly …* | password protection active | enter password, user `admin`. Without helper: switch protection off briefly, upload manually, switch it back on |
+| *Wrong password* | password does not match | enter the password from the Shelly app or web interface |
+| *not installed – please use "Configure from scratch or update manually"* | no matching script | ["Configure from scratch or update manually"](#3-initial-setup) |
+| *no unique script – please use "Configure from scratch or update manually"* | several scripts of the same type | "Configure from scratch or update manually", delete the others on upload |
+| *Could not read the config from the Shelly* | CONFIG block not found | "Configure from scratch or update manually", import the backup |
+| *Could not load versions from GitHub* / *GitHub version unknown* | no connection to GitHub | check internet, "Check versions" again |
+| *The script "…" is already installed on … – … Are the IP addresses swapped?* | Controller and Dashboard IPs swapped | **Cancel**, check IPs |
+| *There are n scripts on …* / *A different script is installed on …* | other scripts | see [Several scripts](#several-scripts-on-one-shelly) |
+| *Upload aborted – the script on the Shelly is incomplete* | connection lost, **script not running** | "Upload directly" again immediately |
+| *Uploaded to …, but the script is not running* | script does not start | check the log under "Scripts"; often too little memory or wrong device IPs |
+| *⚠️ Only … bytes free* | memory tight | remove other scripts |
+| *This is a config in the old format …* | config of zenDash-API 2.x / Watchdog 1.x, not supported | import the Controller config, add the rest in the wizard; let old scripts be deleted on upload, or stop them and switch off autostart |
+| *Couldn't tell which product this config belongs to* | copied incompletely | paste the whole block from `let CONFIG = {` to `};` |
+| *Controller Shelly and Dashboard Shelly must be two different devices* | same IP twice | use two Shellys |
+| *Error: … check your internet connection …* when downloading the script | GitHub not reachable | check internet |
 
 ### Problems with the helper
 
-| Situation | What to do? |
-|---|---|
-| The helper window closes immediately or reports that it could not listen on 127.0.0.1:8787 | The helper is already running (another window, possibly minimised) – use that one, or close it and restart. |
-| The browser doesn't open | Open `http://127.0.0.1:8787` in your browser. |
-| Windows/macOS blocks the start | see [Recommended: the local helper](#recommended-the-local-helper-exe-installer) |
-| The configurator suggests wrong Shelly IPs | Simply overwrite the IP in the field – or [reset](#resetting-remembered-ips) the remembered IPs. |
+| Situation | Remedy |
+| --- | --- |
+| Window closes immediately or *could not listen on 127.0.0.1:8787* | helper already running – use the existing window or close it and restart |
+| Browser does not open | open `http://127.0.0.1:8787` |
+| Windows/macOS blocks the start | see [Local helper](#local-helper-recommended) |
+| Wrong Shelly IPs suggested | overwrite the IP or [reset](#resetting-remembered-ips) |
 
 ---
 
 ## 7. How-tos
 
-### Importing an existing configuration
+### Importing a configuration
 
-In the "Functions" step, under **"Import an existing config to update it"**, paste a complete `let CONFIG = { ... };` block **or** select a saved file with **"📂 Load file…"**, then click "Import & apply". You can load either the file from "💾 Save CONFIG block only" or a complete script from "🔗 Save complete script from GitHub" – the file first lands in the text field and is only applied when you click. With the helper running, you can also read directly from the Shelly: **"📡 Read from Controller Shelly"** or **"📡 Read from Dashboard Shelly"** fetches the config from the IP entered above into the text field. The configurator detects by itself whether it's the Controller or zenDash-API + Watchdog. Ideally import both one after the other – the order doesn't matter. The Shelly IPs are taken over at the same time.
+"Functions" step → **"Import an existing config to update it"**:
+
+- paste a `let CONFIG = { ... };` block **or** load a CONFIG file or complete script via **"📂 Load file…"**,
+- with helper: **"📡 Read from Controller Shelly"** / **"📡 Read from Dashboard Shelly"** (IP entered above),
+- then **"Import & apply"**.
+
+The configurator detects the script itself. Import both scripts one after the other, in any order. The Shelly IPs are taken over as well.
 
 ### Uploading a script manually
 
-Without the helper (the instructions are also available as an expandable section in the configurator):
-
-1. In the result step, click "🔗 Save complete script from GitHub".
-2. Open the Shelly's IP in your browser (e.g. `http://192.168.178.151`) and go to "Scripts".
-3. Stop and delete an old script of the same name. **Remove other scripts as well** (see [Several scripts](#several-scripts-on-one-shelly)).
-4. "Create script" ("Add script" on older firmware), give it a name, save.
-5. Open the downloaded file in a text editor, copy everything and paste it into the code editor.
-6. "Save", then "Start", and enable **"Run on startup"**.
-7. Check in the log that the script runs without errors.
+1. In the result, "🔗 Save complete script from GitHub".
+2. Open the Shelly's IP in the browser (e.g. `http://192.168.1.50`), "Scripts".
+3. Stop and delete the old script, **other scripts as well** (see [Several scripts](#several-scripts-on-one-shelly)).
+4. "Create script", give it a name, save.
+5. Open the file in a text editor, copy the content into the code editor.
+6. "Save", "Start", enable **"Run on startup"**.
+7. Check the log for errors.
 
 ### Checking a Shelly's memory
 
-With the helper running, expand **"Check memory"** on the start page, enter the IP of any Shelly and click **"🔍 Check memory"**. With **25,000 bytes of total memory** or more, everything is fine. If a script is already running, the free memory is naturally lower – so the configurator then calculates the total as free + used and also shows how much the script uses (and its peak). This also works on a new Shelly without a script.
-
-For reference: the zenDash-API + Watchdog script uses around 13.5 kB in operation with two batteries, and around 17.8 kB at peak.
+Start page → expand **"Check memory"** → enter IP → **"🔍 Check memory"** (helper only). Shows total memory (free + used), usage and peak of a running script. Sufficient: **25,000 bytes total memory or more**. Also works without a script.
 
 ### Switching a script on and off
 
-With the helper running (3.3.0 or newer), the start page shows a **switch** next to each Shelly under **"Your Shellys"**, together with the current state ("running" or "stopped"). It only switches the suite's script on that Shelly; other scripts are left alone.
+Start page → **"Your Shellys"**: a **switch** with state ("running"/"stopped") per Shelly, helper only. Only the suite's script is switched.
 
-- Every switch action asks for **confirmation** first; nothing happens until you click **"Start"** or **"Stop"**.
-- Switching is **permanent**: **On** starts the script and turns autostart on, so it runs again after a restart of the Shelly. **Off** stops the script and turns autostart off, so it stays off after a restart too, until you switch it on again.
-- **Controller off** means: no more control. **Dashboard Shelly off** means: the dashboard no longer gets data, control keeps running.
-- If autostart was set differently on the Shelly itself, this is shown next to the state, e.g. "running · autostart off".
-- If there is no matching script on the Shelly, or more than one, it says "no matching script" and there is no switch.
-- The IPs come from the last upload.
+- Every switch asks for **confirmation** ("Start" or "Stop").
+- **On** = start script + autostart on, **Off** = stop script + autostart off; persists across restarts.
+- **Controller off:** no control. **Dashboard Shelly off:** no dashboard data, control continues.
+- Deviating autostart is shown, e.g. "running · autostart off".
+- No or several matching scripts: "no matching script", no switch.
+- IPs from the last upload (see [Resetting remembered IPs](#resetting-remembered-ips)).
 
-### Backing up your configuration
+### Backing up the configuration
 
-After every change, click "💾 Save CONFIG block only" or "🔗 Save complete script from GitHub" in the result step and keep the file. The complete script carries the version in its file name – handy if you want to keep several versions. You can [import](#importing-an-existing-configuration) both files again later with "📂 Load file…". This way you're back up and running within minutes if a Shelly fails or is replaced.
+After every change, "💾 Save CONFIG block only" or "🔗 Save complete script from GitHub" and keep the file (complete script with version in the file name). Restore via "📂 Load file…", see [importing](#importing-a-configuration).
 
 ### Recording a log
 
-For troubleshooting – for example when a script doesn't start or behaves oddly – the configurator records a Shelly's messages. This only works with the [local helper](#recommended-the-local-helper-exe-installer).
+Records a Shelly's messages. Only with the [helper](#local-helper-recommended).
 
-1. In the start dialog, choose **"Record log"**.
-2. Enter the Shelly's IP (or click Controller Shelly / Dashboard Shelly) and click **"Show scripts"**.
-3. Select the script you want.
-4. Choose the duration: **140 seconds** or **900 seconds** (15 minutes).
-5. Click **"Start recording"**.
+1. Start dialog → **"Record log"**.
+2. Enter IP (or click Controller/Dashboard Shelly) → **"Show scripts"**.
+3. Select script.
+4. Duration: **140 s** or **900 s** (15 min).
+5. **"Start recording"**.
 
-The helper stops the script, restarts it and records for the chosen duration. The log is then saved automatically as a file, e.g. `zerooutput_multi_kvs_v5.1.7_261010-1432.log`. You can see the last lines directly in the configurator. If the script is not running after the recording, the configurator points this out – the cause is then usually in the log.
+The helper restarts the script, records and saves the log as a file, e.g. `zerooutput_multi_kvs_v5.4.0_261010-1432.log`. The configurator shows the last lines and a note if the script is not running afterwards.
 
-* **Filtered (default):** "Record only output of the selected script" is ticked – the log only contains what the script itself prints.
-* **Unfiltered:** remove the tick – then all messages from the Shelly are added, including system messages. You need this if the script does not start, because the Shelly reports start errors or low memory as system messages. Lines from the script are then marked with `[Script 8]`.
-
-About size: for the Controller, 900 seconds are around 225 control cycles. Filtered, the log is roughly 150–450 KB depending on the number of batteries, unfiltered correspondingly more – no problem for a text editor.
-
-**Masking:** webhook IDs, tokens, API keys, passwords and phone numbers are replaced by `***` during recording; only the last 4 characters of serial numbers remain. IP addresses are kept because they are needed for troubleshooting. This makes it easier to share the log in an issue or forum – still, skim it briefly first.
-
-⚠️ For the Controller, control pauses for a few seconds during the restart. Keep the page and the helper open until the end. If the debug log is switched off on the Shelly, the helper switches it on only for the recording and off again afterwards.
-
-Tip: for more detail, switch on the script's [debug output](#functions-in-the-result-step) beforehand.
-
-For recordings over several hours, use the [WebSocket log grabber](https://github.com/surfer1264/Zendure-Stuff/tree/main/shelly_script/Script_poller) (German).
+- **Filtered (default):** "Record only output of the selected script" – script output only.
+- **Unfiltered:** untick – system messages as well (needed if the script does not start or memory is short). Script lines are marked `[Script 8]`.
+- **Size:** 900 s ≈ 225 control cycles for the Controller, filtered about 150–450 KB.
+- **Masking:** webhook IDs, tokens, API keys, passwords and phone numbers are replaced by `***`, serial numbers except the last 4 characters. IP addresses remain. Still review before sharing.
+- ⚠️ For the Controller, control pauses for a few seconds during the restart. Keep the page and helper open. A switched-off debug log is switched on by the helper only for the recording.
+- More detail: switch on [debug output](#result-step) beforehand. Recordings over hours: [WebSocket log grabber](https://github.com/surfer1264/Zendure-Stuff/tree/main/shelly_script/Script_poller) (German).
 
 ### Resetting remembered IPs
 
-The helper stores the IPs in the file `zendure_helper_config.json` – either next to the helper file or, if it can't write there, here:
+The IPs are stored in `zendure_helper_config.json` next to the helper file or, without write access there, in:
 
-* **Windows:** `%APPDATA%\ZendureHelper\`
-* **macOS:** `~/Library/Application Support/ZendureHelper/`
+- **Windows:** `%APPDATA%\ZendureHelper\`
+- **macOS:** `~/Library/Application Support/ZendureHelper/`
 
-Delete the file, and the configurator will ask for the IPs again next time.
+Delete the file; the configurator asks again on the next start.
 
 ### Verifying the download
 
-For every file, the [releases page](https://github.com/surfer1264/Zendure-Stuff/releases/latest) has a `.sha256` file with the same name. Use it to verify that your download is exactly the file produced by the build.
+For every file the [releases page](https://github.com/surfer1264/Zendure-Stuff/releases/latest) has a `.sha256` file.
 
 **Windows (PowerShell)** – prints `True` or `False`:
 
@@ -421,7 +373,7 @@ For every file, the [releases page](https://github.com/surfer1264/Zendure-Stuff/
 (Get-FileHash .\zendure_local_helper-windows.exe -Algorithm SHA256).Hash -eq (Get-Content .\zendure_local_helper-windows.exe.sha256).Split(' ')[0]
 ```
 
-For the 32-bit version, use `zendure_local_helper-windows-x86.exe`.
+32-bit: use `zendure_local_helper-windows-x86.exe`.
 
 **macOS (Terminal):**
 
@@ -429,29 +381,29 @@ For the 32-bit version, use `zendure_local_helper-windows-x86.exe`.
 shasum -a 256 -c zendure_local_helper-macos.sha256
 ```
 
-`OK` = all good. `FAILED` = do **not** run the file, download it again.
+`OK` = fine. `FAILED` = do **not** run the file, download it again.
 
 ---
 
 ## 8. Download
 
-In the configurator itself: start dialog → **"Downloads"** – helper and dashboard proxy in the latest version, your own operating system highlighted, plus the apps for Home Assistant.
+In the configurator: start dialog → **"Downloads"** (helper, dashboard proxy, Home Assistant apps; own operating system highlighted).
 
 | What | Links |
-|---|---|
-| Helper Windows (64 bit) | [Download](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows.exe.sha256) |
-| Helper Windows (32 bit) | [Download](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows-x86.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows-x86.exe.sha256) |
+| --- | --- |
+| Helper Windows (64-bit) | [Download](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows.exe.sha256) |
+| Helper Windows (32-bit) | [Download](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows-x86.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows-x86.exe.sha256) |
 | Helper macOS (Apple Silicon) | [Download](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-macos) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-macos.sha256) |
 | Dashboard proxy Windows | [Download](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-windows.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-windows.exe.sha256) |
 | Dashboard proxy macOS | [Download](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-macos) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-macos.sha256) |
 | All versions | [Releases page](https://github.com/surfer1264/Zendure-Stuff/releases/latest) |
 | Web configurator | [open in browser](https://raw.githack.com/surfer1264/Zendure-Stuff/main/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html) |
 
-Source files – **View** opens the file on GitHub, **Download** delivers the plain file. If the browser only shows it as text: right-click → “Save link as …”.
+Source files – **View** on GitHub, **Download** as raw file (if shown as text: right-click → "Save link as …").
 
 | File | Purpose | Links |
-|---|---|---|
-| `zendure-multi-configurator_multilang.html` | configurator as a single HTML file | [View](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html) |
+| --- | --- | --- |
+| `zendure-multi-configurator_multilang.html` | configurator as an HTML file | [View](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html) |
 | `zendure_local_helper.py` | helper as a Python script | [View](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/local_helper/zendure_local_helper.py) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/Multiconfigurator/local_helper/zendure_local_helper.py) |
 | `proxy_start.cmd` | start the helper via Python (Windows) | [View](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/local_helper/proxy_start.cmd) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/Multiconfigurator/local_helper/proxy_start.cmd) |
 | `CHANGELOG.md` | changes per version (German) | [View](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/Multiconfigurator/CHANGELOG.md) |

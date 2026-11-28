@@ -69,7 +69,7 @@ Le [Configurator](../Multiconfigurator/readme_FR.md) reprend la liste des appare
 
 Dans le dossier [Deploy](Deploy) :
 
-1. **Créer soi-même `myconfig.js`** (absent du dépôt, listé dans `.gitignore`). Contenu : uniquement le bloc `let CONFIG = { ... };`, p. ex. via « 💾 Enregistrer seulement le bloc CONFIG » dans le [Configurator](../Multiconfigurator/readme_FR.md#les-fonctions-de-létape-résultat).
+1. **Créer soi-même `myconfig.js`** (absent du dépôt, listé dans `.gitignore`). Contenu : uniquement le bloc `let CONFIG = { ... };`, p. ex. via « 💾 Enregistrer seulement le bloc CONFIG » dans le [Configurator](../Multiconfigurator/readme_FR.md#étape-résultat).
 2. Saisir `SHELLY_IP` et `SKRIPTNAME` (par défaut `zd`) dans `deploy.cmd`.
 3. Lancer `deploy.cmd`.
 
@@ -262,7 +262,7 @@ Les batteries lithium devraient de temps en temps être chargées à fond pour q
 
 Depuis zenDash API 2.x et AkkuVolt Watchdog 1.x :
 
-1. Passer par le Configurator : [Passer des anciens scripts séparés au nouveau script](../Multiconfigurator/readme_FR.md#passer-des-anciens-scripts-séparés-au-nouveau-script).
+1. Passer par le Configurator : [Messages](../Multiconfigurator/readme_FR.md#messages) (« configuration dans l'ancien format »).
 2. **Arrêter les anciens scripts et désactiver « Run on startup »** (ou les supprimer), sinon les messages arrivent en double.
 3. Tableau de bord : saisir le nouveau numéro de script dans le proxy sous `/setup`.
 

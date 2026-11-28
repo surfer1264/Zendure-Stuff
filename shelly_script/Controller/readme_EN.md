@@ -90,7 +90,7 @@ What this looks like in detail: [Install and Run Shelly Script](https://github.c
 
 The [Deploy](Deploy) folder contains tools (Windows, Python 3 required) that insert your own configuration, minify the script and upload it:
 
-1. In the `Deploy` folder (next to `deploy.cmd`), **create the file `myconfig.js` yourself** – it is intentionally not in the repository. It contains only your `let CONFIG = { ... };` block. The easiest way to get it is from the [Configurator](../Multiconfigurator/readme_EN.md#functions-in-the-result-step) via "💾 Save CONFIG block only"; alternatively copy the block from `zerooutput_multi_kvs_src.js` and adjust it. Comment lines before or after it do no harm.
+1. In the `Deploy` folder (next to `deploy.cmd`), **create the file `myconfig.js` yourself** – it is intentionally not in the repository. It contains only your `let CONFIG = { ... };` block. The easiest way to get it is from the [Configurator](../Multiconfigurator/readme_EN.md#result-step) via "💾 Save CONFIG block only"; alternatively copy the block from `zerooutput_multi_kvs_src.js` and adjust it. Comment lines before or after it do no harm.
 
     ```js
     // myconfig.js – only the CONFIG block

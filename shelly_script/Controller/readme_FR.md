@@ -90,7 +90,7 @@ Détails : [chapitre 5](gesamtdoku.md#5-smartmeter-anbindung---die-drei-grid-que
 
 Le dossier [Deploy](Deploy) contient des outils (Windows, Python 3 nécessaire) qui insèrent ta propre configuration, minifient le script et le chargent :
 
-1. Dans le dossier `Deploy` (à côté de `deploy.cmd`), **crée toi-même le fichier `myconfig.js`** – il n'est volontairement pas dans le dépôt. Il contient uniquement ton bloc `let CONFIG = { ... };`. Le plus simple est de l'obtenir depuis le [configurateur](../Multiconfigurator/readme_FR.md#les-fonctions-de-létape-résultat) via « 💾 Enregistrer seulement le bloc CONFIG » ; sinon copier le bloc de `zerooutput_multi_kvs_src.js` et l'adapter. Des lignes de commentaire avant ou après ne gênent pas.
+1. Dans le dossier `Deploy` (à côté de `deploy.cmd`), **crée toi-même le fichier `myconfig.js`** – il n'est volontairement pas dans le dépôt. Il contient uniquement ton bloc `let CONFIG = { ... };`. Le plus simple est de l'obtenir depuis le [configurateur](../Multiconfigurator/readme_FR.md#étape-résultat) via « 💾 Enregistrer seulement le bloc CONFIG » ; sinon copier le bloc de `zerooutput_multi_kvs_src.js` et l'adapter. Des lignes de commentaire avant ou après ne gênent pas.
 
     ```js
     // myconfig.js – uniquement le bloc CONFIG

@@ -61,7 +61,7 @@ Diese Fragen stellt dir der Configurator. Alles andere ist sinnvoll voreingestel
 
 ### Dauerhaft, z. B. einen Speicher hinzufügen oder die Leistung ändern
 
-1. [Helfer](../Multiconfigurator/readme.md#empfohlen-der-lokale-helfer-exe-installer) starten, **„Neu konfigurieren oder manuell updaten“** wählen.
+1. [Helfer](../Multiconfigurator/readme.md#lokaler-helfer-empfohlen) starten, **„Neu konfigurieren oder manuell updaten“** wählen.
 2. Unter „Funktionen“ **„📡 Vom Controller-Shelly lesen“** – deine aktuelle Konfiguration wird übernommen.
 3. Ändern, z. B. unter „Geräte“ einen Speicher hinzufügen.
 4. Im Ergebnis **„⚡ Direkt hochladen“**. Der Controller startet neu, fertig.
