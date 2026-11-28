@@ -43,7 +43,7 @@ The dashboard runs at `http://<proxy-address>:8000/`.
 ### Page layout
 
 | Area | Content |
-|---|---|
+| --- | --- |
 | **Header** | status dot with time and date, next to it sunrise and sunset. **Padlock**, **⚙ View** menu |
 | **Overview – Now** | grid import/export and Solarflow power (sum of all batteries), each with a history curve |
 | **Overview – Control** | setpoint, discharge lock and fixed discharge for all batteries |
@@ -65,7 +65,7 @@ The page starts **locked** and only displays ("View only"). The **padlock** enab
 ### "View" menu
 
 | Entry | Effect |
-|---|---|
+| --- | --- |
 | **View size** (A1–A3) | text and controls: Normal, Large (default), Extra large |
 | **Day/night view** | light or dark. Without switching, the device setting applies |
 | **Language** | DE → EN → FR. Default: browser language |
@@ -81,7 +81,7 @@ All settings except **Feed-in** apply **per browser** and survive a reload. The 
 Not while typing in an input field and not with Ctrl, Alt or Cmd.
 
 | Key | Effect |
-|---|---|
+| --- | --- |
 | **Z** | opens the [schedule](#schedule) |
 | **T** | **Details** on/off |
 | **O** | expand/collapse the **overview** |
@@ -93,7 +93,7 @@ Not while typing in an input field and not with Ctrl, Alt or Cmd.
 The **Devices | Energy flow** switch changes the view. The round **Details** button (`</>`) next to it shows KVS keys (e.g. `zdmc_setpoint`), IP addresses and raw codes (`acMode`, `socLimit`, `gridReverse`). Both settings apply per browser.
 
 | Area | Content |
-|---|---|
+| --- | --- |
 | **Head** | name, online dot, flame while the heater is on (`heatState` = 1). State at the AC connection: "feeding in", "charging from grid", "off-grid" (only off-grid output ≥ 5 W), "standby" (PV may charge meanwhile). On a fault "unreachable" or "stale" |
 | **Power** | power at the AC connection |
 | **Charge bar** | state of charge (SOC). Hatched: below the reserve (`minSoc`) and above the charge limit. Below it the working range, e.g. `Range 15–100 %`, and the usable share. On the right "100 %: N days ago", tap shows the date ([Last full charge](readme_EN.md#last-full-charge)) |
@@ -108,7 +108,7 @@ The **Devices | Energy flow** switch changes the view. The round **Details** but
 Shows PV, device, battery, home, grid and off-grid. Dots run in the direction of flow, faster and thicker with more power. Grid and home always cover all devices (home = grid balance + sum of outputs + [feed-in](#feed-in-in-the-energy-flow)). Off-grid only appears if a device in the selection has an off-grid socket; if it is off, it reads "socket off".
 
 | Control | Effect |
-|---|---|
+| --- | --- |
 | **Device selection** (top left) | Total or a single device. If it does not fit on one line, it can be swiped sideways. Remembered |
 | **Background** (round button, top right) | steps through **Off → Picture → Motion**, the icon shows the state. Default: Off. Hidden without a location on the Shelly |
 | **Full screen** (button with four corners) | phone and tablet in landscape only: energy flow on the whole display. Exit with the same button, the back gesture or by turning to portrait |
@@ -126,7 +126,7 @@ For another feed-in in the household (e.g. balcony power plant) measured by a Sh
 Set up under **View → Feed-in**:
 
 | Field | Effect |
-|---|---|
+| --- | --- |
 | **Switch** | on/off, saves immediately |
 | **Name** | label of the node, at most 24 characters |
 | **IP address Shelly 1 / 2** | up to two Shellys, values are added |
@@ -151,7 +151,7 @@ Open via **View → Schedule**, key **Z** or `http://<proxy-address>:8000/zeitpl
 **Requirement:** watchdog on in the zendash script (`watchdog.enabled: true`). Only monitored devices (`watch: true`) are switched.
 
 | Area | Content |
-|---|---|
+| --- | --- |
 | **Schedule active** | schedule on/off, the windows are kept |
 | **Today** | per device state, timeline (teal = zero feed-in, orange = fixed discharge, grey = blocked, red line = now) and the **follows** switch. Devices that do not follow are never switched by the proxy (e.g. to supply an off-grid socket) |
 | **Discharge windows** | list of windows. Tap opens: from/to, mode (power for "fixed discharge"), weekdays, shortcuts "daily · Mon–Fri · Sat, Sun". Windows past midnight count for the start day |
@@ -181,7 +181,7 @@ All settings go to the Controller and take effect at its next control cycle. A c
 **Overview → Control** (all batteries):
 
 | Control | Effect | Range |
-|---|---|---|
+| --- | --- | --- |
 | **Setpoint** | target for grid import. Negative = slight export, positive = slight import. Below it the tolerance (hysteresis) | −40 to +40 W, 5 W steps |
 | **Discharge lock** | after discharging to the reserve (`minSoc`), a battery only delivers again from reserve + this value. After a Controller restart, effective only once the reserve is reached again. Confirm with ↵ or "Done". Locked (value 3) if for one battery charge limit (`maxSoc`) − reserve (`minSoc`) < 14 points. From Controller 5.2.4 | 3 to (smallest `maxSoc` − `minSoc`) − 11 % |
 | **Fixed discharge** | fixed discharge power instead of control. Confirm with ↵ or "Done". While active, the setpoint tile shows a note | `0` = off, otherwise from `dischargeStartupPower` (default 40 W) |
@@ -189,7 +189,7 @@ All settings go to the Controller and take effect at its next control cycle. A c
 **Device card → Control:**
 
 | Control | Effect | Range |
-|---|---|---|
+| --- | --- | --- |
 | **Discharge allowed** | battery may deliver to the home. After a [discharge lock on undervoltage](readme_EN.md#discharge-lock-on-undervoltage) switch it back on by hand | on/off |
 | **Charging from grid allowed** | battery may take surplus from the grid | on/off |
 | **Reserve (`minSoc`)** | no discharging below this state of charge; also set on the device. −/+ in 1 % steps (hold = fast), then **Apply** or **Discard**. Switching tabs or locking discards. An increase is rejected if the discharge lock no longer fits (`minSoc` ≤ `maxSoc` − 11 − discharge lock) | 10 % to 5 points below the effective charge limit (lower of `maxSoc` and `socSet`) |
@@ -197,7 +197,7 @@ All settings go to the Controller and take effect at its next control cycle. A c
 **Device card → Charge:**
 
 | Control | Effect | Range |
-|---|---|---|
+| --- | --- | --- |
 | **Grid charging power** | selects the power, no effect yet | steps from `maxInputPower`, e.g. for 800 W: Off · 200 · 400 · 600 · Max |
 | **Start / Stop manual charging** | starts or stops charging | – |
 
@@ -206,7 +206,7 @@ On start the dashboard switches "Discharge allowed" and "Charging from grid allo
 **Device card → Off-grid** (devices with an off-grid socket only):
 
 | Control | Effect | Range |
-|---|---|---|
+| --- | --- | --- |
 | **Off-grid mode (`gridOffMode`)** | switches the off-grid socket, saves immediately to `zdmc_devN_gridOffMode`. Marked = stored mode. "On device: …" shows the actual value, orange if different | Off (`2`) · On (`0`) · Eco (`1`, switches off when idle – not always reliable) |
 
 The Controller only transfers the mode when it changes in the KVS, not at start and not after a change in the app. Without a stored mode the socket stays unchanged ("not yet in KVS"). To restore a mode changed in the app, briefly select another mode and then the desired one. Requires Controller 5.3.8 and dashboard script 4.1.0.
@@ -216,7 +216,7 @@ The Controller only transfers the mode when it changes in the KVS, not at start 
 ### What the display shows
 
 | Display | Meaning |
-|---|---|
+| --- | --- |
 | **Grid import / export** | grid balance with direction and comparison to the setpoint, curve of the last 2 min |
 | **Solarflow power** | sum of all batteries (+ delivering, − charging), average state of charge, curve. The curves restart after a reload |
 | **Weakest cell** | meaningful only under load. For monitored batteries with lock threshold ("lock < 2.90 V"): yellow below `minVoltReset`, red below `minVoltWarn`. Otherwise yellow below 3.0 V, red below 2.8 V |
@@ -240,7 +240,7 @@ Request rate, interface and value ranges: [API description](API.md).
 There is **one** proxy (`zendure_proxy.py`). Only the way of starting it differs:
 
 | Option | Suitable for | Start | Browser opens |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Ready-made program** | Windows or Mac with Apple Silicon, no Python | double-click | yes |
 | **Python script** | PC, laptop, Raspberry Pi | `python3 zendure_proxy.py` | yes (with a screen) |
 | **Synology** | continuous operation on the NAS | Task Scheduler | no |
@@ -271,7 +271,7 @@ Setup is the same everywhere: start the proxy, open it in the browser, enter IP 
     python3 zendure_proxy.py
     ```
 
-    On Windows often `python` or `py`. Keep the window open, stop with `Ctrl+C`. The start summary (German) shows the HTML file found, the configuration location and under **Im Netz** ("on the network") the address for other devices, e.g. `http://192.168.178.21:8000/`.
+    On Windows often `python` or `py`. Keep the window open, stop with `Ctrl+C`. The start summary (German) shows the HTML file found, the configuration location and under **Im Netz** ("on the network") the address for other devices, e.g. `http://<proxy-IP>:8000/`.
 
 4. **Set up:** on the first visit the setup page appears. Enter **Shelly IP** (of the **dashboard Shelly**, not the Controller) and **Script ID**, then **"Speichern & testen"** (save & test). On error nothing is saved. The settings are stored in `zendure_proxy_config.json`; change them at `http://<proxy-address>:8000/setup`.
 
@@ -325,7 +325,7 @@ In short: add the repository `https://github.com/surfer1264/ha-zendure-apps` in 
 For the Python script and the program (started from a console):
 
 | Option | Effect |
-|---|---|
+| --- | --- |
 | *(none)* | normal, one log line per request |
 | `-q` | quiet: start summary only |
 | `-s` | silent: no output except errors |
@@ -352,7 +352,7 @@ Home Assistant app: `/share/zendure/bericht.html`. With a report, the footer sho
 All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant to the app's address.
 
 | Address | Content |
-|---|---|
+| --- | --- |
 | `/` | dashboard (`/klassisch` and `/neu` redirect here) |
 | `/setup` | setup: IP and script number |
 | `/zeitplan` | [schedule](#schedule), needs `zeitplan.py` |
@@ -376,7 +376,7 @@ All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant 
 ## If it does not work
 
 | Symptom | Solution |
-|---|---|
+| --- | --- |
 | Empty page, "Failed to fetch" | HTML file opened by double-click. Open via `http://localhost:8000/` |
 | Setup page instead of dashboard | proxy not set up, or `zendure_proxy_config.json` missing or damaged. Set it up again |
 | "Speichern & testen" reports an error | IP or script number wrong – check with the test from [step 2](#start-as-a-python-process). Use the IP of the **dashboard Shelly** |

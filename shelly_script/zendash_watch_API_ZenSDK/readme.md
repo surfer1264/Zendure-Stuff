@@ -4,61 +4,50 @@
 
 # Dashboard-Shelly - API + Watchdog
 
-Ein Shelly-Script für deinen **Dashboard-Shelly**, das zwei Aufgaben rund um deine Zendure-Speicher übernimmt:
+Shelly-Script für den **Dashboard-Shelly** mit zwei Funktionen, einzeln ein- und ausschaltbar:
 
-- **API für das Dashboard** – Das [Dashboard](dashboard.md) zeigt darüber Netzbezug, Ladestand und Leistung deiner Speicher an. Außerdem kannst du Einstellungen des Controllers ändern und manuelles Laden starten.
-- **Watchdog** – Das Script meldet dir per Signal, WhatsApp oder Webhook, wenn ein Akku voll ist, zu warm wird, eine Zelle zu wenig Spannung hat oder ein Speicher nicht mehr erreichbar ist. Morgens und abends kommt zusätzlich eine kurze Übersicht.
+| Funktion | Aufgabe |
+| --- | --- |
+| **API** | liefert dem [Dashboard](dashboard.md) Netzbezug, Ladestand und Leistung der Speicher, schreibt Einstellungen des Controllers, steuert manuelles Laden |
+| **Watchdog** | meldet per Signal, WhatsApp oder Webhook: Akku voll, zu warm, Zelle unter Mindestspannung, Speicher nicht erreichbar. Morgens und abends eine Übersicht. Sperrt bei Unterspannung das Entladen |
 
-Beide Teile lassen sich einzeln ein- und ausschalten. Ein einziges Script fragt die Speicher ab und teilt die Daten zwischen beiden Aufgaben – das spart Speicher auf dem Shelly und entlastet deine Zendure-Geräte. Früher waren es zwei getrennte Scripte (zenDash-API 2.x und AkkuVolt-Watchdog 1.x), die zusammen je nach Anzahl der Speicher an die Speichergrenze des Shelly stießen.
+Ein Script fragt die Speicher ab und teilt die Daten zwischen beiden Funktionen. Das spart Speicher auf dem Shelly und Abfragen an den Zendure-Geräten.
 
-Die aktuelle Version und alle Änderungen stehen in den Changelogs: [Shelly-Script](CHANGELOG.md) und [Dashboard und Proxy](CHANGELOG_dashboard.md).
+Versionen und Änderungen: [Changelog Shelly-Script](CHANGELOG.md) · [Changelog Dashboard und Proxy](CHANGELOG_dashboard.md)
 
 ---
 
 ## Inhalt
 
-- [Was du brauchst](#was-du-brauchst)
-- [So arbeitet das Script](#so-arbeitet-das-script)
-- [Installation](#installation)
-- [Konfiguration](#konfiguration)
-- [Dashboard](#dashboard)
-- [Nachrichten](#nachrichten)
-- [Manuelles Laden und Auto-Stop](#manuelles-laden-und-auto-stop)
-- [Entladesperre bei Unterspannung](#entladesperre-bei-unterspannung)
-- [Letzte Vollladung](#letzte-vollladung)
-- [Umstieg von den alten Scripten](#umstieg-von-den-alten-scripten)
-- [Script auf einen anderen Shelly umziehen](#script-auf-einen-anderen-shelly-umziehen)
-- [Speicherbedarf](#speicherbedarf)
-- [Fehlersuche](#fehlersuche)
-- [Download](#download)
+- [Voraussetzungen](#voraussetzungen) · [Abfragetakt](#abfragetakt) · [Installation](#installation) · [Konfiguration](#konfiguration)
+- [Dashboard](#dashboard) · [Nachrichten](#nachrichten) · [Manuelles Laden und Auto-Stop](#manuelles-laden-und-auto-stop)
+- [Entladesperre bei Unterspannung](#entladesperre-bei-unterspannung) · [Letzte Vollladung](#letzte-vollladung)
+- [Umstieg von den alten Scripten](#umstieg-von-den-alten-scripten) · [Script auf einen anderen Shelly umziehen](#script-auf-einen-anderen-shelly-umziehen)
+- [Speicherbedarf](#speicherbedarf) · [Fehlersuche](#fehlersuche) · [Download](#download)
 
 ---
 
-## Was du brauchst
+## Voraussetzungen
 
-- **Einen eigenen Shelly** mit Script-Funktion (Generation 2 oder neuer: Plus, Pro, Gen3 …). Das Script läuft immer auf einem anderen Shelly als der Controller – beide zusammen passen nicht in den Speicher eines Shelly.
-- **Zendure-Speicher mit lokaler Schnittstelle** (zenSDK), erreichbar unter `http://<IP-des-Speichers>/properties/report`. Getestet mit SolarFlow 2400 Pro und SolarFlow 800.
-- **Den [Controller](../Controller/readme.md)** auf deinem Controller-Shelly, wenn du das Dashboard nutzen willst. Das Dashboard liest und schreibt dessen Einstellungen. Nutzt du nur den Watchdog, brauchst du ihn nicht.
-- **Für Nachrichten** (optional):
-  - Signal oder WhatsApp: einen kostenlosen API-Key von [CallMeBot](https://www.callmebot.com)
-  - oder einen Webhook, zum Beispiel in Home Assistant
+- **Eigener Shelly** mit Script-Funktion (Generation 2 oder neuer: Plus, Pro, Gen3 …). Controller und dieses Script passen nicht gemeinsam auf einen Shelly.
+- **Zendure-Speicher mit zenSDK**, erreichbar unter `http://<IP-Speicher>/properties/report`. Getestet mit SolarFlow 2400 Pro und SolarFlow 800.
+- **[Controller](../Controller/readme.md)** auf dem Controller-Shelly – nur für das Dashboard nötig, nicht für den Watchdog allein.
+- **Nachrichten** (optional): kostenloser API-Key von [CallMeBot](https://www.callmebot.com) für Signal/WhatsApp, oder ein Webhook (z. B. Home Assistant).
 
-> **Hinweis:** Auf dem Controller-Shelly darf **kein Passwortschutz** aktiv sein. Sonst kann dieses Script die Einstellungen dort nicht lesen und schreiben.
+> **Hinweis:** Auf dem Controller-Shelly darf **kein Passwortschutz** aktiv sein, sonst kann das Script dessen Einstellungen nicht lesen und schreiben.
 
 ---
 
-## So arbeitet das Script
+## Abfragetakt
 
-Das Script richtet sein Tempo danach, ob gerade jemand zuschaut:
+| Situation | Abfrage |
+| --- | --- |
+| **Dashboard geöffnet** | Netzmessung und alle Speicher alle 8 s; der Watchdog prüft diese Werte mit |
+| **Manuelles Laden läuft** | alle 8 s, auch bei geschlossenem Dashboard (für den Auto-Stop) |
+| **Cloud-Upload ohne Dashboard** | ein Durchlauf pro Minute auf Anstoß des Proxys ([ThingSpeak/ThingsBoard](#verlauf-in-thingspeak-oder-thingsboard)) |
+| **Sonst** | nur der Watchdog, alle 120 s, nur überwachte Speicher. Die Netzmessung ruht |
 
-| Situation | Was passiert |
-|---|---|
-| **Dashboard ist geöffnet** | Alle 8 Sekunden werden Netzmessung und alle Speicher abgefragt. Der Watchdog prüft diese Werte gleich mit. |
-| **Manuelles Laden läuft** | Ebenfalls alle 8 Sekunden, auch wenn das Dashboard geschlossen ist. So erkennt das Script, wann der Akku voll ist. |
-| **Cloud-Upload ohne Dashboard** | Der Proxy lässt das Script einmal pro Minute Netzmessung und alle Speicher abfragen – ein einzelner Durchlauf, kein 8-Sekunden-Takt (siehe [Verlauf in ThingSpeak oder ThingsBoard](#verlauf-in-thingspeak-oder-thingsboard)). |
-| **Niemand schaut zu** | Nur der Watchdog fragt alle 120 Sekunden die überwachten Speicher ab. Die Netzmessung ruht. |
-
-Abfragen, Schreibvorgänge und Nachrichten laufen immer **nacheinander**, nie gleichzeitig. Das hält den Speicherbedarf auf dem Shelly niedrig.
+Abfragen, Schreibvorgänge und Nachrichten laufen nacheinander, nie gleichzeitig.
 
 ---
 
@@ -66,33 +55,33 @@ Abfragen, Schreibvorgänge und Nachrichten laufen immer **nacheinander**, nie gl
 
 ### Empfohlen: mit dem Configurator
 
-Der [Configurator](../Multiconfigurator/readme.md) fragt alles ab, übernimmt Geräteliste, Netzquelle und Benachrichtigungen aus der Controller-Konfiguration und lädt das Script mit dem Helfer direkt auf deinen Dashboard-Shelly (Script-Name `zd`). Auch Updates laufen darüber.
+Der [Configurator](../Multiconfigurator/readme.md) übernimmt Geräteliste, Netzquelle und Benachrichtigungen aus der Controller-Konfiguration und lädt das Script über den Helfer auf den Dashboard-Shelly (Script-Name `zd`). Updates laufen ebenso.
 
 ### Von Hand über die Shelly-Weboberfläche
 
-1. Die **minifizierte** Fassung [`zendash_watch_mini.js`](zendash_watch_mini.js) herunterladen. Nur diese passt in den Shelly – `zendash_watch_src.js` ist die lesbare Quellfassung.
-2. Den Block `let CONFIG = { ... };` anpassen (siehe [Konfiguration](#konfiguration)).
-3. Weboberfläche des Dashboard-Shelly öffnen (`http://<IP-des-Shelly>`) → **Scripts**. Andere Scripte auf diesem Shelly stoppen und löschen.
-4. Neues Script anlegen („Create script“, bei älterer Firmware „Add script“), Namen vergeben (z. B. `zd`), Code einfügen, **Save**, dann **Start**.
-5. **„Run on startup“** einschalten, damit das Script nach einem Stromausfall von selbst wieder startet.
+1. [`zendash_watch_mini.js`](zendash_watch_mini.js) herunterladen. Nur die minifizierte Fassung passt in den Shelly.
+2. Block `let CONFIG = { ... };` anpassen ([Konfiguration](#konfiguration)).
+3. Weboberfläche des Dashboard-Shellys → **Scripts**. Andere Scripte stoppen und löschen.
+4. Neues Script anlegen („Create script“ bzw. „Add script“), Name z. B. `zd`, Code einfügen, **Save**, **Start**.
+5. **„Run on startup“** einschalten.
 
 ### Für Fortgeschrittene: mit `deploy.cmd`
 
-Im Ordner [Deploy](Deploy) liegen Werkzeuge, die deine eigene Konfiguration einsetzen, das Script verkleinern und hochladen:
+Im Ordner [Deploy](Deploy):
 
-1. Im Ordner `Deploy` (neben `deploy.cmd`) die Datei **`myconfig.js` selbst anlegen** – sie liegt bewusst nicht im Repository. Sie enthält nur deinen `let CONFIG = { ... };`-Block, am einfachsten über „💾 Nur CONFIG-Block speichern“ im [Configurator](../Multiconfigurator/readme.md#die-funktionen-im-ergebnis-schritt). `myconfig.js` steht in der `.gitignore`, deine Zugangsdaten landen also nicht in einem Commit.
-2. In `deploy.cmd` eintragen: `SHELLY_IP` (Dashboard-Shelly) und `SKRIPTNAME` (Standard `zd`). `QUELLE=..\zendash_watch_src.js` und `MEINE_CONFIG=myconfig.js` sind schon vorbelegt.
+1. **`myconfig.js` selbst anlegen** (nicht im Repository, steht in `.gitignore`). Inhalt: nur der `let CONFIG = { ... };`-Block, z. B. über „💾 Nur CONFIG-Block speichern“ im [Configurator](../Multiconfigurator/readme.md#die-funktionen-im-ergebnis-schritt).
+2. In `deploy.cmd` `SHELLY_IP` und `SKRIPTNAME` (Standard `zd`) eintragen.
 3. `deploy.cmd` starten.
 
-> **Wichtig:** `deploy.cmd` nimmt immer den CONFIG-Block aus **deiner** Datei. Änderungen, die du direkt in `zendash_watch_src.js` machst, werden dabei überschrieben. Die verkleinerte Fassung mit deiner Konfiguration schreibt es nach `Deploy\upload_mini.js`. Diese Datei steht in der `.gitignore` und kommt nicht ins Repository; die `zendash_watch_mini.js` aus dem Repository bleibt unverändert.
+> **Wichtig:** `deploy.cmd` nimmt immer den CONFIG-Block aus `myconfig.js`; Änderungen in `zendash_watch_src.js` werden überschrieben. Ergebnis: `Deploy\upload_mini.js` (in `.gitignore`).
 
 ### Nach dem Start
 
-Im Log des Scripts erscheint eine Übersicht. Prüfe dort, ob alles so eingestellt ist, wie du es willst:
+Das Log zeigt eine Übersicht:
 
 ```text
 --------------------------------
-zenDash-API + Watchdog v4.4.2 (Dashboard/Proxy ab v5.0.0)
+zenDash-API + Watchdog v4.6.0 (Dashboard/Proxy ab v5.0.0)
 Module     : API AN | Watchdog AN
 Geraete    : SF2400[W] SF800[W]
 Watchdog   : alle 120 s, Offline-Alarm nach 10 min
@@ -100,24 +89,22 @@ Nachrichten: SIGNAL -> callmebot | Debug: AUS
 --------------------------------
 ```
 
-`[W]` hinter einem Gerät bedeutet: Der Watchdog überwacht es. Die Versionsnummer ist die deines Scripts.
-
-Sind Nachrichten und Watchdog eingeschaltet, bekommst du außerdem die Meldung **„✅ zenDash/Watchdog v… gestartet“**. So weißt du sofort, dass der Nachrichtenweg funktioniert.
+`[W]` = vom Watchdog überwacht. Bei eingeschalteten Nachrichten kommt zusätzlich **„✅ zenDash/Watchdog v… gestartet“** – damit ist der Nachrichtenweg geprüft.
 
 ---
 
 ## Konfiguration
 
-Alle Einstellungen stehen oben im Script im Block `let CONFIG = { ... }`. Nutzt du den Configurator, brauchst du hier nichts von Hand zu ändern.
+Alle Einstellungen stehen im Block `let CONFIG = { ... }` oben im Script. Mit dem Configurator ist hier nichts von Hand zu ändern.
 
 ### Geräte (`devices`)
 
-Trage **dieselben Speicher wie im Controller** ein – gleiche IP-Adressen, **gleiche Reihenfolge**. Die Reihenfolge ist wichtig: Das erste Gerät ist im Controller „Gerät 0“, das zweite „Gerät 1“ und so weiter.
+**Dieselben Speicher wie im Controller, in derselben Reihenfolge** – das erste Gerät ist im Controller „Gerät 0“.
 
 ```js
 devices: [
   {
-    ip: "192.168.178.143",
+    ip: "<IP-Speicher>",
     label: "SF2400",
     minSoc: 15,
     maxSoc: 100,
@@ -126,311 +113,226 @@ devices: [
     maxInputPower: 1000,
     maxOutput: 800,
     inputLimit: 0,
-    watch: true          // true = Watchdog ueberwacht dieses Geraet
+    watch: true
   },
   // ... weitere Geraete
 ],
 ```
 
 | Einstellung | Bedeutung |
-|---|---|
+| --- | --- |
 | `ip` | IP-Adresse des Speichers |
-| `label` | Name für Anzeige und Nachrichten. Im Morgen-/Abend-Update erscheinen nur die ersten 10 Zeichen. |
-| `minSoc`, `maxSoc`, `maxInputPower`, `maxOutput`, `dischargeAllowed`, `reverse` | Werte wie im Controller. Das Dashboard nutzt sie als Startwerte und Grenzen für die Regler. |
-| `inputLimit` | Ladeleistung aus dem Netz beim Start, normalerweise `0`. Gibt es im Controller-CONFIG nicht – dort kommt der Wert nur über die KVS. |
-| `watch` | `true`: Der Watchdog überwacht dieses Gerät. `false`: Es erscheint nur im Dashboard. Fehlt der Eintrag, gilt `true`. |
+| `label` | Name für Anzeige und Nachrichten; im Morgen-/Abend-Update die ersten 10 Zeichen |
+| `minSoc`, `maxSoc`, `maxInputPower`, `maxOutput`, `dischargeAllowed`, `reverse` | wie im Controller; Startwerte und Grenzen im Dashboard |
+| `inputLimit` | Ladeleistung aus dem Netz beim Start, normalerweise `0` (im Controller nur über die KVS) |
+| `watch` | `true` (Standard): vom Watchdog überwacht. `false`: nur im Dashboard |
 
-Kopierst du den Geräteblock aus dem Controller, darf `dryRun` stehen bleiben – der Eintrag wird hier ignoriert.
+Ein aus dem Controller kopiertes `dryRun` wird ignoriert.
 
-### Dashboard-Teil (`api`)
+### API (`api`)
 
-```js
-api: {
-  enabled: true,
-  kvsHost: "192.168.178.117",
-  hysteresis: 12,
-  dischargeStartupPower: 40,
-  gridSource: "remote",
-  gridSourceIp: "192.168.178.117",
-  gridSourceEmId: 0,
-  gridSourceUrl: "http://<IP-of-your-meter>/properties/report",
-  gridSourceField: "total_power",
-  gridSourceInvert: false,
-  pollIntervalSec: 8
-},
-```
+| Einstellung | Bedeutung | Standard |
+| --- | --- | --- |
+| `enabled` | Dashboard-Schnittstelle an/aus | `true` |
+| `kvsHost` | **IP des Controller-Shellys** (dort liegen die Einstellungen) | – |
+| `hysteresis` | nur Anzeige; **gleicher Wert** wie im Controller | `12` |
+| `dischargeStartupPower` | kleinster Wert der Fix-Entladung (außer 0); **gleicher Wert** wie im Controller | `40` |
+| `gridSource` | Netzmessung: `"remote"` (Shelly Pro 3EM im Netz, meist der Controller-Shelly), `"http_json"` (anderes Messgerät mit JSON), `"local"` (dieser Shelly ist ein Pro 3EM) | `"remote"` |
+| `gridSourceIp`, `gridSourceEmId` | bei `"remote"`: IP und Kanal; `gridSourceEmId` auch bei `"local"` | –, `0` |
+| `gridSourceUrl`, `gridSourceField`, `gridSourceInvert` | bei `"http_json"`: Adresse, Feld der Gesamtleistung (verschachtelt als Array, z. B. `["StatusSNS","SML","Watt_Summe"]`), Vorzeichen umdrehen | –, `"total_power"`, `false` |
+| `pollIntervalSec` | Abfragetakt bei geöffnetem Dashboard in s; unter 4 wird 8 | `8` |
 
-| Einstellung | Bedeutung |
-|---|---|
-| `enabled` | `true`: Dashboard-Schnittstelle an. `false`: nur Watchdog. |
-| `kvsHost` | **IP des Controller-Shelly** – dort liegen die Einstellungen des Controllers. |
-| `hysteresis` | Nur zur Anzeige im Dashboard. Muss **denselben Wert** haben wie im Controller. |
-| `dischargeStartupPower` | Kleinster erlaubter Wert für die Fix-Entladung (außer 0). Muss **denselben Wert** haben wie im Controller. |
-| `gridSource` | Woher kommt die Netzmessung? `"remote"`: ein Shelly Pro 3EM im Netz (meist der Controller-Shelly), `"http_json"`: ein anderes Messgerät mit JSON-Schnittstelle, `"local"`: nur wenn dieser Shelly selbst ein Pro 3EM ist. |
-| `gridSourceIp`, `gridSourceEmId` | bei `"remote"`: IP des Messgeräts und Kanal (meist 0). `gridSourceEmId` gilt auch bei `"local"`. |
-| `gridSourceUrl`, `gridSourceField`, `gridSourceInvert` | bei `"http_json"`: Adresse, Feldname der Gesamtleistung, Vorzeichen umdrehen ja/nein. Verschachtelte Felder als Array, z. B. `["StatusSNS","SML","Watt_Summe"]`. |
-| `pollIntervalSec` | Abfragetakt bei geöffnetem Dashboard in Sekunden. Standard 8. Werte unter 4 setzt das Script auf 8. |
-
-Damit du im Dashboard auch **einstellen** kannst, muss im Controller `kvsEnabled: true` und `kvsForceReseed: false` gesetzt sein. Ohne KVS zeigt das Dashboard nur an.
-
-`hysteresis` ist die Toleranz um den Sollwert. Die **Entlade-Sperre** (`zdmc_dischargeResetMargin`, ab Controller 5.2.4) ist etwas anderes: Sie steht nicht im CONFIG-Block, sondern wird im [Dashboard](dashboard.md#was-du-einstellen-kannst) eingestellt.
+Zum **Einstellen** im Dashboard braucht der Controller `kvsEnabled: true` und `kvsForceReseed: false`. Die **Entlade-Sperre** (`zdmc_dischargeResetMargin`) steht nicht hier, sie wird im [Dashboard](dashboard.md#was-du-einstellen-kannst) eingestellt.
 
 ### Watchdog (`watchdog`)
 
-```js
-watchdog: {
-  enabled: true,
-  intervalSec: 120,
-  vollSchwelle: 99,
-  entladeReset: 90,
-  minVoltWarn: 2.9,
-  minVoltReset: 3.1,
-  tempWarn: 45.0,
-  tempReset: 30.0,
-  offlineAlarmMin: 10,
-  sunriseOffset: 0,
-  sunsetOffset: 0
-},
-```
+| Einstellung | Bedeutung | Standard |
+| --- | --- | --- |
+| `enabled` | Watchdog an/aus | `true` |
+| `intervalSec` | Prüftakt ohne geöffnetes Dashboard in s (mindestens 60) | `120` |
+| `vollSchwelle` / `entladeReset` | Meldung „voll“ ab diesem Ladestand; erneut erst nach Absinken unter `entladeReset` | `99` / `90` |
+| `minVoltWarn` / `minVoltReset` | Warnung und [Entladesperre](#entladesperre-bei-unterspannung), wenn eine Zelle darunter fällt (V); erneut erst nach Anstieg über `minVoltReset` | `2.9` / `3.1` |
+| `tempWarn` / `tempReset` | Warnung bei Gerätetemperatur darüber (°C); erneut erst nach Absinken unter `tempReset` | `45` / `30` |
+| `offlineAlarmMin` | Meldung nach so vielen Minuten ohne Erreichbarkeit (mindestens 1) | `10` |
+| `sunriseOffset` / `sunsetOffset` | Verschiebung von Morgen-/Abend-Update gegenüber Sonnenauf-/-untergang in min | `0` / `0` |
 
-| Einstellung | Bedeutung |
-|---|---|
-| `enabled` | Watchdog an oder aus |
-| `intervalSec` | Wie oft der Watchdog ohne geöffnetes Dashboard nachschaut, in Sekunden (mindestens 60) |
-| `vollSchwelle` / `entladeReset` | Meldung „voll“ ab diesem Ladestand. Die nächste Meldung kommt erst, wenn der Akku zwischendurch unter `entladeReset` gefallen ist. |
-| `minVoltWarn` / `minVoltReset` | Warnung, wenn eine Zelle unter diese Spannung (Volt) fällt. Erneute Warnung erst, wenn sie zwischendurch wieder über `minVoltReset` lag. Zusätzlich **sperrt** der Watchdog dann das Entladen dieses Speichers (siehe [Entladesperre bei Unterspannung](#entladesperre-bei-unterspannung)). |
-| `tempWarn` / `tempReset` | Warnung bei Gerätetemperatur über `tempWarn` (°C). Erneute Warnung erst, wenn sie zwischendurch unter `tempReset` lag. |
-| `offlineAlarmMin` | Meldung, wenn ein Speicher so viele **Minuten** nicht erreichbar ist (mindestens 1) |
-| `sunriseOffset` / `sunsetOffset` | Verschiebung des Morgen- und Abend-Updates gegenüber Sonnenauf- und -untergang in Minuten, z. B. `30` = eine halbe Stunde später |
+Liegt ein Reset-Wert auf der falschen Seite, setzt das Script beim Start: `entladeReset` = `vollSchwelle − 5`, `minVoltReset` = `minVoltWarn + 0,1`, `tempReset` = `tempWarn − 5`.
 
-Liegt ein Reset-Wert auf der falschen Seite seiner Warnschwelle, korrigiert das Script ihn beim Start: `entladeReset` auf `vollSchwelle − 5`, `minVoltReset` auf `minVoltWarn + 0,1`, `tempReset` auf `tempWarn − 5`.
-
-> Damit die Uhrzeiten für Sonnenauf- und -untergang stimmen, muss im Shelly der **Standort** eingestellt sein (Einstellungen → Standort bzw. Zeitzone).
+> Für richtige Sonnenzeiten muss am Shelly der **Standort** eingestellt sein (Einstellungen → Standort bzw. Zeitzone).
 
 ### Nachrichten (`notify`)
 
-```js
-notify: {
-  enabled: true,
-  typ: "SIGNAL",
-  phone: "+4917XXXXXXXX",
-  apiKey: "DEIN_CALLMEBOT_KEY",
-  webhookUrl: "http://192.168.178.50:8123/api/webhook/DEINE_ID",
-  maxMessageLength: 900,
-  apiEvents: true
-},
-```
+| Einstellung | Bedeutung | Standard |
+| --- | --- | --- |
+| `enabled` | Nachrichten an/aus. Im Log erscheinen alle Meldungen immer | `false` |
+| `typ` | `"SIGNAL"`, `"WHATSAPP"` oder `"WEBHOOK"` | `"WEBHOOK"` |
+| `phone`, `apiKey` | Signal/WhatsApp: Nummer mit Ländervorwahl, CallMeBot-Key | – |
+| `webhookUrl` | Webhook: vollständige Adresse | – |
+| `maxMessageLength` | längere Nachrichten werden gekürzt; Werte bis 50 werden 900 | `900` |
+| `apiEvents` | auch Meldungen zum Auto-Stop beim manuellen Laden | `true` |
 
-| Einstellung | Bedeutung |
-|---|---|
-| `enabled` | Nachrichten an oder aus. Auch wenn sie aus sind, erscheinen alle Meldungen im Log des Scripts. |
-| `typ` | `"SIGNAL"`, `"WHATSAPP"` oder `"WEBHOOK"` |
-| `phone`, `apiKey` | nur für Signal und WhatsApp: deine Nummer mit Ländervorwahl und der CallMeBot-Key |
-| `webhookUrl` | nur für Webhook: vollständige Adresse |
-| `maxMessageLength` | Längere Nachrichten werden gekürzt. Werte bis 50 ersetzt das Script durch 900. |
-| `apiEvents` | `true`: auch Meldungen zum Auto-Stop beim manuellen Laden verschicken |
+Im Controller heißt der Block `signal`; `enabled`, `typ`, `phone`, `apiKey` und `webhookUrl` bedeuten dasselbe. Fehlt `notify`, nutzt das Script einen vorhandenen `signal`-Block.
 
-Im Controller heißt dieser Block `signal`, hier `notify`. `enabled`, `typ`, `phone`, `apiKey` und `webhookUrl` bedeuten in beiden dasselbe; `maxMessageLength` und `apiEvents` gibt es nur hier. Steht in einer alten Konfiguration noch ein `signal`-Block, verwendet das Script ihn, wenn kein `notify` vorhanden ist.
-
-**Webhook-Format:** Das Script schickt einen POST-Request mit dem Inhalt `{"message": "…"}`. In Home Assistant steht der Text dann in einer Automation mit Webhook-Auslöser unter `{{ trigger.json.message }}`.
+**Webhook:** POST mit `{"message": "…"}`. In Home Assistant steht der Text in einer Automation mit Webhook-Auslöser unter `{{ trigger.json.message }}`.
 
 ### Allgemein
 
-| Einstellung | Bedeutung |
-|---|---|
-| `httpTimeout` | Wie viele Sekunden das Script höchstens auf eine Antwort wartet. Standard 5, mindestens 3. |
-| `debug` | `false`: normale Ausgabe. `true`: ausführliches Log zur Fehlersuche (siehe [Fehlersuche](#fehlersuche)). |
+| Einstellung | Bedeutung | Standard |
+| --- | --- | --- |
+| `httpTimeout` | maximale Wartezeit auf eine Antwort in s (mindestens 3) | `5` |
+| `debug` | ausführliches Log ([Fehlersuche](#fehlersuche)) | `false` |
 
 ---
 
 ## Dashboard
 
-Das Dashboard ist eine Webseite, die ihre Daten von diesem Script holt. Du öffnest sie über einen kleinen Proxy auf PC, NAS (z. B. Synology), Home Assistant oder Raspberry Pi – für Windows und Mac gibt es ihn auch als fertiges Programm.
+Das Dashboard ist eine Webseite, die ihre Daten von diesem Script holt. Sie läuft über einen Proxy auf PC, NAS, Home Assistant oder Raspberry Pi; für Windows und Mac gibt es ihn als fertiges Programm. Über den Proxy lässt sich zusätzlich ein [Zeitplan](dashboard.md#zeitplan) für das Entladen festlegen (braucht den Watchdog).
 
-Über den Proxy legst du außerdem einen **Zeitplan** für das Entladen fest: In den gewählten Zeitfenstern darf entladen werden, außerhalb ist es gesperrt. Dafür braucht es den Watchdog dieses Scripts und `zeitplan.py` neben dem Proxy, siehe [Zeitplan](dashboard.md#zeitplan).
-
-👉 **[Dashboard einrichten und bedienen](dashboard.md)**
-
-Die Schnittstelle für eigene Anbindungen (z. B. Home Assistant, Node-RED) ist in der [API-Beschreibung](API.md) dokumentiert.
+👉 **[Dashboard einrichten und bedienen](dashboard.md)** · Schnittstelle für eigene Anbindungen: [API-Beschreibung](API.md)
 
 ### Verlauf in ThingSpeak oder ThingsBoard
 
-Der Proxy kann die Messwerte deiner Speicher zusätzlich jede Minute an ThingSpeak und/oder ThingsBoard senden. Dort bekommst du einen dauerhaften Verlauf mit Diagrammen. Der Upload ist optional und braucht nur eine zusätzliche Datei neben dem Proxy. Solange ein Dashboard offen ist, liest der Proxy dessen Abfragen nur mit. Ohne Dashboard lässt er das Script einmal pro Minute alles abfragen (`status_api?bg=wake`) und holt das Ergebnis kurz danach ab (`?bg=read`) – ein einzelner Durchlauf, kein 8-Sekunden-Takt. Ist der Upload ausgeschaltet, stellt er keine einzige Anfrage an das Script.
+Der Proxy sendet die Messwerte optional jede Minute an ThingSpeak und/oder ThingsBoard (Zusatzdatei `ts_bridge.py`). Bei offenem Dashboard liest er dessen Abfragen mit. Ohne Dashboard stößt er einen Durchlauf pro Minute an (`status_api?bg=wake`) und holt das Ergebnis ab (`?bg=read`). Ist der Upload aus, fragt er das Script nicht ab.
 
-👉 **[ThingSpeak-Upload einrichten](thingspeak.md)** · **[ThingsBoard-Upload einrichten](thingsboard.md)**
+👉 **[ThingSpeak einrichten](thingspeak.md)** · **[ThingsBoard einrichten](thingsboard.md)**
 
 ---
 
 ## Nachrichten
 
-Diese Nachrichten kann das Script verschicken:
-
-| Nachricht | Wann |
-|---|---|
-| ✅ zenDash/Watchdog v… gestartet (2/2 ueberwacht) | nach jedem Start des Scripts |
-| 🔋 SF2400 voll (99%) | Ladestand hat die `vollSchwelle` erreicht |
+| Nachricht | Auslöser |
+| --- | --- |
+| ✅ zenDash/Watchdog v… gestartet (2/2 ueberwacht) | Start des Scripts |
+| 🔋 SF2400 voll (99%) | Ladestand erreicht `vollSchwelle` |
 | 🔥 SF800 Temp hoch: 46.2C | Gerätetemperatur über `tempWarn` |
-| ♨️ SF800: Heizung an | Heizung des Geräts eingeschaltet (`heatState` = 1). Erneute Meldung erst, wenn sie zwischendurch 30 Minuten durchgehend aus war |
-| ⚠️ SF800 Zelle BO1234… nur 2.85V | eine Zelle unter `minVoltWarn`, mit Seriennummer des Akkupacks |
-| ⛔ SF800: Entladen gesperrt wegen Unterschreitung minVol (2.85V) | direkt danach: Entladen für diesen Speicher im Controller abgeschaltet, siehe [Entladesperre](#entladesperre-bei-unterspannung). Kommt nicht, wenn das Entladen schon aus war. |
-| ❌ SF800: nicht erreichbar seit 10 min | Speicher antwortet nicht mehr |
-| ❌ SF800: Report unlesbar seit 10 min | Speicher antwortet, aber mit unvollständigen oder unbrauchbaren Daten |
+| ♨️ SF800: Heizung an | Heizung eingeschaltet (`heatState` = 1); erneut erst nach 30 min durchgehend aus |
+| ⚠️ SF800 Zelle BO1234… nur 2.85V | Zelle unter `minVoltWarn`, mit Seriennummer des Akkupacks |
+| ⛔ SF800: Entladen gesperrt wegen Unterschreitung minVol (2.85V) | direkt danach: [Entladesperre](#entladesperre-bei-unterspannung) gesetzt; entfällt, wenn Entladen schon aus war |
+| ❌ SF800: nicht erreichbar seit 10 min | Speicher antwortet nicht |
+| ❌ SF800: Report unlesbar seit 10 min | Antwort unvollständig oder unbrauchbar |
 | ✅ SF800: wieder erreichbar | nach einer der beiden vorigen Meldungen |
-| ⚠️ SF800 seit 20 Tagen nicht voll | einmal täglich beim Morgen-Update geprüft, siehe [Letzte Vollladung](#letzte-vollladung) |
-| 🌅 Morgen-Update / 🌇 Abend-Update | zu Sonnenauf- und -untergang je überwachtem Gerät eine Zeile, z. B. `SF800: 55%, Hub 15.8C, Pack 12C, 3.21V`: Ladestand, Temperatur des Geräts, Temperatur des kühlsten Akkupacks und niedrigste Zellspannung |
-| ✅ SF2400: manuelles Laden beendet (voll) … | Auto-Stop hat funktioniert (bei `apiEvents: true`) |
-| ⚠️ SF2400: Auto-Stop fehlgeschlagen … | Auto-Stop konnte die Einstellungen nicht zurücksetzen. Bitte im Dashboard prüfen. |
+| ⚠️ SF800 seit 20 Tagen nicht voll | einmal täglich beim Morgen-Update geprüft ([Letzte Vollladung](#letzte-vollladung)) |
+| 🌅 Morgen-Update / 🌇 Abend-Update | Sonnenauf-/-untergang; je überwachtem Gerät eine Zeile, z. B. `SF800: 55%, Hub 15.8C, Pack 12C, 3.21V` (Ladestand, Gerätetemperatur, kühlstes Akkupack, niedrigste Zellspannung). `n/a` = keine aktuellen Werte |
+| ✅ SF2400: manuelles Laden beendet (voll) … | Auto-Stop erfolgreich (`apiEvents: true`) |
+| ⚠️ SF2400: Auto-Stop fehlgeschlagen … | Einstellungen konnten nicht zurückgesetzt werden – im Dashboard prüfen |
 
-Jede Warnung kommt **einmal**, nicht bei jeder Abfrage. Erst wenn sich der Wert wieder normalisiert hat, kann sie erneut kommen.
-
-Nachrichten werden nacheinander verschickt. Es warten höchstens 5 in der Schlange; kommt eine weitere dazu, fällt die älteste weg (Log: „Nachrichten-Warteschlange voll“).
-
-Im Morgen- und Abend-Update steht `n/a`, wenn für ein Gerät keine aktuellen Werte vorliegen, zum Beispiel weil es gerade nicht erreichbar ist.
-
-> **Tipp:** Das Morgen- und Abend-Update ist gleichzeitig ein Lebenszeichen. Bleibt es aus, läuft das Script vermutlich nicht mehr.
+- Jede Warnung kommt **einmal** und erst nach Normalisierung des Werts erneut.
+- Versand nacheinander; höchstens 5 warten, sonst fällt die älteste weg (Log: „Nachrichten-Warteschlange voll“).
+- Das Morgen-/Abend-Update dient auch als Lebenszeichen: Bleibt es aus, läuft das Script vermutlich nicht.
 
 ---
 
 ## Manuelles Laden und Auto-Stop
 
-Im Dashboard kannst du einen Speicher manuell aus dem Netz laden lassen. Das Script schaltet dafür im Controller für dieses Gerät Entladen und Laden vom Netz ab und setzt eine feste Ladeleistung.
+Im Dashboard lässt sich ein Speicher manuell aus dem Netz laden. Das Script schaltet dafür im Controller Entladen und Laden vom Netz für dieses Gerät ab und setzt eine feste Ladeleistung.
 
-**Auto-Stop:** Sobald der Speicher meldet, dass er voll ist, beendet das Script das manuelle Laden selbstständig und stellt den vorherigen Zustand wieder her. Das funktioniert auch, wenn das Dashboard geschlossen ist.
+**Auto-Stop:** Meldet der Speicher „voll“, beendet das Script das Laden und stellt den vorherigen Zustand wieder her – auch bei geschlossenem Dashboard.
 
-Gut zu wissen:
-
-- Den vorherigen Zustand merkt sich das Script nur im Arbeitsspeicher. Startet der Shelly während des manuellen Ladens neu, werden beim Beenden Entladen und Laden vom Netz wieder **eingeschaltet**.
-- Du kannst das manuelle Laden jederzeit im Dashboard selbst beenden.
+- Der vorherige Zustand liegt nur im Arbeitsspeicher. Nach einem Neustart des Shellys während des Ladens werden Entladen und Laden vom Netz beim Beenden **eingeschaltet**.
+- Beenden von Hand im Dashboard ist jederzeit möglich.
 
 ---
 
 ## Entladesperre bei Unterspannung
 
-Fällt bei einem überwachten Speicher (`watch: true`) die schwächste Zelle unter `minVoltWarn`, schaltet der Watchdog im Controller das Entladen dieses Speichers ab (KVS `zdmc_dev{Nummer}_dischargeAllowed = 0`) und meldet „⛔ … Entladen gesperrt wegen Unterschreitung minVol“. Laden bleibt möglich. War das Entladen schon ausgeschaltet, schreibt der Watchdog nichts und es kommt keine ⛔-Meldung – nur die Unterspannungs-Warnung.
+Fällt bei einem überwachten Speicher (`watch: true`) die schwächste Zelle unter `minVoltWarn`, setzt der Watchdog im Controller `zdmc_dev{Nummer}_dischargeAllowed = 0` und meldet „⛔ … Entladen gesperrt“. Laden bleibt möglich.
 
-- Voraussetzung: Der Watchdog ist eingeschaltet, `api.kvsHost` enthält die IP des Controller-Shelly, und der Controller hat `kvsEnabled: true`. Der Dashboard-Teil (`api.enabled`) muss dafür nicht eingeschaltet sein.
-- Die Sperre hebt sich **nicht** von selbst auf. Freigeben kannst du sie nur von Hand mit dem Schalter „Entladen erlaubt“ im [Dashboard](dashboard.md#bedienung) – am besten erst, wenn der Akku wieder nachgeladen ist.
-- Läuft gerade manuelles Laden, bleibt das Entladen nach dessen Ende gesperrt, statt den vorherigen Zustand wiederherzustellen.
-- Im Dashboard steht bei überwachten Speichern hinter der schwächsten Zelle die Sperrschwelle, z. B. „min 3,31 V (Sperre < 2,90 V)“.
+- **Voraussetzungen:** Watchdog an, `api.kvsHost` = IP des Controller-Shellys, Controller mit `kvsEnabled: true`. `api.enabled` ist nicht nötig.
+- **Freigabe nur von Hand** mit „Entladen erlaubt“ im [Dashboard](dashboard.md#bedienung), am besten nach dem Nachladen.
+- War Entladen schon aus, schreibt der Watchdog nichts und meldet nur die Unterspannung.
+- Läuft manuelles Laden, bleibt Entladen nach dessen Ende gesperrt.
+- Das Dashboard zeigt bei überwachten Speichern die Sperrschwelle, z. B. „min 3,31 V (Sperre < 2,90 V)“.
 
 ---
 
 ## Letzte Vollladung
 
-Lithium-Akkus sollten ab und zu einmal ganz voll werden, damit der Speicher seinen Ladestand richtig einschätzt. Das Script merkt sich deshalb je Speicher, wann er zuletzt **echte 100 %** erreicht hat:
+Lithium-Akkus sollten gelegentlich ganz voll werden, damit der Ladestand richtig geschätzt wird. Das Script merkt sich je Speicher das Datum der letzten **echten 100 %**:
 
-- Das Datum wird höchstens einmal am Tag im Controller-Shelly gespeichert (KVS-Eintrag `zdmc_dev{Nummer}_lastFull`) und übersteht damit einen Neustart.
-- Im **Dashboard** steht je Speicher „100 %: vor N Tagen“ – grün unter 7 Tagen, gelb bis 20 Tage, rot darüber. Antippen zeigt das Datum.
-- Erfasst wird nur, solange der Speicher ohnehin abgefragt wird: überwachte Speicher immer, Speicher mit `watch: false` nur bei geöffnetem Dashboard.
-- Der **Watchdog** meldet einmalig, wenn ein überwachter Speicher seit 20 Tagen nicht mehr voll war. Ohne gespeichertes Datum gibt es keine Meldung. Nach einem Neustart des Scripts kann die Meldung noch einmal kommen.
+- gespeichert höchstens einmal täglich im Controller-Shelly (`zdmc_dev{Nummer}_lastFull`), übersteht Neustarts
+- **Dashboard:** „100 %: vor N Tagen“ – grün unter 7 Tagen, gelb bis 20, rot darüber; Antippen zeigt das Datum
+- erfasst nur bei Abfrage: überwachte Speicher immer, `watch: false` nur bei geöffnetem Dashboard
+- **Watchdog:** einmalige Meldung nach 20 Tagen ohne Vollladung; ohne gespeichertes Datum keine Meldung
 
 ---
 
 ## Umstieg von den alten Scripten
 
-Hast du bisher die getrennten Scripte zenDash-API 2.x und AkkuVolt-Watchdog 1.x verwendet:
+Von zenDash-API 2.x und AkkuVolt-Watchdog 1.x:
 
-1. Den Umstieg mit dem Configurator machen – die Schritte stehen dort unter [Umstieg von den alten Einzelscripten](../Multiconfigurator/readme.md#umstieg-von-den-alten-einzelscripten). Alte Konfigurationen dieser Scripte lassen sich nicht direkt einlesen; die Controller-Konfiguration liefert aber den größten Teil.
-2. Die alten Scripte **stoppen und „Run on startup“ ausschalten** (oder löschen) – sonst laufen sie weiter und Meldungen kommen doppelt.
-3. Nutzt du das Dashboard: Hat das neue Script eine andere Script-Nummer, trag sie im Proxy unter `/setup` ein.
+1. Umstieg mit dem Configurator: [Umstieg von den alten Einzelscripten](../Multiconfigurator/readme.md#umstieg-von-den-alten-einzelscripten).
+2. Alte Scripte **stoppen und „Run on startup“ ausschalten** (oder löschen), sonst kommen Meldungen doppelt.
+3. Dashboard: neue Script-Nummer im Proxy unter `/setup` eintragen.
 
 ---
 
 ## Script auf einen anderen Shelly umziehen
 
-Der Watchdog legt beim Start auf seinem Shelly zwei Zeitpläne (Schedules) für das Morgen- und Abend-Update an. Diese Zeitpläne gehören zum **Shelly**, nicht zum Script: Wird das Script gestoppt, gelöscht oder auf einen anderen Shelly verlegt, bleiben sie auf dem alten Gerät stehen und lösen dort weiter zu Sonnenauf- und -untergang aus.
+Der Watchdog legt auf seinem Shelly zwei Zeitpläne für das Morgen- und Abend-Update an. Sie gehören zum **Shelly** und bleiben nach Stoppen, Löschen oder Umzug des Scripts bestehen. Zeigt ein alter Zeitplan auf die Script-Nummer eines anderen Scripts (z. B. Controller), bricht dieses mit `ReferenceError: "sendAstroStatus" is not defined` ab.
 
-Läuft auf dem alten Shelly noch ein anderes Script, zum Beispiel der Controller, kann das zum Problem werden: Hat dieses Script die Script-Nummer, auf die der alte Zeitplan zeigt, wird der Aufruf dort ausgeführt. Das Script bricht dann mit `ReferenceError: "sendAstroStatus" is not defined` ab und bleibt stehen.
+Auf dem **alten** Shelly:
 
-Deshalb beim Umzug – oder wenn du das Script ersatzlos löschst – auf dem **alten** Shelly:
+1. Script stoppen und „Run on startup“ ausschalten bzw. löschen.
+2. `http://<IP-alter-Shelly>/rpc/Schedule.List` öffnen. Einträge mit `sendAstroStatus` im Feld `code` stammen vom Watchdog.
+3. Diese löschen: Weboberfläche → **Zeitpläne** oder `http://<IP-alter-Shelly>/rpc/Schedule.Delete?id=<id>`.
+4. Läuft dort der Controller, ihn neu starten.
 
-1. Das Script stoppen und „Run on startup“ ausschalten bzw. das Script löschen.
-2. Im Browser `http://<IP-des-alten-Shelly>/rpc/Schedule.List` öffnen. Jeder Eintrag mit `sendAstroStatus` im Feld `code` stammt vom Watchdog.
-3. Diese Einträge löschen: in der Weboberfläche unter **Zeitpläne** oder per `http://<IP-des-alten-Shelly>/rpc/Schedule.Delete?id=<id>` (die `id` steht beim jeweiligen Eintrag in der Liste).
-4. Läuft dort der Controller, ihn danach einmal neu starten.
-
-Auf dem neuen Shelly legt das Script seine Zeitpläne beim Start selbst an.
+Auf dem neuen Shelly legt das Script seine Zeitpläne selbst an.
 
 ---
 
 ## Speicherbedarf
 
-Ein Shelly-Script hat rund **25 kB** Arbeitsspeicher. Gemessen auf einem echten Gerät mit zwei Speichern (Version 3.1):
+Ein Shelly-Script hat etwa **25 kB** Arbeitsspeicher. Gemessen mit zwei Speichern (Version 3.1):
 
-| | belegt im Ruhezustand | höchster Wert |
-|---|---|---|
+| | Ruhezustand | Spitze |
+| --- | --- | --- |
 | Dashboard geschlossen | ca. 13,5 kB | ca. 17,8 kB |
 | Dashboard geöffnet | ca. 13,5 kB | ca. 17,7–18,0 kB |
 
-Seit Version 3.4 liegt die Grundlast noch rund 0,9 kB niedriger. Es bleiben also im ungünstigsten Moment gut **7 kB** frei. Zum Vergleich: Die beiden alten Scripte zusammen brauchten in der Spitze bereits fast 25 kB.
-
-Selbst nachmessen kannst du mit „🔍 Speicher prüfen“ im [Configurator](../Multiconfigurator/readme.md#speicher-eines-shelly-prüfen).
+Seit Version 3.4 liegt die Grundlast etwa 0,9 kB niedriger; in der Spitze bleiben gut **7 kB** frei. Nachmessen: „🔍 Speicher prüfen“ im [Configurator](../Multiconfigurator/readme.md#speicher-eines-shelly-prüfen).
 
 ---
 
 ## Fehlersuche
 
-### Debug-Ausgabe einschalten
+### Debug-Ausgabe
 
-Setze `debug: true` und starte das Script neu – oder setze im Configurator beim Update das Häkchen „Debug-Ausgaben“. Im Log erscheinen dann zusätzlich:
+`debug: true` setzen und Script neu starten (oder im Configurator beim Update „Debug-Ausgaben“ anhaken). Zusätzlich im Log:
 
-- jeder Aufruf der Dashboard-Schnittstelle mit den übergebenen Werten
-- jeder Schreibvorgang in die Einstellungen des Controllers mit Ergebnis
-- Beginn und Ende des manuellen Ladens
-- Wechsel zwischen schnellem Takt (Dashboard offen) und Ruhezustand
-- Versand jeder Nachricht
-- die Speicherbelegung an den wichtigsten Stellen
-- bei jeder Watchdog-Runde eine Zeile je Speicher mit allen Akkupacks, zum Beispiel:
+- Aufrufe der Dashboard-Schnittstelle mit Werten
+- Schreibvorgänge in die Controller-Einstellungen mit Ergebnis
+- Beginn und Ende des manuellen Ladens, Wechsel zwischen schnellem Takt und Ruhezustand
+- Versand jeder Nachricht, Speicherbelegung
+- je Watchdog-Runde eine Zeile je Speicher mit allen Akkupacks:
 
     ```text
     [DEBUG] SF800: SoC 91%, 26.0C | Packs: CO1234…:91%/3.31V, BO5678…:91%/3.31V
     ```
 
-Schalte `debug` danach wieder aus. Das Log wird sonst sehr lang. Zum Mitschneiden eignet sich „Log aufzeichnen“ im [Configurator](../Multiconfigurator/readme.md#log-aufzeichnen).
+Danach wieder ausschalten. Mitschneiden: „Log aufzeichnen“ im [Configurator](../Multiconfigurator/readme.md#log-aufzeichnen).
 
 ### Häufige Probleme
 
-**Im Log steht bei „Nachrichten“ ein anderer Typ, als ich eingestellt habe.**
-Das Script übernimmt Änderungen erst nach einem **Neustart** (Stop → Start). Wenn du `deploy.cmd` nutzt: Die Einstellung muss in **deiner** Config-Datei stehen, nicht im Script selbst. Prüfe außerdem, dass `notify:` im CONFIG-Block nur **einmal** vorkommt.
-
-**Ich bekomme gar keine Nachrichten.**
-Schau in die Banner-Zeile „Nachrichten“:
-
-- `aus` bedeutet: `notify.enabled` ist `false`, oder `typ` ist unbekannt. Im zweiten Fall steht direkt darüber eine WARNUNG.
-- Bei Signal/WhatsApp: Stimmen Telefonnummer (mit `+49…`) und API-Key?
-- Bei Webhook: Ist die Adresse vom Shelly aus erreichbar?
-
-Mit `debug: true` siehst du im Log, ob und wie jede Nachricht verschickt wurde.
-
-**Ich bekomme jede Nachricht doppelt.**
-Der alte Watchdog läuft noch. Stoppe ihn und schalte bei ihm „Run on startup“ aus.
-
-**Das Dashboard zeigt einen Verbindungsfehler.**
-
-- Läuft das Script? (Weboberfläche → Scripts)
-- Stimmen im Proxy unter `/setup` IP **und** Script-Nummer des Dashboard-Shelly? Siehe [Dashboard – Wenn es nicht klappt](dashboard.md#wenn-es-nicht-klappt).
-- Ist `api.enabled` auf `true`?
-
-**Im Dashboard stehen nur Standardwerte, Änderungen werden nicht übernommen.**
-Das Script erreicht die Einstellungen des Controllers nicht. Prüfe `api.kvsHost` (IP des Controller-Shelly), ob im Controller `kvsEnabled: true` gesetzt ist und ob auf dem Controller-Shelly ein Passwortschutz aktiv ist. Mit `debug: true` erscheint im Log `KVS NICHT lesbar` bzw. `KVS.Set … -> FEHLER`.
-
-**Meldung „Report unlesbar“.**
-Der Speicher hat geantwortet, aber die Daten waren unvollständig oder hatten ein unerwartetes Format. Das kommt vereinzelt vor und verschwindet meist von selbst. Bleibt es dauerhaft, hat sich eventuell nach einem Firmware-Update des Speichers dessen Datenformat geändert. Bitte dann ein [Issue](https://github.com/surfer1264/Zendure-Stuff/issues) mit der Antwort von `http://<IP-des-Speichers>/properties/report` anlegen. Entferne vorher die Seriennummern.
-
-**Das Morgen- und Abend-Update kommt zur falschen Zeit oder gar nicht.**
-Prüfe Standort und Zeitzone in den Shelly-Einstellungen. Das Script legt beim Start zwei Zeitpläne an. Andere Zeitpläne auf dem Shelly bleiben dabei unberührt.
-
-**Der Controller (oder ein anderes Script) stoppt morgens oder abends mit `ReferenceError: "sendAstroStatus" is not defined`.**
-Auf diesem Shelly stehen noch Zeitpläne eines früheren Watchdogs, meist nach einem Umzug des Scripts auf einen anderen Shelly. Siehe [Script auf einen anderen Shelly umziehen](#script-auf-einen-anderen-shelly-umziehen).
+| Problem | Ursache / Lösung |
+| --- | --- |
+| Im Log steht ein anderer Nachrichten-Typ als eingestellt | Änderungen gelten erst nach Neustart (Stop → Start). Bei `deploy.cmd`: Einstellung in `myconfig.js` ändern. `notify:` darf nur einmal vorkommen |
+| Keine Nachrichten | Banner-Zeile „Nachrichten“ prüfen: `aus` = `notify.enabled` ist `false` oder `typ` unbekannt (dann WARNUNG darüber). Signal/WhatsApp: Nummer mit Ländervorwahl und API-Key prüfen. Webhook: Adresse vom Shelly aus erreichbar? `debug: true` zeigt jeden Versand |
+| Jede Nachricht doppelt | alter Watchdog läuft noch – stoppen, „Run on startup“ aus |
+| Dashboard zeigt Verbindungsfehler | Script läuft? IP **und** Script-Nummer im Proxy unter `/setup`? `api.enabled: true`? Siehe [Dashboard – Wenn es nicht klappt](dashboard.md#wenn-es-nicht-klappt) |
+| Dashboard zeigt nur Standardwerte, Änderungen wirken nicht | Controller-Einstellungen nicht erreichbar: `api.kvsHost`, `kvsEnabled: true` im Controller, kein Passwortschutz am Controller-Shelly. Mit `debug: true` im Log `KVS NICHT lesbar` bzw. `KVS.Set … -> FEHLER` |
+| „Report unlesbar“ | Antwort des Speichers unvollständig; verschwindet meist von selbst. Dauerhaft: evtl. neues Datenformat nach Firmware-Update – [Issue](https://github.com/surfer1264/Zendure-Stuff/issues) mit der Antwort von `http://<IP-Speicher>/properties/report` anlegen (Seriennummern entfernen) |
+| Morgen-/Abend-Update zur falschen Zeit oder gar nicht | Standort und Zeitzone am Shelly prüfen |
+| Controller oder anderes Script stoppt morgens/abends mit `ReferenceError: "sendAstroStatus" is not defined` | alte Zeitpläne eines früheren Watchdogs, siehe [Script auf einen anderen Shelly umziehen](#script-auf-einen-anderen-shelly-umziehen) |
 
 ---
 
 ## Download
 
-**Ansehen** öffnet die Datei auf GitHub, **Download** liefert die reine Datei. Öffnet der Browser sie nur als Text: Rechtsklick → „Link speichern unter …“.
+**Ansehen** öffnet die Datei auf GitHub, **Download** liefert die Datei. Zeigt der Browser nur Text: Rechtsklick → „Link speichern unter …“.
 
 | Datei | Wofür | Links |
-|---|---|---|
+| --- | --- | --- |
 | `zendash_watch_mini.js` | zum Hochladen auf den Dashboard-Shelly | [Ansehen](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js) |
 | `zendash_watch_src.js` | lesbare Quellfassung | [Ansehen](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_src.js) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_src.js) |
 | `zendure_proxy.py` | Proxy für das Dashboard | [Ansehen](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py) |
@@ -440,4 +342,4 @@ Auf diesem Shelly stehen noch Zeitpläne eines früheren Watchdogs, meist nach e
 | `CHANGELOG.md` | Änderungen Shelly-Script | [Ansehen](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md) |
 | `CHANGELOG_dashboard.md` | Änderungen Dashboard und Proxy | [Ansehen](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md) |
 
-Proxy als fertiges Programm: [Windows](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-windows.exe) · [macOS (Apple Silicon)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-macos) · [Releases-Seite](https://github.com/surfer1264/Zendure-Stuff/releases/latest)
+Proxy als Programm: [Windows](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-windows.exe) · [macOS (Apple Silicon)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-macos) · [Releases-Seite](https://github.com/surfer1264/Zendure-Stuff/releases/latest)

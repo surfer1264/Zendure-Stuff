@@ -58,7 +58,7 @@ Das Dashboard läuft unter `http://<Proxy-Adresse>:8000/`.
 ### Aufbau der Seite
 
 | Bereich | Inhalt |
-|---|---|
+| --- | --- |
 | **Kopfzeile** | Status-Punkt mit Uhrzeit und Datum, daneben Sonnenauf- und -untergang. **Schloss**, Menü **⚙ Ansicht** |
 | **Übersicht – Jetzt** | Netzbezug/Einspeisung und Solarflow-Leistung (Summe aller Speicher), je mit Verlaufskurve |
 | **Übersicht – Regelung** | Sollwert, Entlade-Sperre und Fix-Entladung für alle Speicher |
@@ -80,7 +80,7 @@ Die Seite startet **gesperrt** und zeigt nur an („Nur Anzeige“). Das **Schlo
 ### Menü „Ansicht“
 
 | Eintrag | Wirkung |
-|---|---|
+| --- | --- |
 | **Ansichtsgröße** (A1–A3) | Schrift und Bedienelemente: Normal, Groß (Standard), Sehr groß |
 | **Tag-/Nachtsicht** | hell oder dunkel. Ohne Umschalten gilt die Einstellung des Geräts |
 | **Sprache** | DE → EN → FR. Standard: Sprache des Browsers |
@@ -96,7 +96,7 @@ Alle Einstellungen außer **Einspeisung** gelten **pro Browser** und bleiben nac
 Nicht beim Tippen in Eingabefeldern und nicht mit Strg, Alt oder Cmd.
 
 | Taste | Wirkung |
-|---|---|
+| --- | --- |
 | **Z** | öffnet den [Zeitplan](#zeitplan) |
 | **T** | **Details** ein/aus |
 | **O** | **Übersicht** auf-/zuklappen |
@@ -108,7 +108,7 @@ Nicht beim Tippen in Eingabefeldern und nicht mit Strg, Alt oder Cmd.
 Der Umschalter **Geräte | Energiefluss** wechselt die Ansicht. Der runde Knopf **Details** (`</>`) daneben blendet KVS-Schlüssel (z. B. `zdmc_setpoint`), IP-Adressen und Rohcodes (`acMode`, `socLimit`, `gridReverse`) ein. Beide Einstellungen gelten pro Browser.
 
 | Bereich | Inhalt |
-|---|---|
+| --- | --- |
 | **Kopf** | Name, Online-Punkt, Flamme bei eingeschalteter Heizung (`heatState` = 1). Zustand am AC-Anschluss: „speist ein“, „bezieht vom Netz“, „Offgrid“ (nur Offgrid-Ausgang ≥ 5 W), „Bereitschaft“ (PV kann dabei laden). Bei Störung „nicht erreichbar“ bzw. „veraltet“ |
 | **Leistung** | Leistung am AC-Anschluss |
 | **Ladebalken** | Ladestand (SOC). Schraffiert: unter der Reserve (`minSoc`) und über der Ladegrenze. Darunter Arbeitsfenster, z. B. `Bereich 15–100 %`, und nutzbarer Anteil. Rechts „100 %: vor N Tagen“, Antippen zeigt das Datum ([Letzte Vollladung](readme.md#letzte-vollladung)) |
@@ -123,7 +123,7 @@ Der Umschalter **Geräte | Energiefluss** wechselt die Ansicht. Der runde Knopf 
 Zeigt PV, Gerät, Akku, Haus, Netz und Offgrid. Punkte laufen in Flussrichtung, schneller und dicker bei mehr Leistung. Netz und Haus gelten immer für alle Geräte (Haus = Netzsaldo + Summe der Ausgänge + [Einspeisung](#einspeisung-im-energiefluss)). Offgrid erscheint nur, wenn ein Gerät der Auswahl eine Offgrid-Steckdose hat; ist sie aus, steht dort „Steckdose aus“.
 
 | Bedienelement | Wirkung |
-|---|---|
+| --- | --- |
 | **Geräteauswahl** (oben links) | Gesamt oder ein einzelnes Gerät. Passt sie nicht in eine Zeile, lässt sie sich waagerecht wischen. Wird gemerkt |
 | **Hintergrund** (runder Knopf, oben rechts) | schaltet **Aus → Bild → Bewegung** durch, das Symbol zeigt den Zustand. Standard: Aus. Fehlt ohne Standort am Shelly |
 | **Vollbild** (Knopf mit vier Ecken) | nur Handy und Tablet im Querformat: Energiefluss über das ganze Display. Beenden mit demselben Knopf, der Zurück-Geste oder durch Drehen ins Hochformat |
@@ -141,7 +141,7 @@ Für eine weitere Einspeisung im Haushalt (z. B. Balkonkraftwerk), die ein Shell
 Einrichten unter **Ansicht → Einspeisung**:
 
 | Feld | Wirkung |
-|---|---|
+| --- | --- |
 | **Schalter** | ein/aus, speichert sofort |
 | **Name** | Beschriftung des Knotens, höchstens 24 Zeichen |
 | **IP-Adresse Shelly 1 / 2** | bis zu zwei Shellys, Werte werden addiert |
@@ -166,7 +166,7 @@ Betriebsart je Fenster:
 **Voraussetzung:** Watchdog im zendash-Script an (`watchdog.enabled: true`). Geschaltet werden nur überwachte Geräte (`watch: true`).
 
 | Bereich | Inhalt |
-|---|---|
+| --- | --- |
 | **Zeitplan aktiv** | Plan an/aus, die Fenster bleiben erhalten |
 | **Heute** | je Gerät Zustand, Zeitleiste (türkis = Nulleinspeisung, orange = Entladen fix, grau = gesperrt, roter Strich = jetzt) und Schalter **folgt**. Geräte, die nicht folgen, schaltet der Proxy nie (z. B. für eine Offgrid-Steckdose) |
 | **Entladefenster** | Liste der Fenster. Antippen öffnet: Von/Bis, Betriebsart (bei „Entladen fix“ mit Leistung), Wochentage, Kurzwahl „täglich · Mo–Fr · Sa, So“. Fenster über Mitternacht zählen zum Starttag |
@@ -196,7 +196,7 @@ Alle Einstellungen gehen an den Controller und wirken beim nächsten Regeltakt. 
 **Übersicht → Regelung** (alle Speicher):
 
 | Bedienelement | Wirkung | Bereich |
-|---|---|---|
+| --- | --- | --- |
 | **Sollwert** | Zielwert für den Netzbezug. Negativ = leicht einspeisen, positiv = leicht beziehen. Darunter die Toleranz (Hysterese) | −40 bis +40 W, 5-W-Schritte |
 | **Entlade-Sperre** | Nach Entladen bis zur Reserve (`minSoc`) gibt ein Speicher erst ab Reserve + diesem Wert wieder ab. Nach einem Neustart des Controllers erst ab dem nächsten Erreichen der Reserve wirksam. Eingabe mit ↵ bzw. „Fertig“. Gesperrt (Wert 3), wenn bei einem Speicher Ladegrenze (`maxSoc`) − Reserve (`minSoc`) < 14 Punkte. Ab Controller 5.2.4 | 3 bis (kleinstes `maxSoc` − `minSoc`) − 11 % |
 | **Fix-Entladung** | feste Entladeleistung statt Regelung. Eingabe mit ↵ bzw. „Fertig“. Aktiv: Die Sollwert-Kachel zeigt einen Hinweis | `0` = aus, sonst ab `dischargeStartupPower` (Standard 40 W) |
@@ -204,7 +204,7 @@ Alle Einstellungen gehen an den Controller und wirken beim nächsten Regeltakt. 
 **Gerätekarte → Regelung:**
 
 | Bedienelement | Wirkung | Bereich |
-|---|---|---|
+| --- | --- | --- |
 | **Entladen erlaubt** | Speicher darf ins Haus abgeben. Nach einer [Entladesperre wegen Unterspannung](readme.md#entladesperre-bei-unterspannung) von Hand wieder einschalten | an/aus |
 | **Laden vom Netz erlaubt** | Speicher darf Überschuss aus dem Netz aufnehmen | an/aus |
 | **Reserve (`minSoc`)** | Unter diesen Ladestand wird nicht entladen; wird auch am Gerät gesetzt. −/+ in 1-%-Schritten (gedrückt halten = schnell), dann **Übernehmen** oder **Verwerfen**. Reiterwechsel oder Sperren verwirft. Eine Erhöhung wird abgelehnt, wenn die Entlade-Sperre nicht mehr passt (`minSoc` ≤ `maxSoc` − 11 − Entlade-Sperre) | 10 % bis 5 Punkte unter der wirksamen Ladegrenze (kleinerer Wert aus `maxSoc` und `socSet`) |
@@ -212,7 +212,7 @@ Alle Einstellungen gehen an den Controller und wirken beim nächsten Regeltakt. 
 **Gerätekarte → Laden:**
 
 | Bedienelement | Wirkung | Bereich |
-|---|---|---|
+| --- | --- | --- |
 | **Ladeleistung aus dem Netz** | wählt die Leistung, noch ohne Wirkung | Stufen aus `maxInputPower`, z. B. bei 800 W: Aus · 200 · 400 · 600 · Max |
 | **Manuelles Laden starten / beenden** | startet bzw. beendet das Laden | – |
 
@@ -221,7 +221,7 @@ Beim Start schaltet das Dashboard für diesen Speicher „Entladen erlaubt“ un
 **Gerätekarte → Offgrid** (nur Geräte mit Offgrid-Steckdose):
 
 | Bedienelement | Wirkung | Bereich |
-|---|---|---|
+| --- | --- | --- |
 | **Offgrid-Modus (`gridOffMode`)** | schaltet die Offgrid-Steckdose, speichert sofort in `zdmc_devN_gridOffMode`. Markiert = gespeicherter Modus. „Am Gerät: …“ zeigt den Ist-Wert, bei Abweichung orange | Aus (`2`) · Ein (`0`) · Öko (`1`, schaltet bei Leerlauf ab – nicht immer zuverlässig) |
 
 Der Controller überträgt den Modus nur bei einer Änderung in der KVS, nicht beim Start und nicht nach einer Änderung in der App. Ohne gespeicherten Modus bleibt die Steckdose unverändert („noch nicht in der KVS“). Um einen in der App geänderten Modus zurückzuholen, kurz einen anderen Modus wählen und dann den gewünschten. Ab Controller 5.3.8 und Dashboard-Script 4.1.0.
@@ -231,7 +231,7 @@ Der Controller überträgt den Modus nur bei einer Änderung in der KVS, nicht b
 ### Was die Anzeige zeigt
 
 | Anzeige | Bedeutung |
-|---|---|
+| --- | --- |
 | **Netzbezug / Einspeisung** | Netzsaldo mit Richtung und Vergleich zum Sollwert, Kurve der letzten 2 min |
 | **Solarflow-Leistung** | Summe aller Speicher (+ gibt ab, − lädt), Ø Ladestand, Kurve. Die Kurven beginnen nach dem Neuladen neu |
 | **Schwächste Zelle** | nur unter Last aussagekräftig. Bei überwachten Speichern mit Sperrschwelle („Sperre < 2,90 V“): gelb unter `minVoltReset`, rot unter `minVoltWarn`. Sonst gelb unter 3,0 V, rot unter 2,8 V |
@@ -255,7 +255,7 @@ Abfragetakt, Schnittstelle und Wertebereiche: [API-Beschreibung](API.md).
 Es gibt **einen** Proxy (`zendure_proxy.py`). Nur der Start unterscheidet sich:
 
 | Variante | Geeignet für | Start | Browser öffnet sich |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Fertiges Programm** | Windows oder Mac mit Apple Silicon, ohne Python | Doppelklick | ja |
 | **Python-Script** | PC, Laptop, Raspberry Pi | `python3 zendure_proxy.py` | ja (mit Bildschirm) |
 | **Synology** | Dauerbetrieb auf dem NAS | Aufgabenplaner | nein |
@@ -286,7 +286,7 @@ Die Einrichtung ist überall gleich: Proxy starten, im Browser aufrufen, IP und 
     python3 zendure_proxy.py
     ```
 
-    Unter Windows oft `python` oder `py`. Das Fenster bleibt offen, beenden mit `Strg+C`. Die Startübersicht zeigt gefundene HTML-Datei, Speicherort der Konfiguration und unter **Im Netz** die Adresse für andere Geräte, z. B. `http://192.168.178.21:8000/`.
+    Unter Windows oft `python` oder `py`. Das Fenster bleibt offen, beenden mit `Strg+C`. Die Startübersicht zeigt gefundene HTML-Datei, Speicherort der Konfiguration und unter **Im Netz** die Adresse für andere Geräte, z. B. `http://<Proxy-IP>:8000/`.
 
 4. **Einrichten:** Beim ersten Aufruf erscheint die Einrichtungsseite. **Shelly-IP** (des **Dashboard-Shellys**, nicht des Controllers) und **Script-ID** eintragen, **„Speichern & testen“**. Bei Fehler wird nichts gespeichert. Die Einstellungen liegen in `zendure_proxy_config.json`; ändern unter `http://<Proxy-Adresse>:8000/setup`.
 
@@ -340,7 +340,7 @@ Kurz: Repository `https://github.com/surfer1264/ha-zendure-apps` im App Store hi
 Für Python-Script und Programm (aus einer Konsole gestartet):
 
 | Option | Wirkung |
-|---|---|
+| --- | --- |
 | *(keine)* | normal, eine Protokollzeile je Aufruf |
 | `-q` | leise: nur Startübersicht |
 | `-s` | still: keine Ausgabe außer Fehlern |
@@ -367,7 +367,7 @@ Home-Assistant-App: `/share/zendure/bericht.html`. Mit Bericht zeigt die Fußzei
 Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an die Adresse der App.
 
 | Adresse | Inhalt |
-|---|---|
+| --- | --- |
 | `/` | Dashboard (`/klassisch` und `/neu` leiten hierher) |
 | `/setup` | Einrichtung: IP und Script-Nummer |
 | `/zeitplan` | [Zeitplan](#zeitplan), braucht `zeitplan.py` |

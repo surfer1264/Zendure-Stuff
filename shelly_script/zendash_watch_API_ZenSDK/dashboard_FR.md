@@ -43,7 +43,7 @@ Le tableau de bord se trouve à l'adresse `http://<adresse-du-proxy>:8000/`.
 ### Organisation de la page
 
 | Zone | Contenu |
-|---|---|
+| --- | --- |
 | **En-tête** | point d'état avec l'heure et la date, à côté lever et coucher du soleil. **Cadenas**, menu **⚙ Affichage** |
 | **Vue d'ensemble – Maintenant** | soutirage/injection réseau et puissance Solarflow (somme de toutes les batteries), chacun avec une courbe |
 | **Vue d'ensemble – Régulation** | consigne, blocage de décharge et décharge fixe pour toutes les batteries |
@@ -65,7 +65,7 @@ La page démarre **verrouillée** et ne fait qu'afficher (« Affichage seul »).
 ### Menu « Affichage »
 
 | Entrée | Effet |
-|---|---|
+| --- | --- |
 | **Taille d'affichage** (A1–A3) | texte et commandes : Normale, Grande (par défaut), Très grande |
 | **Mode jour/nuit** | clair ou sombre. Sans choix, le réglage de l'appareil s'applique |
 | **Langue** | DE → EN → FR. Par défaut : langue du navigateur |
@@ -81,7 +81,7 @@ Tous les réglages sauf **Injection** valent **par navigateur** et sont conserv�
 Pas pendant la saisie dans un champ, ni avec Ctrl, Alt ou Cmd.
 
 | Touche | Effet |
-|---|---|
+| --- | --- |
 | **Z** | ouvre le [planning](#planning) |
 | **T** | **Détails** activés/désactivés |
 | **O** | déplier/replier la **vue d'ensemble** |
@@ -93,7 +93,7 @@ Pas pendant la saisie dans un champ, ni avec Ctrl, Alt ou Cmd.
 La bascule **Appareils | Flux d'énergie** change de vue. Le bouton rond **Détails** (`</>`) à côté affiche les clés KVS (p. ex. `zdmc_setpoint`), les adresses IP et les codes bruts (`acMode`, `socLimit`, `gridReverse`). Les deux réglages valent par navigateur.
 
 | Zone | Contenu |
-|---|---|
+| --- | --- |
 | **En-tête** | nom, point en ligne, flamme quand le chauffage est actif (`heatState` = 1). État au raccordement AC : « injecte », « charge depuis le réseau », « hors réseau » (seulement sortie hors réseau ≥ 5 W), « veille » (le PV peut charger pendant ce temps). En cas de panne « injoignable » ou « obsolète » |
 | **Puissance** | puissance au raccordement AC |
 | **Barre de charge** | état de charge (SOC). Hachuré : sous la réserve (`minSoc`) et au-dessus de la limite de charge. En dessous la plage de travail, p. ex. `Plage 15–100 %`, et la part utilisable. À droite « 100 % : il y a N jours », un appui affiche la date ([Dernière charge complète](readme_FR.md#dernière-charge-complète)) |
@@ -108,7 +108,7 @@ La bascule **Appareils | Flux d'énergie** change de vue. Le bouton rond **Déta
 Affiche PV, appareil, batterie, maison, réseau et hors réseau. Les points suivent le sens du flux, plus rapides et plus épais avec plus de puissance. Réseau et maison couvrent toujours tous les appareils (maison = solde réseau + somme des sorties + [injection](#injection-dans-le-flux-dénergie)). Le hors réseau n'apparaît que si un appareil de la sélection a une prise hors réseau ; si elle est coupée, il est indiqué « prise désactivée ».
 
 | Commande | Effet |
-|---|---|
+| --- | --- |
 | **Choix de l'appareil** (en haut à gauche) | Total ou un seul appareil. S'il ne tient pas sur une ligne, il défile horizontalement. Mémorisé |
 | **Arrière-plan** (bouton rond, en haut à droite) | passe de **Désactivé → Image → Animé**, l'icône montre l'état. Par défaut : Désactivé. Masqué sans position sur le Shelly |
 | **Plein écran** (bouton à quatre coins) | téléphone et tablette en paysage uniquement : flux d'énergie sur tout l'écran. Quitter avec le même bouton, le geste retour ou en tournant en portrait |
@@ -126,7 +126,7 @@ Pour une autre injection dans le foyer (p. ex. centrale de balcon) mesurée par 
 Configuration sous **Affichage → Injection** :
 
 | Champ | Effet |
-|---|---|
+| --- | --- |
 | **Interrupteur** | activé/désactivé, enregistre immédiatement |
 | **Nom** | libellé du nœud, 24 caractères au plus |
 | **Adresse IP Shelly 1 / 2** | jusqu'à deux Shelly, les valeurs s'additionnent |
@@ -151,7 +151,7 @@ Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du
 **Prérequis :** watchdog actif dans le script zendash (`watchdog.enabled: true`). Seuls les appareils surveillés (`watch: true`) sont commutés.
 
 | Zone | Contenu |
-|---|---|
+| --- | --- |
 | **Planning actif** | planning activé/désactivé, les plages sont conservées |
 | **Aujourd'hui** | par appareil l'état, une frise (turquoise = injection zéro, orange = décharge fixe, gris = bloqué, trait rouge = maintenant) et l'interrupteur **suit**. Les appareils qui ne suivent pas ne sont jamais commutés par le proxy (p. ex. pour alimenter une prise hors réseau) |
 | **Plages de décharge** | liste des plages. Un appui ouvre : de/à, mode (puissance pour « décharge fixe »), jours, raccourcis « tous les jours · lun–ven · sam, dim ». Les plages après minuit comptent pour le jour de début |
@@ -181,7 +181,7 @@ Tous les réglages vont au Controller et s'appliquent à son prochain cycle de r
 **Vue d'ensemble → Régulation** (toutes les batteries) :
 
 | Commande | Effet | Plage |
-|---|---|---|
+| --- | --- | --- |
 | **Consigne** | valeur cible du soutirage réseau. Négatif = légère injection, positif = léger soutirage. En dessous la tolérance (hystérésis) | −40 à +40 W, pas de 5 W |
 | **Blocage de décharge** | après une décharge jusqu'à la réserve (`minSoc`), une batterie ne restitue de l'énergie qu'à partir de réserve + cette valeur. Après un redémarrage du Controller, actif seulement quand la réserve est de nouveau atteinte. Valider avec ↵ ou « OK ». Bloqué (valeur 3) si pour une batterie limite de charge (`maxSoc`) − réserve (`minSoc`) < 14 points. À partir du Controller 5.2.4 | 3 à (plus petit `maxSoc` − `minSoc`) − 11 % |
 | **Décharge fixe** | puissance de décharge fixe au lieu de la régulation. Valider avec ↵ ou « OK ». Active : la tuile de consigne affiche une remarque | `0` = arrêt, sinon à partir de `dischargeStartupPower` (40 W par défaut) |
@@ -189,7 +189,7 @@ Tous les réglages vont au Controller et s'appliquent à son prochain cycle de r
 **Carte d'appareil → Régulation :**
 
 | Commande | Effet | Plage |
-|---|---|---|
+| --- | --- | --- |
 | **Décharge autorisée** | la batterie peut alimenter la maison. Après un [blocage de la décharge en cas de sous-tension](readme_FR.md#blocage-de-la-décharge-en-cas-de-sous-tension), la réactiver à la main | activé/désactivé |
 | **Charge depuis le réseau autorisée** | la batterie peut absorber un surplus du réseau | activé/désactivé |
 | **Réserve (`minSoc`)** | pas de décharge sous cet état de charge ; réglé aussi sur l'appareil. −/+ par pas de 1 % (maintenir = rapide), puis **Appliquer** ou **Annuler**. Changer d'onglet ou verrouiller abandonne. Une hausse est refusée si le blocage de décharge ne convient plus (`minSoc` ≤ `maxSoc` − 11 − blocage de décharge) | 10 % à 5 points sous la limite de charge effective (la plus petite de `maxSoc` et `socSet`) |
@@ -197,7 +197,7 @@ Tous les réglages vont au Controller et s'appliquent à son prochain cycle de r
 **Carte d'appareil → Charge :**
 
 | Commande | Effet | Plage |
-|---|---|---|
+| --- | --- | --- |
 | **Puissance de charge réseau** | choisit la puissance, sans effet pour l'instant | paliers selon `maxInputPower`, p. ex. pour 800 W : Arrêt · 200 · 400 · 600 · Max |
 | **Démarrer / Arrêter la charge manuelle** | démarre ou arrête la charge | – |
 
@@ -206,7 +206,7 @@ Au démarrage, le tableau de bord désactive « Décharge autorisée » et « Ch
 **Carte d'appareil → Hors réseau** (seulement appareils avec prise hors réseau) :
 
 | Commande | Effet | Plage |
-|---|---|---|
+| --- | --- | --- |
 | **Mode hors réseau (`gridOffMode`)** | commute la prise hors réseau, enregistre immédiatement dans `zdmc_devN_gridOffMode`. Marqué = mode enregistré. « Sur l'appareil : … » indique la valeur réelle, en orange si différente | Arrêt (`2`) · Marche (`0`) · Éco (`1`, se coupe à vide – pas toujours fiable) |
 
 Le Controller ne transmet le mode que lorsqu'il change dans le KVS, ni au démarrage ni après une modification dans l'app. Sans mode enregistré, la prise reste inchangée (« pas encore dans le KVS »). Pour rétablir un mode modifié dans l'app, choisir brièvement un autre mode puis celui voulu. Nécessite Controller 5.3.8 et script du tableau de bord 4.1.0.
@@ -216,7 +216,7 @@ Le Controller ne transmet le mode que lorsqu'il change dans le KVS, ni au démar
 ### Ce qu'affiche l'écran
 
 | Affichage | Signification |
-|---|---|
+| --- | --- |
 | **Soutirage / injection réseau** | solde réseau avec sens et comparaison à la consigne, courbe des 2 dernières minutes |
 | **Puissance Solarflow** | somme de toutes les batteries (+ restitue, − charge), état de charge moyen, courbe. Les courbes repartent à zéro après un rechargement |
 | **Cellule la plus faible** | significative seulement en charge. Pour les batteries surveillées avec seuil de blocage (« blocage < 2,90 V ») : jaune sous `minVoltReset`, rouge sous `minVoltWarn`. Sinon jaune sous 3,0 V, rouge sous 2,8 V |
@@ -240,7 +240,7 @@ Cadence des requêtes, interface et plages de valeurs : [description de l'API](A
 Il n'existe **qu'un** proxy (`zendure_proxy.py`). Seule la façon de le lancer diffère :
 
 | Variante | Pour | Lancement | Le navigateur s'ouvre |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Programme prêt à l'emploi** | Windows ou Mac avec Apple Silicon, sans Python | double-clic | oui |
 | **Script Python** | PC, portable, Raspberry Pi | `python3 zendure_proxy.py` | oui (avec écran) |
 | **Synology** | fonctionnement permanent sur le NAS | Planificateur de tâches | non |
@@ -271,7 +271,7 @@ La configuration est partout la même : lancer le proxy, l'ouvrir dans le naviga
     python3 zendure_proxy.py
     ```
 
-    Sous Windows souvent `python` ou `py`. Garder la fenêtre ouverte, arrêter avec `Ctrl+C`. Le résumé de démarrage (en allemand) indique le fichier HTML trouvé, l'emplacement de la configuration et sous **Im Netz** (« sur le réseau ») l'adresse pour les autres appareils, p. ex. `http://192.168.178.21:8000/`.
+    Sous Windows souvent `python` ou `py`. Garder la fenêtre ouverte, arrêter avec `Ctrl+C`. Le résumé de démarrage (en allemand) indique le fichier HTML trouvé, l'emplacement de la configuration et sous **Im Netz** (« sur le réseau ») l'adresse pour les autres appareils, p. ex. `http://<IP-du-proxy>:8000/`.
 
 4. **Configurer :** à la première visite, la page de configuration s'affiche. Saisir **Shelly-IP** (du **Shelly tableau de bord**, pas du Controller) et **Script-ID**, puis **« Speichern & testen »** (enregistrer et tester). En cas d'erreur, rien n'est enregistré. Les réglages sont dans `zendure_proxy_config.json` ; les modifier sous `http://<adresse-du-proxy>:8000/setup`.
 
@@ -325,7 +325,7 @@ En bref : ajouter le dépôt `https://github.com/surfer1264/ha-zendure-apps` dan
 Pour le script Python et le programme (lancé depuis une console) :
 
 | Option | Effet |
-|---|---|
+| --- | --- |
 | *(aucune)* | normal, une ligne de journal par requête |
 | `-q` | discret : seulement le résumé de démarrage |
 | `-s` | silencieux : aucune sortie sauf les erreurs |
@@ -352,7 +352,7 @@ App Home Assistant : `/share/zendure/bericht.html`. Avec un rapport, le pied de 
 Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Home Assistant à l'adresse de l'app.
 
 | Adresse | Contenu |
-|---|---|
+| --- | --- |
 | `/` | tableau de bord (`/klassisch` et `/neu` y redirigent) |
 | `/setup` | configuration : IP et numéro de script |
 | `/zeitplan` | [planning](#planning), nécessite `zeitplan.py` |
@@ -376,7 +376,7 @@ Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Ho
 ## En cas de problème
 
 | Symptôme | Solution |
-|---|---|
+| --- | --- |
 | Page vide, « Failed to fetch » | fichier HTML ouvert par double-clic. L'ouvrir via `http://localhost:8000/` |
 | Page de configuration au lieu du tableau de bord | proxy pas configuré, ou `zendure_proxy_config.json` absent ou endommagé. Reconfigurer |
 | « Speichern & testen » signale une erreur | IP ou numéro de script incorrect – vérifier avec le test de l'[étape 2](#lancer-comme-processus-python). Utiliser l'IP du **Shelly tableau de bord** |
