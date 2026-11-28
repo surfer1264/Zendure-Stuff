@@ -2,11 +2,11 @@
 
 # Die Suite in Videos
 
-Vier kurze Videos – jeweils etwa eine Minute, ohne Ton, mit Musik. Ein Klick aufs Bild öffnet das Video.
+Vier kurze Videos – jeweils ein bis anderthalb Minuten, ohne Sprecher, mit Musik. Ein Klick aufs Bild öffnet das Video.
 
 ## Warum die Suite?
 
-Welches Problem sie löst – aus Sicht eines Nutzers: einfach installieren, ohne Cloud, zuverlässig regeln.
+Zendure-Nutzer wollen keine Technik, sondern Ruhe – drei Nutzer, was sie im Forum erleben und was die Suite dagegen tut.
 
 [![Video: Warum die Suite?](videos/suite_warum.jpg)](videos/suite_warum.mp4)
 
