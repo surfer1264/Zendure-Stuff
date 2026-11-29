@@ -10,7 +10,7 @@ Beschrieben sind die drei JSON-Endpunkte des Scripts `zendash_watch` (API-Modul)
 Messwerte und Einstellungen für das Dashboard und schreiben Sollwerte in die
 Shelly-KVS des Controller-Shelly, aus der der Controller (`zerooutput_multi_kvs`) seine Vorgaben liest.
 
-Seit Version 3.2 gibt es keine eigene API-Versionsnummer mehr: Die Schnittstelle trägt die Versionsnummer des Scripts. Das Dashboard hat ab 5.0.0 eine eigene Nummer und prüft nur, ob das Script mindestens die Version hat, die es braucht (`MIN_SCRIPT`). Was sich geändert hat, steht im [Changelog](CHANGELOG.md).
+Die Schnittstelle hat keine eigene Versionsnummer, sie trägt die Version des Scripts (`version` in `config_api`). Dashboard und Proxy haben eine eigene Nummer; das Dashboard prüft nur, ob das Script mindestens die Version hat, die es braucht (`MIN_SCRIPT`, derzeit 4.1.0). Änderungen stehen im [Changelog](CHANGELOG.md).
 
 ## Basisadresse
 
@@ -37,11 +37,11 @@ Alle Endpunkte antworten mit `Content-Type: application/json` und
 
 Messwerte. Ändert sich laufend, wird vom Dashboard alle 4 s geholt.
 
-Optionaler Parameter `bg` (ab 3.5.11, für den Cloud-Upload des Proxys):
+Optionaler Parameter `bg` (für den Cloud-Upload des Proxys):
 
 | Aufruf | Wirkung im Script |
-|---|---|
-| `status_api` | wie bisher: schneller Takt (`pollIntervalSec`) für 15 s |
+| --- | --- |
+| `status_api` | schneller Takt (`pollIntervalSec`) für 15 s |
 | `status_api?bg=wake` | genau **ein** Poll beim nächsten Tick, kein schneller Takt |
 | `status_api?bg=read` | nur lesen – kein Poll, kein schneller Takt |
 
@@ -78,7 +78,7 @@ Die Antwort ist in allen drei Fällen der zuletzt abgefragte Stand.
 ```
 
 | Feld | Bedeutung |
-|---|---|
+| --- | --- |
 | `grid.power` | Netzsaldo in W. Positiv = Bezug, negativ = Einspeisung |
 | `grid.online` | Netzzähler erreichbar |
 | `id` | Index in `CONFIG.devices`, entspricht `{id}` in den KVS-Schlüsseln |
@@ -88,24 +88,24 @@ Die Antwort ist in allen drei Fällen der zuletzt abgefragte Stand.
 | `socLimit` | `0` frei, `1` voll (Laden gesperrt), `2` leer (Entladen gesperrt) |
 | `gridReverse` | `1` Netzladen freigegeben, `2` vom Regel-Script gesperrt |
 | `pv` | PV-Gesamteingang in W (`solarInputPower`). **`null`** = Gerät hat keinen PV-Eingang, z. B. reine AC-Lader. Nicht mit `0` verwechseln |
-| `minVol` | Niedrigste Zellspannung über alle Packs, Rohwert. Faktor 0,01 V, also `325` → 3,25 V. `null`, wenn kein `packData` geliefert wird |
+| `minVol` | Niedrigste Zellspannung über alle Packs, Rohwert. Faktor 0,01 V, also `325` → 3,25 V. Packs, die `0` melden, zählen nicht. `null`, wenn kein Pack einen Wert liefert |
 | `online` | Hub erreichbar. Bei `false` sind alle Messwerte `null` bzw. `0` |
-| `home` | Abgabe ans Haus in W (`outputHomePower`). Seit 3.5.0 |
-| `gridIn` | Aufnahme aus dem Netz über den AC-Eingang in W (`gridInputPower`). Seit 3.5.0 |
-| `packIn` | Leistung aus dem Akku, also Entladen, in W (`packInputPower`). Seit 3.5.0 |
-| `packOut` | Leistung in den Akku, also Laden, in W (`outputPackPower`). Seit 3.5.0 |
-| `socSet` | Am Gerät eingestellte obere Ladegrenze in % (Report `socSet` / 10, also `950` → 95). `null`, wenn das Feld fehlt bzw. der Hub offline ist. Seit 3.5.1 |
-| `minSocHw` | Am Gerät eingestellte untere Entladegrenze in % (Report `minSoc` / 10, also `150` → 15). Das Regel-Script überträgt jede Änderung von `zdmc_dev{id}_minSoc` auf das Gerät; das Dashboard vergleicht beide Werte und meldet eine anhaltende Abweichung. `null`, wenn das Feld fehlt bzw. der Hub offline ist. Seit 3.5.4 |
-| `temp` | Gerätetemperatur in ganzen °C. Report `hyperTmp` in Zehntel-Kelvin, umgerechnet `(hyperTmp − 2731) / 10` und gerundet, also `2921` → 19. `null`, wenn das Feld fehlt bzw. der Hub offline ist. Seit 3.5.9 |
-| `offGrid` | Leistung am Offgrid-Anschluss in W (`gridOffPower`): positiv = Abgabe ans Haus, negativ = Einspeisung ins Gerät (wie PV). `null` = Gerät hat keinen Offgrid-Ausgang bzw. Hub offline. Seit 3.5.9 |
-| `gridOffModeHw` | Am Gerät eingestellter Offgrid-Modus (Report `gridOffMode`): `0` = EIN, `1` = Öko, `2` = AUS. Das Regel-Script (ab 5.3.8) schreibt nur Änderungen von `zdmc_dev{id}_gridOffMode` auf das Gerät; eine Änderung in der App wird erst über dieses Feld sichtbar. `null`, wenn das Feld fehlt bzw. der Hub offline ist. Seit 4.1.0 |
-| `heatState` | Wert `heatState` aus dem Report des Geräts (nicht der Akkupacks), `1` = Heizung an, `0` = aus. `null`, wenn das Feld fehlt bzw. der Hub offline ist. Seit 4.2.0 |
-| `packTempLow` | Kühlstes Pack in ganzen °C: der kleinste `maxTemp`-Wert aller Akkupacks. Die Packs melden nur ihren wärmsten Wert, die kälteste Zelle kann also darunter liegen; als Kälteschutz ist der Wert deshalb nicht geeignet. `null`, wenn kein Pack einen Wert meldet bzw. der Hub offline ist. Seit 4.3.0 |
+| `home` | Abgabe ans Haus in W (`outputHomePower`) |
+| `gridIn` | Aufnahme aus dem Netz über den AC-Eingang in W (`gridInputPower`) |
+| `packIn` | Leistung aus dem Akku, also Entladen, in W (`packInputPower`) |
+| `packOut` | Leistung in den Akku, also Laden, in W (`outputPackPower`) |
+| `socSet` | Am Gerät eingestellte obere Ladegrenze in % (Report `socSet` / 10, also `950` → 95) |
+| `minSocHw` | Am Gerät eingestellte untere Entladegrenze in % (Report `minSoc` / 10, also `150` → 15). Das Regel-Script überträgt jede Änderung von `zdmc_dev{id}_minSoc` auf das Gerät; das Dashboard vergleicht beide Werte und meldet eine anhaltende Abweichung |
+| `temp` | Gerätetemperatur in ganzen °C. Report `hyperTmp` in Zehntel-Kelvin, umgerechnet `(hyperTmp − 2731) / 10` und gerundet, also `2921` → 19 |
+| `offGrid` | Leistung am Offgrid-Anschluss in W (`gridOffPower`): positiv = Abgabe ans Haus, negativ = Einspeisung ins Gerät (wie PV). `null` = Gerät hat keinen Offgrid-Ausgang |
+| `gridOffModeHw` | Am Gerät eingestellter Offgrid-Modus (Report `gridOffMode`): `0` = EIN, `1` = Öko, `2` = AUS. Das Regel-Script schreibt nur Änderungen von `zdmc_dev{id}_gridOffMode` auf das Gerät; eine Änderung in der App wird erst über dieses Feld sichtbar |
+| `heatState` | Wert `heatState` aus dem Report des Geräts (nicht der Akkupacks), `1` = Heizung an, `0` = aus |
+| `packTempLow` | Kühlstes Pack in ganzen °C: der kleinste `maxTemp`-Wert aller Akkupacks. Die Packs melden nur ihren wärmsten Wert, die kälteste Zelle kann also darunter liegen; als Kälteschutz ist der Wert deshalb nicht geeignet. `null`, wenn kein Pack einen Wert meldet |
 
+Liefert ein Gerät ein Feld nicht, steht dort `null`, ebenso bei einem Hub, der offline ist.
 `home`, `gridIn`, `packIn` und `packOut` sind die Rohwerte aus dem Report des Hubs,
-ohne Umrechnung. Liefert ein Gerät ein Feld nicht, steht dort `null`, ebenso bei
-einem Hub, der offline ist. `power` bleibt unverändert: Es ist bei `acMode` 2
-`home`, bei `acMode` 1 `gridIn` mit negativem Vorzeichen, sonst `0`.
+ohne Umrechnung. `power` ist bei `acMode` 2 `home`, bei `acMode` 1 `gridIn` mit
+negativem Vorzeichen, sonst `0`.
 
 `socSet` ist der **tatsächliche** Wert am Gerät. Das Regel-Script schreibt ihn nur
 beim Start (aus `maxSoc` der Konfiguration); wird er danach von außen geändert
@@ -123,7 +123,7 @@ fragt nichts ab und ist entsprechend billig.
 **Alter der Daten:** Fragt längere Zeit niemand an, pausiert der Hintergrund-Durchlauf
 (`IDLE_MS`, 15 s). Die erste Antwort nach so einer Pause enthält noch den alten
 Stand; frische Werte gibt es erst nach dem nächsten Durchlauf. Ein Altersfeld gibt
-es derzeit nicht.
+es nicht.
 
 ---
 
@@ -134,17 +134,17 @@ eigenen Eingabe zusätzlich sofort.
 
 ```json
 {
-  "version": "3.5.4",
+  "version": "4.6.1",
   "setpoint": -20,
   "hysteresis": 12,
   "dischargeFixed": 0,
-  "dischargeStartupPower": 35,
+  "dischargeStartupPower": 40,
   "dischargeResetMargin": 3,
   "watchdog": { "enabled": true, "minVoltWarn": 2.9, "minVoltReset": 3.1 },
   "devices": [
     {
       "id": 0,
-      "ip": "192.168.178.143",
+      "ip": "192.168.1.51",
       "label": "SF2400",
       "minSoc": 15,
       "maxSoc": 100,
@@ -162,25 +162,27 @@ eigenen Eingabe zusätzlich sofort.
 ```
 
 | Feld | Herkunft |
-|---|---|
-| `version` | Version des Scripts. Das Dashboard vergleicht sie mit seiner eigenen und färbt den Hinweis in der Fußzeile gelb, wenn sie abweichen |
-| `setpoint` | KVS, Zielwert für den Netzsaldo in W |
+| --- | --- |
+| `version` | Version des Scripts. Ist sie älter als `MIN_SCRIPT`, färbt das Dashboard den Hinweis in der Fußzeile gelb |
+| `setpoint` | KVS (`zdmc_setpoint`), Zielwert für den Netzsaldo in W. Fehlt der Key: `0` (Nulleinspeisung) |
 | `hysteresis` | `CONFIG`, **nicht** über die KVS änderbar. Nur zur Anzeige — muss mit dem Wert im Regel-Script übereinstimmen |
-| `dischargeFixed` | KVS, globaler Fix-Sollwert für die Entladeleistung in W. `0` = aus |
+| `dischargeFixed` | KVS, globaler Fix-Sollwert für die Entladeleistung in W. `0` = aus, ebenso wenn der Key fehlt |
 | `dischargeStartupPower` | `CONFIG`, **nicht** über die KVS änderbar. Untere Grenze für `dischargeFixed` — muss mit dem Wert im Regel-Script übereinstimmen |
-| `dischargeResetMargin` | KVS (`zdmc_dischargeResetMargin`), Entlade-Sperre in Prozentpunkten, auf 3 … 79 begrenzt. Fehlt der Key: `3`. Seit 3.5.12 |
+| `dischargeResetMargin` | KVS (`zdmc_dischargeResetMargin`), Entlade-Sperre in Prozentpunkten, auf 3 … 79 begrenzt. Fehlt der Key: `3` |
+| `watchdog` | `CONFIG` (`watchdog.enabled`, `watchdog.minVoltWarn`, `watchdog.minVoltReset`), nur zur Anzeige. `minVoltWarn` ist die Sperrschwelle: Fällt die schwächste Zelle eines überwachten Geräts darunter, meldet der Watchdog und setzt `dischargeAllowed` auf `0` |
 | `ip`, `label`, `maxSoc`, `maxOutput`, `maxInputPower` | `CONFIG`, zur Laufzeit unveränderlich |
-| `minSoc`, `inputLimit`, `dischargeAllowed`, `reverse` | KVS, mit den Vorgaben aus `CONFIG` als Rückfallwert |
-| `watch` | `CONFIG`, ob der Watchdog dieses Gerät überwacht. Seit 3.5.3 |
-| `watchdog` | `CONFIG` (`watchdog.enabled`, `watchdog.minVoltWarn`, `watchdog.minVoltReset`), nur zur Anzeige. `minVoltWarn` ist die Sperrschwelle: fällt die schwächste Zelle eines überwachten Geräts darunter, meldet der Watchdog und setzt `dischargeAllowed` auf `0`. Seit 3.5.3 |
-| `lastFull` | KVS (`zdmc_dev{id}_lastFull`), Datum der letzten echten 100 % als JJJJMMTT (lokales Datum des Shelly). `0` = noch nie erfasst. Seit 3.3 |
-| `gridOffMode` | KVS (`zdmc_dev{id}_gridOffMode`), Offgrid-Modus `0` = EIN, `1` = Öko, `2` = AUS. Kein Rückfallwert aus `CONFIG`: fehlt der Key, `null`. Seit 4.1.0 |
+| `minSoc`, `inputLimit`, `dischargeAllowed`, `reverse` | KVS, mit den Vorgaben aus `CONFIG` als Rückfallwert. `minSoc` ist auf 10 … `maxSoc − 5` begrenzt wie im Regel-Script |
+| `watch` | `CONFIG`, ob der Watchdog dieses Gerät überwacht |
+| `lastFull` | KVS (`zdmc_dev{id}_lastFull`), Datum der letzten echten 100 % als JJJJMMTT (lokales Datum des Shelly). `0` = noch nie erfasst |
+| `gridOffMode` | KVS (`zdmc_dev{id}_gridOffMode`), Offgrid-Modus `0` = EIN, `1` = Öko, `2` = AUS. Kein Rückfallwert aus `CONFIG`: fehlt der Key, `null` |
 
 Ist die KVS nicht erreichbar, antwortet der Endpunkt trotzdem — dann mit den
 Vorgabewerten aus `CONFIG`, statt die Anfrage hängen zu lassen.
 
 Mehrere gleichzeitige Anfragen (mehrere offene Dashboards, Reload-Sturm) werden zu
-**einem** `KVS.GetMany` zusammengefasst.
+**einem** `KVS.GetMany` zusammengefasst. Ist gerade eine Abfrage oder ein
+Schreibvorgang aktiv, wartet der Endpunkt bis zu 2 s (10 × 200 ms) auf einen freien
+Slot und antwortet danach auf jeden Fall.
 
 ---
 
@@ -194,24 +196,24 @@ GET kvs_set_api?data={"zdmc_setpoint":-20}
 
 Der `data`-Parameter ist ein URL-kodiertes JSON-Objekt. Mehrere Schlüssel sind
 erlaubt und werden **nacheinander** geschrieben, nicht parallel — mit einer
-kurzen Pause dazwischen (500 ms), damit mehrere `KVS.Set`, der laufende
-Hintergrund-Poll und die Reaktion des Regel-Scripts nicht alle gleichzeitig
-auf demselben Shelly landen und dessen knappen Variablenpool sprengen. Bei
-drei Schlüsseln (z. B. beim Start des manuellen Ladens) dauert ein Aufruf
-entsprechend rund eine Sekunde.
+kurzen Pause dazwischen (500 ms, `KVS_STEP_PAUSE_MS`), damit mehrere `KVS.Set`,
+der laufende Hintergrund-Poll und die Reaktion des Regel-Scripts nicht alle
+gleichzeitig auf demselben Shelly landen und dessen knappen Variablenpool
+sprengen. Bei drei Schlüsseln (z. B. beim Start des manuellen Ladens) dauert ein
+Aufruf entsprechend rund eine Sekunde.
 
 ```json
 { "success": true, "written": 1 }
 ```
 
 | Antwort | Bedeutung |
-|---|---|
+| --- | --- |
 | `200` mit `success: true` | alle Schlüssel geschrieben |
 | `200` mit `written: 0` | kein Schlüssel mit Präfix `zdmc_` dabei, nichts geschrieben |
 | `400` | `data` fehlt oder ist kein gültiges JSON-Objekt |
 | `400` | `zdmc_dischargeFixed` ist weder `0` noch ≥ `dischargeStartupPower` – dann wird **kein** Schlüssel geschrieben |
-| `400` | `zdmc_dischargeResetMargin` ist keine ganze Zahl von 3 bis 79 – dann wird **kein** Schlüssel geschrieben (seit 3.5.12) |
-| `400` | `zdmc_dev{id}_gridOffMode` ist weder `0`, `1` noch `2` – dann wird **kein** Schlüssel geschrieben (seit 4.1.0) |
+| `400` | `zdmc_dischargeResetMargin` ist keine ganze Zahl von 3 bis 79 – dann wird **kein** Schlüssel geschrieben |
+| `400` | `zdmc_dev{id}_gridOffMode` ist weder `0`, `1` noch `2` – dann wird **kein** Schlüssel geschrieben |
 | `500` mit `success: false` | mindestens ein Schreibvorgang fehlgeschlagen bzw. interner Fehler |
 
 Fehlerantworten enthalten zusätzlich ein Feld `error` mit einem kurzen Text, z. B.
@@ -233,15 +235,15 @@ Werte außerhalb werden dort **kommentarlos verworfen** — die KVS enthält sie
 die Regelung ignoriert sie.
 
 | Schlüssel | Bereich | Wirkung |
-|---|---|---|
+| --- | --- | --- |
 | `zdmc_setpoint` | −40 … 40 | Zielwert für den Netzsaldo in W |
 | `zdmc_dischargeFixed` | `0` oder ≥ `dischargeStartupPower` | Feste Entladeleistung in W statt Netzsaldo-Regelung. `0` schaltet zurück auf die normale Regelung. Werte zwischen `1` und der unteren Grenze lehnt `kvs_set_api` mit `400` ab (das Regel-Script würde sie verwerfen) |
-| `zdmc_dischargeResetMargin` | 3 … 79, ganzzahlig | Entlade-Sperre für alle Geräte: Ein bis zur Reserve (`minSoc`) entladenes Gerät entlädt erst ab Reserve + Wert wieder. Das Regel-Script (ab 5.2.4) wendet je Gerät höchstens `maxSoc − minSoc − 11` an, bei kleinerem Fenster `3`. Das Dashboard begrenzt zusätzlich auf das kleinste Fenster (mit `socSet`) |
+| `zdmc_dischargeResetMargin` | 3 … 79, ganzzahlig | Entlade-Sperre für alle Geräte: Ein bis zur Reserve (`minSoc`) entladenes Gerät entlädt erst ab Reserve + Wert wieder. Das Regel-Script wendet je Gerät höchstens `maxSoc − minSoc − 11` an, bei kleinerem Fenster `3`. Das Dashboard begrenzt zusätzlich auf das kleinste Fenster (mit `socSet`) |
 | `zdmc_dev{id}_dischargeAllowed` | `0` / `1` | Entladen erlaubt |
 | `zdmc_dev{id}_reverse` | `0` / `1` | Laden aus dem Netz erlaubt |
-| `zdmc_dev{id}_minSoc` | 10 … `maxSoc − 5` | Reserve in %. Wird zusätzlich als Schutzgrenze auf die Hardware geschrieben |
+| `zdmc_dev{id}_minSoc` | 10 … `maxSoc − 5` | Reserve in %. Wird zusätzlich als Schutzgrenze auf die Hardware geschrieben. Ein KVS-Wert über `maxSoc − 5` wird ignoriert |
 | `zdmc_dev{id}_inputLimit` | 0 … `maxInputPower` | Manuelle Ladeleistung in W |
-| `zdmc_dev{id}_gridOffMode` | `0` / `1` / `2` | Offgrid-Modus: `0` = EIN, `1` = Öko, `2` = AUS. Das Regel-Script (ab 5.3.8) schreibt den Wert nur bei einer Änderung auf das Gerät, nicht beim Start. Andere Werte lehnt `kvs_set_api` mit `400` ab |
+| `zdmc_dev{id}_gridOffMode` | `0` / `1` / `2` | Offgrid-Modus: `0` = EIN, `1` = Öko, `2` = AUS. Das Regel-Script schreibt den Wert nur bei einer Änderung auf das Gerät, nicht beim Start. Andere Werte lehnt `kvs_set_api` mit `400` ab |
 
 Zusätzlich schreibt das Script selbst:
 
@@ -249,18 +251,12 @@ Zusätzlich schreibt das Script selbst:
 - `zdmc_dev{id}_dischargeAllowed = 0`, wenn der Watchdog bei einem überwachten Gerät eine Zelle unter `minVoltWarn` sieht ([Entladesperre](readme.md#entladesperre-bei-unterspannung)). Zurückgesetzt wird nur von außen.
 - `inputLimit`, `dischargeAllowed` und `reverse` beim [automatischen Stopp](#automatischer-stopp-bei-voller-batterie) des manuellen Ladens.
 
-**`minSoc` muss mindestens 5 Prozentpunkte unter `maxSoc` bleiben.** Ab Regel-Script
-5.2.1 wird ein KVS-Wert über `maxSoc − 5` ignoriert. Ältere Regel-Scripts gleichen beide
-Werte nur beim Start gegeneinander ab, nicht beim Live-Override. Rutscht `minSoc` dort
-über `maxSoc`, darf das Gerät weder unter die Reserve entladen noch bis dorthin laden und
-fällt dauerhaft aus der Regelung.
-
 **`inputLimit` setzt eine Reihenfolge voraus.** Erst `dischargeAllowed` und `reverse`
 auf `0`, dann die Ladeleistung — sonst überschreibt das Regel-Script den Wert im
 nächsten Zyklus. Beim Beenden reicht `inputLimit` auf `0` allein: Ist das Gerät zu
 diesem Zeitpunkt im manuellen Modus und werden `dischargeAllowed`/`reverse` nicht im
 selben Request mitgeschickt, ergänzt das API-Script sie selbst aus dem gespeicherten
-Vorzustand (siehe [„Manuelles Laden"](#manuelles-laden)). Bei einem kombinierten
+Vorzustand (siehe [„Manuelles Laden“](#manuelles-laden)). Bei einem kombinierten
 Aufruf mit mehreren Schlüsseln übernimmt das API-Script die Schreibreihenfolge
 selbst — die Schlüssel innerhalb eines `data`-Objekts müssen dafür nicht in einer
 bestimmten Reihenfolge stehen.
@@ -269,20 +265,16 @@ bestimmten Reihenfolge stehen.
 
 ## Manuelles Laden
 
-„Manueller Lademodus" ist kein eigener Schalter, sondern die Kombination
+„Manueller Lademodus“ ist kein eigener Schalter, sondern die Kombination
 `dischargeAllowed=0`, `reverse=0`, `inputLimit>0` für ein Gerät. Das API-Script
 erkennt diesen Zustand an jedem über `kvs_set_api` geschriebenen Wert und hält ihn
 in einem eigenen Zustandsspeicher fest (rein im Arbeitsspeicher, nicht in der KVS).
 
-**Start und Beenden jeweils als EIN kombinierter Aufruf.** Nicht nur der
-Übersichtlichkeit halber: Das API-Script sichert den Vorzustand (für die
-Wiederherstellung beim Beenden bzw. beim automatischen Stopp) genau in dem
-Moment, in dem ein Request das Gerät von automatisch auf manuell umschaltet.
-Kämen `dischargeAllowed`, `reverse` und `inputLimit` in getrennten,
-nacheinander abgesetzten Requests an, würde der erste Teilschritt bereits den
-vom zweiten Teilschritt noch unveränderten Zustand verfälschen — der
-gesicherte Vorzustand wäre dann falsch. Ein einziger Request mit allen
-betroffenen Schlüsseln vermeidet das zuverlässig.
+**Start und Beenden jeweils als EIN kombinierter Aufruf.** Das API-Script sichert den
+Vorzustand (für die Wiederherstellung beim Beenden bzw. beim automatischen Stopp)
+genau in dem Moment, in dem ein Request das Gerät von automatisch auf manuell
+umschaltet. Kämen `dischargeAllowed`, `reverse` und `inputLimit` in getrennten
+Requests an, würde der erste Teilschritt den gesicherten Vorzustand verfälschen.
 
 ### Aufruf (ein Gerät, ein Request)
 
@@ -337,9 +329,9 @@ Damit das funktioniert:
 
 - **Der Start muss über `kvs_set_api` laufen.** Ein Schreiben direkt per Shelly-RPC
   (`KVS.Set`, lokal oder entfernt) am API-Script vorbei wird nicht erkannt — der
-  interne Zustandsspeicher bleibt dann auf „automatisch" stehen, und weder der
+  interne Zustandsspeicher bleibt dann auf „automatisch“ stehen, und weder der
   automatische Stopp noch die folgende Ausnahme greifen.
-- **Die Hintergrundabfrage pausiert nicht mehr,** solange irgendein Gerät im
+- **Die Hintergrundabfrage pausiert nicht,** solange irgendein Gerät im
   manuellen Modus ist — auch wenn 15 s lang kein Dashboard aufgerufen wurde. Ohne
   diese Ausnahme würde die Abfrage (und damit die Kenntnis von `socLimit`) genau
   dann einschlafen, wenn niemand mehr zuschaut.
@@ -355,21 +347,20 @@ Trifft beides nicht zu, ruht diese Abfrage und `status_api` wird nicht mehr aktu
 `status_api?bg=wake` löst ausnahmsweise genau einen Durchlauf aus, `?bg=read` zählt
 nicht als Aufruf (siehe [`status_api`](#status_api)).
 Unabhängig davon fragt der Watchdog (falls eingeschaltet) alle `watchdog.intervalSec`
-die überwachten Hubs ab – ohne Netzzähler.
+(Standard 120 s) die überwachten Hubs ab – ohne Netzzähler.
 
 **Überlappungsschutz.** Ein gemeinsamer Zähler verhindert, dass Hintergrundabfrage,
 `config_api`, `kvs_set_api`, Auto-Stop, Entladesperre, `lastFull`-Schreiben und
 Nachrichtenversand gleichzeitig laufen; ein eigener Riegel schützt den Durchlauf gegen
 sich selbst. `config_api` und `kvs_set_api` warten bis zu 2 s auf einen freien Slot und
-laufen danach trotzdem. Das ist keine Kosmetik: Espruino stellt pro Gerät rund 1600 Variablen für **alle** Scripte
-zusammen bereit, und zwei gleichzeitig verarbeitete Hub-Antworten von je etwa 1,3 kB
-sprengen diesen Pool.
+laufen danach trotzdem. Zwei gleichzeitig verarbeitete Hub-Antworten von je etwa 1,3 kB
+würden den Variablenpool des Scripts sprengen.
 
 **Keine JSON-Auswertung der Hub-Antworten.** Die benötigten Zahlen werden aus dem
 Rohtext gelesen, weil ein `JSON.parse` von `/properties/report` mehrere hundert
 Variablen belegt. Ändert Zendure die Feldnamen, fällt das erst im Betrieb auf — jede
 Extraktion liefert dann `null`, und ein fehlendes `electricLevel` gilt als „Hub nicht
-auswertbar".
+auswertbar“.
 
 **KVS entfernt (Normalfall).** `CONFIG.api.kvsHost` enthält die IP des Controller-Shelly. Das Script
 greift über dessen native RPC zu (`/rpc/KVS.GetMany`, `/rpc/KVS.Set`). Die Anfragen werden
@@ -379,7 +370,7 @@ nicht vorgesehen, weil Controller und dieses Script nie auf demselben Shelly lau
 
 **Speicher beobachten.** Den Speicher des Scripts zeigt `Script.GetStatus` der Firmware: `mem_used` (belegt), `mem_peak` (höchster Wert seit dem Script-Start) und `mem_free`. Der Gesamtspeicher eines Scripts liegt bei etwa 25,2 kB.
 
-Unter **Shelly-Firmware 2.2** räumt die Firmware den Speicher eines Scripts erst auf, wenn sein Variablenpool voll ist (seit 2.2.0 hat jedes Script einen eigenen Pool). Solange das Dashboard abfragt, steigt `mem_used` deshalb stetig an, gemessen etwa 1,3 kB pro Minute, bis der Pool voll ist. Dann springt `mem_peak` auf 25.200 und `mem_used` fällt auf den tatsächlichen Bedarf zurück, gemessen 15,6 kB bei 2 Geräten. Das ist kein Speicherüberlauf, das Script läuft normal weiter. Unter 2.2 zeigen `mem_peak` und ein hohes `mem_used` daher nicht den echten Bedarf; aussagekräftig ist `mem_used` direkt nach dem Abfall. Unter Firmware 1.x und 2.1 räumt die Firmware laufend auf, dort pendelt `mem_used` (gemessen 15,0 bis 15,7 kB) und `mem_peak` zeigt die echte Spitze.
+Unter **Shelly-Firmware 2.2** räumt die Firmware den Speicher eines Scripts erst auf, wenn sein Variablenpool voll ist (jedes Script hat dort einen eigenen Pool). Solange das Dashboard abfragt, steigt `mem_used` deshalb stetig an, gemessen etwa 1,3 kB pro Minute, bis der Pool voll ist. Dann springt `mem_peak` auf 25.200 und `mem_used` fällt auf den tatsächlichen Bedarf zurück, gemessen 15,6 kB bei 2 Geräten. Das ist kein Speicherüberlauf, das Script läuft normal weiter. Unter 2.2 zeigen `mem_peak` und ein hohes `mem_used` daher nicht den echten Bedarf; aussagekräftig ist `mem_used` direkt nach dem Abfall. Unter Firmware 1.x und 2.1 räumt die Firmware laufend auf, dort pendelt `mem_used` (gemessen 15,0 bis 15,7 kB) und `mem_peak` zeigt die echte Spitze.
 
 ---
 
@@ -389,17 +380,17 @@ Ergänzend zur [Bedienung](dashboard.md#bedienung) – wie die Seite mit der Sch
 
 **Abfragetakt.** Die Seite holt `status_api` fest alle 4 s (`POLL_SEC`) und `config_api` beim Laden einmal, danach alle 32 s sowie sofort nach einer eigenen Eingabe. Der 4-s-Takt muss unter `IDLE_MS` (15 s) im Script bleiben, sonst pausiert dort die Hintergrundabfrage zwischen zwei Seitenaufrufen. Das Script selbst fragt Netzzähler und Hubs nur alle `pollIntervalSec` (Standard 8 s) ab – die Anzeige ist also bis zu 8 s alt.
 
-**Verdeckter Tab.** Ist der Tab verdeckt oder das Fenster minimiert, pausiert die Seite alle Abfragen (Page Visibility API). Das Script schläft dann nach `IDLE_MS` ein, statt für eine Seite zu pollen, die niemand ansieht. Wird die Seite wieder sichtbar, fragt sie sofort `status_api` und `config_api` ab. Die erste Anzeige danach kann noch einen Takt lang den alten Stand zeigen, bis das Script aufgewacht ist. Ein Fenster, das nur hinter anderen liegt, gilt je nach Browser weiter als sichtbar. Seit 3.5.0.
+**Verdeckter Tab.** Ist der Tab verdeckt oder das Fenster minimiert, pausiert die Seite alle Abfragen (Page Visibility API). Das Script schläft dann nach `IDLE_MS` ein, statt für eine Seite zu pollen, die niemand ansieht. Wird die Seite wieder sichtbar, fragt sie sofort `status_api` und `config_api` ab. Die erste Anzeige danach kann noch einen Takt lang den alten Stand zeigen, bis das Script aufgewacht ist. Ein Fenster, das nur hinter anderen liegt, gilt je nach Browser weiter als sichtbar.
 
-**Manuelles Laden.** Start und Beenden sind jeweils **ein** kombinierter `kvs_set_api`-Aufruf (siehe [Manuelles Laden](#manuelles-laden)). Die Reihenfolge der Schreibvorgänge und eine Pause von 500 ms dazwischen (`KVS_STEP_PAUSE_MS`) übernimmt das Script. Die Seite setzt während des Vorgangs ihre eigene Abfrage aus und wartet danach noch 1,5 s (`SETTLE_MS`), damit der Controller seinen Zyklus abschließen kann. Ob manuell geladen wird, leitet die Seite aus dem Live-Zustand ab (beide Schalter aus **und** `inputLimit > 0`); den Vorzustand hält das Script, deshalb übersteht ein Reload der Seite einen laufenden Ladevorgang.
+**Manuelles Laden.** Start und Beenden sind jeweils **ein** kombinierter `kvs_set_api`-Aufruf (siehe [Manuelles Laden](#manuelles-laden)). Die Reihenfolge der Schreibvorgänge und die Pause von 500 ms dazwischen übernimmt das Script. Die Seite setzt während des Vorgangs ihre eigene Abfrage aus und wartet danach noch 1,5 s (`SETTLE_MS`), damit der Controller seinen Zyklus abschließen kann. Ob manuell geladen wird, leitet die Seite aus dem Live-Zustand ab (beide Schalter aus **und** `inputLimit > 0`); den Vorzustand hält das Script, deshalb übersteht ein Reload der Seite einen laufenden Ladevorgang.
 
 **Sperren.** Nach einer Eingabe ist das Bedienelement 4 s gesperrt (`LOCK_MS`), damit der frisch gesetzte Wert nicht vom nächsten `config_api`-Abgleich überschrieben wird. Schlägt das Schreiben fehl, wird sofort wieder freigegeben. Die ganze Seite sperrt sich nach 60 s ohne Eingabe (`RELOCK_MS`); der Zustand wird nicht gespeichert.
 
-**Reserve-Obergrenze.** Die Seite begrenzt `minSoc` auf `maxSoc − 1`, weil der Controller beide Werte nur beim Start gegeneinander abgleicht (siehe [Schlüssel und Wertebereiche](#schlüssel-und-wertebereiche)). Wer direkt in die KVS schreibt, umgeht diesen Schutz.
+**Reserve-Obergrenze.** Die Seite begrenzt `minSoc` auf die obere Ladegrenze − 5, höchstens 95 %. Maßgeblich ist der kleinere Wert aus `maxSoc` und `socSet` am Gerät. Bei aktiver Entlade-Sperre kann die Grenze niedriger liegen; die Seite meldet dann, welcher Wert höchstens geht. Wer direkt in die KVS schreibt, umgeht diesen Schutz (siehe [Schlüssel und Wertebereiche](#schlüssel-und-wertebereiche)).
 
 **Verlauf.** Die Kurven werden in der Seite geführt (`MAX_POINTS`, 30 Werte à 4 s = 2 Minuten). Ein Ringpuffer im Script würde einen Reload überleben, sprengte aber den Speicher des Shelly.
 
-**Anzeigewerte.** Die Zellspannung ist das Minimum über `packData[].minVol` aller Packs (Faktor 0,01 V); Packs, die 0 melden, werden übersprungen. Fehlt `solarInputPower` (z. B. bei reinen AC-Ladern), entfällt die PV-Angabe, statt „0 W“ zu zeigen. Geräteliste, Sollwert und Reglerstände kommen ausschließlich aus `config_api` – in der HTML-Datei steht keine Geräte-Konfiguration.
+**Anzeigewerte.** Die Zellspannung ist `minVol` aus `status_api`. Ist `pv` `null` (z. B. bei reinen AC-Ladern), entfällt die PV-Angabe, statt „0 W“ zu zeigen. Geräteliste, Sollwert und Reglerstände kommen ausschließlich aus `config_api` – in der HTML-Datei steht keine Geräte-Konfiguration.
 
 ---
 
@@ -408,5 +399,12 @@ Ergänzend zur [Bedienung](dashboard.md#bedienung) – wie die Seite mit der Sch
 `zendure_proxy.py` kann die Messwerte aus `status_api` jede Minute an ThingSpeak
 und/oder ThingsBoard senden. Solange ein Dashboard offen ist, liest er dabei nur mit;
 ohne Dashboard fragt er selbst ab. Sind beide Uploads aus, stellt er keine einzige
-Anfrage an die API. Einrichtung und Verhalten: [ThingSpeak-Upload](thingspeak.md) ·
+Anfrage an die API.
+
+Optional sendet er den Sollwert aus `config_api` (`setpoint`) als Attribut an das
+ThingsBoard-Gerät „Netz“, nur bei Änderung. Dafür liest er die `config_api`-Antworten
+von Dashboard und Zeitplan mit; ohne beide fragt er `config_api` höchstens alle
+15 Minuten selbst ab.
+
+Einrichtung und Verhalten: [ThingSpeak-Upload](thingspeak.md) ·
 [ThingsBoard-Upload](thingsboard.md).
