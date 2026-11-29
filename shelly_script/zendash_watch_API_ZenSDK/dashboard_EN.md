@@ -335,15 +335,17 @@ For the Python script and the program (started from a console):
 
 | Option | Effect |
 | --- | --- |
-| *(none)* | normal, one log line per request |
-| `-q` | quiet: start summary only |
-| `-s` | silent: no output except errors |
+| *(none)* | everything as with `-q`, plus one line per request (access log) |
+| `-q`, `--quiet` | without access log: start summary with versions, errors accessing the Shelly, schedule (`[zeitplan]`) and from 6.3.0 every action in the dashboard (`[dashboard]`, e.g. `SF800: Manuelles Laden gestartet (800 W)`). The Home Assistant app runs like this |
+| `-s`, `--silent` | silent: only start errors (port in use, dashboard file missing, unknown option) and cloud upload errors |
 | `--browser` / `--no-browser` | always / never open the browser on start. Default: open on Windows, macOS and Linux desktop |
 | `--bericht=PATH` | location of `bericht.html` for `/bericht_zendure` |
 | `--no-update-check` | no check for new versions |
-| `-h` | help |
+| `-h`, `--help` | help |
 
 Port (`PORT`, default 8000) and interface (`BIND_ADDRESS`) are set at the top of the Python script.
+
+Output only appears in the console window; there is no log file. To keep it, redirect it, e.g. `zendure_proxy-windows.exe -q >> proxy.log 2>&1` (the file grows without limit).
 
 ### Log analysis report
 

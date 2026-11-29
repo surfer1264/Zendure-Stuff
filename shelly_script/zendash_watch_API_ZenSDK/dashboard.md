@@ -352,15 +352,17 @@ Für Python-Script und Programm (aus einer Konsole gestartet):
 
 | Option | Wirkung |
 | --- | --- |
-| *(keine)* | normal, eine Protokollzeile je Aufruf |
-| `-q` | leise: nur Startübersicht |
-| `-s` | still: keine Ausgabe außer Fehlern |
+| *(keine)* | alles wie bei `-q`, dazu eine Zeile je Anfrage (Zugriffsprotokoll) |
+| `-q`, `--quiet` | ohne Zugriffsprotokoll: Startübersicht mit Versionen, Fehler beim Zugriff auf den Shelly, Zeitplan (`[zeitplan]`) und ab 6.3.0 jede Bedienung im Dashboard (`[dashboard]`, z. B. `SF800: Manuelles Laden gestartet (800 W)`). So läuft die Home-Assistant-App |
+| `-s`, `--silent` | still: nur Startfehler (Port belegt, Dashboard-Datei fehlt, unbekannte Option) und Fehler beim Cloud-Upload |
 | `--browser` / `--no-browser` | Browser beim Start immer / nie öffnen. Ohne Angabe: öffnen unter Windows, macOS und Linux-Desktop |
 | `--bericht=PFAD` | Ort von `bericht.html` für `/bericht_zendure` |
 | `--no-update-check` | keine Abfrage nach neuen Versionen |
-| `-h` | Hilfe |
+| `-h`, `--help` | Hilfe |
 
 Port (`PORT`, Standard 8000) und Schnittstelle (`BIND_ADDRESS`) stehen oben im Python-Script.
+
+Die Ausgabe steht nur im Konsolenfenster, eine Logdatei gibt es nicht. Zum Aufheben umleiten, z. B. `zendure_proxy-windows.exe -q >> proxy.log 2>&1` (die Datei wächst ohne Grenze).
 
 ### Bericht der Log-Auswertung
 

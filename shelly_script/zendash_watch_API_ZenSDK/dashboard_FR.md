@@ -335,15 +335,17 @@ Pour le script Python et le programme (lancé depuis une console) :
 
 | Option | Effet |
 | --- | --- |
-| *(aucune)* | normal, une ligne de journal par requête |
-| `-q` | discret : seulement le résumé de démarrage |
-| `-s` | silencieux : aucune sortie sauf les erreurs |
+| *(aucune)* | tout comme avec `-q`, plus une ligne par requête (journal d'accès) |
+| `-q`, `--quiet` | sans journal d'accès : résumé de démarrage avec les versions, erreurs d'accès au Shelly, planning (`[zeitplan]`) et à partir de 6.3.0 chaque action dans le tableau de bord (`[dashboard]`, p. ex. `SF800: Manuelles Laden gestartet (800 W)`). L'app Home Assistant fonctionne ainsi |
+| `-s`, `--silent` | silencieux : seulement les erreurs de démarrage (port occupé, fichier du tableau de bord absent, option inconnue) et les erreurs d'envoi vers le cloud |
 | `--browser` / `--no-browser` | toujours / jamais ouvrir le navigateur au démarrage. Par défaut : ouverture sous Windows, macOS et bureau Linux |
 | `--bericht=CHEMIN` | emplacement de `bericht.html` pour `/bericht_zendure` |
 | `--no-update-check` | pas de vérification de nouvelles versions |
-| `-h` | aide |
+| `-h`, `--help` | aide |
 
 Le port (`PORT`, 8000 par défaut) et l'interface (`BIND_ADDRESS`) se règlent en haut du script Python.
+
+La sortie n'apparaît que dans la fenêtre de console, il n'y a pas de fichier journal. Pour la garder, la rediriger, p. ex. `zendure_proxy-windows.exe -q >> proxy.log 2>&1` (le fichier grossit sans limite).
 
 ### Rapport de l'analyse des journaux
 
