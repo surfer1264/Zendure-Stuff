@@ -66,7 +66,16 @@ neu eingetragen werden.
 
 ## Protokoll
 
-Im Normalbetrieb stehen im Reiter *Protokoll* nur Fehler (Start mit `-q`).
+Der Reiter *Protokoll* zeigt (Start mit `-q`, ohne einzelne Anfragen):
+
+- **Startmeldung** mit den Versionen von Proxy, `zeitplan.py` und `ts_bridge.py`
+- **Fehler** beim Zugriff auf den Shelly
+- **Zeitplan** `[zeitplan]`: Plan, Wechsel, jedes Schalten (Entladen, Fix-Leistung, Laden)
+- **Bedienung** `[dashboard]` (ab 6.3.0): jede Änderung über das Dashboard, z. B.
+  `SF800: Manuelles Laden gestartet (800 W)`, `Sollwert -10 W`, `SF2400: Reserve 25 %`,
+  dazu Einrichtung, Cloud-Einstellungen und Einspeisung gespeichert. Ohne Adressen und Schlüssel.
+
+Uploads zu ThingSpeak und ThingsBoard stehen nur bei Fehlern drin.
 Ob Werte ankommen, siehst du direkt in ThingSpeak bzw. ThingsBoard – oder oben auf
 der Seite `/thingsboard` („Heute gesendet …“).
 

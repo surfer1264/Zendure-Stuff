@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 6.3.0.0
+
+- Protokoll: Bedienung im Dashboard (manuelles Laden, Sollwert, Reserve, Schalter, Fix-Entladung, Offgrid, Einstellungen) als `[dashboard]`-Zeilen (siehe Changelog Dashboard und Proxy 6.3.0)
+
 ## 6.2.2.0
 
 - Zeitplan: zwischen direkt aufeinanderfolgenden Lade- und Entladefenstern eine gesperrte Minute; manuelles Laden direkt nach einem Ladefenster wird nicht mehr abgebrochen; Startprotokoll mit den Versionen von `zeitplan.py` und `ts_bridge.py` (siehe Changelog Dashboard und Proxy 6.2.2)

@@ -68,6 +68,7 @@ import os
 import socket
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 import webbrowser
 import re
@@ -94,7 +95,7 @@ except ImportError:
 # ts_bridge.py und zeitplan.py tragen dieselbe Nummer als VERSION (ab
 # 6.2.2) - bei jeder neuen Version alle drei mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "6.2.2"
+APP_VERSION = "6.3.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -168,6 +169,95 @@ def fehler_merken(art, endpoint, grund):
                              "endpoint": endpoint, "grund": grund}
     # Auch mit -q protokollieren (Home-Assistant-App), nur --silent schweigt
     say("[proxy] Fehler bei {}: {} ({})".format(endpoint, art, grund))
+
+
+# Bedienung im Dashboard protokollieren (ab 6.3.0): Jede Aenderung, die ueber
+# den Proxy laeuft (kvs_set_api, Einrichtung, Cloud, Einspeisung), als eine
+# lesbare Zeile - auch mit -q, damit sie im Protokoll der Home-Assistant-App
+# steht. Ohne Adressen und Schluessel. Geraetenamen aus den config_api-
+# Antworten, die ohnehin durch den Proxy laufen.
+GERAETE_NAMEN = {}
+RE_KVS_DEV = re.compile(r"^zdmc_dev(\d+)_(\w+)$")
+OFFGRID_TEXT = {0: "EIN", 1: "Oeko", 2: "AUS"}
+
+
+def namen_merken(body):
+    try:
+        data = json.loads(body.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError, AttributeError):
+        return
+    for d in (data.get("devices") or []) if isinstance(data, dict) else []:
+        if isinstance(d, dict) and isinstance(d.get("id"), int) and d.get("label"):
+            GERAETE_NAMEN[d["id"]] = str(d["label"])[:40]
+
+
+def _zahl(v):
+    try:
+        f = float(v)
+        return int(f) if f == int(f) else f
+    except (TypeError, ValueError):
+        return v
+
+
+def bedienung_zeilen(data):
+    """Lesbare Zeilen fuer einen kvs_set_api-Aufruf (ein dict Key -> Wert)."""
+    zeilen, geraete = [], {}
+    for k, v in data.items():
+        m = RE_KVS_DEV.match(str(k))
+        if m:
+            geraete.setdefault(int(m.group(1)), {})[m.group(2)] = _zahl(v)
+        elif k == "zdmc_setpoint":
+            zeilen.append("Sollwert {} W".format(_zahl(v)))
+        elif k == "zdmc_dischargeFixed":
+            zeilen.append("Fix-Entladung " + ("aus" if _zahl(v) == 0 else "{} W".format(_zahl(v))))
+        elif k == "zdmc_dischargeResetMargin":
+            zeilen.append("Entlade-Sperre {} %".format(_zahl(v)))
+        else:
+            zeilen.append("{} = {}".format(k, v))
+    for i, f in sorted(geraete.items()):
+        teile = []
+        il = f.get("inputLimit")
+        if il is not None and il != 0 and f.get("dischargeAllowed") == 0 and f.get("reverse") == 0:
+            teile.append("Manuelles Laden gestartet ({} W)".format(il))
+            f = {k: v for k, v in f.items() if k not in ("inputLimit", "dischargeAllowed", "reverse")}
+        elif il == 0 and len(f) == 1:
+            teile.append("Manuelles Laden beendet")
+            f = {}
+        for feld, v in f.items():
+            if feld == "dischargeAllowed":
+                teile.append("Entladen erlaubt " + ("an" if v else "aus"))
+            elif feld == "reverse":
+                teile.append("Laden vom Netz erlaubt " + ("an" if v else "aus"))
+            elif feld == "inputLimit":
+                teile.append("Ladeleistung {} W".format(v))
+            elif feld == "minSoc":
+                teile.append("Reserve {} %".format(v))
+            elif feld == "gridOffMode":
+                teile.append("Offgrid " + OFFGRID_TEXT.get(v, str(v)))
+            else:
+                teile.append("{} = {}".format(feld, v))
+        zeilen.append("{}: {}".format(GERAETE_NAMEN.get(i) or "Geraet {}".format(i), ", ".join(teile)))
+    return zeilen
+
+
+def bedienung_protokollieren(query, status, body):
+    """Nach einem kvs_set_api-Aufruf ueber den Proxy: Zeilen mit Ergebnis."""
+    try:
+        data = json.loads(urllib.parse.parse_qs(query).get("data", [""])[0])
+        if not isinstance(data, dict) or not data:
+            return
+        ok = False
+        if status == 200:
+            try:
+                ok = json.loads(body.decode("utf-8")).get("success") is True
+            except (ValueError, UnicodeDecodeError, AttributeError):
+                ok = False
+        nachsatz = "" if ok else (" - nicht vollstaendig uebernommen" if status == 200
+                                  else " - nicht uebernommen (HTTP {})".format(status))
+        for z in bedienung_zeilen(data):
+            say_always("[dashboard] " + z + nachsatz)
+    except Exception:
+        pass                                  # Protokoll darf die Antwort nie stoeren
 
 
 # Standort des Dashboard-Shellys fuer Sonnenauf-/-untergang im neuen Design.
@@ -1023,6 +1113,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return
 
             save_config(ip, sid)
+            say_always("[dashboard] Einrichtung gespeichert (Shelly-Script {})".format(sid))
             self._json(200, {"ok": True})
         except Exception as e:
             self._json(500, {"ok": False, "error": "Interner Fehler: {}".format(e)})
@@ -1044,6 +1135,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 ok, error = ts_bridge.handle_post(data)
             else:
                 ok, error = ts_bridge.handle_post_tb(data)
+            if ok:
+                say_always("[dashboard] {}-Einstellungen gespeichert".format(
+                    "ThingSpeak" if path == "/thingspeak" else "ThingsBoard"))
             self._json(200, {"ok": ok, "error": error})
         except Exception as e:
             self._json(500, {"ok": False, "error": "Interner Fehler: {}".format(e)})
@@ -1080,7 +1174,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._json(413, {"ok": False, "error": "zu gross"})
                 return
             data = json.loads(self.rfile.read(length).decode("utf-8"))
-            self._json(200, einspeisung_speichern(data))
+            res = einspeisung_speichern(data)
+            if res.get("ok"):
+                say_always("[dashboard] Einspeisung im Energiefluss gespeichert ({})".format(
+                    "an" if data.get("aktiv") else "aus"))
+            self._json(200, res)
         except Exception as e:
             self._json(500, {"ok": False, "error": "Interner Fehler: {}".format(e)})
 
@@ -1218,6 +1316,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 ts_bridge.feed(body)   # mitlesen; tut nichts, wenn ThingSpeak inaktiv
             elif ts_bridge is not None and endpoint == "config_api" and status == 200:
                 ts_bridge.feed_config(body)   # Sollwert; tut nichts, wenn das Attribut aus ist
+            if endpoint == "config_api" and status == 200:
+                namen_merken(body)            # Geraetenamen fuers Bedienungsprotokoll
             if zeitplan is not None and status == 200 and endpoint in ("config_api", "status_api") \
                     and "bg=" not in query:
                 zeitplan.feed(endpoint, body)   # Zeitplan spart sich so eigene Abfragen
@@ -1240,6 +1340,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             status = 502
             content_type = "application/json"
             fehler_merken(art, endpoint, grund)
+
+        if endpoint == "kvs_set_api":
+            bedienung_protokollieren(query, status, body)
 
         self.send_response(status)
         self.send_header("Content-Type", content_type)

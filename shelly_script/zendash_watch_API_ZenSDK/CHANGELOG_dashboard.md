@@ -8,6 +8,19 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 6.3.0
+
+**Ziel:** Bedienung im Dashboard steht im Protokoll, auch in der Home-Assistant-App. Keine Änderung an den Shelly-Scripten und am Regler.
+
+- **Bedienungsprotokoll `[dashboard]`:** Jede Änderung, die über den Proxy läuft (`kvs_set_api`), erscheint als lesbare Zeile – auch mit `-q`, also im Protokoll der Home-Assistant-App. Beispiele: `[dashboard] SF800: Manuelles Laden gestartet (800 W)`, `[dashboard] SF800: Manuelles Laden beendet`, `[dashboard] Sollwert -10 W`, `[dashboard] SF2400: Reserve 25 %`, `[dashboard] SF2400: Entladen erlaubt aus`, `[dashboard] Fix-Entladung 300 W`, `[dashboard] Entlade-Sperre 5 %`, Offgrid EIN/Oeko/AUS.
+- Nicht angekommene Änderungen mit Zusatz „nicht übernommen (HTTP …)“ bzw. „nicht vollständig übernommen“.
+- Außerdem: Einrichtung gespeichert (nur Script-Nummer), ThingSpeak-/ThingsBoard-Einstellungen gespeichert, Einspeisung im Energiefluss gespeichert (an/aus). Zeitplan-Änderungen stehen wie bisher als `[zeitplan] Plan gespeichert …` drin.
+- Ohne Adressen, Tokens und Schlüssel. Gerätenamen aus den `config_api`-Antworten, die ohnehin durch den Proxy laufen; vorher „Geraet N“.
+- Was der Zeitplan selbst schreibt, steht weiter nur als `[zeitplan]` drin (keine doppelten Zeilen).
+- Home-Assistant-App 6.3.0.0, Doku der App (Abschnitt Protokoll) ergänzt.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 6.2.2
 
 **Ziel:** Ladefenster stabiler: Beenden und Beginnen nie im selben Durchlauf, kein zweites Ende nach einem bestätigten. Dazu die Versionsprüfung der Proxy-Dateien. Keine Änderung an den Shelly-Scripten und am Regler.
