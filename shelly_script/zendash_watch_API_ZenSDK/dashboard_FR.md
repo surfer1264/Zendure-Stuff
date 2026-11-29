@@ -177,9 +177,17 @@ Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du
 **Bon à savoir :**
 
 - Le planning tourne dans le proxy et suit son horloge. Si elle diffère de plus de 3 min de celle du téléphone, une remarque s'affiche. Si le proxy est arrêté, le dernier état reste.
-- Seuls `zdmc_devN_dischargeAllowed` et `zdmc_dischargeFixed` sont écrits, dans une plage de charge aussi `zdmc_devN_reverse` et `zdmc_devN_inputLimit`. Entre les heures prévues, le proxy contrôle toutes les 2 min, pendant une plage de charge chaque minute, avec les valeurs déjà relevées.
+- Seuls `zdmc_devN_dischargeAllowed` et `zdmc_dischargeFixed` sont écrits, dans une plage de charge aussi `zdmc_devN_reverse` et `zdmc_devN_inputLimit`, avec la réserve mensuelle `zdmc_devN_minSoc`. Entre les heures prévues, le proxy contrôle toutes les 2 min, pendant une plage de charge chaque minute, avec les valeurs déjà relevées.
 - La puissance fixe vaut pour tous les appareils autorisés à décharger, y compris ceux qui ne suivent pas le planning. Si un appareil charge un surplus, la puissance fixe se répartit sur les autres.
-- Emplacement : `zendure_schedule_config.json` à côté de la configuration du proxy (Home Assistant : `/data`).
+- Emplacement : `zendure_schedule_config.json` à côté de la configuration du proxy (Home Assistant : `/data`), plus `zendure_minsoc_state.json` (dernier mois appliqué par la réserve mensuelle).
+
+**Réserve mensuelle** (à partir de 6.4.0) :
+
+- Section à part sur `/zeitplan` : un interrupteur et une valeur de réserve (`minSoc`) par mois, p. ex. plus haute en hiver qu'en été. Une valeur vaut pour tous les appareils – que le planning soit actif ou non, et sans condition de watchdog. Le mois en cours est mis en évidence.
+- Elle est réglée au changement de mois, à l'activation, après l'enregistrement de valeurs modifiées et après un démarrage du proxy si un changement de mois a été manqué. Pas entre-temps : une réserve modifiée à la main dans le tableau de bord reste jusqu'au prochain changement de mois.
+- Un appareil après l'autre, à une minute d'intervalle, et jamais dans une minute où le planning écrit. Si une plage de charge commence à 00:00 le premier du mois, la réserve suit une minute plus tard.
+- Autorisé : de 10 % à `maxSoc` − 5 (l'appareil au plus petit `maxSoc` décide). Si un appareil n'accepte pas la valeur, il est sauté jusqu'au prochain changement ; la page l'indique.
+- Chaque étape figure dans le journal du proxy sous `[zeitplan] Monats-Reserve …`.
 
 ### Ce que vous pouvez régler
 

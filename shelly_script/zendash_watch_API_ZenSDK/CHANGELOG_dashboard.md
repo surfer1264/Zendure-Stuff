@@ -8,6 +8,21 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 6.4.0
+
+**Ziel:** Die Reserve (`minSoc`) folgt auf Wunsch einem Wert je Kalendermonat, z. B. im Winter höher als im Sommer. Keine Änderung an den Shelly-Scripten und am Regler.
+
+- **Monats-Reserve auf `/zeitplan`:** eigener Abschnitt mit Schalter und zwölf Werten (Jan–Dez). Ein Wert gilt für alle Geräte, unabhängig vom Ein/Aus des Zeitplans und ohne Watchdog-Bedingung. Standard aus.
+- **Geschrieben** wird der bestehende Key `zdmc_devN_minSoc` – wie eine Reserve-Änderung im Dashboard. Nur zum Monatswechsel, beim Einschalten, nach dem Speichern geänderter Werte und nach einem Proxy-Start, wenn ein Monatswechsel verpasst wurde. Dazwischen nichts: Eine Reserve von Hand bleibt bis zum nächsten Monatswechsel.
+- **Nie gleichzeitig:** höchstens ein Gerät je Minute und nie in einer Minute, in der der Zeitplan schreibt (Laden starten/beenden, Entladen sperren/freigeben). Beginnt um 00:00 am Monatsersten ein Ladefenster, folgt die Reserve eine Minute später.
+- **Grenzen wie im Regler:** 10 % bis `maxSoc` − 5 des Geräts mit dem kleinsten `maxSoc`; größere Werte lehnt die Seite beim Speichern ab. Ein Gerät, das den Wert nicht annimmt (Grenze, Ablehnung, 5 Fehlversuche), wird bis zum nächsten Wechsel ausgelassen und auf der Seite gemeldet.
+- **Protokoll:** jeder Schritt als `[zeitplan] Monats-Reserve …`, auch im Protokoll der Home-Assistant-App.
+- Neue Datei `zendure_minsoc_state.json` neben dem Plan (zuletzt angewendeter Monat). Ältere Plandateien ohne Monats-Reserve gelten weiter (Monats-Reserve aus).
+- Ladefenster, Wechselminute und Entladeplan aus 6.2.x unverändert (Tests des Zeitplans unverändert bestanden, dazu ein Test für Monatswechsel mit gleichzeitigem Ladefenster).
+- Home-Assistant-App 6.4.0.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 6.3.0
 
 **Ziel:** Bedienung im Dashboard steht im Protokoll, auch in der Home-Assistant-App. Keine Änderung an den Shelly-Scripten und am Regler.

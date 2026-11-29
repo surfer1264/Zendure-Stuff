@@ -69,6 +69,24 @@ Regeln (je Geraet):
   - Nach einem Neustart des Proxys greift der Plan beim naechsten Wechsel,
     nach dem Speichern eines geaenderten Plans sofort.
 
+Monats-Reserve (minSoC je Kalendermonat):
+  - Im Plan unter "minSoc": {"enabled", "values": [12 Werte Jan..Dez in %]}.
+    Ein Wert fuer alle Geraete, unabhaengig vom Ein/Aus des Zeitplans und
+    ohne Watchdog-Bedingung. Gepflegt auf /zeitplan.
+  - Geschrieben werden die bestehenden KVS-Keys zdmc_devN_minSoc ueber
+    kvs_set_api; das Regel-Script uebernimmt sie wie eine Reserve-Aenderung
+    aus dem Dashboard aufs Geraet. An den Shelly-Scripten aendert sich nichts.
+  - Flanke wie beim Zeitplan: Monatswechsel, Einschalten, Speichern
+    geaenderter Werte, Proxy-Start nach verpasstem Monatswechsel (der
+    zuletzt angewendete Monat steht in MINSOC_STATE_FILE). Dazwischen wird
+    nichts geschrieben - eine Reserve von Hand bleibt bis zum naechsten
+    Monatswechsel stehen.
+  - Nie gleichzeitig: laeuft im selben Thread wie der Zeitplan, nicht in
+    einem Takt, in dem der Zeitplan geschrieben hat, und hoechstens EIN
+    Geraet je Takt (eine Minute Abstand). So schreibt das Regel-Script nie
+    zwei SolarFlows gleichzeitig wegen der Monats-Reserve.
+  - Jeder Schritt steht im Log ([zeitplan] Monats-Reserve ...).
+
 Massgeblich ist die Uhrzeit des Rechners, auf dem der Proxy laeuft.
 Endpunkte (im Proxy verdrahtet): GET /zeitplan (Seite), GET /schedule
 (Plan + Zustand), POST /schedule (Plan speichern, nur JSON).
@@ -84,9 +102,10 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "6.3.0"
+VERSION = "6.4.0"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
+MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
 
 LOG = True
 _say = print            # vom Proxy gesetzt
@@ -108,13 +127,21 @@ MAX_POWER = 20000       # obere Grenze fuer die Fix-Leistung ohne Geraeteliste
 MODES = ("zero", "fixed", "charge")
 DISCHARGE_MODES = ("zero", "fixed")
 
+MINSOC_MIN = 10        # wie im Regel-Script
+SOC_GAP = 5            # Mindestabstand minSoc/maxSoc, wie im Regel-Script
+MINSOC_TRIES = 5       # Versuche je Geraet und Monatswechsel
+MINSOC_DEFAULT = [15] * 12
+MONTHS = ("Januar", "Februar", "Maerz", "April", "Mai", "Juni", "Juli",
+          "August", "September", "Oktober", "November", "Dezember")
+
 RE_HHMM = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 
 _lock = threading.RLock()
 _wake = threading.Event()
 _thread = None
 
-PLAN = {"enabled": False, "windows": [], "excluded": []}
+PLAN = {"enabled": False, "windows": [], "excluded": [],
+        "minSoc": {"enabled": False, "values": list(MINSOC_DEFAULT)}}
 
 # Laufzeitzustand, nur im Speicher
 _rt = {
@@ -131,6 +158,16 @@ _rt = {
     "last_run": None, "error": None,
     "last_check": 0.0,      # monotonic des letzten Pruefens
     "no_watchdog": False,   # Watchdog aus: Plan schaltet nicht
+}
+
+# Monats-Reserve: Laufzeitzustand ("applied" wird gespeichert)
+_ms = {
+    "applied": None,        # "JJJJ-MM": zuletzt an allen Geraeten angewendet
+    "flank": None,          # "JJJJ-MM": offener Wechsel, wird gerade geschrieben
+    "apply_now": False,     # nach Einschalten/Speichern sofort anwenden
+    "tries": {},            # id -> Schreibversuche in dieser Flanke
+    "skip": set(),          # ids, die in dieser Flanke ausgelassen werden
+    "error": None,
 }
 
 
@@ -327,7 +364,19 @@ def validate(data):
     ex = sorted(set(e for e in excluded if isinstance(e, int) and not isinstance(e, bool) and 0 <= e < MAX_DEVICES))
     if len(ex) != len(set(excluded)):
         return None, "excluded ungueltig"
-    return {"enabled": enabled, "windows": out, "excluded": ex}, None
+    ms = data.get("minSoc")
+    if ms is None:
+        ms_out = {"enabled": False, "values": list(MINSOC_DEFAULT)}
+    else:
+        if not isinstance(ms, dict) or not isinstance(ms.get("enabled"), bool):
+            return None, "Monats-Reserve ungueltig"
+        vals = ms.get("values")
+        if not (isinstance(vals, list) and len(vals) == 12 and
+                all(isinstance(v, int) and not isinstance(v, bool) and
+                    MINSOC_MIN <= v <= 100 - SOC_GAP for v in vals)):
+            return None, "Monats-Reserve: 12 ganze Werte von {} bis {} % noetig".format(MINSOC_MIN, 100 - SOC_GAP)
+        ms_out = {"enabled": ms["enabled"], "values": list(vals)}
+    return {"enabled": enabled, "windows": out, "excluded": ex, "minSoc": ms_out}, None
 
 
 # ---------------------------------------------------------------
@@ -363,7 +412,7 @@ def handle_post(data):
         return False, error
     with _lock:
         cfg = _rt["cfg"]
-    error = power_error(plan, cfg)
+    error = power_error(plan, cfg) or minsoc_error(plan, cfg)
     if error:
         return False, error
     try:
@@ -371,6 +420,14 @@ def handle_post(data):
     except OSError as e:
         return False, "Speichern nicht moeglich: {}".format(e)
     with _lock:
+        old_ms = PLAN.get("minSoc") or {}
+        new_ms = plan["minSoc"]
+        ms_changed = new_ms != old_ms
+        if new_ms["enabled"] and (not old_ms.get("enabled") or new_ms["values"] != old_ms.get("values")):
+            _ms["apply_now"] = True              # eingeschaltet oder Werte geaendert: sofort
+        if not new_ms["enabled"]:
+            _ms["flank"] = None
+            _ms["apply_now"] = False
         PLAN = plan
         _rt["apply_now"] = plan_active(plan)
         _rt["write_error"] = None
@@ -379,6 +436,8 @@ def handle_post(data):
             _rt["devices"] = {}
             _rt["fixed"] = {"owned": True, "want": None}
     _note("Plan gespeichert: " + describe(plan))
+    if ms_changed:
+        _note("Monats-Reserve gespeichert: " + minsoc_describe(plan))
     _wake.set()
     return True, None
 
@@ -407,6 +466,38 @@ def power_error(plan, cfg):
         if hi is not None and p > hi:
             return "Fix-Leistung {} W ueber der Summe maxOutput ({} W)".format(p, int(hi))
     return None
+
+
+def minsoc_ceiling(cfg):
+    """Hoechste Reserve, die fuer ALLE Geraete gilt (maxSoc - SOC_GAP, wie im
+    Regel-Script), dazu das begrenzende Geraet. Ohne config_api: (95, None)."""
+    best, who = 100 - SOC_GAP, None
+    for d in (cfg or {}).get("devices") or []:
+        mx = d.get("maxSoc")
+        if isinstance(mx, (int, float)) and not isinstance(mx, bool):
+            c = int(mx) - SOC_GAP
+            if c < best:
+                best, who = c, d.get("label") or "dev%s" % d.get("id")
+    return max(MINSOC_MIN, best), who
+
+
+def minsoc_error(plan, cfg):
+    ms = plan.get("minSoc") or {}
+    if not ms.get("enabled") or not isinstance(cfg, dict):
+        return None
+    ceil, who = minsoc_ceiling(cfg)
+    for k, v in enumerate(ms["values"]):
+        if v > ceil:
+            return "Monats-Reserve {}: {} % ueber der Obergrenze {} % ({})".format(
+                MONTHS[k], v, ceil, who or "maxSoc - {}".format(SOC_GAP))
+    return None
+
+
+def minsoc_describe(plan=None):
+    ms = (plan or PLAN).get("minSoc") or {}
+    short = ("Jan", "Feb", "Mrz", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez")
+    vals = " ".join("{}:{}".format(short[k], v) for k, v in enumerate(ms.get("values") or []))
+    return ("an" if ms.get("enabled") else "aus") + (" - " + vals if vals else "")
 
 
 def describe(plan=None):
@@ -1075,12 +1166,156 @@ def tick():
         _write(writes, fixed, cfg, start, stop)
 
 
+# ---------------------------------------------------------------
+# Monats-Reserve (minSoC je Monat)
+# ---------------------------------------------------------------
+def _ms_path():
+    return os.path.join(_data_dir, MINSOC_STATE_FILE)
+
+
+def _ms_load():
+    try:
+        with open(_ms_path(), encoding="utf-8") as fh:
+            a = json.load(fh).get("applied")
+        if isinstance(a, str) and re.match(r"^\d{4}-\d{2}$", a):
+            _ms["applied"] = a
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError, AttributeError) as e:
+        _err("Monats-Reserve: Zustandsdatei nicht lesbar ({}) - Monat wird neu angewendet".format(e))
+
+
+def _ms_save(applied):
+    try:
+        tmp = _ms_path() + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump({"applied": applied}, fh)
+        os.replace(tmp, _ms_path())
+    except OSError as e:
+        _err("Monats-Reserve: Zustand nicht gespeichert ({})".format(e))
+
+
+def _num(v):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def minsoc_tick(busy):
+    """Ein Durchlauf der Monats-Reserve, direkt nach tick() im selben Thread.
+    busy = der Zeitplan hat in diesem Takt geschrieben -> erst im naechsten.
+    Hoechstens EIN kvs_set_api-Aufruf (ein Geraet) je Takt."""
+    _d, _m, now = _now()
+    ym = "%04d-%02d" % (now.year, now.month)
+    name = MONTHS[now.month - 1]
+    with _lock:
+        ms = PLAN.get("minSoc") or {}
+        if not ms.get("enabled"):
+            _ms["flank"] = None
+            _ms["apply_now"] = False
+            _ms["error"] = None
+            return                                   # aus: keine Anfrage
+        target = ms["values"][now.month - 1]
+        start = _ms["apply_now"] or (_ms["applied"] != ym and _ms["flank"] != ym)
+        if start:
+            why = ("nach dem Speichern" if _ms["apply_now"] else
+                   "Monatswechsel" if (_ms["applied"] or _ms["flank"]) else "erster Durchlauf")
+            _ms.update(flank=ym, apply_now=False, tries={}, skip=set(), error=None)
+        if _ms["flank"] is None:
+            return                                   # angewendet: bis zum naechsten Monat nichts
+    if start:
+        _note("Monats-Reserve {}: Sollwert {} % fuer alle Geraete ({})".format(name, target, why))
+    if busy:
+        _log("Monats-Reserve: Zeitplan hat gerade geschrieben - weiter im naechsten Takt")
+        return
+    try:
+        cfg = _config(CACHE_EDGE_S)
+    except Exception as e:
+        with _lock:
+            _ms["error"] = str(e)[:200]
+        _err("Monats-Reserve: Shelly nicht erreichbar ({}) - neuer Versuch im naechsten Takt".format(e))
+        return
+    todo = None
+    with _lock:
+        for d in sorted((d for d in cfg.get("devices") or [] if isinstance(d.get("id"), int)),
+                        key=lambda d: d["id"]):
+            i, lbl = d["id"], d.get("label") or "dev%d" % d["id"]
+            if i in _ms["skip"]:
+                continue
+            cur = _num(d.get("minSoc"))
+            if cur is not None and int(round(cur)) == target:
+                continue
+            mx = _num(d.get("maxSoc"))
+            ceil = int(mx) - SOC_GAP if mx is not None else 100 - SOC_GAP
+            if target > ceil:
+                _ms["skip"].add(i)
+                _err("Monats-Reserve: {} kann {} % nicht uebernehmen (hoechstens {} %) - ausgelassen bis zum naechsten Wechsel".format(lbl, target, ceil))
+                continue
+            if _ms["tries"].get(i, 0) >= MINSOC_TRIES:
+                _ms["skip"].add(i)
+                _err("Monats-Reserve: {} nach {} Versuchen nicht uebernommen - ausgelassen bis zum naechsten Wechsel".format(lbl, MINSOC_TRIES))
+                continue
+            _ms["tries"][i] = _ms["tries"].get(i, 0) + 1
+            todo = (i, lbl, cur)
+            break
+        if todo is None:
+            skipped = sorted(_ms["skip"])
+            _ms["applied"], _ms["flank"] = ym, None
+            _ms["error"] = ("Ausgelassen: " + ", ".join("dev%d" % i for i in skipped)) if skipped else None
+    if todo is None:
+        _ms_save(ym)
+        _note("Monats-Reserve {}: abgeschlossen, {} %{}".format(
+            name, target, (" (ausgelassen: " + ", ".join("dev%d" % i for i in skipped) + ")") if skipped else ""))
+        return
+    i, lbl, cur = todo
+    ok, rejected = _send({"zdmc_dev%d_minSoc" % i: target})
+    with _lock:
+        if rejected:
+            _ms["skip"].add(i)
+            _ms["error"] = rejected
+            _err("Monats-Reserve: {} abgelehnt ({}) - ausgelassen bis zum naechsten Wechsel".format(lbl, rejected))
+        elif ok:
+            _ms["error"] = None
+            _cache_dev(i, {"minSoc": target})
+            _note("Monats-Reserve {}: {} Reserve {} -> {} %".format(
+                name, lbl, "?" if cur is None else "%g" % cur, target))
+        else:
+            _ms["error"] = "Schreiben fehlgeschlagen"
+
+
+def _minsoc_state(cfg):
+    _d, _m, now = _now()
+    ym = "%04d-%02d" % (now.year, now.month)
+    ms = PLAN.get("minSoc") or {}
+    vals = ms.get("values") or MINSOC_DEFAULT
+    ceil, who = minsoc_ceiling(cfg)
+    nxt = now.month % 12
+    return {
+        "month": now.month,
+        "target": vals[now.month - 1],
+        "nextMonth": nxt + 1,
+        "nextTarget": vals[nxt],
+        "applied": _ms["applied"] == ym and _ms["flank"] is None,
+        "running": _ms["flank"] is not None,
+        "error": _ms["error"],
+        "ceiling": ceil, "ceilingBy": who,
+        "devices": [{"id": d.get("id"), "label": d.get("label"), "minSoc": _num(d.get("minSoc"))}
+                    for d in (cfg or {}).get("devices") or [] if isinstance(d.get("id"), int)],
+    }
+
+
 def _loop(stop):
     while not stop.is_set():
+        with _lock:
+            before = _rt["last_write_at"]
         try:
             tick()
         except Exception as e:                       # nie den Thread verlieren
             _err("Fehler im Ablauf: {}".format(e))
+        try:
+            with _lock:
+                busy = _rt["last_write_at"] != before
+            minsoc_tick(busy)
+        except Exception as e:
+            _err("Fehler in der Monats-Reserve: {}".format(e))
         now = time.time()
         nxt = (int(now // 60) + 1) * 60 + TICK_OFFSET_S
         _wake.clear()
@@ -1094,7 +1329,10 @@ def start(data_dir, get, say=print):
     global _data_dir, _get, _say, _thread
     _data_dir, _get, _say = data_dir, get, say
     _load()
+    _ms_load()
     _note("Plan " + describe())
+    _note("Monats-Reserve " + minsoc_describe() +
+          (" (zuletzt angewendet: {})".format(_ms["applied"]) if _ms["applied"] else ""))
     stop = threading.Event()
     _thread = threading.Thread(target=_loop, args=(stop,), name="zeitplan", daemon=True)
     _thread.start()
@@ -1165,6 +1403,7 @@ def state():
             "error": _rt["error"] or _rt["write_error"],
             "watchdog": wd_on,
             "lastRun": (time.strftime("%H:%M:%S", time.localtime(_rt["last_run"])) if _rt["last_run"] else None),
+            "minSoc": _minsoc_state(cfg),
         }
 
 
@@ -1318,6 +1557,16 @@ _PAGE = r"""<!DOCTYPE html>
   .savebar{ position:sticky; bottom:calc(.75rem + env(safe-area-inset-bottom, 0px)); margin-top:1.25rem; z-index:5; }
   .savebar .btn{ width:100%; box-shadow:var(--shadow); }
   .savebar[hidden]{ display:none; }
+  .ms-grid{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:.5rem; margin-top:.875rem; }
+  @media (max-width:26rem){ .ms-grid{ grid-template-columns:repeat(3, minmax(0,1fr)); } }
+  .ms-cell label{ display:block; font-size:.72rem; color:var(--text-muted); margin-bottom:.2rem; }
+  .ms-cell.cur label{ color:var(--teal-text); font-weight:600; }
+  .ms-in{ display:flex; align-items:center; gap:.25rem; }
+  .ms-in input{ width:100%; min-width:0; min-height:var(--tap); padding:0 .5rem; font:inherit; font-size:1rem; color:var(--text); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); }
+  .ms-cell.cur input{ border-color:var(--teal-text); }
+  .ms-in input[aria-invalid="true"]{ border-color:var(--alert-text); }
+  .ms-in .unit{ color:var(--text-muted); font-size:.85rem; }
+  .ms-grid.off{ opacity:.5; }
   .toast{ position:fixed; left:50%; bottom:calc(1rem + env(safe-area-inset-bottom, 0px)); z-index:60; transform:translate(-50%, .75rem); max-width:calc(100vw - 32px);
     background:var(--text); color:var(--bg); border-radius:var(--radius-sm); box-shadow:var(--shadow); padding:.625rem 1rem; font-size:.86rem;
     opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease; }
@@ -1351,6 +1600,17 @@ _PAGE = r"""<!DOCTYPE html>
     <button type="button" class="btn add" id="addWin" data-t="add"></button>
   </div>
 
+  <h2 class="section-title" data-t="msTitle"></h2>
+  <div class="card" id="msCard">
+    <div class="row">
+      <span><span class="lbl" id="msLbl" data-t="msActive"></span><span class="hint" data-t="msHint"></span></span>
+      <button type="button" class="sw-btn" id="msSw" role="switch" aria-checked="false" aria-labelledby="msLbl"></button>
+    </div>
+    <div class="dev-state" id="msState"></div>
+    <div class="ms-grid num" id="msGrid"></div>
+    <div class="err" id="msErr"></div>
+    <div class="note" id="msNote"></div>
+  </div>
   <h2 class="section-title" data-t="how"></h2>
   <div class="card"><ul class="rules" id="rules"></ul></div>
 
@@ -1466,6 +1726,39 @@ _PAGE = r"""<!DOCTYPE html>
         'Le planning tourne dans le proxy et suit son horloge. Si le proxy est arrêté, le dernier état reste. Après un redémarrage, il reprend au prochain changement ; une charge en cours est terminée comme prévu, mais aucune n’est lancée.',
         'Pour toujours suivre le compteur sans exception, il suffit d’arrêter le planning.'] }
   };
+  var TM = {
+    de: { msTitle:'Monats-Reserve', msActive:'Monats-Reserve aktiv',
+      msHint:'Setzt zum Monatsbeginn die Reserve (minSoC) aller Geräte auf den Wert des Monats. Unabhängig vom Zeitplan oben.',
+      months:['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],
+      monthsLong:['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],
+      msOff:'Aus – die Reserve wird nicht verändert.', msDone:'{m}: {v} % · an allen Geräten gesetzt',
+      msRun:'{m}: {v} % · wird gesetzt – ein Gerät pro Minute', msWait:'{m}: {v} % · wird beim nächsten Durchlauf gesetzt',
+      msNext:'ab 1. {m}: {v} %', msDirty:'Nach dem Speichern wird der Wert für {m} sofort gesetzt.',
+      msRange:'Erlaubt {a} bis {b} % (Obergrenze: maxSoC {d} minus 5).', msRangeAll:'Erlaubt {a} bis {b} %.',
+      msBad:'{m}: ganze Zahl von {a} bis {b} % eingeben.', msErrState:' · Hinweis: {e}',
+      msRule:'Geschrieben wird nur zum Monatswechsel, beim Einschalten und nach dem Speichern geänderter Werte – ein Gerät nach dem anderen im Minutenabstand, nie gleichzeitig. Eine Reserve, die du im Dashboard von Hand änderst, bleibt bis zum nächsten Monatswechsel. Jeder Schritt steht im Proxy-Log.' },
+    en: { msTitle:'Monthly reserve', msActive:'Monthly reserve active',
+      msHint:'At the start of each month, sets the reserve (minSoC) of all devices to that month’s value. Independent of the schedule above.',
+      months:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+      monthsLong:['January','February','March','April','May','June','July','August','September','October','November','December'],
+      msOff:'Off – the reserve is not changed.', msDone:'{m}: {v} % · set on all devices',
+      msRun:'{m}: {v} % · being set – one device per minute', msWait:'{m}: {v} % · will be set on the next run',
+      msNext:'from 1 {m}: {v} %', msDirty:'After saving, the value for {m} is set right away.',
+      msRange:'Allowed {a} to {b} % (upper limit: maxSoC of {d} minus 5).', msRangeAll:'Allowed {a} to {b} %.',
+      msBad:'{m}: enter a whole number from {a} to {b} %.', msErrState:' · Note: {e}',
+      msRule:'Values are written only at the change of month, when switched on and after saving changed values – one device after the other, a minute apart, never at the same time. A reserve you change by hand in the dashboard stays until the next change of month. Every step is in the proxy log.' },
+    fr: { msTitle:'Réserve mensuelle', msActive:'Réserve mensuelle active',
+      msHint:'En début de mois, règle la réserve (minSoC) de tous les appareils sur la valeur du mois. Indépendant du planning ci-dessus.',
+      months:['janv','févr','mars','avr','mai','juin','juil','août','sept','oct','nov','déc'],
+      monthsLong:['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],
+      msOff:'Arrêt – la réserve n’est pas modifiée.', msDone:'{m}\u00a0: {v} % · réglée sur tous les appareils',
+      msRun:'{m}\u00a0: {v} % · en cours – un appareil par minute', msWait:'{m}\u00a0: {v} % · réglée au prochain passage',
+      msNext:'dès le 1er {m}\u00a0: {v} %', msDirty:'Après l’enregistrement, la valeur de {m} est réglée aussitôt.',
+      msRange:'Autorisé de {a} à {b} % (limite\u00a0: maxSoC de {d} moins 5).', msRangeAll:'Autorisé de {a} à {b} %.',
+      msBad:'{m}\u00a0: saisis un nombre entier de {a} à {b} %.', msErrState:' · Remarque\u00a0: {e}',
+      msRule:'L’écriture n’a lieu qu’au changement de mois, à l’activation et après l’enregistrement de valeurs modifiées – un appareil après l’autre, à une minute d’intervalle, jamais en même temps. Une réserve modifiée à la main dans le tableau de bord reste jusqu’au prochain changement de mois. Chaque étape figure dans le journal du proxy.' }
+  };
+  Object.keys(TM).forEach(function(l){ Object.keys(TM[l]).forEach(function(k){ T[l][k] = TM[l][k]; }); });
   var lang = 'en';
   try { var sv = localStorage.getItem('zendash_lang'); if (T[sv]) lang = sv; else throw 0; }
   catch (e) { var nl = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
@@ -1670,9 +1963,55 @@ _PAGE = r"""<!DOCTYPE html>
     } else if (anyFix) { fb.textContent = t('fixInfo'); fb.className = 'banner'; fb.hidden = false; }
     else fb.hidden = true;
   }
+  // ---- Monats-Reserve ----
+  var MS_MIN = 10;
+  function msDefault(){ return { enabled:false, values:[15,15,15,15,15,15,15,15,15,15,15,15] }; }
+  function msCeil(){ var m = S && S.minSoc; return m && typeof m.ceiling === 'number' ? m.ceiling : 95; }
+  function msBad(){
+    var c = msCeil(), v = plan.minSoc.values;
+    for (var k = 0; k < 12; k++){ var x = v[k]; if (typeof x !== 'number' || x !== Math.round(x) || x < MS_MIN || x > c) return k; }
+    return -1;
+  }
+  function buildMsGrid(){
+    var html = '';
+    for (var k = 0; k < 12; k++){
+      html += '<div class="ms-cell" id="msC' + k + '"><label for="msV' + k + '" title="' + esc(L.monthsLong[k]) + '">' + esc(L.months[k]) + '</label>' +
+        '<div class="ms-in"><input type="number" inputmode="numeric" min="' + MS_MIN + '" step="1" id="msV' + k + '" data-ms="' + k + '" aria-label="' + esc(L.monthsLong[k]) + '"><span class="unit">%</span></div></div>';
+    }
+    $('msGrid').innerHTML = html;
+  }
+  function renderMinSoc(){
+    if (!plan.minSoc) plan.minSoc = msDefault();
+    var ms = plan.minSoc, st = S && S.minSoc, c = msCeil();
+    var cm = st ? st.month - 1 : new Date().getMonth();
+    $('msSw').setAttribute('aria-checked', String(!!ms.enabled));
+    $('msGrid').classList.toggle('off', !ms.enabled);
+    for (var k = 0; k < 12; k++){
+      var inp = $('msV' + k), v = ms.values[k];
+      inp.max = String(c);
+      if (document.activeElement !== inp) inp.value = (typeof v === 'number' && !isNaN(v)) ? String(v) : '';
+      var bad = typeof v !== 'number' || isNaN(v) || v !== Math.round(v) || v < MS_MIN || v > c;
+      inp.setAttribute('aria-invalid', String(bad));
+      $('msC' + k).classList.toggle('cur', k === cm);
+    }
+    var line = '', cls = 'st-lock';
+    if (!ms.enabled) line = t('msOff');
+    else if (dirty) { line = t('msDirty', { m:L.monthsLong[cm] }); cls = 'st-pause'; }
+    else if (st) {
+      var p = { m:L.monthsLong[cm], v:ms.values[cm] };
+      if (st.applied) { line = t('msDone', p); cls = 'st-ok'; }
+      else if (st.running) { line = t('msRun', p); cls = 'st-pause'; }
+      else { line = t('msWait', p); cls = 'st-pause'; }
+      line += ' · ' + t('msNext', { m:L.monthsLong[st.nextMonth - 1], v:ms.values[st.nextMonth - 1] });
+      if (st.error) { line += t('msErrState', { e:st.error }); cls = 'st-warn'; }
+    }
+    var se = $('msState'); se.textContent = line; se.className = 'dev-state ' + cls;
+    var rng = st && st.ceilingBy ? t('msRange', { a:MS_MIN, b:c, d:st.ceilingBy }) : t('msRangeAll', { a:MS_MIN, b:c });
+    $('msNote').textContent = rng + ' ' + t('msRule');
+  }
   function render(){
     $('planSw').setAttribute('aria-checked', String(!!plan.enabled));
-    renderDevices(); renderWindows(); renderRules(); renderBanners();
+    renderDevices(); renderWindows(); renderMinSoc(); renderRules(); renderBanners();
   }
   function setDirty(v){ dirty = v; $('saveBar').hidden = !v; }
 
@@ -1698,6 +2037,14 @@ _PAGE = r"""<!DOCTYPE html>
   }
 
   $('planSw').addEventListener('click', function(){ if (!plan) return; plan.enabled = !plan.enabled; setDirty(true); render(); });
+  buildMsGrid();
+  $('msSw').addEventListener('click', function(){ if (!plan) return; if (!plan.minSoc) plan.minSoc = msDefault(); plan.minSoc.enabled = !plan.minSoc.enabled; $('msErr').textContent = ''; setDirty(true); render(); });
+  $('msGrid').addEventListener('input', function(e){
+    var k = e.target.getAttribute && e.target.getAttribute('data-ms'); if (k === null || !plan) return;
+    if (!plan.minSoc) plan.minSoc = msDefault();
+    plan.minSoc.values[+k] = e.target.value === '' ? null : +e.target.value;
+    $('msErr').textContent = ''; setDirty(true); renderMinSoc();
+  });
   $('devices').addEventListener('click', function(e){
     var b = e.target.closest('[data-follow]'); if (!b || !plan) return;
     var id = +b.getAttribute('data-follow'), i = plan.excluded.indexOf(id);
@@ -1748,6 +2095,10 @@ _PAGE = r"""<!DOCTYPE html>
     $('fNight').hidden = !(draft.from && draft.to && draft.from !== draft.to && toMin(draft.to) <= toMin(draft.from));
   });
   $('saveBtn').addEventListener('click', function(){
+    if (plan && plan.minSoc){
+      var bk = msBad();
+      if (bk >= 0){ var m = t('msBad', { m:L.monthsLong[bk], a:MS_MIN, b:msCeil() }); $('msErr').textContent = m; toast(m); $('msV' + bk).focus(); return; }
+    }
     var btn = $('saveBtn'); btn.disabled = true;
     fetch('schedule', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(plan) })
       .then(function(r){ return r.json(); })

@@ -21,7 +21,7 @@ Empfohlen auf der Seite *Info* der App: **„Beim Booten starten“** und **„W
 | Adresse | Inhalt |
 |---|---|
 | `http://<ha-ip>:8000/` | Dashboard (neues Design mit Gerätekarten und Energiefluss, ab 4.0.0) |
-| `http://<ha-ip>:8000/zeitplan` | Zeitplan: Lade- und Entladefenster für alle Geräte festlegen (ab 5.5.0, Laden ab 6.2.0) |
+| `http://<ha-ip>:8000/zeitplan` | Zeitplan: Lade- und Entladefenster für alle Geräte festlegen (ab 5.5.0, Laden ab 6.2.0), Reserve je Monat (ab 6.4.0) |
 | `http://<ha-ip>:8000/setup` | Shelly-IP und Script-ID ändern |
 | `http://<ha-ip>:8000/thingspeak` | ThingSpeak-Upload einrichten |
 | `http://<ha-ip>:8000/thingsboard` | ThingsBoard-Upload einrichten, Werte auswählen, Speicherverbrauch abschätzen |
@@ -70,7 +70,7 @@ Der Reiter *Protokoll* zeigt (Start mit `-q`, ohne einzelne Anfragen):
 
 - **Startmeldung** mit den Versionen von Proxy, `zeitplan.py` und `ts_bridge.py`
 - **Fehler** beim Zugriff auf den Shelly
-- **Zeitplan** `[zeitplan]`: Plan, Wechsel, jedes Schalten (Entladen, Fix-Leistung, Laden)
+- **Zeitplan** `[zeitplan]`: Plan, Wechsel, jedes Schalten (Entladen, Fix-Leistung, Laden), ab 6.4.0 auch die Monats-Reserve
 - **Bedienung** `[dashboard]` (ab 6.3.0): jede Änderung über das Dashboard, z. B.
   `SF800: Manuelles Laden gestartet (800 W)`, `Sollwert -10 W`, `SF2400: Reserve 25 %`,
   dazu Einrichtung, Cloud-Einstellungen und Einspeisung gespeichert. Ohne Adressen und Schlüssel.

@@ -177,9 +177,17 @@ Open via **View → Schedule**, key **Z** or `http://<proxy-address>:8000/zeitpl
 **Good to know:**
 
 - The schedule runs in the proxy on its clock. If it differs from the phone's clock by more than 3 min, a note appears. If the proxy is off, the last state stays.
-- Only `zdmc_devN_dischargeAllowed` and `zdmc_dischargeFixed` are written, in a charge window also `zdmc_devN_reverse` and `zdmc_devN_inputLimit`. Between planned times the proxy checks every 2 min, during a charge window every minute, using values that are fetched anyway.
+- Only `zdmc_devN_dischargeAllowed` and `zdmc_dischargeFixed` are written, in a charge window also `zdmc_devN_reverse` and `zdmc_devN_inputLimit`, with the monthly reserve `zdmc_devN_minSoc`. Between planned times the proxy checks every 2 min, during a charge window every minute, using values that are fetched anyway.
 - The fixed power applies to all devices allowed to discharge, including those that do not follow the schedule. If a device charges from surplus, the fixed power is shared by the others.
-- Storage: `zendure_schedule_config.json` next to the proxy configuration (Home Assistant: `/data`).
+- Storage: `zendure_schedule_config.json` next to the proxy configuration (Home Assistant: `/data`), plus `zendure_minsoc_state.json` (last month applied by the monthly reserve).
+
+**Monthly reserve** (from 6.4.0):
+
+- Separate section on `/zeitplan`: a switch and one reserve value (`minSoc`) per month, e.g. higher in winter than in summer. One value applies to all devices – whether the schedule is on or not, and without the watchdog condition. The current month is highlighted.
+- It is set at the change of month, when switched on, after saving changed values and after a proxy start if a change of month was missed. Not in between: a reserve you change by hand in the dashboard stays until the next change of month.
+- One device after the other, a minute apart, and never in a minute in which the schedule writes. If a charge window starts at 00:00 on the first of the month, the reserve follows a minute later.
+- Allowed are 10 % up to `maxSoc` − 5 (the device with the lowest `maxSoc` decides). If a device does not accept the value, it is skipped until the next change; the page shows a note.
+- Every step is in the proxy log as `[zeitplan] Monats-Reserve …`.
 
 ### What you can set
 
