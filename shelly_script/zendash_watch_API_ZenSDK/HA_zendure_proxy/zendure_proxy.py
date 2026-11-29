@@ -91,6 +91,8 @@ except ImportError:
 # Versionsstand des Proxys. Proxy und Dashboard tragen dieselbe Nummer,
 # unabhaengig vom Shelly-Script (ab 5.0.0, siehe CHANGELOG_dashboard.md).
 # APP_TYPE ist ein fester Bezeichner fuer versions.json (Manifest-Workflow).
+# ts_bridge.py und zeitplan.py tragen dieselbe Nummer als VERSION (ab
+# 6.2.1) - bei jeder neuen Version alle drei mitziehen.
 APP_TYPE = "zdmc-proxy"
 APP_VERSION = "6.2.1"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
@@ -1344,6 +1346,23 @@ def say(msg):
         print(msg)
 
 
+def modul_versionen():
+    """Zeilen fuers Startprotokoll: Version von ts_bridge.py und zeitplan.py,
+    mit Warnung, wenn sie nicht zur Proxy-Version passen (z. B. nur
+    zendure_proxy.py erneuert). Dateien vor 6.2.1 haben keine VERSION."""
+    zeilen = []
+    for datei, modul in (("ts_bridge.py", ts_bridge), ("zeitplan.py", zeitplan)):
+        if modul is None:
+            continue
+        v = getattr(modul, "VERSION", None)
+        if v == APP_VERSION:
+            zeilen.append("  {:<13}{}".format(datei, v))
+        else:
+            zeilen.append("  WARNUNG: {} ist {}, Proxy {} - bitte alle Proxy-Dateien aus demselben "
+                          "Release verwenden".format(datei, v or "aelter als 6.2.1", APP_VERSION))
+    return zeilen
+
+
 def say_always(msg):
     """Wie say(), aber auch mit -q (Schalten des Zeitplans gehoert ins Log
     der Home-Assistant-App). Nur --silent schweigt."""
@@ -1391,6 +1410,8 @@ def main():
         say("  Zeitplan:    http://localhost:{}/zeitplan".format(PORT))
     else:
         say("  Zeitplan: nicht verfuegbar (zeitplan.py fehlt)")
+    for zeile in modul_versionen():
+        say_always(zeile)
     say("(Strg+C zum Beenden)\n")
 
     if UPDATE_CHECK:

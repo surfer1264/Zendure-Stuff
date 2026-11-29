@@ -82,6 +82,10 @@ import threading
 import time
 import urllib.error
 
+# Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.1). Der Proxy meldet
+# beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
+VERSION = "6.2.1"
+
 SCHEDULE_FILE = "zendure_schedule_config.json"
 
 LOG = True
