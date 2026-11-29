@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-11-29T16:16:19Z",
+  "generated": "2026-11-29T18:08:54Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -454,13 +454,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "6.3.0",
+      "version": "6.4.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/f179d844136771c0410d6b73d7cde75bb893b7fc/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/661d3c7289ba3304f167476fca9c6f1e0eb8c22b/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Bedienungsprotokoll `[dashboard]`:** Jede Änderung, die über den Proxy läuft (`kvs_set_api`), erscheint als lesbare Zeile – auch mit `-q`, also im Protokoll der Home-Assistant-App. Beispiele: `[dashboard] SF800: Manuelles Laden gestartet (800 W)`, `[dashboard] SF800: Manuelles Laden beendet`, `[dashboard] Sollwert -10 W`, `[dashboard] SF2400: Reserve 25 %`, `[dashboard] SF2400: Entladen erlaubt aus`, `[dashboard] Fix-Entladung 300 W`, `[dashboard] Entlade-Sperre 5 %`, Offgrid EIN/Oeko/AUS.",
-        "Nicht angekommene Änderungen mit Zusatz „nicht übernommen (HTTP …)“ bzw. „nicht vollständig übernommen“.",
-        "Außerdem: Einrichtung gespeichert (nur Script-Nummer), ThingSpeak-/ThingsBoard-Einstellungen gespeichert, Einspeisung im Energiefluss gespeichert (an/aus). Zeitplan-Änderungen stehen wie bisher als `[zeitplan] Plan gespeichert …` drin."
+        "**Monats-Reserve auf `/zeitplan`:** eigener Abschnitt mit Schalter und zwölf Werten (Jan–Dez). Ein Wert gilt für alle Geräte, unabhängig vom Ein/Aus des Zeitplans und ohne Watchdog-Bedingung. Standard aus.",
+        "**Geschrieben** wird der bestehende Key `zdmc_devN_minSoc` – wie eine Reserve-Änderung im Dashboard. Nur zum Monatswechsel, beim Einschalten, nach dem Speichern geänderter Werte und nach einem Proxy-Start, wenn ein Monatswechsel verpasst wurde. Dazwischen nichts: Eine Reserve von Hand bleibt bis zum nächsten Monatswechsel.",
+        "**Nie gleichzeitig:** höchstens ein Gerät je Minute und nie in einer Minute, in der der Zeitplan schreibt (Laden starten/beenden, Entladen sperren/freigeben). Beginnt um 00:00 am Monatsersten ein Ladefenster, folgt die Reserve eine Minute später."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -469,6 +469,15 @@
       },
       "history": [
         {
+          "version": "6.3.0",
+          "changes": [
+            "**Bedienungsprotokoll `[dashboard]`:** Jede Änderung, die über den Proxy läuft (`kvs_set_api`), erscheint als lesbare Zeile – auch mit `-q`, also im Protokoll der Home-Assistant-App. Beispiele: `[dashboard] SF800: Manuelles Laden gestartet (800 W)`, `[dashboard] SF800: Manuelles Laden beendet`, `[dashboard] Sollwert -10 W`, `[dashboard] SF2400: Reserve 25 %`, `[dashboard] SF2400: Entladen erlaubt aus`, `[dashboard] Fix-Entladung 300 W`, `[dashboard] Entlade-Sperre 5 %`, Offgrid EIN/Oeko/AUS.",
+            "Nicht angekommene Änderungen mit Zusatz „nicht übernommen (HTTP …)“ bzw. „nicht vollständig übernommen“.",
+            "Außerdem: Einrichtung gespeichert (nur Script-Nummer), ThingSpeak-/ThingsBoard-Einstellungen gespeichert, Einspeisung im Energiefluss gespeichert (an/aus). Zeitplan-Änderungen stehen wie bisher als `[zeitplan] Plan gespeichert …` drin."
+          ],
+          "notice": null
+        },
+        {
           "version": "6.2.2",
           "changes": [
             "**Fehler behoben – manuelles Laden nach dem Ladefenster wurde beendet:** Am Fensterende wartete der Plan bis zu einer Minute auf die Bestätigung in `config_api`. Startete man in dieser Zeit im Dashboard das manuelle Laden, schickte der Plan das Ende noch einmal und brach es ab. Jetzt schickt er nach einem erfolgreich geschriebenen Ende keins mehr nach; ein Laden danach läuft bis zum Beenden von Hand oder bis `socLimit` 1.",
@@ -546,15 +555,6 @@
             "**Kopfzeile:** Der Status-Punkt sitzt in der Uhr-Pille (eine Pille weniger). Auf schmalen Bildschirmen zeigt das Menü nur ⚙, Uhr links, Schloss und ⚙ rechts. „Verbinde…“/„Verbindungsproblem“ ist dort nur noch am roten Punkt zu sehen, Antippen zeigt die Erklärung, Screenreader lesen den Text weiter vor.",
             "**Details:** eigener runder Knopf (Symbol `</>`) neben **Geräte | Energiefluss** statt dritter Teil des Umschalters. Auf schmalen Bildschirmen füllt der Umschalter die ganze Breite, die Überschrift „Geräte“/„Energiefluss“ entfällt dort (für Screenreader bleibt sie). Tastenkürzel **T** wie bisher.",
             "**Energiefluss:** Hintergrund über einen runden Knopf, der Aus → Bild → Bewegung durchschaltet, statt drei Knöpfen. Die Geräteauswahl bricht nicht mehr um, sondern lässt sich waagerecht wischen."
-          ],
-          "notice": null
-        },
-        {
-          "version": "5.8.1",
-          "changes": [
-            "**Taste „Details“** (technische Details) sitzt jetzt im Umschalter: **Geräte | Energiefluss | Details**, durch einen dünnen Strich abgesetzt, weil sie unabhängig ein/aus schaltet. Sichtbar in beiden Ansichten, eingeschaltet farbig hinterlegt wie die gewählte Ansicht. Der Zustand wird weiter pro Browser gemerkt, Tastenkürzel **T** und „Ansicht zurücksetzen“ wirken wie bisher.",
-            "**Menü „Ansicht“:** die Zeile „Technische Details“ entfällt.",
-            "Home-Assistant-App 5.8.1.0. Der Proxy ändert sich nur in der Versionsnummer."
           ],
           "notice": null
         }
@@ -562,18 +562,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "6.3.0",
+      "version": "6.4.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/f179d844136771c0410d6b73d7cde75bb893b7fc/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/661d3c7289ba3304f167476fca9c6f1e0eb8c22b/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Bedienungsprotokoll `[dashboard]`:** Jede Änderung, die über den Proxy läuft (`kvs_set_api`), erscheint als lesbare Zeile – auch mit `-q`, also im Protokoll der Home-Assistant-App. Beispiele: `[dashboard] SF800: Manuelles Laden gestartet (800 W)`, `[dashboard] SF800: Manuelles Laden beendet`, `[dashboard] Sollwert -10 W`, `[dashboard] SF2400: Reserve 25 %`, `[dashboard] SF2400: Entladen erlaubt aus`, `[dashboard] Fix-Entladung 300 W`, `[dashboard] Entlade-Sperre 5 %`, Offgrid EIN/Oeko/AUS.",
-        "Nicht angekommene Änderungen mit Zusatz „nicht übernommen (HTTP …)“ bzw. „nicht vollständig übernommen“.",
-        "Außerdem: Einrichtung gespeichert (nur Script-Nummer), ThingSpeak-/ThingsBoard-Einstellungen gespeichert, Einspeisung im Energiefluss gespeichert (an/aus). Zeitplan-Änderungen stehen wie bisher als `[zeitplan] Plan gespeichert …` drin."
+        "**Monats-Reserve auf `/zeitplan`:** eigener Abschnitt mit Schalter und zwölf Werten (Jan–Dez). Ein Wert gilt für alle Geräte, unabhängig vom Ein/Aus des Zeitplans und ohne Watchdog-Bedingung. Standard aus.",
+        "**Geschrieben** wird der bestehende Key `zdmc_devN_minSoc` – wie eine Reserve-Änderung im Dashboard. Nur zum Monatswechsel, beim Einschalten, nach dem Speichern geänderter Werte und nach einem Proxy-Start, wenn ein Monatswechsel verpasst wurde. Dazwischen nichts: Eine Reserve von Hand bleibt bis zum nächsten Monatswechsel.",
+        "**Nie gleichzeitig:** höchstens ein Gerät je Minute und nie in einer Minute, in der der Zeitplan schreibt (Laden starten/beenden, Entladen sperren/freigeben). Beginnt um 00:00 am Monatsersten ein Ladefenster, folgt die Reserve eine Minute später."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "6.3.0",
+          "changes": [
+            "**Bedienungsprotokoll `[dashboard]`:** Jede Änderung, die über den Proxy läuft (`kvs_set_api`), erscheint als lesbare Zeile – auch mit `-q`, also im Protokoll der Home-Assistant-App. Beispiele: `[dashboard] SF800: Manuelles Laden gestartet (800 W)`, `[dashboard] SF800: Manuelles Laden beendet`, `[dashboard] Sollwert -10 W`, `[dashboard] SF2400: Reserve 25 %`, `[dashboard] SF2400: Entladen erlaubt aus`, `[dashboard] Fix-Entladung 300 W`, `[dashboard] Entlade-Sperre 5 %`, Offgrid EIN/Oeko/AUS.",
+            "Nicht angekommene Änderungen mit Zusatz „nicht übernommen (HTTP …)“ bzw. „nicht vollständig übernommen“.",
+            "Außerdem: Einrichtung gespeichert (nur Script-Nummer), ThingSpeak-/ThingsBoard-Einstellungen gespeichert, Einspeisung im Energiefluss gespeichert (an/aus). Zeitplan-Änderungen stehen wie bisher als `[zeitplan] Plan gespeichert …` drin."
+          ],
+          "notice": null
+        },
         {
           "version": "6.2.2",
           "changes": [
@@ -652,15 +661,6 @@
             "**Kopfzeile:** Der Status-Punkt sitzt in der Uhr-Pille (eine Pille weniger). Auf schmalen Bildschirmen zeigt das Menü nur ⚙, Uhr links, Schloss und ⚙ rechts. „Verbinde…“/„Verbindungsproblem“ ist dort nur noch am roten Punkt zu sehen, Antippen zeigt die Erklärung, Screenreader lesen den Text weiter vor.",
             "**Details:** eigener runder Knopf (Symbol `</>`) neben **Geräte | Energiefluss** statt dritter Teil des Umschalters. Auf schmalen Bildschirmen füllt der Umschalter die ganze Breite, die Überschrift „Geräte“/„Energiefluss“ entfällt dort (für Screenreader bleibt sie). Tastenkürzel **T** wie bisher.",
             "**Energiefluss:** Hintergrund über einen runden Knopf, der Aus → Bild → Bewegung durchschaltet, statt drei Knöpfen. Die Geräteauswahl bricht nicht mehr um, sondern lässt sich waagerecht wischen."
-          ],
-          "notice": null
-        },
-        {
-          "version": "5.8.1",
-          "changes": [
-            "**Taste „Details“** (technische Details) sitzt jetzt im Umschalter: **Geräte | Energiefluss | Details**, durch einen dünnen Strich abgesetzt, weil sie unabhängig ein/aus schaltet. Sichtbar in beiden Ansichten, eingeschaltet farbig hinterlegt wie die gewählte Ansicht. Der Zustand wird weiter pro Browser gemerkt, Tastenkürzel **T** und „Ansicht zurücksetzen“ wirken wie bisher.",
-            "**Menü „Ansicht“:** die Zeile „Technische Details“ entfällt.",
-            "Home-Assistant-App 5.8.1.0. Der Proxy ändert sich nur in der Versionsnummer."
           ],
           "notice": null
         }
