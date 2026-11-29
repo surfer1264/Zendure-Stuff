@@ -8,16 +8,25 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 6.2.2
+
+**Ziel:** Ladefenster stabiler: Beenden und Beginnen nie im selben Durchlauf, kein zweites Ende nach einem bestätigten. Dazu die Versionsprüfung der Proxy-Dateien. Keine Änderung an den Shelly-Scripten und am Regler.
+
+- **Fehler behoben – manuelles Laden nach dem Ladefenster wurde beendet:** Am Fensterende wartete der Plan bis zu einer Minute auf die Bestätigung in `config_api`. Startete man in dieser Zeit im Dashboard das manuelle Laden, schickte der Plan das Ende noch einmal und brach es ab. Jetzt schickt er nach einem erfolgreich geschriebenen Ende keins mehr nach; ein Laden danach läuft bis zum Beenden von Hand oder bis `socLimit` 1.
+- **Wechselminute zwischen Laden und Entladen:** Folgen Lade- und Entladefenster direkt aufeinander (in beide Richtungen), gilt die erste Minute als gesperrt. An der Planzeit schließt der Proxy das alte Fenster ab (Laden beenden mit „Entladen aus“ bzw. Entladen sperren, Fix-Leistung 0), eine Minute später beginnt er das neue. Beenden und Beginnen landen so nie im selben Durchlauf in der KVS, und das Gerät wechselt die Richtung über Standby – auch beim Wechsel Entladen → Laden, bei dem der Richtungswechsel-Schutz des Controllers nicht greift. Wechsel ohne Richtungsumkehr (Nulleinspeisung ↔ fix, Laden ↔ Laden, gesperrt ↔ …) bleiben ohne Pause. Die Anzeige „bis …“ berücksichtigt die Minute.
+- **Versionsnummer in `zeitplan.py` und `ts_bridge.py`:** Beide tragen jetzt `VERSION`, immer gleich der Proxy-Version. Der Proxy schreibt sie beim Start ins Protokoll und warnt, wenn eine Datei nicht passt, z. B. „WARNUNG: zeitplan.py ist aelter als 6.2.2, Proxy 6.2.2 – bitte alle Proxy-Dateien aus demselben Release verwenden“. Betrifft vor allem das Python-Script und Synology, wo die Dateien einzeln getauscht werden.
+- **Hinweis Home Assistant:** Die drei Punkte lagen zeitweise schon unter 6.2.1.0 auf GitHub. Home Assistant baut eine App aber nur bei neuer Versionsnummer neu – wer 6.2.1.0 installiert hat, bekommt sie erst mit 6.2.2.0.
+- Home-Assistant-App 6.2.2.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 6.2.1
 
 **Ziel:** Der Zeitplan startet und beendet das Laden so vorsichtig wie das Dashboard und verliert kein Laden aus dem Blick. Keine Änderung an den Shelly-Scripten und am Regler.
 
 - **Fehler behoben – Laden lief bis voll:** Kam der Start auf dem Shelly an, aber die Antwort nicht beim Proxy (z. B. Zeitüberschreitung), hielt der Plan das Laden für ein manuelles und ließ es in Ruhe. Ziel „bis %“ und Fensterende griffen dann nicht. Jetzt gilt ein Gerät, das nach einem Startversuch des Plans lädt, als vom Plan gestartet.
-- **Fehler behoben – manuelles Laden nach dem Ladefenster wurde beendet:** Am Fensterende wartete der Plan bis zu einer Minute auf die Bestätigung in `config_api`. Startete man in dieser Zeit im Dashboard das manuelle Laden, schickte der Plan das Ende noch einmal und brach es ab. Jetzt schickt er nach einem erfolgreich geschriebenen Ende keins mehr nach; ein Laden danach läuft bis zum Beenden von Hand oder bis `socLimit` 1.
-- **Wechselminute zwischen Laden und Entladen:** Folgen Lade- und Entladefenster direkt aufeinander (in beide Richtungen), gilt die erste Minute als gesperrt. An der Planzeit schließt der Proxy das alte Fenster ab (Laden beenden mit „Entladen aus“ bzw. Entladen sperren, Fix-Leistung 0), eine Minute später beginnt er das neue. Beenden und Beginnen landen so nie im selben Durchlauf in der KVS, und das Gerät wechselt die Richtung über Standby – auch beim Wechsel Entladen → Laden, bei dem der Richtungswechsel-Schutz des Controllers nicht greift. Wechsel ohne Richtungsumkehr (Nulleinspeisung ↔ fix, Laden ↔ Laden, gesperrt ↔ …) bleiben ohne Pause. Die Anzeige „bis …“ berücksichtigt die Minute.
 - **Ein Aufruf je Gerät:** Laden starten und beenden schickt der Proxy je Gerät in einem eigenen `kvs_set_api`-Aufruf, nacheinander mit 1,5 s Pause – wie das Dashboard, das immer nur ein Gerät schreibt. Sperre und Fix-Leistung des Entladeplans gehen vorher in einem eigenen Aufruf raus. Bisher steckte alles in einem Aufruf; bei zwei Geräten bis zu 8 Keys, was mit eigenem Controller-Shelly (`kvsHost`) an die 25 s Zeitlimit kommen konnte.
 - **Abgebrochener Start wird zurückgesetzt:** Kommt ein Start nur teilweise an (z. B. „Laden vom Netz“ schon aus, Ladeleistung noch nicht gesetzt) und wird er nicht mehr nachgeholt – Ziel erreicht, Fensterende oder Plan aus –, stellt der Proxy „Laden vom Netz“ und die Ladeleistung wieder auf den Stand vor dem Versuch. „Entladen erlaubt“ schaltet wie bisher der Entladeplan, bei ausgeschaltetem Plan kommt auch dieser Schalter zurück. Log: „Ladestart kam nur teilweise an – Schalter zurückgesetzt“.
-- **Versionsnummer in `zeitplan.py` und `ts_bridge.py`:** Beide tragen jetzt `VERSION`, immer gleich der Proxy-Version. Der Proxy schreibt sie beim Start ins Protokoll und warnt, wenn eine Datei nicht passt, z. B. „WARNUNG: zeitplan.py ist aelter als 6.2.1, Proxy 6.2.1 – bitte alle Proxy-Dateien aus demselben Release verwenden“. Betrifft vor allem das Python-Script und Synology, wo die Dateien einzeln getauscht werden.
 - Home-Assistant-App 6.2.1.0.
 
 Keine Änderung am CONFIG-Block nötig.

@@ -82,9 +82,9 @@ import threading
 import time
 import urllib.error
 
-# Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.1). Der Proxy meldet
+# Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "6.2.1"
+VERSION = "6.2.2"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 
@@ -215,7 +215,7 @@ def _kind(mode):
 
 
 def effective_mode(plan, day, minute):
-    """Was der Plan zu dieser Minute schaltet (ab 6.2.1). Schliessen Lade-
+    """Was der Plan zu dieser Minute schaltet (ab 6.2.2). Schliessen Lade-
     und Entladefenster direkt aneinander an (in beide Richtungen), gilt die
     erste Minute als gesperrt: An der Planzeit wird das alte Fenster
     abgeschlossen (Laden beenden bzw. Entladen sperren, Fix-Leistung 0),
