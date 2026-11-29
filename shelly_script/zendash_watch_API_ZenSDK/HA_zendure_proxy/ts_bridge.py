@@ -43,6 +43,11 @@ ThingsBoard - ein Geraet pro Hub plus ein Geraet "Netz":
         werden nur bei Aenderung gesendet, dazu einmal je Tag und nach
         jedem Neustart (TB_ON_CHANGE) - sie aendern sich selten.
   Netz: gridPower (W, positiv = Bezug), immer
+        Optional (Haekchen auf /thingsboard, Standard aus): Sollwert des
+        Controllers als Attribut "setpoint" (W, aus config_api). Nur bei
+        Aenderung und einmal nach jedem Neustart. Quelle: mitgelesene
+        config_api-Antworten des Dashboards; ohne Dashboard eine eigene
+        Abfrage hoechstens alle SP_MAX_AGE_S, nach dem Minutenversand.
   Fehlende Werte werden weggelassen; Hub offline -> in dieser Minute nichts.
 """
 
@@ -84,6 +89,8 @@ HUB_VALUES = (
 )
 GRID_TB_KEY = "gridPower"
 TB_GRID_ID = "grid"
+SP_TB_KEY = "setpoint"   # Attribut beim Geraet "Netz"
+SP_MAX_AGE_S = 900       # ohne Dashboard: config_api hoechstens alle 15 min selbst holen
 
 LOG = True          # vom Proxy gesetzt (aus bei -q / -s); Fehler immer
 
@@ -102,9 +109,13 @@ _stop = threading.Event()  # Stopp-Signal des aktuellen Takt-Threads; jeder
                            # Thread bekommt ein eigenes (siehe _apply)
 _thread = None
 _fetch = None
+_fetch_cfg = None   # config_api holen (vom Proxy), None = nicht verfuegbar
 _dir = None
 TS = {"enabled": False, "channels": {}}
-TB = {"enabled": False, "host": TB_DEFAULT_HOST, "tokens": {}, "fields": []}
+TB = {"enabled": False, "host": TB_DEFAULT_HOST, "tokens": {}, "fields": [],
+      "setpointAttr": False}
+_sp = {"value": None, "seen": None, "sent": None}   # Sollwert: zuletzt gesehen
+                    # (Wert, monotonic-Zeit) und zuletzt an ThingsBoard gesendet
 _latest = None      # letzte frische status_api-Antwort der laufenden Minute
 _last_feed = 0.0    # letzte Antwort ueberhaupt (auch veraltete)
 _last_live = 0.0    # letzte Antwort, die als frisch gilt
@@ -121,6 +132,11 @@ def _tb_active():
 def _active():
     """Einziges Tor fuer jede Shelly-Abfrage."""
     return _ts_active() or _tb_active()
+
+
+def _sp_active():
+    """Sollwert-Attribut: ThingsBoard aktiv, Haekchen gesetzt, Netz-Token da."""
+    return _tb_active() and bool(TB.get("setpointAttr")) and TB_GRID_ID in TB["tokens"]
 
 
 # ---------------------------------------------------------------
@@ -154,6 +170,7 @@ def _load(app_dir):
     TB["tokens"] = dict(d.get("tokens") or {})
     f = d.get("fields")
     TB["fields"] = _tb_norm_fields(f) if isinstance(f, list) else list(TB_DEFAULT_FIELDS)
+    TB["setpointAttr"] = d.get("setpointAttr") is True     # fehlt = aus
 
 
 def _norm_host(h):
@@ -185,6 +202,42 @@ def feed(body):
         if live:                               # Antwort aus der Pause verwerfen
             _last_live = now
             _latest = data
+
+
+def feed_config(body):
+    """Proxy ruft das nach jedem erfolgreichen config_api auf. Merkt sich nur
+    den Sollwert; tut nichts, wenn das Sollwert-Attribut aus ist."""
+    if not _sp_active():
+        return
+    try:
+        data = json.loads(body.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return
+    sp = data.get("setpoint") if isinstance(data, dict) else None
+    if _num(sp):                              # 0 = Nulleinspeisung, gueltig
+        with _lock:
+            _sp["value"], _sp["seen"] = sp, time.monotonic()
+
+
+def _fetch_setpoint(stop):
+    """Ohne Dashboard: config_api selbst holen, wenn der Sollwert zu alt ist.
+    Laeuft nach dem Minutenversand, nie parallel zu den status_api-Abfragen."""
+    if _fetch_cfg is None or not _sp_active():
+        return
+    with _lock:
+        seen = _sp["seen"]
+    if seen is not None and time.monotonic() - seen < SP_MAX_AGE_S:
+        return
+    try:
+        _log("bridge", "eigene Abfrage config_api (Sollwert)")
+        feed_config(_fetch_cfg())
+        with _lock:
+            if _sp["seen"] is None:           # Antwort ohne Sollwert: nicht jede Minute neu
+                _sp["seen"] = time.monotonic()
+    except Exception as e:
+        _err("bridge", "config_api nicht erreichbar: {}".format(e))
+        with _lock:
+            _sp["seen"] = time.monotonic()    # erst nach SP_MAX_AGE_S erneut versuchen
 
 
 def _take():
@@ -392,6 +445,28 @@ def _tb_send(data, stamp, stop):
                 name, created, len(v), "" if len(v) == 1 else "e", punkte, nachrichten))
         else:
             _err("thingsboard", "{} {}: verworfen ({})".format(name, created, ans))
+    if _sp_active():
+        _tb_send_setpoint(host, stop)
+
+
+def _tb_send_setpoint(host, stop):
+    """Sollwert als Attribut beim Geraet "Netz" - nur bei Aenderung bzw.
+    einmal nach Neustart/Speichern. Attribute zaehlen nicht als Datenpunkt."""
+    with _lock:
+        v, sent = _sp["value"], _sp["sent"]
+    token = TB["tokens"].get(TB_GRID_ID)
+    if v is None or v == sent or not token:
+        return
+    payload = {SP_TB_KEY: v}
+    ok, ans = _tb_post(host, token, "attributes", payload)
+    if not ok and not stop.wait(RETRY_S):
+        ok, ans = _tb_post(host, token, "attributes", payload)
+    if ok:
+        with _lock:
+            _sp["sent"] = v
+        _log("thingsboard", "Netz: Attribut {} = {} gesendet".format(SP_TB_KEY, v))
+    else:
+        _err("thingsboard", "Netz: Attribut {} verworfen ({})".format(SP_TB_KEY, ans))
 
 
 # ---------------------------------------------------------------
@@ -440,6 +515,8 @@ def _loop(stop):
         if stop.wait(max(0, boundary - time.time())) or not _active():
             break
         _flush(boundary, stop)
+        if not stop.is_set():
+            _fetch_setpoint(stop)             # nach dem Versand, gesendet in der naechsten Minute
 
 
 def _describe():
@@ -448,7 +525,8 @@ def _describe():
         parts.append("ThingSpeak (Hub " + ", ".join(sorted(TS["channels"])) + ")")
     if _tb_active():
         devs = ["Netz" if d == TB_GRID_ID else "Hub " + d for d in sorted(TB["tokens"])]
-        parts.append("ThingsBoard (" + ", ".join(devs) + "; je Hub: " + ", ".join(TB["fields"]) + ")")
+        parts.append("ThingsBoard (" + ", ".join(devs) + "; je Hub: " + ", ".join(TB["fields"]) +
+                     ("; Netz-Attribut " + SP_TB_KEY if _sp_active() else "") + ")")
     return " + ".join(parts)
 
 
@@ -475,9 +553,10 @@ def _apply():
         _take()
 
 
-def start(app_dir, fetch_status):
-    global _fetch
+def start(app_dir, fetch_status, fetch_config=None):
+    global _fetch, _fetch_cfg
     _fetch = fetch_status
+    _fetch_cfg = fetch_config
     _load(app_dir)
     _apply()
 
@@ -512,9 +591,12 @@ def handle_post_tb(data):
     """/thingsboard: (ok, fehlertext). Token leer = behalten, "-" = entfernen.
     Bei geaenderter Server-Adresse werden alle Tokens neu geprueft.
     "fields" fehlt = Auswahl behalten; eine geaenderte Auswahl braucht
-    keinen Token-Test."""
+    keinen Token-Test. "setpointAttr" fehlt = Einstellung behalten."""
     host = _norm_host(data.get("host"))
     fields = TB["fields"]
+    sp_attr = TB["setpointAttr"]
+    if "setpointAttr" in data:
+        sp_attr = data["setpointAttr"] is True
     if "fields" in data:
         if not isinstance(data["fields"], list):
             return False, "Werteauswahl hat nicht das erwartete Format."
@@ -546,8 +628,10 @@ def handle_post_tb(data):
     TB["host"] = host
     TB["tokens"] = new
     TB["fields"] = fields
+    TB["setpointAttr"] = sp_attr
     with _lock:
         _tb_last.clear()                     # neue Auswahl/Tokens -> alles einmal senden
+        _sp.update(value=None, seen=None, sent=None)   # Sollwert neu holen und einmal senden
     TB["enabled"] = bool(data.get("enabled"))
     _write_json(TB_FILE, TB)
     _apply()
@@ -623,7 +707,7 @@ def page_html_tb():
                         "heute": heute,
                         "masked": {d: _mask(t) for d, t in TB["tokens"].items()},
                         "fields": [{"name": f[0], "label": f[1]} for f in TB_FIELDS],
-                        "sel": TB["fields"]})
+                        "sel": TB["fields"], "sp": TB["setpointAttr"]})
     return """<!doctype html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZenDash - ThingsBoard</title><style>""" + _CSS + """</style></head><body>
@@ -640,6 +724,9 @@ def page_html_tb():
 (Kontingent im Free-Tarif). Mit * markierte Werte nur bei Aenderung, einmal taeglich und nach
 einem Neustart. Das Geraet &bdquo;Netz&ldquo; sendet immer <code>gridPower</code>.</div>
 <div id="flds"></div>
+<h2>Geraet &bdquo;Netz&ldquo;</h2>
+<label class="fld"><input type="checkbox" id="sp"> Sollwert des Controllers (W) als Attribut <code>setpoint</code></label>
+<div class="hint">Nur bei Aenderung und nach einem Neustart, kein Datenpunkt. Braucht das Token fuer &bdquo;Netz&ldquo;.</div>
 <h2>Schaetzung Speicherverbrauch</h2>
 <div class="hint">Schlechtester Fall: alle Geraete rund um die Uhr online. Rohdaten mit 30 Tagen
 Aufbewahrung; berechnete Felder in ThingsBoard sieht die Bridge nicht - bei Bedarf ankreuzen.</div>
@@ -650,7 +737,7 @@ Aufbewahrung; berechnete Felder in ThingsBoard sieht die Bridge nicht - bei Beda
 <p><a href="./">&larr; Dashboard</a> &middot; <a href="thingspeak">ThingSpeak</a></p>
 <script>
 var S = """ + state + """;
-en.checked = S.enabled; host.value = S.host;
+en.checked = S.enabled; host.value = S.host; sp.checked = S.sp;
 zaehler.textContent = S.heute.tag
   ? 'Heute gesendet: ' + S.heute.punkte.toLocaleString('de-DE') +
     ' Datenpunkte in ' + S.heute.nachrichten.toLocaleString('de-DE') + ' Nachrichten (seit Start des Proxys)'
@@ -715,7 +802,7 @@ btn.onclick = async function(){
   var fs = []; document.querySelectorAll('[data-f]').forEach(function(c){ if (c.checked) fs.push(c.dataset.f); });
   btn.disabled=true; msg.className=''; msg.textContent='Pruefe...';
   var r = await fetch('thingsboard',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({enabled:en.checked,host:host.value,tokens:tk,fields:fs})});
+    body:JSON.stringify({enabled:en.checked,host:host.value,tokens:tk,fields:fs,setpointAttr:sp.checked})});
   var d = await r.json(); btn.disabled=false;
   msg.className = d.ok?'ok':'err'; msg.textContent = d.ok?'Gespeichert.':d.error;
   if (d.ok) setTimeout(function(){ location.reload(); }, 800);

@@ -8,6 +8,19 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 6.1.0
+
+**Ziel:** Der konfigurierte Sollwert des Controllers kommt auf Wunsch nach ThingsBoard, als Attribut beim Gerät „Netz“. Keine Änderung an den Shelly-Scripten und am Regler.
+
+- **Neues Häkchen auf `/thingsboard`:** „Sollwert des Controllers (W) als Attribut `setpoint`“, Standard **aus**. Bestehende Einstellungen bleiben unverändert, ohne Häkchen fragt der Proxy nichts zusätzlich ab.
+- **Nur bei Änderung:** gesendet wird beim ersten bekannten Wert nach einem Neustart oder Speichern und danach nur, wenn sich der Sollwert ändert. 0 W (Nulleinspeisung) wird wie jeder andere Wert gesendet. Attribute kosten in ThingsBoard keinen Datenpunkt.
+- **Quelle `config_api`:** Der Proxy nimmt den Wert aus den `config_api`-Antworten, die Dashboard und Zeitplan ohnehin abrufen. Ohne beide fragt er `config_api` höchstens alle 15 Minuten selbst ab, nach dem Minutenversand und nie gleichzeitig mit den `status_api`-Abfragen.
+- Braucht das Token für „Netz“. Die Telemetrie `gridPower` bleibt unverändert.
+- Neuer Schlüssel `setpointAttr` in `zendure_thingsboard_config.json` (fehlt = aus).
+- Home-Assistant-App 6.1.0.0. Das Dashboard ändert sich nur in der Versionsnummer.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 6.0.2
 
 **Ziel:** Die helle Variante erfüllt die Kontrastregeln für Bedienelemente (WCAG 2.2 AA). Keine Änderung an den Shelly-Scripten und am Regler.

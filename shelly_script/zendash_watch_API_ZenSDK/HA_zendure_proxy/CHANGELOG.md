@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 6.1.0.0
+
+- ThingsBoard: Sollwert des Controllers optional als Attribut `setpoint` beim Gerät „Netz“, nur bei Änderung, Standard aus (siehe Changelog Dashboard und Proxy 6.1.0)
+
 ## 6.0.2.0
 
 - Dashboard: Schalter, Regler und Reiter im hellen Modus kontrastreicher, Hilfe-Tipp für Screenreader korrigiert (WCAG) (siehe Changelog Dashboard und Proxy 6.0.2)

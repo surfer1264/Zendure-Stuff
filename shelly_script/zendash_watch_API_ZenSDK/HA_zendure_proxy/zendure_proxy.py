@@ -92,7 +92,7 @@ except ImportError:
 # unabhaengig vom Shelly-Script (ab 5.0.0, siehe CHANGELOG_dashboard.md).
 # APP_TYPE ist ein fester Bezeichner fuer versions.json (Manifest-Workflow).
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "6.0.2"
+APP_VERSION = "6.1.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1214,6 +1214,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 content_type = resp.headers.get("Content-Type", "application/json")
             if ts_bridge is not None and endpoint == "status_api" and status == 200:
                 ts_bridge.feed(body)   # mitlesen; tut nichts, wenn ThingSpeak inaktiv
+            elif ts_bridge is not None and endpoint == "config_api" and status == 200:
+                ts_bridge.feed_config(body)   # Sollwert; tut nichts, wenn das Attribut aus ist
             if zeitplan is not None and status == 200 and endpoint in ("config_api", "status_api") \
                     and "bg=" not in query:
                 zeitplan.feed(endpoint, body)   # Zeitplan spart sich so eigene Abfragen
@@ -1255,6 +1257,15 @@ def fetch_status_for_bridge(query=""):
         return resp.read()
 
 
+def fetch_config_for_bridge():
+    """Wird von ts_bridge nur fuer das Sollwert-Attribut aufgerufen, ohne
+    offenes Dashboard hoechstens alle 15 min."""
+    if not is_configured():
+        raise RuntimeError("Proxy noch nicht eingerichtet")
+    with urllib.request.urlopen(shelly_base() + "config_api", timeout=CONFIG_TIMEOUT) as resp:
+        return resp.read()
+
+
 def shelly_get(endpoint, query="", timeout=TIMEOUT):
     """Fuer den Zeitplan: ein API-Endpunkt des Shelly-Scripts, Antwort als
     Bytes. Fehler (auch HTTP-Status) werden geworfen und als Proxy-Fehler
@@ -1264,7 +1275,10 @@ def shelly_get(endpoint, query="", timeout=TIMEOUT):
     url = shelly_base() + endpoint + ("?" + query if query else "")
     try:
         with urllib.request.urlopen(url, timeout=timeout) as resp:
-            return resp.read()
+            body = resp.read()
+        if ts_bridge is not None and endpoint == "config_api":
+            ts_bridge.feed_config(body)   # Abfrage des Zeitplans fuer den Sollwert mitnutzen
+        return body
     except urllib.error.HTTPError as e:
         fehler_merken("shelly", endpoint, "HTTP {}".format(e.code))
         raise
@@ -1391,7 +1405,7 @@ def main():
 
     if ts_bridge is not None:
         ts_bridge.LOG = not (QUIET or SILENT)
-        ts_bridge.start(data_dir(), fetch_status_for_bridge)
+        ts_bridge.start(data_dir(), fetch_status_for_bridge, fetch_config_for_bridge)
 
     if zeitplan is not None:
         zeitplan.LOG = not (QUIET or SILENT)

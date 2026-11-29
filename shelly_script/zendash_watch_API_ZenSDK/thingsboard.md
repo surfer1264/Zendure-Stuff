@@ -150,6 +150,16 @@ Die mit * markierten Werte ändern sich selten. Sie werden deshalb nur gesendet,
 |---|---|---|---|
 | `gridPower` | Netzsaldo, positiv = Bezug | W | `grid.power` |
 
+Zusätzlich wählbar, Standard **aus** (Häkchen „Sollwert des Controllers (W) als Attribut“ auf `/thingsboard`, ab Proxy 6.1.0):
+
+| Schlüssel | Art | Inhalt | Einheit | Quelle |
+| --- | --- | --- | --- | --- |
+| `setpoint` | Attribut (*Attributes* → *Client attributes*) | konfigurierter Sollwert des Controllers, 0 = Nulleinspeisung | W | `config_api` → `setpoint` |
+
+- Gesendet wird nur bei Änderung, nach einem Neustart des Proxys und nach jedem Speichern auf `/thingsboard`. Attribute kosten keinen Datenpunkt.
+- Braucht das Token für „Netz“.
+- Quelle sind die `config_api`-Antworten, die das Dashboard ohnehin abruft. Ohne offenes Dashboard fragt der Proxy `config_api` höchstens alle 15 Minuten selbst ab, nach dem Minutenversand. Eine Änderung erscheint dann spätestens nach etwa 16 Minuten.
+
 ThingsBoard speichert keine Einheiten. Die trägst du im jeweiligen Dashboard-Widget ein.
 
 **Tipp für Dashboards:** Ein Zeitreihen-Widget kann Werte mehrerer Geräte in einem Diagramm zeigen, z. B. `electricLevel` aller Speicher übereinander oder `gridPower` zusammen mit `outputHomePower`. Anders als bei ThingSpeak brauchst du dafür kein Script.
@@ -321,6 +331,8 @@ Im Normalbetrieb schreibt der Proxy pro Minute und Gerät eine Zeile:
 [thingsboard] Netz 2026-09-29T16:13:00Z gesendet (1 Wert; heute 20.161 Datenpunkte in 2.881 Nachrichten)
 ```
 
+Mit Sollwert-Attribut zusätzlich, nur bei Änderung: `[thingsboard] Netz: Attribut setpoint = 0 gesendet`.
+
 Der Tageszähler zählt alle erfolgreich an ThingsBoard gesendeten Datenpunkte seit Mitternacht (Ortszeit des Proxys). Er beginnt nach einem Neustart des Proxys bei null.
 
 Ohne offenes Dashboard kommen davor zwei Zeilen dazu. Sie gelten für ThingSpeak und ThingsBoard gemeinsam:
@@ -361,7 +373,7 @@ Das Monatskontingent oder eine Ratenbegrenzung ist erreicht. Unter *Plan and bil
 Auf dem Dashboard-Shelly läuft noch zendash_watch vor 3.5.0. Das Script aktualisieren, zum Beispiel mit dem [Configurator](../Multiconfigurator/readme.md).
 
 **ThingsBoard meldet, ein Limit sei erreicht, oder die Diagramme enden plötzlich.**
-Siehe [Wie stelle ich sicher, im Free-Plan zu bleiben?](#wie-stelle-ich-sicher-im-free-plan-zu-bleiben). Im API-Usage-Dashboard nachsehen, welches Limit betroffen ist und wie hoch der Verbrauch ist, und mit dem Tageszähler im Log vergleichen. Liegt ThingsBoard deutlich darüber, schreibt noch etwas anderes in dein Konto, z. B. ein zweiter Proxy mit denselben Tokens (PC und NAS gleichzeitig), eine Home-Assistant-Integration oder eigene Regeln bzw. berechnete Felder, die zusätzliche Zeitreihen speichern. Die Bridge selbst schreibt nur an zwei Stellen: einmal pro Minute die Telemetrie jedes Geräts und beim Speichern auf `/thingsboard` ein Test-Attribut pro geändertem Token.
+Siehe [Wie stelle ich sicher, im Free-Plan zu bleiben?](#wie-stelle-ich-sicher-im-free-plan-zu-bleiben). Im API-Usage-Dashboard nachsehen, welches Limit betroffen ist und wie hoch der Verbrauch ist, und mit dem Tageszähler im Log vergleichen. Liegt ThingsBoard deutlich darüber, schreibt noch etwas anderes in dein Konto, z. B. ein zweiter Proxy mit denselben Tokens (PC und NAS gleichzeitig), eine Home-Assistant-Integration oder eigene Regeln bzw. berechnete Felder, die zusätzliche Zeitreihen speichern. Die Bridge selbst schreibt nur an drei Stellen: einmal pro Minute die Telemetrie jedes Geräts, beim Speichern auf `/thingsboard` ein Test-Attribut pro geändertem Token und, wenn eingeschaltet, das Attribut `setpoint` beim Gerät „Netz“ bei jeder Änderung.
 
 **ThingSpeak ist aus, trotzdem fragt der Proxy den Shelly ab.**
 Das ist richtig, solange ThingsBoard aktiv ist. Beide Ziele nutzen dieselben Abfragen. Erst wenn beide aus sind, fragt der Proxy nichts mehr ab.
