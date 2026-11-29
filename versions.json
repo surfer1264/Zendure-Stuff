@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-11-27T22:29:54Z",
+  "generated": "2026-11-29T09:04:07Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -179,12 +179,12 @@
       ]
     },
     "zdmc-zendash-watch": {
-      "version": "4.6.0",
+      "version": "4.6.1",
       "schema": 1,
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fca16dcf4cf2e77aca005610aeba05001453aabd/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
-      "size": 38660,
-      "codeHash": "sha256:fc2cd549c16b3b933f17d3736ce628926d0f38c91e47a33ecd848dfb34e72f45",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fb66cbc27d7ae5afab0ff35e3c0fde39783baf09/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
+      "size": 38639,
+      "codeHash": "sha256:23e7b3fde6dc2721aa1105180a33a0648b017f9020055feb8bd05c34908ec595",
       "configKeys": [
         "api",
         "apiEvents",
@@ -231,14 +231,25 @@
         "webhookUrl"
       ],
       "changes": [
-        "**Neue Zeile je Speicher:** `SF800: 55%, Hub 15.8C, Pack 12C, 3.21V` – Ladestand, Temperatur des Speichers (`hyperTmp`), Temperatur des kühlsten Packs (kleinster `maxTemp` aller Packs, ganze °C) und kleinste Zellspannung. Bisher: `SF800: 55%, 15.8C, 3.21V`.",
-        "Die beiden Temperaturen sind mit **Hub** und **Pack** beschriftet, damit sie nicht verwechselt werden.",
-        "Schlafen alle Packs (Werte 0), steht bei Pack und Zellspannung `n/a`. Ohne aktuelle Werte bleibt es bei `n/a` für die ganze Zeile."
+        "**Hub-Temperatur in ganzen Grad** wie die Pack-Temperatur: `SF800: 55%, Hub 16C, Pack 12C, 3.21V`. Bisher `Hub 15.8C` mit Nachkommastelle. Die Geräte melden die Temperatur ohnehin nur in ganzen Grad.",
+        "Die Meldung „Temp hoch“ und die Grenzwerte `tempWarn`/`tempReset` bleiben unverändert.",
+        "Kopfkommentar im Script ohne Versionshistorie, die steht nur noch hier."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "4.6.0",
+          "schema": 1,
+          "codeHash": "sha256:fc2cd549c16b3b933f17d3736ce628926d0f38c91e47a33ecd848dfb34e72f45",
+          "changes": [
+            "**Neue Zeile je Speicher:** `SF800: 55%, Hub 15.8C, Pack 12C, 3.21V` – Ladestand, Temperatur des Speichers (`hyperTmp`), Temperatur des kühlsten Packs (kleinster `maxTemp` aller Packs, ganze °C) und kleinste Zellspannung. Bisher: `SF800: 55%, 15.8C, 3.21V`.",
+            "Die beiden Temperaturen sind mit **Hub** und **Pack** beschriftet, damit sie nicht verwechselt werden.",
+            "Schlafen alle Packs (Werte 0), steht bei Pack und Zellspannung `n/a`. Ohne aktuelle Werte bleibt es bei `n/a` für die ganze Zeile."
+          ],
+          "notice": null
+        },
         {
           "version": "4.5.1",
           "schema": 1,
@@ -333,15 +344,6 @@
           "changes": [
             "**Minifiziert mit `--mangle`:** Lokale Namen werden verkürzt, der Code ohne CONFIG-Block ist rund 4 kB kleiner (37,6 → 33,5 kB)",
             "Der Programmcode belegt auf dem Shelly RAM, die Grundlast sollte deshalb etwas sinken – noch nicht gemessen"
-          ],
-          "notice": null
-        },
-        {
-          "version": "4.0.0",
-          "schema": 1,
-          "codeHash": "sha256:7578ab4d0194d3802416e62b4fe6805a631189e187dbc64e00491dc30f1a518e",
-          "changes": [
-            "Nur die Versionsnummer, inhaltlich wie 3.5.12. Einmal neu hochladen, damit Configurator und Dashboard 4.0.0 zeigen"
           ],
           "notice": null
         }
@@ -452,13 +454,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "6.0.2",
+      "version": "6.1.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/407cda420f4f0d807cbe8d945284a65130d6c049/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fb66cbc27d7ae5afab0ff35e3c0fde39783baf09/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Barrierefreiheit (heller Modus, WCAG 1.4.11):** Schalter „aus“ mit sichtbarem Rahmen (vorher 1,2 : 1, jetzt 5,7 : 1), Schalter „an“ in Grün etwas dunkler (`#168577`, 4,2 : 1 statt 2,9 : 1), Schiene des Sollwert-Reglers mit Rahmen (vorher 1,2 : 1, jetzt 6,1 : 1), gewählter Reiter in den Einstellungen mit deutlichem Rahmen (vorher 1,9 : 1, jetzt 5,7 : 1). Der dunkle Modus bleibt unverändert.",
-        "**Hilfe-Tipp (WCAG 4.1.2):** Ist kein Tipp offen, ist das Tipp-Element ausgeblendet. Bisher lasen Screenreader ein leeres Element mit der Rolle „Tooltip“ ohne Namen. Beim Antippen erscheint der Tipp wie bisher.",
-        "Geprüft mit axe-core 4.10 (WCAG 2.2 A/AA) und eigener Kontrastrechnung in Edge: PC und Handy, Geräte, Energiefluss, technische Details, entsperrt mit Einstellungen, Menü offen – keine Verstöße. Tastaturbedienung und Screenreader nicht von Hand geprüft."
+        "**Neues Häkchen auf `/thingsboard`:** „Sollwert des Controllers (W) als Attribut `setpoint`“, Standard **aus**. Bestehende Einstellungen bleiben unverändert, ohne Häkchen fragt der Proxy nichts zusätzlich ab.",
+        "**Nur bei Änderung:** gesendet wird beim ersten bekannten Wert nach einem Neustart oder Speichern und danach nur, wenn sich der Sollwert ändert. 0 W (Nulleinspeisung) wird wie jeder andere Wert gesendet. Attribute kosten in ThingsBoard keinen Datenpunkt.",
+        "**Quelle `config_api`:** Der Proxy nimmt den Wert aus den `config_api`-Antworten, die Dashboard und Zeitplan ohnehin abrufen. Ohne beide fragt er `config_api` höchstens alle 15 Minuten selbst ab, nach dem Minutenversand und nie gleichzeitig mit den `status_api`-Abfragen."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -467,6 +469,15 @@
       },
       "history": [
         {
+          "version": "6.0.2",
+          "changes": [
+            "**Barrierefreiheit (heller Modus, WCAG 1.4.11):** Schalter „aus“ mit sichtbarem Rahmen (vorher 1,2 : 1, jetzt 5,7 : 1), Schalter „an“ in Grün etwas dunkler (`#168577`, 4,2 : 1 statt 2,9 : 1), Schiene des Sollwert-Reglers mit Rahmen (vorher 1,2 : 1, jetzt 6,1 : 1), gewählter Reiter in den Einstellungen mit deutlichem Rahmen (vorher 1,9 : 1, jetzt 5,7 : 1). Der dunkle Modus bleibt unverändert.",
+            "**Hilfe-Tipp (WCAG 4.1.2):** Ist kein Tipp offen, ist das Tipp-Element ausgeblendet. Bisher lasen Screenreader ein leeres Element mit der Rolle „Tooltip“ ohne Namen. Beim Antippen erscheint der Tipp wie bisher.",
+            "Geprüft mit axe-core 4.10 (WCAG 2.2 A/AA) und eigener Kontrastrechnung in Edge: PC und Handy, Geräte, Energiefluss, technische Details, entsperrt mit Einstellungen, Menü offen – keine Verstöße. Tastaturbedienung und Screenreader nicht von Hand geprüft."
+          ],
+          "notice": null
+        },
+        {
           "version": "6.0.1",
           "changes": [
             "**Heller Modus mit Hintergrund (Bild/Bewegung) bei dunklem Himmel:** Ab der Dämmerung (Sonne mehr als 4° unter dem Horizont) zeigt der Energiefluss die Farben des dunklen Modus – dunkle Kacheln, helle Linien, Fließpunkte und Schrift. Bisher waren die Linien auf dem Nachthimmel praktisch unsichtbar und die weißen Kacheln wirkten grell.",
@@ -543,15 +554,6 @@
             "**Einstellung:** Menü **Ansicht → Einspeisung**: Schalter, frei wählbarer Name (bis 24 Zeichen) und bis zu zwei IP-Adressen. Gespeichert beim Proxy in `zendure_einspeisung_config.json` (HA-App: Datenordner), gilt für alle Browser. Neue Adresse `/einspeisung` (GET, mit `?mess=1` samt Messung; POST zum Speichern, nur JSON).",
             "**Messung im Proxy:** Der Proxy fragt die Shellys direkt ab, beide parallel, nur solange ein Browser den Energiefluss zeigt (Zwischenspeicher 2 s für mehrere Browser). Typ wird selbst erkannt: `Shelly.GetStatus` mit `switch:0`/`pm1:0` (`apower`), `em1:0` (`act_power`), `em:0` (`total_act_power`); ohne RPC Gen1 `/status` mit `meters[0]` bzw. `emeters` (3EM: Summe der drei Phasen). Kein Passwortschutz.",
             "**Testabfrage beim Speichern:** Bei eingeschalteter Funktion fragt der Proxy jede Adresse einmal ab und speichert nur, wenn alle einen Leistungswert liefern. Sonst „Nicht gespeichert: Shelly unter … nicht erreichbar“ bzw. „… liefert keine Leistung“, Schalter und Eingaben bleiben zum Korrigieren stehen. Ungültige IP-Adressen werden abgelehnt. Bei Erfolg zeigt die Bestätigung die aktuelle Leistung je Shelly. Ausschalten speichert ohne Test."
-          ],
-          "notice": null
-        },
-        {
-          "version": "5.6.0",
-          "changes": [
-            "**Betriebsart je Fenster:** Beim Bearbeiten eines Fensters wählst du **Nulleinspeisung** (Regelung nach Zähler) oder **Entladen fix** mit Leistung in Watt. Der Proxy schreibt dazu neben `zdmc_devN_dischargeAllowed` auch `zdmc_dischargeFixed` (im Fenster „fix“ die Leistung, sonst 0). Außerhalb der Fenster ist Entladen weiterhin immer gesperrt. Bestehende Pläne laufen unverändert weiter: Fenster ohne Betriebsart gelten als Nulleinspeisung.",
-            "**Planwechsel:** Jeder Wechsel der Betriebsart zählt als Planzeit, auch fix 800 W → Nulleinspeisung oder 800 W → 200 W.",
-            "**Fix-Leistung von Hand:** Verstellst du die Fix-Leistung im Dashboard, gilt das bis zum nächsten Wechsel; die Plan-Seite zeigt es an. Stellst du sie wieder auf den Planwert, übernimmt der Plan wieder."
           ],
           "notice": null
         }
@@ -559,18 +561,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "6.0.2",
+      "version": "6.1.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/407cda420f4f0d807cbe8d945284a65130d6c049/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fb66cbc27d7ae5afab0ff35e3c0fde39783baf09/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Barrierefreiheit (heller Modus, WCAG 1.4.11):** Schalter „aus“ mit sichtbarem Rahmen (vorher 1,2 : 1, jetzt 5,7 : 1), Schalter „an“ in Grün etwas dunkler (`#168577`, 4,2 : 1 statt 2,9 : 1), Schiene des Sollwert-Reglers mit Rahmen (vorher 1,2 : 1, jetzt 6,1 : 1), gewählter Reiter in den Einstellungen mit deutlichem Rahmen (vorher 1,9 : 1, jetzt 5,7 : 1). Der dunkle Modus bleibt unverändert.",
-        "**Hilfe-Tipp (WCAG 4.1.2):** Ist kein Tipp offen, ist das Tipp-Element ausgeblendet. Bisher lasen Screenreader ein leeres Element mit der Rolle „Tooltip“ ohne Namen. Beim Antippen erscheint der Tipp wie bisher.",
-        "Geprüft mit axe-core 4.10 (WCAG 2.2 A/AA) und eigener Kontrastrechnung in Edge: PC und Handy, Geräte, Energiefluss, technische Details, entsperrt mit Einstellungen, Menü offen – keine Verstöße. Tastaturbedienung und Screenreader nicht von Hand geprüft."
+        "**Neues Häkchen auf `/thingsboard`:** „Sollwert des Controllers (W) als Attribut `setpoint`“, Standard **aus**. Bestehende Einstellungen bleiben unverändert, ohne Häkchen fragt der Proxy nichts zusätzlich ab.",
+        "**Nur bei Änderung:** gesendet wird beim ersten bekannten Wert nach einem Neustart oder Speichern und danach nur, wenn sich der Sollwert ändert. 0 W (Nulleinspeisung) wird wie jeder andere Wert gesendet. Attribute kosten in ThingsBoard keinen Datenpunkt.",
+        "**Quelle `config_api`:** Der Proxy nimmt den Wert aus den `config_api`-Antworten, die Dashboard und Zeitplan ohnehin abrufen. Ohne beide fragt er `config_api` höchstens alle 15 Minuten selbst ab, nach dem Minutenversand und nie gleichzeitig mit den `status_api`-Abfragen."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "6.0.2",
+          "changes": [
+            "**Barrierefreiheit (heller Modus, WCAG 1.4.11):** Schalter „aus“ mit sichtbarem Rahmen (vorher 1,2 : 1, jetzt 5,7 : 1), Schalter „an“ in Grün etwas dunkler (`#168577`, 4,2 : 1 statt 2,9 : 1), Schiene des Sollwert-Reglers mit Rahmen (vorher 1,2 : 1, jetzt 6,1 : 1), gewählter Reiter in den Einstellungen mit deutlichem Rahmen (vorher 1,9 : 1, jetzt 5,7 : 1). Der dunkle Modus bleibt unverändert.",
+            "**Hilfe-Tipp (WCAG 4.1.2):** Ist kein Tipp offen, ist das Tipp-Element ausgeblendet. Bisher lasen Screenreader ein leeres Element mit der Rolle „Tooltip“ ohne Namen. Beim Antippen erscheint der Tipp wie bisher.",
+            "Geprüft mit axe-core 4.10 (WCAG 2.2 A/AA) und eigener Kontrastrechnung in Edge: PC und Handy, Geräte, Energiefluss, technische Details, entsperrt mit Einstellungen, Menü offen – keine Verstöße. Tastaturbedienung und Screenreader nicht von Hand geprüft."
+          ],
+          "notice": null
+        },
         {
           "version": "6.0.1",
           "changes": [
@@ -648,15 +659,6 @@
             "**Einstellung:** Menü **Ansicht → Einspeisung**: Schalter, frei wählbarer Name (bis 24 Zeichen) und bis zu zwei IP-Adressen. Gespeichert beim Proxy in `zendure_einspeisung_config.json` (HA-App: Datenordner), gilt für alle Browser. Neue Adresse `/einspeisung` (GET, mit `?mess=1` samt Messung; POST zum Speichern, nur JSON).",
             "**Messung im Proxy:** Der Proxy fragt die Shellys direkt ab, beide parallel, nur solange ein Browser den Energiefluss zeigt (Zwischenspeicher 2 s für mehrere Browser). Typ wird selbst erkannt: `Shelly.GetStatus` mit `switch:0`/`pm1:0` (`apower`), `em1:0` (`act_power`), `em:0` (`total_act_power`); ohne RPC Gen1 `/status` mit `meters[0]` bzw. `emeters` (3EM: Summe der drei Phasen). Kein Passwortschutz.",
             "**Testabfrage beim Speichern:** Bei eingeschalteter Funktion fragt der Proxy jede Adresse einmal ab und speichert nur, wenn alle einen Leistungswert liefern. Sonst „Nicht gespeichert: Shelly unter … nicht erreichbar“ bzw. „… liefert keine Leistung“, Schalter und Eingaben bleiben zum Korrigieren stehen. Ungültige IP-Adressen werden abgelehnt. Bei Erfolg zeigt die Bestätigung die aktuelle Leistung je Shelly. Ausschalten speichert ohne Test."
-          ],
-          "notice": null
-        },
-        {
-          "version": "5.6.0",
-          "changes": [
-            "**Betriebsart je Fenster:** Beim Bearbeiten eines Fensters wählst du **Nulleinspeisung** (Regelung nach Zähler) oder **Entladen fix** mit Leistung in Watt. Der Proxy schreibt dazu neben `zdmc_devN_dischargeAllowed` auch `zdmc_dischargeFixed` (im Fenster „fix“ die Leistung, sonst 0). Außerhalb der Fenster ist Entladen weiterhin immer gesperrt. Bestehende Pläne laufen unverändert weiter: Fenster ohne Betriebsart gelten als Nulleinspeisung.",
-            "**Planwechsel:** Jeder Wechsel der Betriebsart zählt als Planzeit, auch fix 800 W → Nulleinspeisung oder 800 W → 200 W.",
-            "**Fix-Leistung von Hand:** Verstellst du die Fix-Leistung im Dashboard, gilt das bis zum nächsten Wechsel; die Plan-Seite zeigt es an. Stellst du sie wieder auf den Planwert, übernimmt der Plan wieder."
           ],
           "notice": null
         }
