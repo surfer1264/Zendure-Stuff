@@ -139,7 +139,7 @@ Configuration sous **Affichage → Injection** :
 
 ### Planning
 
-Le proxy autorise et bloque la décharge selon l'heure et charge sur le réseau à heures fixes. On planifie des **plages de décharge** et des **plages de charge** ; en dehors des plages de décharge, la décharge est bloquée. Un planning vaut pour tous les appareils. Les plages ne doivent pas se chevaucher, mais peuvent se suivre directement.
+Le proxy autorise et bloque la décharge selon l'heure et charge sur le réseau à heures fixes. On planifie des **plages de décharge** et des **plages de charge** ; en dehors des plages de décharge, la décharge est bloquée. Un planning vaut pour tous les appareils. Les plages ne doivent pas se chevaucher, mais peuvent se suivre directement. Si une plage de charge et une plage de décharge se suivent directement, la première minute reste bloquée : à l'heure prévue, l'ancienne plage est terminée, une minute plus tard la nouvelle commence. Ainsi le proxy n'écrit jamais la fin et le début en même temps dans le KVS, et l'appareil change de sens en passant par la veille.
 
 Mode par plage :
 

@@ -139,7 +139,7 @@ Set up under **View → Feed-in**:
 
 ### Schedule
 
-The proxy enables and blocks discharging by time of day and charges from the grid at set times. You plan **discharge windows** and **charge windows**; outside the discharge windows discharging is blocked. A plan applies to all devices. Windows must not overlap, but may directly follow each other.
+The proxy enables and blocks discharging by time of day and charges from the grid at set times. You plan **discharge windows** and **charge windows**; outside the discharge windows discharging is blocked. A plan applies to all devices. Windows must not overlap, but may directly follow each other. If a charge and a discharge window directly follow each other, the first minute stays blocked: at the planned time the old window is closed, a minute later the new one starts. This way the proxy never writes ending and starting to the KVS at the same time, and the device changes direction via standby.
 
 Mode per window:
 

@@ -186,7 +186,7 @@ def window_at(windows, day, minute):
 
 
 def allowed_at(plan, day, minute):
-    return mode_at(plan, day, minute)[0] in DISCHARGE_MODES
+    return effective_mode(plan, day, minute)[0] in DISCHARGE_MODES
 
 
 def window_mode(w):
@@ -202,7 +202,28 @@ def window_mode(w):
 
 
 def mode_at(plan, day, minute):
+    """Betriebsart laut Fensterliste (ohne Wechselminute, siehe effective_mode)."""
     return window_mode(window_at(plan.get("windows"), day, minute))
+
+
+def _kind(mode):
+    return "charge" if mode[0] == "charge" else ("discharge" if mode[0] in DISCHARGE_MODES else None)
+
+
+def effective_mode(plan, day, minute):
+    """Was der Plan zu dieser Minute schaltet (ab 6.2.1). Schliessen Lade-
+    und Entladefenster direkt aneinander an (in beide Richtungen), gilt die
+    erste Minute als gesperrt: An der Planzeit wird das alte Fenster
+    abgeschlossen (Laden beenden bzw. Entladen sperren, Fix-Leistung 0),
+    eine Minute spaeter das neue begonnen. So liegen die KVS-Schreibvorgaenge
+    fuers Beenden und fuers Beginnen nie im selben Durchlauf, und das Geraet
+    wechselt die Richtung nicht ohne Standby."""
+    m = mode_at(plan, day, minute)
+    pd, pm = (day, minute - 1) if minute else (_prev_day(day), 1439)
+    k_prev, k_now = _kind(mode_at(plan, pd, pm)), _kind(m)
+    if k_prev and k_now and k_prev != k_now:
+        return "locked", 0
+    return m
 
 
 def mode_key(mode):
@@ -226,14 +247,14 @@ def next_change(plan, day, minute):
     """Naechster Wechsel ab jetzt: (minute_des_tages, tage_voraus) oder None."""
     if not plan_active(plan):
         return None
-    cur = mode_key(mode_at(plan, day, minute))
+    cur = mode_key(effective_mode(plan, day, minute))
     for k in range(1, 8 * 1440 + 1):
         m = minute + k
         add = m // 1440
         d = day
         for _ in range(add):
             d = 1 if d == 7 else d + 1
-        if mode_key(mode_at(plan, d, m % 1440)) != cur:
+        if mode_key(effective_mode(plan, d, m % 1440)) != cur:
             return m % 1440, add
     return None
 
@@ -999,7 +1020,7 @@ def tick():
                 except Exception:
                     pass
             return
-        mode = mode_at(plan, day, minute)
+        mode = effective_mode(plan, day, minute)
         key = mode_key(mode)
         allowed = mode[0] in DISCHARGE_MODES
         prev = _rt["prev_key"]
@@ -1083,7 +1104,7 @@ def state():
     with _lock:
         plan = json.loads(json.dumps(PLAN))
         active = plan_active(plan)
-        mode = mode_at(plan, day, minute) if active else None
+        mode = effective_mode(plan, day, minute) if active else None
         allowed = (mode[0] in DISCHARGE_MODES) if active else None
         nc = next_change(plan, day, minute)
         cfg = _rt["cfg"] or {}
@@ -1365,7 +1386,7 @@ _PAGE = r"""<!DOCTYPE html>
       leave:'Änderungen sind noch nicht gespeichert.',
       foot:'Proxy-Zeit {t} · letzter Durchlauf {r}',
       rules:['In jedem Fenster gilt eine Betriebsart: <b>Nulleinspeisung</b> regelt nach dem Zähler, <b>Entladen fix</b> speist die eingestellte Leistung ein – verteilt auf alle Geräte, die entladen dürfen. <b>Außerhalb der Entladefenster ist Entladen gesperrt.</b>',
-        '<b>Laden</b> lädt jedes Gerät, das dem Plan folgt, mit voller Leistung aus dem Netz – wie „Manuelles Laden“ im Dashboard. Schluss ist beim Ziel (<b>bis %</b>), bei vollem Akku oder am Fensterende. Danach gilt wieder der Zustand von vor dem Laden; Entladen bleibt außerhalb der Entladefenster gesperrt. Nicht gestartet wird, wenn das Gerät schon am Ziel, voll oder im manuellen Laden ist. Beendest du das Laden im Dashboard, startet der Plan es im selben Fenster nicht neu.',
+        '<b>Laden</b> lädt jedes Gerät, das dem Plan folgt, mit voller Leistung aus dem Netz – wie „Manuelles Laden“ im Dashboard. Schluss ist beim Ziel (<b>bis %</b>), bei vollem Akku oder am Fensterende. Danach gilt wieder der Zustand von vor dem Laden; Entladen bleibt außerhalb der Entladefenster gesperrt. Nicht gestartet wird, wenn das Gerät schon am Ziel, voll oder im manuellen Laden ist. Beendest du das Laden im Dashboard, startet der Plan es im selben Fenster nicht neu. Folgt ein Ladefenster direkt auf ein Entladefenster oder umgekehrt, bleibt die <b>erste Minute gesperrt</b>: Erst wird das alte Fenster abgeschlossen, eine Minute später das neue begonnen.',
         'Geschaltet wird <b>nur zu den Planzeiten</b> – auch ein Wechsel der Betriebsart ist eine Planzeit. Was du dazwischen von Hand umstellst (Schalter oder Fix-Leistung), gilt bis zum nächsten Wechsel.',
         '<b>Sperren</b> klappt immer. <b>Freigeben</b> nur, wenn die schwächste Zelle über der Freigabeschwelle des Watchdogs liegt{v}, sonst wird alle zwei Minuten neu versucht.',
         'Der Plan braucht den <b>Watchdog</b> und schaltet nur Geräte, die er überwacht (<span class="num">watch: true</span>). Er nutzt dessen Messwerte und prüft zwischen den Planzeiten alle zwei Minuten.',
@@ -1399,7 +1420,7 @@ _PAGE = r"""<!DOCTYPE html>
       leave:'Changes aren’t saved yet.',
       foot:'Proxy time {t} · last run {r}',
       rules:['Each window has a mode: <b>zero feed-in</b> follows the meter, <b>fixed discharge</b> feeds in the set power – shared by all devices allowed to discharge. <b>Outside the discharge windows discharging is blocked.</b>',
-        '<b>Charge</b> charges every device that follows the schedule from the grid at full power – like “Manual charging” in the dashboard. It stops at the target (<b>to %</b>), with a full battery or when the window ends. Then the state from before charging applies again; outside the discharge windows discharging stays blocked. It doesn’t start if the device is already at the target, full or charging manually. If you stop charging in the dashboard, the schedule doesn’t restart it in the same window.',
+        '<b>Charge</b> charges every device that follows the schedule from the grid at full power – like “Manual charging” in the dashboard. It stops at the target (<b>to %</b>), with a full battery or when the window ends. Then the state from before charging applies again; outside the discharge windows discharging stays blocked. It doesn’t start if the device is already at the target, full or charging manually. If you stop charging in the dashboard, the schedule doesn’t restart it in the same window. If a charge window directly follows a discharge window or vice versa, the <b>first minute stays blocked</b>: the old window is closed first, the new one starts a minute later.',
         'Switching happens <b>only at the scheduled times</b> – a change of mode counts as one too. Anything you change by hand in between (switch or fixed power) stays until the next change.',
         '<b>Blocking</b> always works. <b>Releasing</b> only if the weakest cell is above the watchdog’s release threshold{v}; otherwise it retries every two minutes.',
         'The schedule needs the <b>watchdog</b> and only switches devices it monitors (<span class="num">watch: true</span>). It uses the watchdog’s readings and checks every two minutes between the scheduled times.',
@@ -1433,7 +1454,7 @@ _PAGE = r"""<!DOCTYPE html>
       leave:'Les modifications ne sont pas encore enregistrées.',
       foot:'Heure du proxy {t} · dernier passage {r}',
       rules:['Chaque plage a un mode : <b>injection zéro</b> suit le compteur, <b>décharge fixe</b> injecte la puissance réglée – répartie sur tous les appareils autorisés à décharger. <b>En dehors des plages de décharge, la décharge est bloquée.</b>',
-        '<b>Charge</b> charge chaque appareil qui suit le planning sur le réseau à pleine puissance – comme « Charge manuelle » dans le tableau de bord. Elle s’arrête à l’objectif (<b>jusqu’à %</b>), batterie pleine ou en fin de plage. Ensuite, l’état d’avant la charge revient ; en dehors des plages de décharge, la décharge reste bloquée. Elle ne démarre pas si l’appareil est déjà à l’objectif, plein ou en charge manuelle. Si tu arrêtes la charge dans le tableau de bord, le planning ne la relance pas dans la même plage.',
+        '<b>Charge</b> charge chaque appareil qui suit le planning sur le réseau à pleine puissance – comme « Charge manuelle » dans le tableau de bord. Elle s’arrête à l’objectif (<b>jusqu’à %</b>), batterie pleine ou en fin de plage. Ensuite, l’état d’avant la charge revient ; en dehors des plages de décharge, la décharge reste bloquée. Elle ne démarre pas si l’appareil est déjà à l’objectif, plein ou en charge manuelle. Si tu arrêtes la charge dans le tableau de bord, le planning ne la relance pas dans la même plage. Si une plage de charge suit directement une plage de décharge ou l’inverse, la <b>première minute reste bloquée</b> : l’ancienne plage est d’abord terminée, la nouvelle commence une minute plus tard.',
         'La commutation se fait <b>uniquement aux heures prévues</b> – un changement de mode en fait partie. Ce que tu modifies à la main entre-temps (interrupteur ou puissance fixe) reste jusqu’au prochain changement.',
         '<b>Bloquer</b> fonctionne toujours. <b>Libérer</b> seulement si la cellule la plus faible dépasse le seuil de libération du watchdog{v}, sinon nouvel essai toutes les deux minutes.',
         'Le planning a besoin du <b>watchdog</b> et ne commute que les appareils qu’il surveille (<span class="num">watch: true</span>). Il utilise ses mesures et contrôle toutes les deux minutes entre les heures prévues.',
