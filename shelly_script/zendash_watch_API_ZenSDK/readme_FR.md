@@ -214,7 +214,7 @@ Le script envoie les messages en allemand.
 | ❌ SF800: Report unlesbar seit 10 min | réponse incomplète ou inutilisable |
 | ✅ SF800: wieder erreichbar | après l'un des deux messages précédents |
 | ⚠️ SF800 seit 20 Tagen nicht voll | vérifié une fois par jour avec le récapitulatif du matin ([Dernière charge complète](#dernière-charge-complète)) |
-| 🌅 Morgen-Update / 🌇 Abend-Update | lever/coucher du soleil ; une ligne par appareil surveillé, p. ex. `SF800: 55%, Hub 15.8C, Pack 12C, 3.21V` (état de charge, température de l'appareil, pack le plus froid, tension de cellule la plus basse). `n/a` = pas de valeurs actuelles |
+| 🌅 Morgen-Update / 🌇 Abend-Update | lever/coucher du soleil ; une ligne par appareil surveillé, p. ex. `SF800: 55%, Hub 16C, Pack 12C, 3.21V` (état de charge, température de l'appareil, pack le plus froid, tension de cellule la plus basse). `n/a` = pas de valeurs actuelles |
 | ✅ SF2400: manuelles Laden beendet (voll) … | arrêt automatique réussi (`apiEvents: true`) |
 | ⚠️ SF2400: Auto-Stop fehlgeschlagen … | les réglages n'ont pas pu être rétablis – vérifier dans le tableau de bord |
 

@@ -214,7 +214,7 @@ The script sends messages in German.
 | ❌ SF800: Report unlesbar seit 10 min | response incomplete or unusable |
 | ✅ SF800: wieder erreichbar | after one of the two previous messages |
 | ⚠️ SF800 seit 20 Tagen nicht voll | checked once a day with the morning update ([Last full charge](#last-full-charge)) |
-| 🌅 Morgen-Update / 🌇 Abend-Update | sunrise/sunset; one line per monitored device, e.g. `SF800: 55%, Hub 15.8C, Pack 12C, 3.21V` (state of charge, device temperature, coolest battery pack, lowest cell voltage). `n/a` = no current values |
+| 🌅 Morgen-Update / 🌇 Abend-Update | sunrise/sunset; one line per monitored device, e.g. `SF800: 55%, Hub 16C, Pack 12C, 3.21V` (state of charge, device temperature, coolest battery pack, lowest cell voltage). `n/a` = no current values |
 | ✅ SF2400: manuelles Laden beendet (voll) … | auto-stop successful (`apiEvents: true`) |
 | ⚠️ SF2400: Auto-Stop fehlgeschlagen … | settings could not be reset – check in the dashboard |
 

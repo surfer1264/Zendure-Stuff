@@ -4,7 +4,6 @@
 // Ein Script, zwei einzeln abschaltbare Module:
 //   API      - JSON-Endpunkte fuers Dashboard (config_api / status_api /
 //              kvs_set_api) und Auto-Stop beim manuellen Laden.
-//              Ab 3.3 liefert config_api je Geraet zusaetzlich lastFull.
 //   Watchdog - Meldungen bei vollem Akku, hoher Temperatur, Zell-
 //              Unterspannung und nicht erreichbaren Hubs, dazu ein
 //              Digest zu Sonnenauf- und -untergang.
@@ -46,32 +45,10 @@
 // nie erfasst). Der Watchdog prueft einmal taeglich beim Morgen-Update, ob
 // ein ueberwachtes Geraet seit 20 Tagen nicht mehr voll war.
 //
-// 3.5.5: Fix "Too much recursion" beim Auto-Stop - Nachbearbeitung nach
-// dem Poll und Auto-Stop laufen per Timer.set(0) auf frischem Stack,
-// kvsSafeNumber ohne verschachtelte Bedingung.
-// 3.5.6: Weniger RAM bei vielen Packs - ungenutzte Felder minVolSn/minVolSoc
-// entfernt; lowVoltMsgSent fuehrt nur noch Packs im Alarm, Seriennummer
-// wird nur noch im Alarm bzw. beim Ruecksetzen eines Alarms gelesen.
-// 3.5.8: config_api in zwei Schritten - im KVS-Callback nur die Zahlen
-// auslesen, Antwort erst nach Timer.set(0) bauen. Die Firmware haelt die
-// HTTP-Antwort bis zum Ende des Callbacks fest; so ist sie beim stringify
-// schon frei. Fehler in config_api geben Slot und Warteschlange frei
-// (vorher blieb configPending haengen). KVS_TMP aus 3.5.7 entfernt (ohne
-// Wirkung, nur Grundlast).
-// 4.1.0: Offgrid-Modus - status_api liefert je Hub gridOffModeHw (Ist-Wert
-// am Geraet), config_api je Geraet gridOffMode (KVS-Wert, null = kein Key),
-// kvs_set_api nimmt zdmc_devN_gridOffMode nur mit 0, 1 oder 2 an.
-// 4.2.0: status_api liefert je Hub heatState (Report, Geraeteebene).
-// 4.3.0: status_api liefert je Hub packTempLow (kuehlstes Pack in ganzen C).
-// 4.4.0: Watchdog meldet das Einschalten der Heizung (heatState 1).
-// 4.5.1: Speichermessung aus 4.5.0 (mem_max in status_api) wieder entfernt -
-// unter Firmware 1.x/2.1 genuegt mem_peak, unter 2.2 zeigt keiner von beiden
-// den echten Bedarf (Speicherbereinigung erst bei vollem Variablenpool).
-// 4.6.0: Morgen-/Abend-Update zeigt zusaetzlich die Temperatur des
-// kuehlsten Packs (packTempLow), Temperaturen mit "Hub"/"Pack" beschriftet.
+// Aenderungen je Version: CHANGELOG.md in diesem Ordner.
 // =====================================================================
 let SCRIPT_TYPE = "zdmc-zendash-watch";
-let VERSION = "4.6.0";
+let VERSION = "4.6.1";
 let CONFIG_SCHEMA = 1;
 let CONFIG = {
   // ------------------------------------------------------------------
@@ -1366,7 +1343,8 @@ function deviceValues(index) {
   let ws = WSTATE[index];
   let fresh = hub.online && ws.ts > 0 && (Date.now() - ws.ts) < 2 * W.intervalSec * 1000;
   if (!fresh) return "n/a";
-  let tempStr = isNum(ws.hyperTemp) ? (ws.hyperTemp.toFixed(1) + "C") : "n/a";
+  // Hub und Pack einheitlich in ganzen Grad (Report liefert ohnehin ganze Grad)
+  let tempStr = (hub.temp !== null) ? (hub.temp + "C") : "n/a";
   let packStr = (hub.packTempLow !== null) ? (hub.packTempLow + "C") : "n/a";
   let volStr = (hub.minVol !== null) ? ((hub.minVol / 100).toFixed(2) + "V") : "n/a";
   return hub.soc + "%, Hub " + tempStr + ", Pack " + packStr + ", " + volStr;

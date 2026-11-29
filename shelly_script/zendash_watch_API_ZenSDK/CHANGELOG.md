@@ -8,6 +8,16 @@ Es gibt drei Changelogs:
 
 Ab Dashboard/Proxy 5.0.0 zählt das Script unabhängig von Dashboard und Proxy. Welche Script-Version das Dashboard mindestens braucht, steht in dessen Changelog. Bis 3.5.12 stand alles gemeinsam hier.
 
+## Changelog 4.6.1
+
+**Ziel:** Im Morgen- und Abend-Update stehen beide Temperaturen im selben Format.
+
+- **Hub-Temperatur in ganzen Grad** wie die Pack-Temperatur: `SF800: 55%, Hub 16C, Pack 12C, 3.21V`. Bisher `Hub 15.8C` mit Nachkommastelle. Die Geräte melden die Temperatur ohnehin nur in ganzen Grad.
+- Die Meldung „Temp hoch“ und die Grenzwerte `tempWarn`/`tempReset` bleiben unverändert.
+- Kopfkommentar im Script ohne Versionshistorie, die steht nur noch hier.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 4.6.0
 
 **Ziel:** Im Morgen- und Abend-Update steht auch die Temperatur des kühlsten Akkupacks.

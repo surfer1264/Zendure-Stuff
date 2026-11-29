@@ -212,7 +212,7 @@ Der Proxy sendet die Messwerte optional jede Minute an ThingSpeak und/oder Thing
 | ❌ SF800: Report unlesbar seit 10 min | Antwort unvollständig oder unbrauchbar |
 | ✅ SF800: wieder erreichbar | nach einer der beiden vorigen Meldungen |
 | ⚠️ SF800 seit 20 Tagen nicht voll | einmal täglich beim Morgen-Update geprüft ([Letzte Vollladung](#letzte-vollladung)) |
-| 🌅 Morgen-Update / 🌇 Abend-Update | Sonnenauf-/-untergang; je überwachtem Gerät eine Zeile, z. B. `SF800: 55%, Hub 15.8C, Pack 12C, 3.21V` (Ladestand, Gerätetemperatur, kühlstes Akkupack, niedrigste Zellspannung). `n/a` = keine aktuellen Werte |
+| 🌅 Morgen-Update / 🌇 Abend-Update | Sonnenauf-/-untergang; je überwachtem Gerät eine Zeile, z. B. `SF800: 55%, Hub 16C, Pack 12C, 3.21V` (Ladestand, Gerätetemperatur, kühlstes Akkupack, niedrigste Zellspannung). `n/a` = keine aktuellen Werte |
 | ✅ SF2400: manuelles Laden beendet (voll) … | Auto-Stop erfolgreich (`apiEvents: true`) |
 | ⚠️ SF2400: Auto-Stop fehlgeschlagen … | Einstellungen konnten nicht zurückgesetzt werden – im Dashboard prüfen |
 
