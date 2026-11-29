@@ -8,6 +8,17 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 6.2.1
+
+**Ziel:** Der Zeitplan startet und beendet das Laden so vorsichtig wie das Dashboard und verliert kein Laden aus dem Blick. Keine Änderung an den Shelly-Scripten und am Regler.
+
+- **Fehler behoben – Laden lief bis voll:** Kam der Start auf dem Shelly an, aber die Antwort nicht beim Proxy (z. B. Zeitüberschreitung), hielt der Plan das Laden für ein manuelles und ließ es in Ruhe. Ziel „bis %“ und Fensterende griffen dann nicht. Jetzt gilt ein Gerät, das nach einem Startversuch des Plans lädt, als vom Plan gestartet.
+- **Ein Aufruf je Gerät:** Laden starten und beenden schickt der Proxy je Gerät in einem eigenen `kvs_set_api`-Aufruf, nacheinander mit 1,5 s Pause – wie das Dashboard, das immer nur ein Gerät schreibt. Sperre und Fix-Leistung des Entladeplans gehen vorher in einem eigenen Aufruf raus. Bisher steckte alles in einem Aufruf; bei zwei Geräten bis zu 8 Keys, was mit eigenem Controller-Shelly (`kvsHost`) an die 25 s Zeitlimit kommen konnte.
+- **Abgebrochener Start wird zurückgesetzt:** Kommt ein Start nur teilweise an (z. B. „Laden vom Netz“ schon aus, Ladeleistung noch nicht gesetzt) und wird er nicht mehr nachgeholt – Ziel erreicht, Fensterende oder Plan aus –, stellt der Proxy „Laden vom Netz“ und die Ladeleistung wieder auf den Stand vor dem Versuch. „Entladen erlaubt“ schaltet wie bisher der Entladeplan, bei ausgeschaltetem Plan kommt auch dieser Schalter zurück. Log: „Ladestart kam nur teilweise an – Schalter zurückgesetzt“.
+- Home-Assistant-App 6.2.1.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 6.2.0
 
 **Ziel:** Der Zeitplan kann zu festen Zeiten aus dem Netz laden – mit demselben Ablauf wie „Manuelles Laden“ im Dashboard. Keine Änderung an den Shelly-Scripten und am Regler.

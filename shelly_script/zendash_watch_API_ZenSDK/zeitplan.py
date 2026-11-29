@@ -13,9 +13,14 @@ Betriebsart (ab 5.6.0):
            optional bis soc (%). Entladen ist im Ladefenster gesperrt.
 
 Ladefenster (ab 6.2.0) - wie "Manuelles Laden" im Dashboard:
-  - Start am Fensterbeginn: ein kvs_set_api-Aufruf mit dischargeAllowed 0,
-    reverse 0, inputLimit = maxInputPower. zendash merkt sich dabei den
-    Vorzustand (preManual).
+  - Start am Fensterbeginn: je Geraet ein eigener kvs_set_api-Aufruf mit
+    dischargeAllowed 0, reverse 0, inputLimit = maxInputPower, nacheinander
+    mit Pause (wie das Dashboard). zendash merkt sich dabei den Vorzustand
+    (preManual). Laedt ein Geraet nach einem Startversuch, gilt das als
+    Start des Plans, auch wenn die Antwort verloren ging (ab 6.2.1).
+  - Kommt ein Start nur teilweise an und wird nicht mehr nachgeholt (Ziel
+    erreicht, Fensterende, Plan aus), setzt der Proxy Netzladen und
+    Ladeleistung auf den Stand vor dem Versuch zurueck (ab 6.2.1).
   - Nicht gestartet wird, wenn das Geraet schon manuell laedt, voll ist
     (socLimit 1) oder den Ziel-SoC erreicht hat. Offline: Start, sobald es
     im Fenster wieder erreichbar ist.
@@ -655,22 +660,50 @@ def follow_ids(plan, cfg):
                if isinstance(d.get("id"), int) and d.get("watch") and d.get("id") not in plan["excluded"])
 
 
+def _partial(d, pre, with_da):
+    """Startversuch nur teilweise angekommen? (laedt nicht, aber Netzladen,
+    Ladeleistung bzw. - wenn der Entladeplan das Geraet nicht schaltet -
+    Entladen weichen vom Stand vor dem Versuch ab)"""
+    return bool(pre) and not _manual(d) and bool(_restore_fields(d, pre, with_da))
+
+
+def _restore_fields(d, pre, with_da):
+    """Felder, die einen teilweise geschriebenen Start zuruecknehmen.
+    dischargeAllowed nur, wenn der Entladeplan das Geraet nicht schaltet."""
+    f = {}
+    if float(d.get("inputLimit") or 0) > 0:
+        f["inputLimit"] = 0
+    if bool(d.get("reverse")) != pre["rv"]:
+        f["reverse"] = 1 if pre["rv"] else 0
+    if with_da and bool(d.get("dischargeAllowed")) != pre["da"]:
+        f["dischargeAllowed"] = 1 if pre["da"] else 0
+    return f
+
+
 def evaluate_charge(cfg, status, mode, edge, restart, follow, rc):
     """Reine Entscheidung fuer die Ladefenster (auch fuer Tests).
     mode: Planzustand oder None (Plan aus). restart: erster Durchlauf nach
     Proxy-Start bzw. Einschalten des Plans. follow: siehe follow_ids.
-    rc: id -> {"st": ...}, wird geaendert:
+    rc: id -> {"st": ..., "pre": {...}}, wird geaendert:
       wait - soll laden, Start steht aus (Schreiben offen oder Geraet offline)
       run  - laedt, vom Plan gestartet (bzw. nach Neustart uebernommen)
       stop - Ende angefordert, wartet auf Bestaetigung in config_api
+      fix  - Start kam nur teilweise an: Schalter werden zurueckgesetzt
       done - in diesem Fenster fertig bzw. nicht gestartet: kein neuer Start
-    Gibt (start {id: W}, stop {id: Entladen mitsperren}, reedge {id}) zurueck.
-    reedge: Laden ist vorbei, der Entladeplan soll das Geraet wie an einer
-    Planzeit schalten."""
+      pre  - Schalter vor dem ersten Startversuch (gesetzt = Start versucht)
+    Ein Geraet in "wait", das nach einem Startversuch laedt, gilt als vom
+    Plan gestartet (Antwort auf den Start ging verloren).
+    Gibt (start {id: W}, stop {id: {feld: wert}}, reedge {id}) zurueck.
+    stop: je Geraet ein eigener kvs_set_api-Aufruf (Laden beenden bzw.
+    Reste eines Startversuchs zuruecknehmen). reedge: Laden ist vorbei, der
+    Entladeplan soll das Geraet wie an einer Planzeit schalten."""
     start, stop, reedge = {}, {}, set()
     charging = bool(mode) and mode[0] == "charge"
     target = mode[1] if charging else 0
     lock_after = bool(mode) and mode[0] not in DISCHARGE_MODES
+    end = {"inputLimit": 0}
+    if lock_after:
+        end["dischargeAllowed"] = 0
     hubs = {h.get("id"): h for h in ((status or {}).get("hubs") or []) if isinstance(h, dict)}
     devs = {d.get("id"): d for d in cfg.get("devices") or [] if isinstance(d.get("id"), int)}
     for i in sorted(set(devs) | set(rc)):
@@ -681,19 +714,37 @@ def evaluate_charge(cfg, status, mode, edge, restart, follow, rc):
             continue
         man = _manual(d)
         hub = hubs.get(i) or {}
-        own = r is not None and r["st"] in ("run", "stop")
-        if not mode or i not in follow:
+        tried = r is not None and "pre" in r
+        own = r is not None and (r["st"] in ("run", "stop") or (r["st"] == "wait" and tried and man))
+        planned = bool(mode) and i in follow
+        fix = r is not None and r["st"] in ("wait", "fix") and _partial(d, r.get("pre"), not planned)
+        if not planned:
             # Plan aus bzw. Geraet folgt nicht mehr: eigenes Laden beenden,
             # Schalter nur aus dem Vorzustand (der Plan schaltet hier nicht)
             if own and man:
                 r["st"] = "stop"
-                stop[i] = False
+                stop[i] = {"inputLimit": 0}
+            elif fix:
+                r["st"] = "fix"
+                stop[i] = _restore_fields(d, r["pre"], True)
             else:
                 rc.pop(i, None)
             continue
+        if r is not None and r["st"] == "fix":
+            if fix:
+                stop[i] = _restore_fields(d, r["pre"], False)
+                continue
+            rc.pop(i, None)                               # zurueckgesetzt
+            r = None
         if edge:
             if own and man:
                 r["st"] = "run" if charging else "stop"     # Ladefenster -> Ladefenster: weiterladen
+            elif r is not None and r["st"] == "wait" and charging:
+                pass                                      # Start offen: im neuen Ladefenster weiter
+            elif fix:
+                r["st"] = "fix"
+                stop[i] = _restore_fields(d, r["pre"], False)
+                continue
             else:
                 r = None
             if r is None:
@@ -709,14 +760,22 @@ def evaluate_charge(cfg, status, mode, edge, restart, follow, rc):
         elif r is None:
             continue
         if r["st"] == "wait":
-            if not charging:
+            if man:
+                r["st"] = "run"                           # Start angekommen (Antwort ggf. verloren)
+            elif not charging:
                 rc.pop(i, None)
                 continue
-            if not _charge_needed(d, hub, target):
+            elif not _charge_needed(d, hub, target):
+                if fix:
+                    r["st"] = "fix"
+                    stop[i] = _restore_fields(d, r["pre"], False)
+                    continue
                 r["st"] = "done"
             elif hub.get("online") is not False:
+                if not tried:
+                    r["pre"] = {"da": bool(d.get("dischargeAllowed")), "rv": bool(d.get("reverse"))}
                 start[i] = charge_power(d)
-        elif r["st"] == "run":
+        if r["st"] == "run":
             if not man:
                 r["st"] = "stop"                          # beendet (voll/Hand): unten bestaetigen
             elif not charging:
@@ -731,43 +790,45 @@ def evaluate_charge(cfg, status, mode, edge, restart, follow, rc):
                 else:
                     rc.pop(i, None)
             else:
-                stop[i] = lock_after
+                stop[i] = dict(end)
     return start, stop, reedge
 
 
-def build_data(writes, fixed, start=None, stop=None):
-    """Ein kvs_set_api-Aufruf, Reihenfolge so, dass kein Zwischenstand mehr
-    entlaedt als geplant: erst sperren, Laden beenden, dann Fix-Leistung,
-    Laden starten, zuletzt freigeben. (zendash schreibt die Keys
-    nacheinander mit 500 ms Pause.)
-    Laden beenden: nur inputLimit 0 - zendash ergaenzt die Schalter aus dem
-    Vorzustand; dischargeAllowed 0 nur, wenn danach keine Freigabe gilt.
-    Laden starten: wie das Dashboard dischargeAllowed 0, reverse 0, dann
-    inputLimit (zendash merkt sich dabei den Vorzustand)."""
+def build_data(writes, fixed):
+    """Aufruf fuer den Entladeplan: erst sperren, dann Fix-Leistung, zuletzt
+    freigeben - so entlaedt kein Zwischenstand mehr als geplant. (zendash
+    schreibt die Keys nacheinander mit 500 ms Pause.)"""
     data = {}
-    start, stop = start or {}, stop or {}
     for i, v in sorted(writes.items()):
         if v == 0:
             data["zdmc_dev{}_dischargeAllowed".format(i)] = 0
-    for i, lock in sorted(stop.items()):
-        data["zdmc_dev{}_inputLimit".format(i)] = 0
-        if lock:
-            data["zdmc_dev{}_dischargeAllowed".format(i)] = 0
     if fixed is not None:
         data["zdmc_dischargeFixed"] = fixed
-    for i, p in sorted(start.items()):
-        data["zdmc_dev{}_dischargeAllowed".format(i)] = 0
-        data["zdmc_dev{}_reverse".format(i)] = 0
-        data["zdmc_dev{}_inputLimit".format(i)] = p
     for i, v in sorted(writes.items()):
-        if v == 1 and i not in start and i not in stop:
+        if v == 1:
             data["zdmc_dev{}_dischargeAllowed".format(i)] = 1
     return data
 
 
-def _write(writes, fixed, cfg, start=None, stop=None):
-    start, stop = start or {}, stop or {}
-    data = build_data(writes, fixed, start, stop)
+def dev_data(i, fields):
+    """Ein Aufruf fuer ein Geraet, Felder in der gegebenen Reihenfolge.
+    Laden starten wie das Dashboard: dischargeAllowed 0, reverse 0, dann
+    inputLimit (zendash merkt sich dabei den Vorzustand). Laden beenden:
+    nur inputLimit 0 - zendash ergaenzt die Schalter aus dem Vorzustand;
+    dischargeAllowed 0 nur, wenn danach keine Freigabe gilt."""
+    return {"zdmc_dev{}_{}".format(i, k): v for k, v in fields.items()}
+
+
+def start_fields(p):
+    return {"dischargeAllowed": 0, "reverse": 0, "inputLimit": p}
+
+
+STEP_PAUSE_S = 1.5      # Pause zwischen zwei Aufrufen (wie SETTLE_MS im Dashboard)
+
+
+def _send(data):
+    """Ein kvs_set_api-Aufruf. Gibt (ok, abgelehnt) zurueck; abgelehnt ist
+    der Fehlertext bei HTTP 400 (ein neuer Versuch aendert nichts)."""
     query = "data=" + _quote(json.dumps(data, separators=(",", ":")))
     with _lock:
         _rt["last_write_at"] = time.monotonic()
@@ -780,8 +841,7 @@ def _write(writes, fixed, cfg, start=None, stop=None):
     except urllib.error.HTTPError as e:
         ok = False
         if e.code == 400:
-            # Vom Script abgelehnt (z. B. Fix-Leistung unter dischargeStartupPower):
-            # ein neuer Versuch aendert nichts
+            # Vom Script abgelehnt (z. B. Fix-Leistung unter dischargeStartupPower)
             try:
                 rejected = json.loads(e.read().decode("utf-8")).get("error")
             except Exception:
@@ -793,45 +853,93 @@ def _write(writes, fixed, cfg, start=None, stop=None):
     except Exception as e:
         ok = False
         _err("Schreiben fehlgeschlagen ({}) - neuer Versuch in einer Minute".format(e))
-    labels = {d.get("id"): d.get("label") for d in cfg.get("devices") or []}
     with _lock:
         _rt["last_write_at"] = time.monotonic()
         # Nach jedem Schreibversuch frisch lesen: Ein Teilerfolg zeigt sich dann
         # in config_api, und nur der Rest geht noch einmal raus.
         _rt["cfg_at"] = 0.0
-        if rejected:
-            _rt["write_error"] = rejected
-            for r in _rt["devices"].values():
-                r["want"] = None
-            _rt["fixed"]["want"] = None
-            return False
+    return ok, rejected
+
+
+def _cache_dev(i, fields):
+    for d in (_rt["cfg"] or {}).get("devices") or []:
+        if d.get("id") == i:
+            for k, v in fields.items():
+                d[k] = bool(v) if k in ("dischargeAllowed", "reverse") else v
+
+
+def _write(writes, fixed, cfg, start=None, stop=None):
+    """Erst der Entladeplan (ein Aufruf), dann je Geraet ein eigener Aufruf
+    zum Beenden, zuletzt je Geraet einer zum Starten - nacheinander mit
+    Pause, wie das Dashboard (dort immer nur ein Geraet je Aufruf).
+    Geraete, die gerade starten oder beenden, sind im ersten Aufruf nicht
+    dabei: Ihr Aufruf enthaelt dischargeAllowed selbst, und zendash soll den
+    Vorzustand unverfaelscht sehen. Offene Wuensche des Entladeplans fuer
+    sie gehen im naechsten Durchlauf raus."""
+    start, stop = start or {}, stop or {}
+    labels = {d.get("id"): d.get("label") for d in cfg.get("devices") or []}
+
+    def lbl(i):
+        return labels.get(i) or "dev%d" % i
+
+    rest = {i: v for i, v in writes.items() if i not in start and i not in stop}
+    calls = 0
+    if rest or fixed is not None:
+        calls += 1
+        ok, rejected = _send(build_data(rest, fixed))
+        with _lock:
+            if rejected:
+                _rt["write_error"] = rejected
+                for r in _rt["devices"].values():
+                    r["want"] = None
+                _rt["fixed"]["want"] = None
+            elif ok:
+                _rt["write_error"] = None
+                for i, v in rest.items():
+                    r = _rt["devices"].get(i)
+                    if r is not None:
+                        r["want"] = None
+                    _cache_dev(i, {"dischargeAllowed": v})
+                    _note("{}: Entladen {}".format(lbl(i), "freigegeben" if v else "gesperrt"))
+                if fixed is not None:
+                    _rt["fixed"]["want"] = None
+                    if _rt["cfg"]:
+                        _rt["cfg"]["dischargeFixed"] = fixed
+                    _note("Fix-Leistung {}".format("{} W".format(fixed) if fixed else "aus (Nulleinspeisung)"))
+    for i, f in sorted(stop.items()):
+        if calls:
+            time.sleep(STEP_PAUSE_S)
+        calls += 1
+        ok, _r = _send(dev_data(i, f))
         if not ok:
-            return False
-        _rt["write_error"] = None
-        c = _rt["cfg"] or {}
-        for i, v in writes.items():
-            r = _rt["devices"].get(i)
-            if r is not None:
-                r["want"] = None
-            for d in c.get("devices") or []:
-                if d.get("id") == i:
-                    d["dischargeAllowed"] = bool(v)
-            _note("{}: Entladen {}".format(labels.get(i, "dev%d" % i), "freigegeben" if v else "gesperrt"))
-        if fixed is not None:
-            _rt["fixed"]["want"] = None
-            if c:
-                c["dischargeFixed"] = fixed
-            _note("Fix-Leistung {}".format("{} W".format(fixed) if fixed else "aus (Nulleinspeisung)"))
-        for i, p in sorted(start.items()):
+            continue
+        with _lock:
+            r = _rt["charge"].get(i)
+            rd = _rt["devices"].get(i)
+            if f.get("dischargeAllowed") == 0 and rd is not None and rd["want"] == 0:
+                rd["want"] = None
+            _cache_dev(i, f)
+            if r is not None and r["st"] == "fix":
+                _note("{}: Ladestart kam nur teilweise an - Schalter zurueckgesetzt".format(lbl(i)))
+            else:
+                _note("{}: Laden beendet".format(lbl(i)))
+    for i, p in sorted(start.items()):
+        if calls:
+            time.sleep(STEP_PAUSE_S)
+        calls += 1
+        f = start_fields(p)
+        ok, _r = _send(dev_data(i, f))
+        if not ok:
+            continue
+        with _lock:
             r = _rt["charge"].get(i)
             if r is not None and r["st"] == "wait":
                 r["st"] = "run"
-            for d in c.get("devices") or []:
-                if d.get("id") == i:
-                    d.update({"dischargeAllowed": False, "reverse": False, "inputLimit": p})
-            _note("{}: Laden gestartet ({} W)".format(labels.get(i, "dev%d" % i), p))
-        for i in sorted(stop):
-            _note("{}: Laden beendet".format(labels.get(i, "dev%d" % i)))
+            rd = _rt["devices"].get(i)
+            if rd is not None and rd["want"] == 0:
+                rd["want"] = None                        # Sperre war im Startaufruf
+            _cache_dev(i, f)
+            _note("{}: Laden gestartet ({} W)".format(lbl(i), p))
     return True
 
 
@@ -854,7 +962,7 @@ def tick():
             _rt["last_run"] = time.time()
             _rt["error"] = None
             stale = _rt["cfg"] is None or time.monotonic() - _rt["cfg_at"] > CACHE_IDLE_S
-            own = any(r["st"] in ("run", "stop") for r in _rt["charge"].values())
+            own = any(r["st"] in ("run", "stop", "fix") or "pre" in r for r in _rt["charge"].values())
             if not own:
                 _rt["charge"] = {}
         if not active:
@@ -884,7 +992,7 @@ def tick():
         restart = prev is None and not edge
         retry = any(r["want"] is not None for r in _rt["devices"].values()) or _rt["fixed"]["want"] is not None
         # Laden: jede Minute pruefen (Ziel-SoC, Ende, offener Start)
-        charging = any(r["st"] in ("wait", "run", "stop") for r in _rt["charge"].values())
+        charging = any(r["st"] in ("wait", "run", "stop", "fix") for r in _rt["charge"].values())
         due = time.monotonic() - _rt["last_check"] >= CHECK_S - 5
         if not (edge or due or retry or charging or prev is None):
             return                                   # zwischen den Planzeiten: alle zwei Minuten
@@ -904,9 +1012,6 @@ def tick():
         start, stop, reedge = evaluate_charge(cfg, status, mode, edge, restart,
                                               follow_ids(plan, cfg), _rt["charge"])
         writes = evaluate(plan, cfg, status, allowed, edge, _rt["devices"], reedge)
-        for i in set(start) | set(stop):
-            if writes.get(i) == 1:                   # Freigabe und Laden nie im selben Aufruf
-                writes.pop(i)
         follow_any = bool(_rt["devices"])            # leer, wenn Watchdog aus oder kein Geraet folgt
         fixed = None
         if follow_any and mode[0] == "fixed" and power_error(plan, cfg):

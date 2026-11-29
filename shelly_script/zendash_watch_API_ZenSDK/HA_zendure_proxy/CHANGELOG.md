@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 6.2.1.0
+
+- Zeitplan: Ladefenster starten und beenden je Gerät einzeln wie das Dashboard; Laden läuft nach verlorener Antwort nicht mehr bis voll; abgebrochener Start wird zurückgesetzt (siehe Changelog Dashboard und Proxy 6.2.1)
+
 ## 6.2.0.0
 
 - Zeitplan: Ladefenster – zu festen Zeiten mit voller Leistung aus dem Netz laden, optional bis zu einem Ziel-SoC (siehe Changelog Dashboard und Proxy 6.2.0)
