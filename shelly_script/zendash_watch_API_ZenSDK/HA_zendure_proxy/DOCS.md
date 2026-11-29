@@ -21,7 +21,7 @@ Empfohlen auf der Seite *Info* der App: **„Beim Booten starten“** und **„W
 | Adresse | Inhalt |
 |---|---|
 | `http://<ha-ip>:8000/` | Dashboard (neues Design mit Gerätekarten und Energiefluss, ab 4.0.0) |
-| `http://<ha-ip>:8000/zeitplan` | Zeitplan: Entladefenster für alle Geräte festlegen (ab 5.5.0) |
+| `http://<ha-ip>:8000/zeitplan` | Zeitplan: Lade- und Entladefenster für alle Geräte festlegen (ab 5.5.0, Laden ab 6.2.0) |
 | `http://<ha-ip>:8000/setup` | Shelly-IP und Script-ID ändern |
 | `http://<ha-ip>:8000/thingspeak` | ThingSpeak-Upload einrichten |
 | `http://<ha-ip>:8000/thingsboard` | ThingsBoard-Upload einrichten, Werte auswählen, Speicherverbrauch abschätzen |

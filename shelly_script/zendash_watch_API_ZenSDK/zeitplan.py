@@ -1,16 +1,36 @@
 """
-zeitplan.py - Entlade-Zeitplan fuer den Zendure Dashboard Proxy
-================================================================
+zeitplan.py - Lade- und Entlade-Zeitplan fuer den Zendure Dashboard Proxy
+==========================================================================
 Optionales Modul neben zendure_proxy.py (wie ts_bridge.py). Fehlt die
 Datei, laeuft der Proxy ohne Zeitplan weiter.
 
 Ein gemeinsamer Plan fuer alle Geraete: In den Entladefenstern darf
 entladen werden, ausserhalb ist Entladen gesperrt. Jedes Fenster hat eine
 Betriebsart (ab 5.6.0):
-  zero  - Nulleinspeisung (Regelung nach Zaehler), zdmc_dischargeFixed 0
-  fixed - Entladen mit fester Leistung, zdmc_dischargeFixed = power (W)
+  zero   - Nulleinspeisung (Regelung nach Zaehler), zdmc_dischargeFixed 0
+  fixed  - Entladen mit fester Leistung, zdmc_dischargeFixed = power (W)
+  charge - Laden aus dem Netz mit maxInputPower je Geraet (ab 6.2.0),
+           optional bis soc (%). Entladen ist im Ladefenster gesperrt.
+
+Ladefenster (ab 6.2.0) - wie "Manuelles Laden" im Dashboard:
+  - Start am Fensterbeginn: ein kvs_set_api-Aufruf mit dischargeAllowed 0,
+    reverse 0, inputLimit = maxInputPower. zendash merkt sich dabei den
+    Vorzustand (preManual).
+  - Nicht gestartet wird, wenn das Geraet schon manuell laedt, voll ist
+    (socLimit 1) oder den Ziel-SoC erreicht hat. Offline: Start, sobald es
+    im Fenster wieder erreichbar ist.
+  - Ende: Ziel-SoC erreicht oder Fensterende -> nur inputLimit 0, zendash
+    stellt reverse/dischargeAllowed aus preManual her. Gilt danach keine
+    Entladefreigabe (Ladefenster laeuft noch oder es folgt eine Sperre),
+    geht dischargeAllowed 0 gleich mit. socLimit 1 beendet zendash selbst
+    (Auto-Stop). Danach greift der Entladeplan fuer das Geraet wie an
+    einer Planzeit.
+  - Beendet jemand das Laden von Hand, startet der Plan es in diesem
+    Fenster nicht neu. Nach einem Neustart des Proxys mitten im Fenster
+    wird ein laufendes Laden uebernommen und beendet, aber keins gestartet.
 Geschaltet wird ueber das Shelly-Script (kvs_set_api, Keys
-zdmc_devN_dischargeAllowed und zdmc_dischargeFixed) - an den Shelly-Scripten
+zdmc_devN_dischargeAllowed und zdmc_dischargeFixed, im Ladefenster auch
+zdmc_devN_reverse und zdmc_devN_inputLimit) - an den Shelly-Scripten
 selbst aendert sich nichts. Die Fix-Leistung ist ein gemeinsamer Wert: Der
 Regler verteilt sie auf alle Geraete, die entladen duerfen.
 
@@ -76,7 +96,8 @@ TICK_OFFSET_S = 3       # Sekunden nach der vollen Minute
 MAX_WINDOWS = 20
 MAX_DEVICES = 64
 MAX_POWER = 20000       # obere Grenze fuer die Fix-Leistung ohne Geraeteliste
-MODES = ("zero", "fixed")
+MODES = ("zero", "fixed", "charge")
+DISCHARGE_MODES = ("zero", "fixed")
 
 RE_HHMM = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 
@@ -91,6 +112,7 @@ _rt = {
     "prev_key": None,       # Planzustand beim letzten Takt ("locked", "zero",
                             # "fixed:800"; None = noch keiner)
     "fixed": {"owned": True, "want": None},   # Fix-Leistung (gemeinsamer Wert)
+    "charge": {},           # id -> {"st": wait|run|stop|done} (Ladefenster)
     "write_error": None,    # Schreiben vom Shelly-Script abgelehnt (kein neuer Versuch)
     "apply_now": False,     # nach dem Speichern sofort anwenden
     "devices": {},          # id -> {"owned", "pending", "reason", "want"}
@@ -159,25 +181,35 @@ def window_at(windows, day, minute):
 
 
 def allowed_at(plan, day, minute):
-    return window_at(plan.get("windows"), day, minute) is not None
+    return mode_at(plan, day, minute)[0] in DISCHARGE_MODES
 
 
-def mode_at(plan, day, minute):
-    """("locked", 0), ("zero", 0) oder ("fixed", power)."""
-    w = window_at(plan.get("windows"), day, minute)
+def window_mode(w):
+    """("locked", 0), ("zero", 0), ("fixed", power) oder ("charge", soc);
+    soc 0 = ohne Ziel (bis Fensterende oder voll)."""
     if w is None:
         return "locked", 0
     if w.get("mode") == "fixed":
         return "fixed", int(w.get("power") or 0)
+    if w.get("mode") == "charge":
+        return "charge", int(w.get("soc") or 0)
     return "zero", 0
 
 
+def mode_at(plan, day, minute):
+    return window_mode(window_at(plan.get("windows"), day, minute))
+
+
 def mode_key(mode):
-    return mode[0] + (":%d" % mode[1] if mode[0] == "fixed" else "")
+    return mode[0] + (":%d" % mode[1] if mode[0] in ("fixed", "charge") else "")
 
 
 def mode_text(mode):
-    return {"locked": "gesperrt", "zero": "Nulleinspeisung"}.get(mode[0]) or "fix %d W" % mode[1]
+    if mode[0] == "fixed":
+        return "fix %d W" % mode[1]
+    if mode[0] == "charge":
+        return "Laden bis %d %%" % mode[1] if mode[1] else "Laden"
+    return {"locked": "gesperrt", "zero": "Nulleinspeisung"}[mode[0]]
 
 
 def _now():
@@ -240,13 +272,19 @@ def validate(data):
             return None, "Wochentag ungueltig (1 = Mo ... 7 = So)"
         mode = w.get("mode", "zero")
         if mode not in MODES:
-            return None, "Betriebsart ungueltig (zero oder fixed)"
+            return None, "Betriebsart ungueltig (zero, fixed oder charge)"
         win = {"from": f, "to": t, "days": clean, "mode": mode}
         if mode == "fixed":
             p = w.get("power")
             if not (isinstance(p, int) and not isinstance(p, bool) and 1 <= p <= MAX_POWER):
                 return None, "Fix-Leistung ungueltig (ganze Watt)"
             win["power"] = p
+        elif mode == "charge":
+            s = w.get("soc")
+            if s is not None:
+                if not (isinstance(s, int) and not isinstance(s, bool) and 1 <= s <= 99):
+                    return None, "Ziel-SoC ungueltig (1 bis 99 % oder leer)"
+                win["soc"] = s
         out.append(win)
     out.sort(key=lambda w: _to_min(w["from"]))
     ov = _overlap(out)
@@ -348,8 +386,7 @@ def describe(plan=None):
     if not p["windows"]:
         return "an, aber kein Fenster - tut nichts"
     return "an, " + ", ".join("{}-{} ({}) {}".format(w["from"], w["to"], ",".join(str(d) for d in w["days"]),
-                                                      mode_text(("fixed", w["power"]) if w.get("mode") == "fixed"
-                                                                else ("zero", 0)))
+                                                      mode_text(window_mode(w)))
                               for w in p["windows"]) + \
         (" - ohne Geraet " + ",".join(str(e) for e in p["excluded"]) if p["excluded"] else "")
 
@@ -469,10 +506,13 @@ def _pack_discharging(hub):
     return isinstance(p, (int, float)) and p > FULL_RELOCK_W
 
 
-def evaluate(plan, cfg, status, allowed, edge, rt_devices):
+def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=()):
     """Reine Entscheidung ohne Ein-/Ausgabe (auch fuer Tests).
-    Aendert rt_devices und gibt {id: 0/1} zurueck, was geschrieben werden soll."""
+    Aendert rt_devices und gibt {id: 0/1} zurueck, was geschrieben werden soll.
+    force: Geraete, fuer die dieser Durchlauf wie eine Planzeit zaehlt
+    (Laden aus dem Ladefenster gerade beendet)."""
     writes = {}
+    edge_all = edge
     wd = cfg.get("watchdog") or {}
     if not wd.get("enabled"):
         rt_devices.clear()                       # ohne Watchdog schaltet der Plan nicht
@@ -489,6 +529,7 @@ def evaluate(plan, cfg, status, allowed, edge, rt_devices):
         da = bool(d.get("dischargeAllowed"))
         hub = hubs.get(i) or {}
         soc_limit = hub.get("socLimit")
+        edge = edge_all or i in force
 
         if not edge and not r["owned"] and r["reason"] == "manual" and not _manual(d):
             # Manuelles Laden vorbei (zendash hat den Vorzustand hergestellt):
@@ -582,24 +623,151 @@ def evaluate_fixed(cfg, mode, edge, fx, follow_any):
     return fx["want"]
 
 
-def build_data(writes, fixed):
+# ---------------------------------------------------------------
+# Ladefenster (ab 6.2.0)
+# ---------------------------------------------------------------
+def _soc(hub):
+    v = (hub or {}).get("soc")
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def charge_power(d):
+    """Ladeleistung im Ladefenster: maxInputPower des Geraets (wie "Max" im
+    Dashboard). None = unbekannt, dann wird nicht geladen."""
+    p = d.get("maxInputPower")
+    return int(p) if isinstance(p, (int, float)) and not isinstance(p, bool) and p > 0 else None
+
+
+def _charge_needed(d, hub, target):
+    """Soll (noch) gestartet werden? Nicht bei laufendem manuellem Laden,
+    vollem Akku (socLimit 1) oder erreichtem Ziel-SoC."""
+    if _manual(d) or charge_power(d) is None or (hub or {}).get("socLimit") == 1:
+        return False
+    s = _soc(hub)
+    return not (target and s is not None and s >= target)
+
+
+def follow_ids(plan, cfg):
+    """Geraete, die der Plan schaltet: Watchdog an, watch:true, nicht ausgenommen."""
+    if not (cfg.get("watchdog") or {}).get("enabled"):
+        return set()
+    return set(d.get("id") for d in cfg.get("devices") or []
+               if isinstance(d.get("id"), int) and d.get("watch") and d.get("id") not in plan["excluded"])
+
+
+def evaluate_charge(cfg, status, mode, edge, restart, follow, rc):
+    """Reine Entscheidung fuer die Ladefenster (auch fuer Tests).
+    mode: Planzustand oder None (Plan aus). restart: erster Durchlauf nach
+    Proxy-Start bzw. Einschalten des Plans. follow: siehe follow_ids.
+    rc: id -> {"st": ...}, wird geaendert:
+      wait - soll laden, Start steht aus (Schreiben offen oder Geraet offline)
+      run  - laedt, vom Plan gestartet (bzw. nach Neustart uebernommen)
+      stop - Ende angefordert, wartet auf Bestaetigung in config_api
+      done - in diesem Fenster fertig bzw. nicht gestartet: kein neuer Start
+    Gibt (start {id: W}, stop {id: Entladen mitsperren}, reedge {id}) zurueck.
+    reedge: Laden ist vorbei, der Entladeplan soll das Geraet wie an einer
+    Planzeit schalten."""
+    start, stop, reedge = {}, {}, set()
+    charging = bool(mode) and mode[0] == "charge"
+    target = mode[1] if charging else 0
+    lock_after = bool(mode) and mode[0] not in DISCHARGE_MODES
+    hubs = {h.get("id"): h for h in ((status or {}).get("hubs") or []) if isinstance(h, dict)}
+    devs = {d.get("id"): d for d in cfg.get("devices") or [] if isinstance(d.get("id"), int)}
+    for i in sorted(set(devs) | set(rc)):
+        d = devs.get(i)
+        r = rc.get(i)
+        if d is None:
+            rc.pop(i, None)
+            continue
+        man = _manual(d)
+        hub = hubs.get(i) or {}
+        own = r is not None and r["st"] in ("run", "stop")
+        if not mode or i not in follow:
+            # Plan aus bzw. Geraet folgt nicht mehr: eigenes Laden beenden,
+            # Schalter nur aus dem Vorzustand (der Plan schaltet hier nicht)
+            if own and man:
+                r["st"] = "stop"
+                stop[i] = False
+            else:
+                rc.pop(i, None)
+            continue
+        if edge:
+            if own and man:
+                r["st"] = "run" if charging else "stop"     # Ladefenster -> Ladefenster: weiterladen
+            else:
+                r = None
+            if r is None:
+                if not charging:
+                    rc.pop(i, None)
+                    continue
+                r = rc[i] = {"st": "wait" if _charge_needed(d, hub, target) else "done"}
+        elif restart:
+            if not charging:
+                rc.pop(i, None)
+                continue
+            r = rc[i] = {"st": "run" if man else "done"}  # laufendes Laden uebernehmen, keins starten
+        elif r is None:
+            continue
+        if r["st"] == "wait":
+            if not charging:
+                rc.pop(i, None)
+                continue
+            if not _charge_needed(d, hub, target):
+                r["st"] = "done"
+            elif hub.get("online") is not False:
+                start[i] = charge_power(d)
+        elif r["st"] == "run":
+            if not man:
+                r["st"] = "stop"                          # beendet (voll/Hand): unten bestaetigen
+            elif not charging:
+                r["st"] = "stop"
+            elif target and _soc(hub) is not None and _soc(hub) >= target:
+                r["st"] = "stop"
+        if r["st"] == "stop":
+            if not man:
+                reedge.add(i)
+                if charging:
+                    r["st"] = "done"
+                else:
+                    rc.pop(i, None)
+            else:
+                stop[i] = lock_after
+    return start, stop, reedge
+
+
+def build_data(writes, fixed, start=None, stop=None):
     """Ein kvs_set_api-Aufruf, Reihenfolge so, dass kein Zwischenstand mehr
-    entlaedt als geplant: erst sperren, dann Fix-Leistung, zuletzt freigeben.
-    (zendash schreibt die Keys nacheinander mit 500 ms Pause.)"""
+    entlaedt als geplant: erst sperren, Laden beenden, dann Fix-Leistung,
+    Laden starten, zuletzt freigeben. (zendash schreibt die Keys
+    nacheinander mit 500 ms Pause.)
+    Laden beenden: nur inputLimit 0 - zendash ergaenzt die Schalter aus dem
+    Vorzustand; dischargeAllowed 0 nur, wenn danach keine Freigabe gilt.
+    Laden starten: wie das Dashboard dischargeAllowed 0, reverse 0, dann
+    inputLimit (zendash merkt sich dabei den Vorzustand)."""
     data = {}
+    start, stop = start or {}, stop or {}
     for i, v in sorted(writes.items()):
         if v == 0:
             data["zdmc_dev{}_dischargeAllowed".format(i)] = 0
+    for i, lock in sorted(stop.items()):
+        data["zdmc_dev{}_inputLimit".format(i)] = 0
+        if lock:
+            data["zdmc_dev{}_dischargeAllowed".format(i)] = 0
     if fixed is not None:
         data["zdmc_dischargeFixed"] = fixed
+    for i, p in sorted(start.items()):
+        data["zdmc_dev{}_dischargeAllowed".format(i)] = 0
+        data["zdmc_dev{}_reverse".format(i)] = 0
+        data["zdmc_dev{}_inputLimit".format(i)] = p
     for i, v in sorted(writes.items()):
-        if v == 1:
+        if v == 1 and i not in start and i not in stop:
             data["zdmc_dev{}_dischargeAllowed".format(i)] = 1
     return data
 
 
-def _write(writes, fixed, cfg):
-    data = build_data(writes, fixed)
+def _write(writes, fixed, cfg, start=None, stop=None):
+    start, stop = start or {}, stop or {}
+    data = build_data(writes, fixed, start, stop)
     query = "data=" + _quote(json.dumps(data, separators=(",", ":")))
     with _lock:
         _rt["last_write_at"] = time.monotonic()
@@ -654,6 +822,16 @@ def _write(writes, fixed, cfg):
             if c:
                 c["dischargeFixed"] = fixed
             _note("Fix-Leistung {}".format("{} W".format(fixed) if fixed else "aus (Nulleinspeisung)"))
+        for i, p in sorted(start.items()):
+            r = _rt["charge"].get(i)
+            if r is not None and r["st"] == "wait":
+                r["st"] = "run"
+            for d in c.get("devices") or []:
+                if d.get("id") == i:
+                    d.update({"dischargeAllowed": False, "reverse": False, "inputLimit": p})
+            _note("{}: Laden gestartet ({} W)".format(labels.get(i, "dev%d" % i), p))
+        for i in sorted(stop):
+            _note("{}: Laden beendet".format(labels.get(i, "dev%d" % i)))
     return True
 
 
@@ -676,7 +854,21 @@ def tick():
             _rt["last_run"] = time.time()
             _rt["error"] = None
             stale = _rt["cfg"] is None or time.monotonic() - _rt["cfg_at"] > CACHE_IDLE_S
+            own = any(r["st"] in ("run", "stop") for r in _rt["charge"].values())
+            if not own:
+                _rt["charge"] = {}
         if not active:
+            if own:
+                # Plan ausgeschaltet, waehrend er laedt: Laden beenden
+                try:
+                    cfg = _config(CACHE_EDGE_S)
+                except Exception:
+                    return
+                with _lock:
+                    _s, stop, _r = evaluate_charge(cfg, None, None, False, False, set(), _rt["charge"])
+                if stop:
+                    _write({}, None, cfg, None, stop)
+                return
             # Nur fuer die Geraeteliste auf /zeitplan, selten
             if stale:
                 try:
@@ -686,12 +878,15 @@ def tick():
             return
         mode = mode_at(plan, day, minute)
         key = mode_key(mode)
-        allowed = mode[0] != "locked"
+        allowed = mode[0] in DISCHARGE_MODES
         prev = _rt["prev_key"]
         edge = _rt["apply_now"] or (prev is not None and prev != key)
+        restart = prev is None and not edge
         retry = any(r["want"] is not None for r in _rt["devices"].values()) or _rt["fixed"]["want"] is not None
+        # Laden: jede Minute pruefen (Ziel-SoC, Ende, offener Start)
+        charging = any(r["st"] in ("wait", "run", "stop") for r in _rt["charge"].values())
         due = time.monotonic() - _rt["last_check"] >= CHECK_S - 5
-        if not (edge or due or retry or prev is None):
+        if not (edge or due or retry or charging or prev is None):
             return                                   # zwischen den Planzeiten: alle zwei Minuten
     try:
         cfg = _config(CACHE_EDGE_S if edge else CACHE_CONFIG_S)
@@ -706,7 +901,12 @@ def tick():
         if edge:
             _note("Wechsel: {} ({:s})".format(mode_text(mode), _fmt(minute)))
             _rt["write_error"] = None
-        writes = evaluate(plan, cfg, status, allowed, edge, _rt["devices"])
+        start, stop, reedge = evaluate_charge(cfg, status, mode, edge, restart,
+                                              follow_ids(plan, cfg), _rt["charge"])
+        writes = evaluate(plan, cfg, status, allowed, edge, _rt["devices"], reedge)
+        for i in set(start) | set(stop):
+            if writes.get(i) == 1:                   # Freigabe und Laden nie im selben Aufruf
+                writes.pop(i)
         follow_any = bool(_rt["devices"])            # leer, wenn Watchdog aus oder kein Geraet folgt
         fixed = None
         if follow_any and mode[0] == "fixed" and power_error(plan, cfg):
@@ -726,8 +926,8 @@ def tick():
         _rt["error"] = None
         _rt["last_run"] = time.time()
         _rt["last_check"] = time.monotonic()
-    if writes or fixed is not None:
-        _write(writes, fixed, cfg)
+    if writes or fixed is not None or start or stop:
+        _write(writes, fixed, cfg, start, stop)
 
 
 def _loop(stop):
@@ -764,7 +964,7 @@ def state():
         plan = json.loads(json.dumps(PLAN))
         active = plan_active(plan)
         mode = mode_at(plan, day, minute) if active else None
-        allowed = (mode[0] != "locked") if active else None
+        allowed = (mode[0] in DISCHARGE_MODES) if active else None
         nc = next_change(plan, day, minute)
         cfg = _rt["cfg"] or {}
         wd_on = bool((cfg.get("watchdog") or {}).get("enabled")) if cfg else None
@@ -779,6 +979,7 @@ def state():
                 continue
             follows = i not in plan["excluded"]
             r = _rt["devices"].get(i)
+            rc = _rt["charge"].get(i)
             if not plan["enabled"]:
                 st = "off"
             elif not plan["windows"]:
@@ -791,6 +992,8 @@ def state():
                 st = "nowatch"
             elif online.get(i) is False:
                 st = "offline"
+            elif rc is not None and rc["st"] in ("wait", "run", "stop") and mode and mode[0] == "charge":
+                st = "charge"                        # Ladefenster: laedt (bzw. Start/Ende laeuft)
             elif r is None:
                 st = "unknown"
             elif not r["owned"]:
@@ -810,6 +1013,7 @@ def state():
             "next": ({"time": _fmt(nc[0]), "days": nc[1]} if nc else None),
             "mode": mode[0] if mode else None,
             "power": mode[1] if mode and mode[0] == "fixed" else None,
+            "soc": (mode[1] or None) if mode and mode[0] == "charge" else None,
             "fixed": _fixed_state(cfg, plan, active, mode),
             "limits": dict(zip(("startup", "max"), _limits(cfg))),
             "devices": devices,
@@ -860,14 +1064,16 @@ _PAGE = r"""<!DOCTYPE html>
     --shadow:0 10px 30px rgba(0,0,0,0.35), 0 2px 8px rgba(0,0,0,0.25);
     --amber-text:#F2A93B; --teal-text:#4FD1C5; --alert-text:#F0776B;
     --win:rgba(79,209,197,0.30); --win-edge:#4FD1C5; --lock:rgba(139,155,180,0.14);
-    --fix:rgba(242,169,59,0.38); --fix-edge:#F2A93B; }
+    --fix:rgba(242,169,59,0.38); --fix-edge:#F2A93B;
+    --chg:rgba(108,182,255,0.34); --chg-edge:#6CB6FF; --blue-text:#8CC8FF; }
   html[data-theme="light"]{ color-scheme:light; --bg:#EEF3F1;
     --bg-glow:radial-gradient(circle at 12% -10%, rgba(79,209,197,0.20), transparent 42%),radial-gradient(circle at 92% 4%, rgba(242,169,59,0.18), transparent 38%);
     --surface:#FFFFFF; --surface-2:#F3F7F6; --border:rgba(15,23,32,0.08); --text:#10192B; --text-muted:#536379;
     --shadow:0 10px 24px rgba(20,30,45,0.10), 0 2px 6px rgba(20,30,45,0.06);
     --amber-text:#8A5608; --teal-text:#1B6F68; --alert-text:#CF2E22;
     --win:rgba(31,163,148,0.28); --win-edge:#1B6F68; --lock:rgba(83,99,121,0.10);
-    --fix:rgba(201,124,29,0.30); --fix-edge:#8A5608; }
+    --fix:rgba(201,124,29,0.30); --fix-edge:#8A5608;
+    --chg:rgba(47,111,196,0.24); --chg-edge:#2F6FC4; --blue-text:#24589E; }
   *{box-sizing:border-box;} html,body{margin:0;padding:0;}
   html{ font-size:100%; background:var(--bg); }
   html[data-fontsize="large"]{ font-size:115%; } html[data-fontsize="xlarge"]{ font-size:130%; } html[data-fontsize="xxlarge"]{ font-size:150%; }
@@ -904,14 +1110,16 @@ _PAGE = r"""<!DOCTYPE html>
   .tl{ position:relative; height:1.5rem; margin-top:.625rem; border-radius:.4rem; background:var(--lock); overflow:hidden; }
   .tl .seg{ position:absolute; top:0; bottom:0; background:var(--win); border-left:2px solid var(--win-edge); }
   .tl .seg.fixed{ background:var(--fix); border-left-color:var(--fix-edge); }
+  .tl .seg.charge{ background:var(--chg); border-left-color:var(--chg-edge); }
   .legend{ display:flex; flex-wrap:wrap; gap:.875rem; font-size:.75rem; color:var(--text-muted); margin-top:.875rem; }
   .legend span{ display:inline-flex; align-items:center; gap:.35rem; }
   .legend i{ display:inline-block; width:.9rem; height:.6rem; border-radius:2px; }
   .legend .zero{ background:var(--win); box-shadow:inset 2px 0 0 var(--win-edge); }
   .legend .fixed{ background:var(--fix); box-shadow:inset 2px 0 0 var(--fix-edge); }
+  .legend .charge{ background:var(--chg); box-shadow:inset 2px 0 0 var(--chg-edge); }
   .legend .locked{ background:var(--lock); }
   .legend[hidden]{ display:none; }
-  .st-fix{ color:var(--amber-text); }
+  .st-fix{ color:var(--amber-text); } .st-chg{ color:var(--blue-text); }
   .legend b{ font-weight:400; }
   .tl .now{ position:absolute; top:-2px; bottom:-2px; width:2px; background:var(--alert-text); }
   .tl.off{ opacity:.35; }
@@ -926,11 +1134,13 @@ _PAGE = r"""<!DOCTYPE html>
   .badge{ display:inline-block; font-size:.72rem; font-weight:600; padding:.15rem .5rem; border-radius:999px; margin-top:.3rem; }
   .badge.zero{ background:var(--win); color:var(--teal-text); }
   .badge.fixed{ background:var(--fix); color:var(--amber-text); }
+  .badge.charge{ background:var(--chg); color:var(--blue-text); }
   .sublbl{ display:block; font-size:.72rem; color:var(--text-muted); margin-top:.875rem; }
-  .seg-sw{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:.25rem; padding:.25rem; border-radius:var(--radius-md); background:var(--surface-2); border:1px solid var(--border); margin-top:.3rem; }
+  .seg-sw{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:.25rem; padding:.25rem; border-radius:var(--radius-md); background:var(--surface-2); border:1px solid var(--border); margin-top:.3rem; }
   .seg-sw button{ appearance:none; border:0; background:transparent; color:var(--text-muted); font:inherit; font-size:.82rem; font-weight:600; min-height:2.4rem; border-radius:var(--radius-sm); cursor:pointer; padding:0 .25rem; line-height:1.15; }
   .seg-sw button[aria-checked="true"][data-mode="zero"]{ background:var(--win); color:var(--text); box-shadow:inset 0 0 0 1px var(--win-edge); }
   .seg-sw button[aria-checked="true"][data-mode="fixed"]{ background:var(--fix); color:var(--text); box-shadow:inset 0 0 0 1px var(--fix-edge); }
+  .seg-sw button[aria-checked="true"][data-mode="charge"]{ background:var(--chg); color:var(--text); box-shadow:inset 0 0 0 1px var(--chg-edge); }
   .power{ display:flex; align-items:center; gap:.5rem; margin-top:.625rem; }
   .power[hidden]{ display:none; }
   .power label{ font-size:.8rem; color:var(--text-muted); }
@@ -988,7 +1198,7 @@ _PAGE = r"""<!DOCTYPE html>
 
   <h2 class="section-title" data-t="today"></h2>
   <div class="card"><div id="devices"></div>
-    <div class="legend" id="legend" aria-hidden="true"><span><i class="zero"></i><b data-t="lgZero"></b></span><span><i class="fixed"></i><b data-t="lgFixed"></b></span><span><i class="locked"></i><b data-t="lgLocked"></b></span></div></div>
+    <div class="legend" id="legend" aria-hidden="true"><span><i class="zero"></i><b data-t="lgZero"></b></span><span><i class="fixed"></i><b data-t="lgFixed"></b></span><span><i class="charge"></i><b data-t="lgCharge"></b></span><span><i class="locked"></i><b data-t="lgLocked"></b></span></div></div>
 
   <h2 class="section-title" data-t="windows"></h2>
   <div class="card">
@@ -1008,14 +1218,17 @@ _PAGE = r"""<!DOCTYPE html>
 (function(){
   'use strict';
   var T = {
-    de: { sub:'Entladefenster für alle Geräte', back:'Zurück zum Dashboard', active:'Zeitplan aktiv',
-      activeHint:'In den Fenstern wird entladen – nach Zähler (Nulleinspeisung) oder mit fester Leistung. Außerhalb der Fenster ist Entladen gesperrt.',
+    de: { sub:'Lade- und Entladefenster für alle Geräte', back:'Zurück zum Dashboard', active:'Zeitplan aktiv',
+      activeHint:'In Entladefenstern wird entladen – nach Zähler (Nulleinspeisung) oder mit fester Leistung. In Ladefenstern wird mit voller Leistung aus dem Netz geladen. Außerhalb der Entladefenster ist Entladen gesperrt.',
       mZero:'Nulleinspeisung', mFixed:'Entladen fix', mFixedW:'fix {p} W', modeLbl:'Betriebsart', daysLbl:'Wochentage', power:'Leistung',
-      lgZero:'Nulleinspeisung', lgFixed:'fix', lgLocked:'gesperrt', pOff:'aus',
+      mCharge:'Laden', mChargeSoc:'Laden bis {s} %', socLbl:'bis', socNote:'Leer lassen: bis zum Fensterende oder bis der Akku voll ist.',
+      errSoc:'Ziel zwischen 1 und 99 % angeben oder leer lassen.',
+      stCharge:'Plan · lädt {w}', stChargeSoc:'Plan · lädt bis {s} %, längstens {w}',
+      lgZero:'Nulleinspeisung', lgFixed:'fix', lgCharge:'Laden', lgLocked:'gesperrt', pOff:'aus',
       errPow:'Leistung zwischen {a} und {b} W angeben.', errPowMin:'Leistung ab {a} W angeben (ganze Watt).', errOverlap:'Überschneidet sich mit {w}.',
       fixInfo:'Die Fix-Leistung gilt für alle Geräte, die entladen dürfen. Ist „Laden erlaubt“ an und gibt es Überschuss, lädt ein Gerät per AC und liefert in der Zeit keinen Fix-Anteil.',
       fixHand:'Fix-Leistung von Hand auf {v} gestellt (Plan: {p}) – gilt bis zum nächsten Wechsel.',
-      today:'Heute', windows:'Entladefenster', how:'So arbeitet der Plan', add:'+ Fenster hinzufügen', save:'Plan speichern',
+      today:'Heute', windows:'Fenster', how:'So arbeitet der Plan', add:'+ Fenster hinzufügen', save:'Plan speichern',
       empty:'Noch kein Fenster. Ohne Fenster tut der Plan nichts.', from:'Von', to:'Bis', cancel:'Abbrechen', del:'Löschen', ok:'Übernehmen',
       daily:'täglich', wd:'Mo–Fr', we:'Sa, So', night:'über Mitternacht', nightNote:'Geht über Mitternacht und zählt zum Starttag.',
       days:['Mo','Di','Mi','Do','Fr','Sa','So'], daysAria:'Wochentage', follows:'folgt', followsAria:'{d} folgt dem Plan',
@@ -1031,21 +1244,25 @@ _PAGE = r"""<!DOCTYPE html>
       clock:'Uhrzeit des Proxys: {p} – dieses Gerät zeigt {b}. Der Plan richtet sich nach dem Proxy.',
       leave:'Änderungen sind noch nicht gespeichert.',
       foot:'Proxy-Zeit {t} · letzter Durchlauf {r}',
-      rules:['In jedem Fenster gilt eine Betriebsart: <b>Nulleinspeisung</b> regelt nach dem Zähler, <b>Entladen fix</b> speist die eingestellte Leistung ein – verteilt auf alle Geräte, die entladen dürfen. <b>Außerhalb der Fenster ist Entladen gesperrt.</b>',
+      rules:['In jedem Fenster gilt eine Betriebsart: <b>Nulleinspeisung</b> regelt nach dem Zähler, <b>Entladen fix</b> speist die eingestellte Leistung ein – verteilt auf alle Geräte, die entladen dürfen. <b>Außerhalb der Entladefenster ist Entladen gesperrt.</b>',
+        '<b>Laden</b> lädt jedes Gerät, das dem Plan folgt, mit voller Leistung aus dem Netz – wie „Manuelles Laden“ im Dashboard. Schluss ist beim Ziel (<b>bis %</b>), bei vollem Akku oder am Fensterende. Danach gilt wieder der Zustand von vor dem Laden; Entladen bleibt außerhalb der Entladefenster gesperrt. Nicht gestartet wird, wenn das Gerät schon am Ziel, voll oder im manuellen Laden ist. Beendest du das Laden im Dashboard, startet der Plan es im selben Fenster nicht neu.',
         'Geschaltet wird <b>nur zu den Planzeiten</b> – auch ein Wechsel der Betriebsart ist eine Planzeit. Was du dazwischen von Hand umstellst (Schalter oder Fix-Leistung), gilt bis zum nächsten Wechsel.',
         '<b>Sperren</b> klappt immer. <b>Freigeben</b> nur, wenn die schwächste Zelle über der Freigabeschwelle des Watchdogs liegt{v}, sonst wird alle zwei Minuten neu versucht.',
         'Der Plan braucht den <b>Watchdog</b> und schaltet nur Geräte, die er überwacht (<span class="num">watch: true</span>). Er nutzt dessen Messwerte und prüft zwischen den Planzeiten alle zwei Minuten.',
         '<b>Manuelles Laden</b> pausiert den Plan für dieses Gerät, solange es läuft. Danach übernimmt der Plan wieder, wenn der Schalter auf dem Planstand steht – sonst gilt „von Hand“ bis zum nächsten Wechsel. Bei <b>vollem Akku</b> wird freigegeben, damit Solarstrom durchkommt – sobald der Akku danach selbst Strom abgibt, sperrt der Plan wieder.',
-        'Der Plan läuft im Proxy und richtet sich nach dessen Uhrzeit. Ist der Proxy aus, bleibt der letzte Zustand stehen. Nach einem Neustart greift er beim nächsten Wechsel.',
+        'Der Plan läuft im Proxy und richtet sich nach dessen Uhrzeit. Ist der Proxy aus, bleibt der letzte Zustand stehen. Nach einem Neustart greift er beim nächsten Wechsel; ein laufendes Laden beendet er wie geplant, startet aber keins mehr.',
         'Soll ohne Ausnahme immer nach Zähler geregelt werden, den Zeitplan einfach ausschalten.'] },
-    en: { sub:'Discharge windows for all devices', back:'Back to the dashboard', active:'Schedule active',
-      activeHint:'Inside the windows the battery discharges – following the meter (zero feed-in) or at a fixed power. Outside the windows discharging is blocked.',
+    en: { sub:'Charge and discharge windows for all devices', back:'Back to the dashboard', active:'Schedule active',
+      activeHint:'Inside discharge windows the battery discharges – following the meter (zero feed-in) or at a fixed power. Inside charge windows it charges from the grid at full power. Outside the discharge windows discharging is blocked.',
       mZero:'Zero feed-in', mFixed:'Fixed discharge', mFixedW:'fixed {p} W', modeLbl:'Mode', daysLbl:'Weekdays', power:'Power',
-      lgZero:'zero feed-in', lgFixed:'fixed', lgLocked:'blocked', pOff:'off',
+      mCharge:'Charge', mChargeSoc:'Charge to {s} %', socLbl:'to', socNote:'Leave empty: until the window ends or the battery is full.',
+      errSoc:'Enter a target between 1 and 99 % or leave it empty.',
+      stCharge:'Schedule · charging {w}', stChargeSoc:'Schedule · charging to {s} %, at most {w}',
+      lgZero:'zero feed-in', lgFixed:'fixed', lgCharge:'charge', lgLocked:'blocked', pOff:'off',
       errPow:'Enter a power between {a} and {b} W.', errPowMin:'Enter a power of at least {a} W (whole watts).', errOverlap:'Overlaps with {w}.',
       fixInfo:'The fixed power applies to all devices allowed to discharge. If “Charging allowed” is on and there is surplus, a device charges via AC and delivers no fixed share during that time.',
       fixHand:'Fixed power set to {v} by hand (schedule: {p}) – stays until the next change.',
-      today:'Today', windows:'Discharge windows', how:'How the schedule works', add:'+ Add window', save:'Save schedule',
+      today:'Today', windows:'Windows', how:'How the schedule works', add:'+ Add window', save:'Save schedule',
       empty:'No window yet. Without a window the schedule does nothing.', from:'From', to:'To', cancel:'Cancel', del:'Delete', ok:'Apply',
       daily:'daily', wd:'Mon–Fri', we:'Sat, Sun', night:'past midnight', nightNote:'Runs past midnight and counts for the start day.',
       days:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], daysAria:'Weekdays', follows:'follows', followsAria:'{d} follows the schedule',
@@ -1061,21 +1278,25 @@ _PAGE = r"""<!DOCTYPE html>
       clock:'Proxy time: {p} – this device shows {b}. The schedule follows the proxy.',
       leave:'Changes aren’t saved yet.',
       foot:'Proxy time {t} · last run {r}',
-      rules:['Each window has a mode: <b>zero feed-in</b> follows the meter, <b>fixed discharge</b> feeds in the set power – shared by all devices allowed to discharge. <b>Outside the windows discharging is blocked.</b>',
+      rules:['Each window has a mode: <b>zero feed-in</b> follows the meter, <b>fixed discharge</b> feeds in the set power – shared by all devices allowed to discharge. <b>Outside the discharge windows discharging is blocked.</b>',
+        '<b>Charge</b> charges every device that follows the schedule from the grid at full power – like “Manual charging” in the dashboard. It stops at the target (<b>to %</b>), with a full battery or when the window ends. Then the state from before charging applies again; outside the discharge windows discharging stays blocked. It doesn’t start if the device is already at the target, full or charging manually. If you stop charging in the dashboard, the schedule doesn’t restart it in the same window.',
         'Switching happens <b>only at the scheduled times</b> – a change of mode counts as one too. Anything you change by hand in between (switch or fixed power) stays until the next change.',
         '<b>Blocking</b> always works. <b>Releasing</b> only if the weakest cell is above the watchdog’s release threshold{v}; otherwise it retries every two minutes.',
         'The schedule needs the <b>watchdog</b> and only switches devices it monitors (<span class="num">watch: true</span>). It uses the watchdog’s readings and checks every two minutes between the scheduled times.',
         '<b>Manual charging</b> pauses the schedule for that device while it runs. Afterwards the schedule takes over again if the switch matches the schedule – otherwise it counts as a manual change until the next change. With a <b>full battery</b> it releases so solar power gets through – as soon as the battery itself starts discharging, the schedule blocks again.',
-        'The schedule runs in the proxy and follows its clock. If the proxy is off, the last state stays. After a restart it takes over at the next change.',
+        'The schedule runs in the proxy and follows its clock. If the proxy is off, the last state stays. After a restart it takes over at the next change; a running charge is ended as planned, but no new one is started.',
         'To always follow the meter without exception, simply switch the schedule off.'] },
-    fr: { sub:'Plages de décharge pour tous les appareils', back:'Retour au tableau de bord', active:'Planning actif',
-      activeHint:'Dans les plages, la batterie se décharge – selon le compteur (injection zéro) ou à puissance fixe. En dehors des plages, la décharge est bloquée.',
+    fr: { sub:'Plages de charge et de décharge pour tous les appareils', back:'Retour au tableau de bord', active:'Planning actif',
+      activeHint:'Dans les plages de décharge, la batterie se décharge – selon le compteur (injection zéro) ou à puissance fixe. Dans les plages de charge, elle se charge sur le réseau à pleine puissance. En dehors des plages de décharge, la décharge est bloquée.',
       mZero:'Injection zéro', mFixed:'Décharge fixe', mFixedW:'fixe {p} W', modeLbl:'Mode', daysLbl:'Jours', power:'Puissance',
-      lgZero:'injection zéro', lgFixed:'fixe', lgLocked:'bloqué', pOff:'arrêt',
+      mCharge:'Charge', mChargeSoc:'Charge jusqu’à {s} %', socLbl:'jusqu’à', socNote:'Laisser vide : jusqu’à la fin de la plage ou batterie pleine.',
+      errSoc:'Indique un objectif entre 1 et 99 % ou laisse vide.',
+      stCharge:'Planning · charge {w}', stChargeSoc:'Planning · charge jusqu’à {s} %, au plus {w}',
+      lgZero:'injection zéro', lgFixed:'fixe', lgCharge:'charge', lgLocked:'bloqué', pOff:'arrêt',
       errPow:'Indique une puissance entre {a} et {b} W.', errPowMin:'Indique une puissance d’au moins {a} W (watts entiers).', errOverlap:'Chevauche {w}.',
       fixInfo:'La puissance fixe vaut pour tous les appareils autorisés à décharger. Si « Charge autorisée » est actif et qu’il y a un surplus, un appareil charge en AC et ne fournit pas de part fixe pendant ce temps.',
       fixHand:'Puissance fixe réglée à la main sur {v} (planning : {p}) – reste jusqu’au prochain changement.',
-      today:'Aujourd’hui', windows:'Plages de décharge', how:'Fonctionnement du planning', add:'+ Ajouter une plage', save:'Enregistrer le planning',
+      today:'Aujourd’hui', windows:'Plages', how:'Fonctionnement du planning', add:'+ Ajouter une plage', save:'Enregistrer le planning',
       empty:'Aucune plage. Sans plage, le planning ne fait rien.', from:'De', to:'À', cancel:'Annuler', del:'Supprimer', ok:'Appliquer',
       daily:'tous les jours', wd:'lun–ven', we:'sam, dim', night:'après minuit', nightNote:'Dépasse minuit et compte pour le jour de début.',
       days:['lun','mar','mer','jeu','ven','sam','dim'], daysAria:'Jours de la semaine', follows:'suit', followsAria:'{d} suit le planning',
@@ -1091,12 +1312,13 @@ _PAGE = r"""<!DOCTYPE html>
       clock:'Heure du proxy\u00a0: {p} – cet appareil affiche {b}. Le planning suit le proxy.',
       leave:'Les modifications ne sont pas encore enregistrées.',
       foot:'Heure du proxy {t} · dernier passage {r}',
-      rules:['Chaque plage a un mode : <b>injection zéro</b> suit le compteur, <b>décharge fixe</b> injecte la puissance réglée – répartie sur tous les appareils autorisés à décharger. <b>En dehors des plages, la décharge est bloquée.</b>',
+      rules:['Chaque plage a un mode : <b>injection zéro</b> suit le compteur, <b>décharge fixe</b> injecte la puissance réglée – répartie sur tous les appareils autorisés à décharger. <b>En dehors des plages de décharge, la décharge est bloquée.</b>',
+        '<b>Charge</b> charge chaque appareil qui suit le planning sur le réseau à pleine puissance – comme « Charge manuelle » dans le tableau de bord. Elle s’arrête à l’objectif (<b>jusqu’à %</b>), batterie pleine ou en fin de plage. Ensuite, l’état d’avant la charge revient ; en dehors des plages de décharge, la décharge reste bloquée. Elle ne démarre pas si l’appareil est déjà à l’objectif, plein ou en charge manuelle. Si tu arrêtes la charge dans le tableau de bord, le planning ne la relance pas dans la même plage.',
         'La commutation se fait <b>uniquement aux heures prévues</b> – un changement de mode en fait partie. Ce que tu modifies à la main entre-temps (interrupteur ou puissance fixe) reste jusqu’au prochain changement.',
         '<b>Bloquer</b> fonctionne toujours. <b>Libérer</b> seulement si la cellule la plus faible dépasse le seuil de libération du watchdog{v}, sinon nouvel essai toutes les deux minutes.',
         'Le planning a besoin du <b>watchdog</b> et ne commute que les appareils qu’il surveille (<span class="num">watch: true</span>). Il utilise ses mesures et contrôle toutes les deux minutes entre les heures prévues.',
         'La <b>charge manuelle</b> suspend le planning pour cet appareil tant qu’elle dure. Ensuite, le planning reprend si l’interrupteur correspond au planning – sinon cela compte comme modifié à la main jusqu’au prochain changement. Avec une <b>batterie pleine</b>, il libère pour laisser passer le solaire – dès que la batterie se décharge elle-même, le planning bloque à nouveau.',
-        'Le planning tourne dans le proxy et suit son horloge. Si le proxy est arrêté, le dernier état reste. Après un redémarrage, il reprend au prochain changement.',
+        'Le planning tourne dans le proxy et suit son horloge. Si le proxy est arrêté, le dernier état reste. Après un redémarrage, il reprend au prochain changement ; une charge en cours est terminée comme prévu, mais aucune n’est lancée.',
         'Pour toujours suivre le compteur sans exception, il suffit d’arrêter le planning.'] }
   };
   var lang = 'en';
@@ -1118,6 +1340,7 @@ _PAGE = r"""<!DOCTYPE html>
 
   document.querySelectorAll('[data-t]').forEach(function(el){ el.textContent = t(el.getAttribute('data-t')); });
   $('back').setAttribute('aria-label', t('back'));
+  $('back').setAttribute('aria-keyshortcuts', 'Z'); $('back').title = t('back') + ' (Z)';
 
   // Gueltiges Fenster (Index) oder -1; Fenster ueber Mitternacht zaehlen zum Starttag
   function windowAt(list, day, min, skip){
@@ -1129,9 +1352,13 @@ _PAGE = r"""<!DOCTYPE html>
     }
     return -1;
   }
-  function wMode(w){ return w && w.mode === 'fixed' ? 'fixed' : 'zero'; }
-  function wKey(w){ return w ? wMode(w) + (wMode(w) === 'fixed' ? ':' + w.power : '') : 'locked'; }
-  function modeText(w){ return wMode(w) === 'fixed' ? t('mFixedW', { p:w.power }) : t('mZero'); }
+  function wMode(w){ return w && (w.mode === 'fixed' || w.mode === 'charge') ? w.mode : 'zero'; }
+  function modeText(w){
+    var m = wMode(w);
+    if (m === 'fixed') return t('mFixedW', { p:w.power });
+    if (m === 'charge') return w.soc ? t('mChargeSoc', { s:w.soc }) : t('mCharge');
+    return t('mZero');
+  }
   // Abschnitte des Tages [von, bis, Fenster|null], nur die Fenster
   function segments(p, day){
     var segs = [], st = 0, cur = windowAt(p.windows, day, 0);
@@ -1166,6 +1393,7 @@ _PAGE = r"""<!DOCTYPE html>
       case 'excluded': return ['st-lock', t('stExcluded')];
       case 'free': return [cur.mode === 'fixed' ? 'st-fix' : 'st-ok', t('stFree', { m:modeText(cur), w:w })];
       case 'locked': return ['st-lock', t('stLocked', { w:w })];
+      case 'charge': return ['st-chg', S && S.soc ? t('stChargeSoc', { s:S.soc, w:w }) : t('stCharge', { w:w })];
       case 'manual': return ['st-pause', t('stManual', { w:w })];
       case 'full': return ['st-pause', t('stFull', { w:w })];
       case 'volt': return ['st-warn', t('stVolt', { v: minVoltReset != null ? fmtV(minVoltReset) : '–' })];
@@ -1230,10 +1458,13 @@ _PAGE = r"""<!DOCTYPE html>
       '<div class="note" id="fNight"' + (night ? '' : ' hidden') + '>' + esc(t('nightNote')) + '</div>' +
       '<span class="sublbl" id="fModeLbl">' + esc(t('modeLbl')) + '</span>' +
       '<div class="seg-sw" role="radiogroup" aria-labelledby="fModeLbl">' +
-      [['zero', t('mZero')], ['fixed', t('mFixed')]].map(function(m){
+      [['zero', t('mZero')], ['fixed', t('mFixed')], ['charge', t('mCharge')]].map(function(m){
         return '<button type="button" role="radio" data-mode="' + m[0] + '" aria-checked="' + (draft.mode === m[0]) + '">' + esc(m[1]) + '</button>'; }).join('') + '</div>' +
       '<div class="power" id="fPowerRow"' + (draft.mode === 'fixed' ? '' : ' hidden') + '><label for="fPower">' + esc(t('power')) + '</label>' +
       '<input type="number" id="fPower" inputmode="numeric" step="10" min="' + lim().a + '"' + (lim().b ? ' max="' + lim().b + '"' : '') + ' value="' + (draft.power || '') + '"><span class="unit">W</span></div>' +
+      '<div id="fSocBox"' + (draft.mode === 'charge' ? '' : ' hidden') + '><div class="power"><label for="fSoc">' + esc(t('socLbl')) + '</label>' +
+      '<input type="number" id="fSoc" inputmode="numeric" step="1" min="1" max="99" aria-describedby="fSocNote" value="' + (draft.soc || '') + '"><span class="unit">%</span></div>' +
+      '<div class="note" id="fSocNote">' + esc(t('socNote')) + '</div></div>' +
       '<span class="sublbl">' + esc(t('daysLbl')) + '</span>' +
       '<div class="chips" role="group" aria-label="' + esc(t('daysAria')) + '">' + chips + '</div>' +
       '<div class="presets"><button type="button" class="preset" data-preset="all">' + esc(t('daily')) + '</button>' +
@@ -1267,6 +1498,7 @@ _PAGE = r"""<!DOCTYPE html>
     if (d.from === d.to) return t('errSame');
     if (!d.days.length) return t('errDays');
     if (d.mode === 'fixed'){ var e = powerError(d.power); if (e) return e; }
+    if (d.mode === 'charge' && d.soc != null && !(d.soc >= 1 && d.soc <= 99 && Math.round(d.soc) === d.soc)) return t('errSoc');
     return overlap(d);
   }
   function renderRules(){
@@ -1329,17 +1561,17 @@ _PAGE = r"""<!DOCTYPE html>
   });
   $('addWin').addEventListener('click', function(){
     if (!plan) return;
-    editIdx = plan.windows.length; draft = { from:'17:00', to:'22:00', days:[1,2,3,4,5,6,7], mode:'zero', power:null }; renderWindows(); $('fFrom').focus();
+    editIdx = plan.windows.length; draft = { from:'17:00', to:'22:00', days:[1,2,3,4,5,6,7], mode:'zero', power:null, soc:null }; renderWindows(); $('fFrom').focus();
   });
-  function openEdit(i){ var w = plan.windows[i]; editIdx = i; draft = { from:w.from, to:w.to, days:w.days.slice(), mode:wMode(w), power:w.power || null }; renderWindows(); }
+  function openEdit(i){ var w = plan.windows[i]; editIdx = i; draft = { from:w.from, to:w.to, days:w.days.slice(), mode:wMode(w), power:w.power || null, soc:w.soc || null }; renderWindows(); }
   $('windows').addEventListener('click', function(e){
     var tg = e.target;
     var row = tg.closest('[data-edit]'); if (row && editIdx === null){ openEdit(+row.getAttribute('data-edit')); return; }
     var md = tg.closest('[data-mode]');
     if (md){ draft.mode = md.getAttribute('data-mode');
       document.querySelectorAll('#windows [data-mode]').forEach(function(b){ b.setAttribute('aria-checked', String(b === md)); });
-      $('fPowerRow').hidden = draft.mode !== 'fixed'; $('fErr').textContent = '';
-      if (draft.mode === 'fixed') $('fPower').focus(); return; }
+      $('fPowerRow').hidden = draft.mode !== 'fixed'; $('fSocBox').hidden = draft.mode !== 'charge'; $('fErr').textContent = '';
+      if (draft.mode === 'fixed') $('fPower').focus(); else if (draft.mode === 'charge') $('fSoc').focus(); return; }
     var chip = tg.closest('[data-day]');
     if (chip){ var d = +chip.getAttribute('data-day'), k = draft.days.indexOf(d);
       if (k >= 0) draft.days.splice(k, 1); else draft.days.push(d);
@@ -1352,6 +1584,7 @@ _PAGE = r"""<!DOCTYPE html>
       var err = validate(draft); if (err){ $('fErr').textContent = err; return; }
       var nw = { from:draft.from, to:draft.to, days:draft.days.slice().sort(), mode:draft.mode };
       if (draft.mode === 'fixed') nw.power = draft.power;
+      if (draft.mode === 'charge' && draft.soc != null) nw.soc = draft.soc;
       plan.windows[editIdx] = nw;
       plan.windows.sort(function(a, c){ return toMin(a.from) - toMin(c.from); });
       editIdx = null; setDirty(true); render();
@@ -1363,6 +1596,7 @@ _PAGE = r"""<!DOCTYPE html>
   });
   $('windows').addEventListener('input', function(e){
     if (e.target.id === 'fPower'){ draft.power = e.target.value === '' ? null : +e.target.value; $('fErr').textContent = ''; return; }
+    if (e.target.id === 'fSoc'){ draft.soc = e.target.value === '' ? null : +e.target.value; $('fErr').textContent = ''; return; }
     if (e.target.id !== 'fFrom' && e.target.id !== 'fTo') return;
     if (e.target.id === 'fFrom') draft.from = e.target.value; else draft.to = e.target.value;
     $('fErr').textContent = '';
@@ -1381,6 +1615,15 @@ _PAGE = r"""<!DOCTYPE html>
       .then(function(){ btn.disabled = false; });
   });
   window.addEventListener('beforeunload', function(e){ if (dirty){ e.preventDefault(); e.returnValue = t('leave'); } });
+  // Taste Z: zurueck zum Dashboard (wie Z dort hierher). Nicht beim Tippen
+  // in Eingabefeldern und nicht mit Strg/Alt/Cmd. Ungespeicherte
+  // Aenderungen: Rueckfrage ueber beforeunload.
+  document.addEventListener('keydown', function(e){
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || e.isComposing) return;
+    var tg = e.target;
+    if (tg && (tg.isContentEditable || (tg.closest && tg.closest('input, textarea, select')))) return;
+    if ((e.key || '').toLowerCase() === 'z'){ e.preventDefault(); location.href = $('back').getAttribute('href'); }
+  });
 
   load(true).then(loadVolt);
   setInterval(function(){ if (!document.hidden) load(false); }, 30000);

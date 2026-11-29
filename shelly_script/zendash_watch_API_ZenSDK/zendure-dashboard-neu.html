@@ -682,7 +682,8 @@
   .plan-bar{ display:block; position:relative; height:.25rem; border-radius:2px; overflow:hidden; background:var(--border); }
   .plan-bar .seg{ position:absolute; top:0; bottom:0; background:var(--teal-text); opacity:.55; }
   .plan-bar .seg.fixed{ background:var(--amber-text); }
-  .plan-line .pl-fix{ color:var(--amber-text); }
+  .plan-bar .seg.charge{ background:var(--blue-text); }
+  .plan-line .pl-fix{ color:var(--amber-text); } .plan-line .pl-chg{ color:var(--blue-text); }
   .plan-bar .now{ position:absolute; top:0; bottom:0; width:2px; background:var(--alert-text); }
 
   .hub-settings{
@@ -1021,7 +1022,7 @@
             <div class="set-row"><span class="lbl" data-i18n="setLang">Sprache</span><button type="button" class="icon-btn lang-toggle" id="langToggle" aria-label="Sprache wechseln" data-i18n-aria="langAria" title="Sprache wechseln">DE</button></div>
             <div class="set-row" id="fsRow" hidden><span class="lbl" data-i18n="setFs">Vollbild</span><button type="button" class="icon-btn fs-toggle" id="fullscreenToggle" aria-label="Vollbild umschalten" data-i18n-aria="fsAria" title="Vollbild" hidden>⛶</button></div>
             <div class="set-row"><span><span class="lbl" id="viewResetLbl" data-i18n="setReset">Ansicht zurücksetzen</span><span class="hint" data-i18n="setResetHint">Größe, Tag/Nacht, Details, Übersicht und Geräte/Energiefluss auf Standard</span></span><button type="button" class="icon-btn" id="viewReset" aria-labelledby="viewResetLbl">↺</button></div>
-            <div class="set-row" id="planRow" hidden><span><span class="lbl" id="planLbl" data-i18n="setPlan">Zeitplan</span><span class="hint" data-i18n="setPlanHint">Entladefenster festlegen</span></span><a class="icon-btn" href="zeitplan" aria-labelledby="planLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M12 14v3l2 1"/></svg></a></div>
+            <div class="set-row" id="planRow" hidden><span><span class="lbl" id="planLbl" data-i18n="setPlan">Zeitplan</span><span class="hint" data-i18n="setPlanHint">Lade- und Entladefenster festlegen</span></span><a class="icon-btn" href="zeitplan" aria-labelledby="planLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M12 14v3l2 1"/></svg></a></div>
             <div class="set-row"><span><span class="lbl" data-i18n="setKeys">Tastenkürzel</span><span class="hint" data-i18n="setKeysHint">Z Zeitplan · T Details · O Übersicht · ? Hilfe</span></span></div>
             <div class="set-row" id="feedRow" hidden><span><span class="lbl" id="feedLbl" data-i18n="setFeed">Einspeisung</span><span class="hint" data-i18n="setFeedHint">Zusätzliche Einspeisung (Shelly) im Energiefluss</span></span><button type="button" class="sw-btn" id="feedToggle" role="switch" aria-checked="false" aria-labelledby="feedLbl"></button></div>
             <div class="feed-form" id="feedForm" hidden>
@@ -1230,7 +1231,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "6.1.0";
+  const APP_VERSION = "6.2.0";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -1680,10 +1681,10 @@
   // Texte des neuen Designs (Geraetekarten, Energiefluss, Design-Wechsel)
   Object.assign(STRINGS.de, {
     viewDevices: 'Geräte', viewFlow: 'Energiefluss', viewDetails: 'Details', viewAria: 'Ansicht wählen', flowScopeAria: 'Geräte im Energiefluss',
-    setPlan: 'Zeitplan', setPlanHint: 'Entladefenster festlegen',
+    setPlan: 'Zeitplan', setPlanHint: 'Lade- und Entladefenster festlegen',
     setKeys: 'Tastenkürzel', setKeysHint: 'Z Zeitplan · T Details · O Übersicht · ? Hilfe',
     kbHelp: 'Tasten: Z Zeitplan · T Details · O Übersicht · Esc Menü schließen', kbNoPlan: 'Zeitplan nicht verfügbar',
-    planFree: 'Plan · {m} {w}', planZero: 'Nulleinspeisung', planFixedW: 'fix {p} W', planLocked: 'Plan · gesperrt {w}', planManual: 'Plan · pausiert {w} (manuelles Laden)',
+    planFree: 'Plan · {m} {w}', planCharge: 'Plan · lädt {w}', planChargeSoc: 'Plan · lädt bis {s} %, längstens {w}', planZero: 'Nulleinspeisung', planFixedW: 'fix {p} W', planLocked: 'Plan · gesperrt {w}', planManual: 'Plan · pausiert {w} (manuelles Laden)',
     planFull: 'Plan · pausiert {w} (Akku voll)', planVolt: 'Plan · wartet auf Zellspannung', planHand: 'von Hand · {w}',
     planUnknown: 'Plan · greift ab {t}', planUntil: 'bis {t}', planUntilTomorrow: 'bis morgen {t}', planUntilDay: 'bis {d} {t}',
     planDays: 'Mo,Di,Mi,Do,Fr,Sa,So', planTitle: 'Zeitplan öffnen', planNoWd: 'Plan · schaltet nicht (Watchdog aus)', planOffline: 'Plan · Gerät offline',
@@ -1717,10 +1718,10 @@
   });
   Object.assign(STRINGS.en, {
     viewDevices: 'Devices', viewFlow: 'Energy flow', viewDetails: 'Details', viewAria: 'Choose view', flowScopeAria: 'Devices in the energy flow',
-    setPlan: 'Schedule', setPlanHint: 'Set discharge windows',
+    setPlan: 'Schedule', setPlanHint: 'Set charge and discharge windows',
     setKeys: 'Keyboard shortcuts', setKeysHint: 'Z schedule · T details · O overview · ? help',
     kbHelp: 'Keys: Z schedule · T details · O overview · Esc close menu', kbNoPlan: 'Schedule not available',
-    planFree: 'Schedule · {m} {w}', planZero: 'zero feed-in', planFixedW: 'fixed {p} W', planLocked: 'Schedule · blocked {w}', planManual: 'Schedule · paused {w} (manual charging)',
+    planFree: 'Schedule · {m} {w}', planCharge: 'Schedule · charging {w}', planChargeSoc: 'Schedule · charging to {s} %, at most {w}', planZero: 'zero feed-in', planFixedW: 'fixed {p} W', planLocked: 'Schedule · blocked {w}', planManual: 'Schedule · paused {w} (manual charging)',
     planFull: 'Schedule · paused {w} (battery full)', planVolt: 'Schedule · waiting for cell voltage', planHand: 'manual change · {w}',
     planUnknown: 'Schedule · takes over {t}', planUntil: 'until {t}', planUntilTomorrow: 'until tomorrow {t}', planUntilDay: 'until {d} {t}',
     planDays: 'Mon,Tue,Wed,Thu,Fri,Sat,Sun', planTitle: 'Open schedule', planNoWd: 'Schedule · not switching (watchdog off)', planOffline: 'Schedule · device offline',
@@ -1754,10 +1755,10 @@
   });
   Object.assign(STRINGS.fr, {
     viewDevices: 'Appareils', viewFlow: 'Flux d’énergie', viewDetails: 'Détails', viewAria: 'Choisir l’affichage', flowScopeAria: 'Appareils dans le flux d’énergie',
-    setPlan: 'Planning', setPlanHint: 'Définir les plages de décharge',
+    setPlan: 'Planning', setPlanHint: 'Définir les plages de charge et de décharge',
     setKeys: 'Raccourcis clavier', setKeysHint: 'Z planning · T détails · O vue d’ensemble · ? aide',
     kbHelp: 'Touches : Z planning · T détails · O vue d’ensemble · Échap fermer le menu', kbNoPlan: 'Planning non disponible',
-    planFree: 'Planning · {m} {w}', planZero: 'injection zéro', planFixedW: 'fixe {p} W', planLocked: 'Planning · bloqué {w}', planManual: 'Planning · en pause {w} (charge manuelle)',
+    planFree: 'Planning · {m} {w}', planCharge: 'Planning · charge {w}', planChargeSoc: 'Planning · charge jusqu’à {s} %, au plus {w}', planZero: 'injection zéro', planFixedW: 'fixe {p} W', planLocked: 'Planning · bloqué {w}', planManual: 'Planning · en pause {w} (charge manuelle)',
     planFull: 'Planning · en pause {w} (batterie pleine)', planVolt: 'Planning · attend la tension de cellule', planHand: 'modifié à la main · {w}',
     planUnknown: 'Planning · actif {t}', planUntil: 'jusqu’à {t}', planUntilTomorrow: 'jusqu’à demain {t}', planUntilDay: 'jusqu’à {d} {t}',
     planDays: 'lun,mar,mer,jeu,ven,sam,dim', planTitle: 'Ouvrir le planning', planNoWd: 'Planning · ne commute pas (watchdog arrêté)', planOffline: 'Planning · appareil hors ligne',
@@ -3682,7 +3683,8 @@
   }
   function planToMin(s){ const p = String(s).split(':'); return (+p[0]) * 60 + (+p[1]); }
   // Gueltiges Fenster oder null (= gesperrt). Ab 5.6.0 mit Betriebsart
-  // (mode "zero" / "fixed" + power); Fenster ohne mode = Nulleinspeisung.
+  // (mode "zero" / "fixed" + power, ab 6.2.0 "charge" + soc); Fenster
+  // ohne mode = Nulleinspeisung.
   function planWindow(p, day, min){
     for (let i = 0; i < p.windows.length; i++){
       const w = p.windows[i], f = planToMin(w.from), to = planToMin(w.to);
@@ -3726,6 +3728,7 @@
       const m = fix ? t('planFixedW', { p: s.power }) : t('planZero');
       const map = {
         free: [fix ? 'pl-fix' : 'pl-ok', t('planFree', { m: m, w: w })], locked: ['pl-lock', t('planLocked', { w: w })],
+        charge: ['pl-chg', s.soc ? t('planChargeSoc', { s: s.soc, w: w }) : t('planCharge', { w: w })],
         manual: ['pl-pause', t('planManual', { w: w })], full: ['pl-pause', t('planFull', { w: w })],
         volt: ['pl-warn', t('planVolt')], hand: ['pl-pause', t('planHand', { w: w })],
         nowd: ['pl-warn', t('planNoWd')], offline: ['pl-warn', t('planOffline')]
@@ -3736,7 +3739,7 @@
         let start = 0, cur = planWindow(s.plan, s.weekday, 0);
         for (let m = 5; m <= 1440; m += 5) {
           const x = m < 1440 ? planWindow(s.plan, s.weekday, m) : undefined;
-          if (x !== cur) { if (cur) segs.push([start, m, cur.mode === 'fixed' ? 'fixed' : 'zero']); start = m; cur = x; }
+          if (x !== cur) { if (cur) segs.push([start, m, (cur.mode === 'fixed' || cur.mode === 'charge') ? cur.mode : 'zero']); start = m; cur = x; }
         }
       }
       const now = planToMin(s.now);

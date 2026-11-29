@@ -8,6 +8,24 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 6.2.0
+
+**Ziel:** Der Zeitplan kann zu festen Zeiten aus dem Netz laden – mit demselben Ablauf wie „Manuelles Laden“ im Dashboard. Keine Änderung an den Shelly-Scripten und am Regler.
+
+- **Neue Betriebsart „Laden“** für Fenster auf `/zeitplan`, mit optionalem Ziel **bis %** (1–99). Lade- und Entladefenster dürfen sich nicht überschneiden, aber direkt aneinander anschließen. Außerhalb der Entladefenster bleibt Entladen gesperrt, also auch im Ladefenster.
+- **Start am Fensterbeginn** für jedes Gerät, das dem Plan folgt: ein `kvs_set_api`-Aufruf mit `dischargeAllowed` 0, `reverse` 0 und `inputLimit` = `maxInputPower` (wie „Max“ im Dashboard). `zendash_watch` merkt sich dabei wie beim Dashboard den Zustand vor dem Laden.
+- **Nicht gestartet** wird, wenn das Gerät schon das Ziel erreicht hat, voll ist (`socLimit` 1) oder schon manuell lädt. Ist es offline, startet das Laden, sobald es im Fenster wieder erreichbar ist.
+- **Ende** beim Ziel-SoC, bei `socLimit` 1 (Auto-Stop von `zendash_watch`) oder am Fensterende. Der Proxy schreibt nur `inputLimit` 0; `zendash_watch` stellt den Zustand vor dem Laden her. Folgt keine Entladefreigabe, geht `dischargeAllowed` 0 gleich mit. Danach schaltet der Entladeplan das Gerät wie an einer Planzeit.
+- **Von Hand:** „Manuelles Laden beenden“ im Dashboard bricht ab; im selben Fenster startet der Plan nicht neu. Plan ausschalten oder Schalter **folgt** aus beendet ein laufendes Laden des Plans ebenfalls.
+- **Neustart des Proxys** mitten im Fenster: Ein laufendes Laden wird übernommen und wie geplant beendet; ein neues startet erst im nächsten Ladefenster.
+- Während eines Ladefensters prüft der Proxy jede Minute statt alle zwei Minuten, mit den Werten, die ohnehin abgefragt werden (`status_api?bg=read`).
+- **Anzeige:** Ladefenster in Blau in der Zeitleiste und als Badge; Zustand „Plan · lädt bis 06:00“ bzw. „Plan · lädt bis 80 %, längstens bis 06:00“ auf `/zeitplan` und in der Gerätekarte des Dashboards. Die Gerätekarte zeigt außerdem wie beim Laden von Hand „manuelles Laden aktiv“.
+- `GET /schedule` liefert zusätzlich `soc` (Ziel im aktuellen Ladefenster) und den Gerätezustand `charge`. Plandatei: Fenster mit `"mode": "charge"` und optional `"soc"`. Ältere Proxys lehnen einen solchen Plan beim Laden ab (Zeitplan aus).
+- **Taste Z** auf `/zeitplan` führt zurück zum Dashboard (wie **Z** im Dashboard zum Zeitplan). Nicht beim Tippen in Eingabefeldern; bei ungespeicherten Änderungen fragt der Browser nach.
+- Home-Assistant-App 6.2.0.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 6.1.0
 
 **Ziel:** Der konfigurierte Sollwert des Controllers kommt auf Wunsch nach ThingsBoard, als Attribut beim Gerät „Netz“. Keine Änderung an den Shelly-Scripten und am Regler.

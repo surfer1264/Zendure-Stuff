@@ -99,7 +99,7 @@ The **Devices | Energy flow** switch changes the view. The round **Details** but
 | **Charge bar** | state of charge (SOC). Hatched: below the reserve (`minSoc`) and above the charge limit. Below it the working range, e.g. `Range 15–100 %`, and the usable share. On the right "100 %: N days ago", tap shows the date ([Last full charge](readme_EN.md#last-full-charge)) |
 | **Values** | PV, battery (+ charging, − discharging) and off-grid. Below them temperature and weakest cell |
 | **Notices** | deviations only: full or empty blocked, `socSet`/`minSoc` differing, export blocked, discharge disabled, manual charging active. Otherwise "No notices" |
-| **Schedule** | only with an active [schedule](#schedule): state and next change, e.g. "Schedule · blocked until 17:00", below it a bar for today (teal = zero feed-in, orange = fixed discharge, red line = now). Tap opens the schedule |
+| **Schedule** | only with an active [schedule](#schedule): state and next change, e.g. "Schedule · blocked until 17:00", below it a bar for today (teal = zero feed-in, orange = fixed discharge, blue = charge, red line = now). Tap opens the schedule |
 | **Settings** | tabs **Control · Off-grid · Charge**, only when unlocked. "Off-grid" only for devices with an off-grid output. After loading the page and after unlocking each card shows "Control"; drafts not applied are discarded |
 | **Technical details** | raw values, only with **Details** |
 
@@ -139,22 +139,23 @@ Set up under **View → Feed-in**:
 
 ### Schedule
 
-The proxy enables and blocks discharging by time of day. You plan **discharge windows**; outside them discharging is blocked. A plan applies to all devices, charging is not affected. Windows must not overlap.
+The proxy enables and blocks discharging by time of day and charges from the grid at set times. You plan **discharge windows** and **charge windows**; outside the discharge windows discharging is blocked. A plan applies to all devices. Windows must not overlap, but may directly follow each other.
 
 Mode per window:
 
 - **Zero feed-in** – the controller follows the meter.
 - **Fixed discharge** – fixed power (`zdmc_dischargeFixed`), from `dischargeStartupPower` up to the sum of `maxOutput` of all devices.
+- **Charge** – from the grid at full power (`maxInputPower` per device), optionally **to %** (1–99). Empty = until the window ends or the battery is full.
 
-Open via **View → Schedule**, key **Z** or `http://<proxy-address>:8000/zeitplan`.
+Open via **View → Schedule**, key **Z** or `http://<proxy-address>:8000/zeitplan`. Back to the dashboard with **←** or **Z** again.
 
 **Requirement:** watchdog on in the zendash script (`watchdog.enabled: true`). Only monitored devices (`watch: true`) are switched.
 
 | Area | Content |
 | --- | --- |
 | **Schedule active** | schedule on/off, the windows are kept |
-| **Today** | per device state, timeline (teal = zero feed-in, orange = fixed discharge, grey = blocked, red line = now) and the **follows** switch. Devices that do not follow are never switched by the proxy (e.g. to supply an off-grid socket) |
-| **Discharge windows** | list of windows. Tap opens: from/to, mode (power for "fixed discharge"), weekdays, shortcuts "daily · Mon–Fri · Sat, Sun". Windows past midnight count for the start day |
+| **Today** | per device state, timeline (teal = zero feed-in, orange = fixed discharge, blue = charge, grey = blocked, red line = now) and the **follows** switch. Devices that do not follow are never switched by the proxy (e.g. to supply an off-grid socket) |
+| **Windows** | list of windows. Tap opens: from/to, mode (power for "fixed discharge", target "to %" for "charge"), weekdays, shortcuts "daily · Mon–Fri · Sat, Sun". Windows past midnight count for the start day |
 | **Save schedule** | appears after a change, applies immediately |
 
 **Switching rules:**
@@ -165,10 +166,18 @@ Open via **View → Schedule**, key **Z** or `http://<proxy-address>:8000/zeitpl
 - **Full battery** (`socLimit` 1) while blocked: the device is enabled so that solar power gets through.
 - **Device offline:** blocking still works, enabling only after it returns. Display "Schedule · device offline".
 
+**Charge windows:**
+
+- **Start** at the beginning of the window like **Start manual charging** with "Max": discharging and grid charging off, charging power `maxInputPower`. The device card shows "manual charging active" and "Schedule · charging until 06:00" or "Schedule · charging to 80 %, at most until 06:00".
+- **No start** if the device has already reached the target, is full (`socLimit` 1) or is already charging manually. If it is offline, charging starts as soon as it is reachable again within the window.
+- **End** at the target, with a full battery (`socLimit` 1, regardless of `socSet`) or when the window ends. Then the state from before charging applies again; outside the discharge windows discharging stays blocked.
+- **Cancel:** **Stop manual charging** in the device card. The schedule does not restart it in the same window.
+- **Proxy restart** within the window: a running charge is ended as planned, a new one only starts in the next charge window.
+
 **Good to know:**
 
 - The schedule runs in the proxy on its clock. If it differs from the phone's clock by more than 3 min, a note appears. If the proxy is off, the last state stays.
-- Only `zdmc_devN_dischargeAllowed` and `zdmc_dischargeFixed` are written. Between planned times the proxy checks every 2 min using values that are fetched anyway.
+- Only `zdmc_devN_dischargeAllowed` and `zdmc_dischargeFixed` are written, in a charge window also `zdmc_devN_reverse` and `zdmc_devN_inputLimit`. Between planned times the proxy checks every 2 min, during a charge window every minute, using values that are fetched anyway.
 - The fixed power applies to all devices allowed to discharge, including those that do not follow the schedule. If a device charges from surplus, the fixed power is shared by the others.
 - Storage: `zendure_schedule_config.json` next to the proxy configuration (Home Assistant: `/data`).
 

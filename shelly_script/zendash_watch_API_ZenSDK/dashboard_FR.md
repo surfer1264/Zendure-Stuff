@@ -99,7 +99,7 @@ La bascule **Appareils | Flux d'énergie** change de vue. Le bouton rond **Déta
 | **Barre de charge** | état de charge (SOC). Hachuré : sous la réserve (`minSoc`) et au-dessus de la limite de charge. En dessous la plage de travail, p. ex. `Plage 15–100 %`, et la part utilisable. À droite « 100 % : il y a N jours », un appui affiche la date ([Dernière charge complète](readme_FR.md#dernière-charge-complète)) |
 | **Valeurs** | PV, batterie (+ charge, − décharge) et hors réseau. En dessous température et cellule la plus faible |
 | **Remarques** | seulement les écarts : pleine ou vide bloquée, `socSet`/`minSoc` différents, export interdit, décharge bloquée, charge manuelle active. Sinon « Aucune remarque » |
-| **Planning** | seulement avec un [planning](#planning) actif : état et prochain changement, p. ex. « Planning · bloqué jusqu'à 17:00 », en dessous une barre pour aujourd'hui (turquoise = injection zéro, orange = décharge fixe, trait rouge = maintenant). Un appui ouvre le planning |
+| **Planning** | seulement avec un [planning](#planning) actif : état et prochain changement, p. ex. « Planning · bloqué jusqu'à 17:00 », en dessous une barre pour aujourd'hui (turquoise = injection zéro, orange = décharge fixe, bleu = charge, trait rouge = maintenant). Un appui ouvre le planning |
 | **Réglages** | onglets **Régulation · Hors réseau · Charge**, seulement déverrouillé. « Hors réseau » seulement pour les appareils avec sortie hors réseau. Après le chargement de la page et après le déverrouillage, chaque carte est sur « Régulation » ; les brouillons non appliqués sont abandonnés |
 | **Détails techniques** | valeurs brutes, seulement avec **Détails** |
 
@@ -139,22 +139,23 @@ Configuration sous **Affichage → Injection** :
 
 ### Planning
 
-Le proxy autorise et bloque la décharge selon l'heure. On planifie des **plages de décharge** ; en dehors, la décharge est bloquée. Un planning vaut pour tous les appareils, la charge n'est pas concernée. Les plages ne doivent pas se chevaucher.
+Le proxy autorise et bloque la décharge selon l'heure et charge sur le réseau à heures fixes. On planifie des **plages de décharge** et des **plages de charge** ; en dehors des plages de décharge, la décharge est bloquée. Un planning vaut pour tous les appareils. Les plages ne doivent pas se chevaucher, mais peuvent se suivre directement.
 
 Mode par plage :
 
 - **Injection zéro** – le régulateur suit le compteur.
 - **Décharge fixe** – puissance fixe (`zdmc_dischargeFixed`), de `dischargeStartupPower` jusqu'à la somme des `maxOutput` de tous les appareils.
+- **Charge** – sur le réseau à pleine puissance (`maxInputPower` par appareil), en option **jusqu'à %** (1–99). Vide = jusqu'à la fin de la plage ou batterie pleine.
 
-Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du-proxy>:8000/zeitplan`.
+Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du-proxy>:8000/zeitplan`. Retour au tableau de bord avec **←** ou de nouveau **Z**.
 
 **Prérequis :** watchdog actif dans le script zendash (`watchdog.enabled: true`). Seuls les appareils surveillés (`watch: true`) sont commutés.
 
 | Zone | Contenu |
 | --- | --- |
 | **Planning actif** | planning activé/désactivé, les plages sont conservées |
-| **Aujourd'hui** | par appareil l'état, une frise (turquoise = injection zéro, orange = décharge fixe, gris = bloqué, trait rouge = maintenant) et l'interrupteur **suit**. Les appareils qui ne suivent pas ne sont jamais commutés par le proxy (p. ex. pour alimenter une prise hors réseau) |
-| **Plages de décharge** | liste des plages. Un appui ouvre : de/à, mode (puissance pour « décharge fixe »), jours, raccourcis « tous les jours · lun–ven · sam, dim ». Les plages après minuit comptent pour le jour de début |
+| **Aujourd'hui** | par appareil l'état, une frise (turquoise = injection zéro, orange = décharge fixe, bleu = charge, gris = bloqué, trait rouge = maintenant) et l'interrupteur **suit**. Les appareils qui ne suivent pas ne sont jamais commutés par le proxy (p. ex. pour alimenter une prise hors réseau) |
+| **Plages** | liste des plages. Un appui ouvre : de/à, mode (puissance pour « décharge fixe », objectif « jusqu'à % » pour « charge »), jours, raccourcis « tous les jours · lun–ven · sam, dim ». Les plages après minuit comptent pour le jour de début |
 | **Enregistrer le planning** | apparaît après une modification, s'applique immédiatement |
 
 **Règles de commutation :**
@@ -165,10 +166,18 @@ Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du
 - **Batterie pleine** (`socLimit` 1) pendant un blocage : l'appareil est libéré pour laisser passer le solaire.
 - **Appareil hors ligne :** le blocage fonctionne quand même, la libération seulement après son retour. Affichage « Planning · appareil hors ligne ».
 
+**Plages de charge :**
+
+- **Démarrage** au début de la plage comme **Démarrer la charge manuelle** avec « Max » : décharge et charge réseau désactivées, puissance de charge `maxInputPower`. La carte de l'appareil affiche « charge manuelle active » et « Planning · charge jusqu'à 06:00 » ou « Planning · charge jusqu'à 80 %, au plus jusqu'à 06:00 ».
+- **Pas de démarrage** si l'appareil a déjà atteint l'objectif, est plein (`socLimit` 1) ou charge déjà manuellement. S'il est hors ligne, la charge démarre dès qu'il est de nouveau joignable pendant la plage.
+- **Fin** à l'objectif, batterie pleine (`socLimit` 1, indépendamment de `socSet`) ou en fin de plage. Ensuite, l'état d'avant la charge revient ; en dehors des plages de décharge, la décharge reste bloquée.
+- **Annuler :** **Arrêter la charge manuelle** sur la carte de l'appareil. Le planning ne la relance pas dans la même plage.
+- **Redémarrage du proxy** pendant la plage : une charge en cours est terminée comme prévu, une nouvelle ne démarre qu'à la prochaine plage de charge.
+
 **Bon à savoir :**
 
 - Le planning tourne dans le proxy et suit son horloge. Si elle diffère de plus de 3 min de celle du téléphone, une remarque s'affiche. Si le proxy est arrêté, le dernier état reste.
-- Seuls `zdmc_devN_dischargeAllowed` et `zdmc_dischargeFixed` sont écrits. Entre les heures prévues, le proxy contrôle toutes les 2 min avec les valeurs déjà relevées.
+- Seuls `zdmc_devN_dischargeAllowed` et `zdmc_dischargeFixed` sont écrits, dans une plage de charge aussi `zdmc_devN_reverse` et `zdmc_devN_inputLimit`. Entre les heures prévues, le proxy contrôle toutes les 2 min, pendant une plage de charge chaque minute, avec les valeurs déjà relevées.
 - La puissance fixe vaut pour tous les appareils autorisés à décharger, y compris ceux qui ne suivent pas le planning. Si un appareil charge un surplus, la puissance fixe se répartit sur les autres.
 - Emplacement : `zendure_schedule_config.json` à côté de la configuration du proxy (Home Assistant : `/data`).
 
