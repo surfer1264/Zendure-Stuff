@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-11-29T14:13:22Z",
+  "generated": "2026-11-29T14:43:54Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -454,13 +454,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "6.2.0",
+      "version": "6.2.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/85422905f370818ee34f1eeebf3b88b9887028a4/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/0d522b9486a08ab02cc92b7263fd4901cf582f8d/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Neue Betriebsart „Laden“** für Fenster auf `/zeitplan`, mit optionalem Ziel **bis %** (1–99). Lade- und Entladefenster dürfen sich nicht überschneiden, aber direkt aneinander anschließen. Außerhalb der Entladefenster bleibt Entladen gesperrt, also auch im Ladefenster.",
-        "**Start am Fensterbeginn** für jedes Gerät, das dem Plan folgt: ein `kvs_set_api`-Aufruf mit `dischargeAllowed` 0, `reverse` 0 und `inputLimit` = `maxInputPower` (wie „Max“ im Dashboard). `zendash_watch` merkt sich dabei wie beim Dashboard den Zustand vor dem Laden.",
-        "**Nicht gestartet** wird, wenn das Gerät schon das Ziel erreicht hat, voll ist (`socLimit` 1) oder schon manuell lädt. Ist es offline, startet das Laden, sobald es im Fenster wieder erreichbar ist."
+        "**Fehler behoben – Laden lief bis voll:** Kam der Start auf dem Shelly an, aber die Antwort nicht beim Proxy (z. B. Zeitüberschreitung), hielt der Plan das Laden für ein manuelles und ließ es in Ruhe. Ziel „bis %“ und Fensterende griffen dann nicht. Jetzt gilt ein Gerät, das nach einem Startversuch des Plans lädt, als vom Plan gestartet.",
+        "**Ein Aufruf je Gerät:** Laden starten und beenden schickt der Proxy je Gerät in einem eigenen `kvs_set_api`-Aufruf, nacheinander mit 1,5 s Pause – wie das Dashboard, das immer nur ein Gerät schreibt. Sperre und Fix-Leistung des Entladeplans gehen vorher in einem eigenen Aufruf raus. Bisher steckte alles in einem Aufruf; bei zwei Geräten bis zu 8 Keys, was mit eigenem Controller-Shelly (`kvsHost`) an die 25 s Zeitlimit kommen konnte.",
+        "**Abgebrochener Start wird zurückgesetzt:** Kommt ein Start nur teilweise an (z. B. „Laden vom Netz“ schon aus, Ladeleistung noch nicht gesetzt) und wird er nicht mehr nachgeholt – Ziel erreicht, Fensterende oder Plan aus –, stellt der Proxy „Laden vom Netz“ und die Ladeleistung wieder auf den Stand vor dem Versuch. „Entladen erlaubt“ schaltet wie bisher der Entladeplan, bei ausgeschaltetem Plan kommt auch dieser Schalter zurück. Log: „Ladestart kam nur teilweise an – Schalter zurückgesetzt“."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -469,6 +469,15 @@
       },
       "history": [
         {
+          "version": "6.2.0",
+          "changes": [
+            "**Neue Betriebsart „Laden“** für Fenster auf `/zeitplan`, mit optionalem Ziel **bis %** (1–99). Lade- und Entladefenster dürfen sich nicht überschneiden, aber direkt aneinander anschließen. Außerhalb der Entladefenster bleibt Entladen gesperrt, also auch im Ladefenster.",
+            "**Start am Fensterbeginn** für jedes Gerät, das dem Plan folgt: ein `kvs_set_api`-Aufruf mit `dischargeAllowed` 0, `reverse` 0 und `inputLimit` = `maxInputPower` (wie „Max“ im Dashboard). `zendash_watch` merkt sich dabei wie beim Dashboard den Zustand vor dem Laden.",
+            "**Nicht gestartet** wird, wenn das Gerät schon das Ziel erreicht hat, voll ist (`socLimit` 1) oder schon manuell lädt. Ist es offline, startet das Laden, sobald es im Fenster wieder erreichbar ist."
+          ],
+          "notice": null
+        },
+        {
           "version": "6.1.0",
           "changes": [
             "**Neues Häkchen auf `/thingsboard`:** „Sollwert des Controllers (W) als Attribut `setpoint`“, Standard **aus**. Bestehende Einstellungen bleiben unverändert, ohne Häkchen fragt der Proxy nichts zusätzlich ab.",
@@ -545,15 +554,6 @@
           "changes": [
             "**Offgrid-Linie:** Bei Geräten ohne Offgrid-Steckdose (z. B. SolarFlow 800) war in 5.7.1 nur der Knoten ausgeblendet, Linie und Spur blieben stehen. Jetzt verschwinden beide mit dem Knoten.",
             "Home-Assistant-App 5.7.2.0. Der Proxy ändert sich nur in der Versionsnummer."
-          ],
-          "notice": null
-        },
-        {
-          "version": "5.7.1",
-          "changes": [
-            "**Offgrid nur mit Steckdose:** Knoten, Linie und Punkte erscheinen nur, wenn im gewählten Ausschnitt mindestens ein Gerät eine Offgrid-Steckdose hat (bei „Gesamt“ irgendein Gerät, sonst genau das gewählte). Erkannt wird das wie beim Reiter „Offgrid“ an `offGrid` (Report `gridOffPower`). Bisher stand der Knoten immer da, ohne Steckdose mit „nicht belegt“.",
-            "**Gemischte Anlagen:** Bei „Gesamt“ zählt die Summe der Geräte mit Steckdose. Ein einzeln gewähltes Gerät ohne Steckdose zeigt keinen Offgrid-Knoten.",
-            "**Kein Flackern:** Der Browser merkt sich je Gerät „hat Steckdose“ (`localStorage`). Ist ein solches Gerät offline, bleibt der Knoten stehen und zeigt „keine Daten“. Meldet ein Gerät online keinen Offgrid-Wert mehr (z. B. nach einem Tausch), oder ist es nicht mehr konfiguriert, fällt es aus der Merkliste."
           ],
           "notice": null
         }
@@ -561,18 +561,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "6.2.0",
+      "version": "6.2.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/85422905f370818ee34f1eeebf3b88b9887028a4/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/0d522b9486a08ab02cc92b7263fd4901cf582f8d/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Neue Betriebsart „Laden“** für Fenster auf `/zeitplan`, mit optionalem Ziel **bis %** (1–99). Lade- und Entladefenster dürfen sich nicht überschneiden, aber direkt aneinander anschließen. Außerhalb der Entladefenster bleibt Entladen gesperrt, also auch im Ladefenster.",
-        "**Start am Fensterbeginn** für jedes Gerät, das dem Plan folgt: ein `kvs_set_api`-Aufruf mit `dischargeAllowed` 0, `reverse` 0 und `inputLimit` = `maxInputPower` (wie „Max“ im Dashboard). `zendash_watch` merkt sich dabei wie beim Dashboard den Zustand vor dem Laden.",
-        "**Nicht gestartet** wird, wenn das Gerät schon das Ziel erreicht hat, voll ist (`socLimit` 1) oder schon manuell lädt. Ist es offline, startet das Laden, sobald es im Fenster wieder erreichbar ist."
+        "**Fehler behoben – Laden lief bis voll:** Kam der Start auf dem Shelly an, aber die Antwort nicht beim Proxy (z. B. Zeitüberschreitung), hielt der Plan das Laden für ein manuelles und ließ es in Ruhe. Ziel „bis %“ und Fensterende griffen dann nicht. Jetzt gilt ein Gerät, das nach einem Startversuch des Plans lädt, als vom Plan gestartet.",
+        "**Ein Aufruf je Gerät:** Laden starten und beenden schickt der Proxy je Gerät in einem eigenen `kvs_set_api`-Aufruf, nacheinander mit 1,5 s Pause – wie das Dashboard, das immer nur ein Gerät schreibt. Sperre und Fix-Leistung des Entladeplans gehen vorher in einem eigenen Aufruf raus. Bisher steckte alles in einem Aufruf; bei zwei Geräten bis zu 8 Keys, was mit eigenem Controller-Shelly (`kvsHost`) an die 25 s Zeitlimit kommen konnte.",
+        "**Abgebrochener Start wird zurückgesetzt:** Kommt ein Start nur teilweise an (z. B. „Laden vom Netz“ schon aus, Ladeleistung noch nicht gesetzt) und wird er nicht mehr nachgeholt – Ziel erreicht, Fensterende oder Plan aus –, stellt der Proxy „Laden vom Netz“ und die Ladeleistung wieder auf den Stand vor dem Versuch. „Entladen erlaubt“ schaltet wie bisher der Entladeplan, bei ausgeschaltetem Plan kommt auch dieser Schalter zurück. Log: „Ladestart kam nur teilweise an – Schalter zurückgesetzt“."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "6.2.0",
+          "changes": [
+            "**Neue Betriebsart „Laden“** für Fenster auf `/zeitplan`, mit optionalem Ziel **bis %** (1–99). Lade- und Entladefenster dürfen sich nicht überschneiden, aber direkt aneinander anschließen. Außerhalb der Entladefenster bleibt Entladen gesperrt, also auch im Ladefenster.",
+            "**Start am Fensterbeginn** für jedes Gerät, das dem Plan folgt: ein `kvs_set_api`-Aufruf mit `dischargeAllowed` 0, `reverse` 0 und `inputLimit` = `maxInputPower` (wie „Max“ im Dashboard). `zendash_watch` merkt sich dabei wie beim Dashboard den Zustand vor dem Laden.",
+            "**Nicht gestartet** wird, wenn das Gerät schon das Ziel erreicht hat, voll ist (`socLimit` 1) oder schon manuell lädt. Ist es offline, startet das Laden, sobald es im Fenster wieder erreichbar ist."
+          ],
+          "notice": null
+        },
         {
           "version": "6.1.0",
           "changes": [
@@ -650,15 +659,6 @@
           "changes": [
             "**Offgrid-Linie:** Bei Geräten ohne Offgrid-Steckdose (z. B. SolarFlow 800) war in 5.7.1 nur der Knoten ausgeblendet, Linie und Spur blieben stehen. Jetzt verschwinden beide mit dem Knoten.",
             "Home-Assistant-App 5.7.2.0. Der Proxy ändert sich nur in der Versionsnummer."
-          ],
-          "notice": null
-        },
-        {
-          "version": "5.7.1",
-          "changes": [
-            "**Offgrid nur mit Steckdose:** Knoten, Linie und Punkte erscheinen nur, wenn im gewählten Ausschnitt mindestens ein Gerät eine Offgrid-Steckdose hat (bei „Gesamt“ irgendein Gerät, sonst genau das gewählte). Erkannt wird das wie beim Reiter „Offgrid“ an `offGrid` (Report `gridOffPower`). Bisher stand der Knoten immer da, ohne Steckdose mit „nicht belegt“.",
-            "**Gemischte Anlagen:** Bei „Gesamt“ zählt die Summe der Geräte mit Steckdose. Ein einzeln gewähltes Gerät ohne Steckdose zeigt keinen Offgrid-Knoten.",
-            "**Kein Flackern:** Der Browser merkt sich je Gerät „hat Steckdose“ (`localStorage`). Ist ein solches Gerät offline, bleibt der Knoten stehen und zeigt „keine Daten“. Meldet ein Gerät online keinen Offgrid-Wert mehr (z. B. nach einem Tausch), oder ist es nicht mehr konfiguriert, fällt es aus der Merkliste."
           ],
           "notice": null
         }
