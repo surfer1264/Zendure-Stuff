@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-11-29T15:41:49Z",
+  "generated": "2026-11-29T16:16:19Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -454,13 +454,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "6.2.2",
+      "version": "6.3.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/93f4cce50d9ca512bc852a91d5889df14f3a393e/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/f179d844136771c0410d6b73d7cde75bb893b7fc/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Fehler behoben – manuelles Laden nach dem Ladefenster wurde beendet:** Am Fensterende wartete der Plan bis zu einer Minute auf die Bestätigung in `config_api`. Startete man in dieser Zeit im Dashboard das manuelle Laden, schickte der Plan das Ende noch einmal und brach es ab. Jetzt schickt er nach einem erfolgreich geschriebenen Ende keins mehr nach; ein Laden danach läuft bis zum Beenden von Hand oder bis `socLimit` 1.",
-        "**Wechselminute zwischen Laden und Entladen:** Folgen Lade- und Entladefenster direkt aufeinander (in beide Richtungen), gilt die erste Minute als gesperrt. An der Planzeit schließt der Proxy das alte Fenster ab (Laden beenden mit „Entladen aus“ bzw. Entladen sperren, Fix-Leistung 0), eine Minute später beginnt er das neue. Beenden und Beginnen landen so nie im selben Durchlauf in der KVS, und das Gerät wechselt die Richtung über Standby – auch beim Wechsel Entladen → Laden, bei dem der Richtungswechsel-Schutz des Controllers nicht greift. Wechsel ohne Richtungsumkehr (Nulleinspeisung ↔ fix, Laden ↔ Laden, gesperrt ↔ …) bleiben ohne Pause. Die Anzeige „bis …“ berücksichtigt die Minute.",
-        "**Versionsnummer in `zeitplan.py` und `ts_bridge.py`:** Beide tragen jetzt `VERSION`, immer gleich der Proxy-Version. Der Proxy schreibt sie beim Start ins Protokoll und warnt, wenn eine Datei nicht passt, z. B. „WARNUNG: zeitplan.py ist aelter als 6.2.2, Proxy 6.2.2 – bitte alle Proxy-Dateien aus demselben Release verwenden“. Betrifft vor allem das Python-Script und Synology, wo die Dateien einzeln getauscht werden."
+        "**Bedienungsprotokoll `[dashboard]`:** Jede Änderung, die über den Proxy läuft (`kvs_set_api`), erscheint als lesbare Zeile – auch mit `-q`, also im Protokoll der Home-Assistant-App. Beispiele: `[dashboard] SF800: Manuelles Laden gestartet (800 W)`, `[dashboard] SF800: Manuelles Laden beendet`, `[dashboard] Sollwert -10 W`, `[dashboard] SF2400: Reserve 25 %`, `[dashboard] SF2400: Entladen erlaubt aus`, `[dashboard] Fix-Entladung 300 W`, `[dashboard] Entlade-Sperre 5 %`, Offgrid EIN/Oeko/AUS.",
+        "Nicht angekommene Änderungen mit Zusatz „nicht übernommen (HTTP …)“ bzw. „nicht vollständig übernommen“.",
+        "Außerdem: Einrichtung gespeichert (nur Script-Nummer), ThingSpeak-/ThingsBoard-Einstellungen gespeichert, Einspeisung im Energiefluss gespeichert (an/aus). Zeitplan-Änderungen stehen wie bisher als `[zeitplan] Plan gespeichert …` drin."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -469,6 +469,15 @@
       },
       "history": [
         {
+          "version": "6.2.2",
+          "changes": [
+            "**Fehler behoben – manuelles Laden nach dem Ladefenster wurde beendet:** Am Fensterende wartete der Plan bis zu einer Minute auf die Bestätigung in `config_api`. Startete man in dieser Zeit im Dashboard das manuelle Laden, schickte der Plan das Ende noch einmal und brach es ab. Jetzt schickt er nach einem erfolgreich geschriebenen Ende keins mehr nach; ein Laden danach läuft bis zum Beenden von Hand oder bis `socLimit` 1.",
+            "**Wechselminute zwischen Laden und Entladen:** Folgen Lade- und Entladefenster direkt aufeinander (in beide Richtungen), gilt die erste Minute als gesperrt. An der Planzeit schließt der Proxy das alte Fenster ab (Laden beenden mit „Entladen aus“ bzw. Entladen sperren, Fix-Leistung 0), eine Minute später beginnt er das neue. Beenden und Beginnen landen so nie im selben Durchlauf in der KVS, und das Gerät wechselt die Richtung über Standby – auch beim Wechsel Entladen → Laden, bei dem der Richtungswechsel-Schutz des Controllers nicht greift. Wechsel ohne Richtungsumkehr (Nulleinspeisung ↔ fix, Laden ↔ Laden, gesperrt ↔ …) bleiben ohne Pause. Die Anzeige „bis …“ berücksichtigt die Minute.",
+            "**Versionsnummer in `zeitplan.py` und `ts_bridge.py`:** Beide tragen jetzt `VERSION`, immer gleich der Proxy-Version. Der Proxy schreibt sie beim Start ins Protokoll und warnt, wenn eine Datei nicht passt, z. B. „WARNUNG: zeitplan.py ist aelter als 6.2.2, Proxy 6.2.2 – bitte alle Proxy-Dateien aus demselben Release verwenden“. Betrifft vor allem das Python-Script und Synology, wo die Dateien einzeln getauscht werden."
+          ],
+          "notice": null
+        },
+        {
           "version": "6.2.1",
           "changes": [
             "**Fehler behoben – Laden lief bis voll:** Kam der Start auf dem Shelly an, aber die Antwort nicht beim Proxy (z. B. Zeitüberschreitung), hielt der Plan das Laden für ein manuelles und ließ es in Ruhe. Ziel „bis %“ und Fensterende griffen dann nicht. Jetzt gilt ein Gerät, das nach einem Startversuch des Plans lädt, als vom Plan gestartet.",
@@ -546,15 +555,6 @@
             "**Taste „Details“** (technische Details) sitzt jetzt im Umschalter: **Geräte | Energiefluss | Details**, durch einen dünnen Strich abgesetzt, weil sie unabhängig ein/aus schaltet. Sichtbar in beiden Ansichten, eingeschaltet farbig hinterlegt wie die gewählte Ansicht. Der Zustand wird weiter pro Browser gemerkt, Tastenkürzel **T** und „Ansicht zurücksetzen“ wirken wie bisher.",
             "**Menü „Ansicht“:** die Zeile „Technische Details“ entfällt.",
             "Home-Assistant-App 5.8.1.0. Der Proxy ändert sich nur in der Versionsnummer."
-          ],
-          "notice": null
-        },
-        {
-          "version": "5.8.0",
-          "changes": [
-            "**Tastenkürzel auf der Startseite:** **Z** öffnet den Zeitplan, **T** schaltet Technische Details ein/aus, **O** klappt die Übersicht auf/zu, **?** zeigt die Kürzel 6 s lang unten an. Ohne Zeitplan im Proxy meldet **Z** „Zeitplan nicht verfügbar“.",
-            "**Keine Konflikte:** Die Kürzel greifen nicht beim Tippen in Eingabefeldern und nicht mit Strg, Alt oder Cmd. Groß- und Kleinschreibung ist egal.",
-            "**Menü „Ansicht“:** neue Zeile „Tastenkürzel“ mit der Liste. Die Schalter tragen `aria-keyshortcuts` für Screenreader."
           ],
           "notice": null
         }
@@ -562,18 +562,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "6.2.2",
+      "version": "6.3.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/93f4cce50d9ca512bc852a91d5889df14f3a393e/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/f179d844136771c0410d6b73d7cde75bb893b7fc/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Fehler behoben – manuelles Laden nach dem Ladefenster wurde beendet:** Am Fensterende wartete der Plan bis zu einer Minute auf die Bestätigung in `config_api`. Startete man in dieser Zeit im Dashboard das manuelle Laden, schickte der Plan das Ende noch einmal und brach es ab. Jetzt schickt er nach einem erfolgreich geschriebenen Ende keins mehr nach; ein Laden danach läuft bis zum Beenden von Hand oder bis `socLimit` 1.",
-        "**Wechselminute zwischen Laden und Entladen:** Folgen Lade- und Entladefenster direkt aufeinander (in beide Richtungen), gilt die erste Minute als gesperrt. An der Planzeit schließt der Proxy das alte Fenster ab (Laden beenden mit „Entladen aus“ bzw. Entladen sperren, Fix-Leistung 0), eine Minute später beginnt er das neue. Beenden und Beginnen landen so nie im selben Durchlauf in der KVS, und das Gerät wechselt die Richtung über Standby – auch beim Wechsel Entladen → Laden, bei dem der Richtungswechsel-Schutz des Controllers nicht greift. Wechsel ohne Richtungsumkehr (Nulleinspeisung ↔ fix, Laden ↔ Laden, gesperrt ↔ …) bleiben ohne Pause. Die Anzeige „bis …“ berücksichtigt die Minute.",
-        "**Versionsnummer in `zeitplan.py` und `ts_bridge.py`:** Beide tragen jetzt `VERSION`, immer gleich der Proxy-Version. Der Proxy schreibt sie beim Start ins Protokoll und warnt, wenn eine Datei nicht passt, z. B. „WARNUNG: zeitplan.py ist aelter als 6.2.2, Proxy 6.2.2 – bitte alle Proxy-Dateien aus demselben Release verwenden“. Betrifft vor allem das Python-Script und Synology, wo die Dateien einzeln getauscht werden."
+        "**Bedienungsprotokoll `[dashboard]`:** Jede Änderung, die über den Proxy läuft (`kvs_set_api`), erscheint als lesbare Zeile – auch mit `-q`, also im Protokoll der Home-Assistant-App. Beispiele: `[dashboard] SF800: Manuelles Laden gestartet (800 W)`, `[dashboard] SF800: Manuelles Laden beendet`, `[dashboard] Sollwert -10 W`, `[dashboard] SF2400: Reserve 25 %`, `[dashboard] SF2400: Entladen erlaubt aus`, `[dashboard] Fix-Entladung 300 W`, `[dashboard] Entlade-Sperre 5 %`, Offgrid EIN/Oeko/AUS.",
+        "Nicht angekommene Änderungen mit Zusatz „nicht übernommen (HTTP …)“ bzw. „nicht vollständig übernommen“.",
+        "Außerdem: Einrichtung gespeichert (nur Script-Nummer), ThingSpeak-/ThingsBoard-Einstellungen gespeichert, Einspeisung im Energiefluss gespeichert (an/aus). Zeitplan-Änderungen stehen wie bisher als `[zeitplan] Plan gespeichert …` drin."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "6.2.2",
+          "changes": [
+            "**Fehler behoben – manuelles Laden nach dem Ladefenster wurde beendet:** Am Fensterende wartete der Plan bis zu einer Minute auf die Bestätigung in `config_api`. Startete man in dieser Zeit im Dashboard das manuelle Laden, schickte der Plan das Ende noch einmal und brach es ab. Jetzt schickt er nach einem erfolgreich geschriebenen Ende keins mehr nach; ein Laden danach läuft bis zum Beenden von Hand oder bis `socLimit` 1.",
+            "**Wechselminute zwischen Laden und Entladen:** Folgen Lade- und Entladefenster direkt aufeinander (in beide Richtungen), gilt die erste Minute als gesperrt. An der Planzeit schließt der Proxy das alte Fenster ab (Laden beenden mit „Entladen aus“ bzw. Entladen sperren, Fix-Leistung 0), eine Minute später beginnt er das neue. Beenden und Beginnen landen so nie im selben Durchlauf in der KVS, und das Gerät wechselt die Richtung über Standby – auch beim Wechsel Entladen → Laden, bei dem der Richtungswechsel-Schutz des Controllers nicht greift. Wechsel ohne Richtungsumkehr (Nulleinspeisung ↔ fix, Laden ↔ Laden, gesperrt ↔ …) bleiben ohne Pause. Die Anzeige „bis …“ berücksichtigt die Minute.",
+            "**Versionsnummer in `zeitplan.py` und `ts_bridge.py`:** Beide tragen jetzt `VERSION`, immer gleich der Proxy-Version. Der Proxy schreibt sie beim Start ins Protokoll und warnt, wenn eine Datei nicht passt, z. B. „WARNUNG: zeitplan.py ist aelter als 6.2.2, Proxy 6.2.2 – bitte alle Proxy-Dateien aus demselben Release verwenden“. Betrifft vor allem das Python-Script und Synology, wo die Dateien einzeln getauscht werden."
+          ],
+          "notice": null
+        },
         {
           "version": "6.2.1",
           "changes": [
@@ -652,15 +661,6 @@
             "**Taste „Details“** (technische Details) sitzt jetzt im Umschalter: **Geräte | Energiefluss | Details**, durch einen dünnen Strich abgesetzt, weil sie unabhängig ein/aus schaltet. Sichtbar in beiden Ansichten, eingeschaltet farbig hinterlegt wie die gewählte Ansicht. Der Zustand wird weiter pro Browser gemerkt, Tastenkürzel **T** und „Ansicht zurücksetzen“ wirken wie bisher.",
             "**Menü „Ansicht“:** die Zeile „Technische Details“ entfällt.",
             "Home-Assistant-App 5.8.1.0. Der Proxy ändert sich nur in der Versionsnummer."
-          ],
-          "notice": null
-        },
-        {
-          "version": "5.8.0",
-          "changes": [
-            "**Tastenkürzel auf der Startseite:** **Z** öffnet den Zeitplan, **T** schaltet Technische Details ein/aus, **O** klappt die Übersicht auf/zu, **?** zeigt die Kürzel 6 s lang unten an. Ohne Zeitplan im Proxy meldet **Z** „Zeitplan nicht verfügbar“.",
-            "**Keine Konflikte:** Die Kürzel greifen nicht beim Tippen in Eingabefeldern und nicht mit Strg, Alt oder Cmd. Groß- und Kleinschreibung ist egal.",
-            "**Menü „Ansicht“:** neue Zeile „Tastenkürzel“ mit der Liste. Die Schalter tragen `aria-keyshortcuts` für Screenreader."
           ],
           "notice": null
         }
