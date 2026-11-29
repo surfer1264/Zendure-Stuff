@@ -154,6 +154,8 @@ Einrichten unter **Ansicht → Einspeisung**:
 
 ### Zeitplan
 
+<img width="800" alt="image" src="https://github.com/user-attachments/assets/956a9061-5746-400d-b11f-25a91e7ec0b6" />
+
 Der Proxy gibt das Entladen nach Uhrzeit frei, sperrt es und lädt zu festen Zeiten aus dem Netz. Geplant werden **Entladefenster** und **Ladefenster**; außerhalb der Entladefenster ist Entladen gesperrt. Ein Plan gilt für alle Geräte. Fenster dürfen sich nicht überschneiden, aber direkt aneinander anschließen.
 
 Betriebsart je Fenster:
