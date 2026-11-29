@@ -29,3 +29,6 @@ upload_mini.js
 config_local.py
 # simplemon Testmodus --once: enthaelt Seriennummern
 tb_test*.json
+
+# Reaktionszeit-Messung: Ergebnisordner
+shelly_script/reaktionszeit/ergebnis-*/
