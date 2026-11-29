@@ -4,7 +4,7 @@ Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changel
 
 ## 6.2.1.0
 
-- Zeitplan: Ladefenster starten und beenden je Gerät einzeln wie das Dashboard; Laden läuft nach verlorener Antwort nicht mehr bis voll; abgebrochener Start wird zurückgesetzt (siehe Changelog Dashboard und Proxy 6.2.1)
+- Zeitplan: manuelles Laden direkt nach einem Ladefenster wird nicht mehr abgebrochen; Ladefenster starten und beenden je Gerät einzeln wie das Dashboard; Laden läuft nach verlorener Antwort nicht mehr bis voll; abgebrochener Start wird zurückgesetzt (siehe Changelog Dashboard und Proxy 6.2.1)
 
 ## 6.2.0.0
 

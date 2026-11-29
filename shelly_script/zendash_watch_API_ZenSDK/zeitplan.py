@@ -687,7 +687,9 @@ def evaluate_charge(cfg, status, mode, edge, restart, follow, rc):
     rc: id -> {"st": ..., "pre": {...}}, wird geaendert:
       wait - soll laden, Start steht aus (Schreiben offen oder Geraet offline)
       run  - laedt, vom Plan gestartet (bzw. nach Neustart uebernommen)
-      stop - Ende angefordert, wartet auf Bestaetigung in config_api
+      stop - Ende angefordert (Schreiben offen oder fehlgeschlagen)
+      ended - Ende bestaetigt geschrieben; wartet auf config_api, schreibt
+             nichts mehr (laedt das Geraet wieder, ist das Laden von Hand)
       fix  - Start kam nur teilweise an: Schalter werden zurueckgesetzt
       done - in diesem Fenster fertig bzw. nicht gestartet: kein neuer Start
       pre  - Schalter vor dem ersten Startversuch (gesetzt = Start versucht)
@@ -736,6 +738,17 @@ def evaluate_charge(cfg, status, mode, edge, restart, follow, rc):
                 continue
             rc.pop(i, None)                               # zurueckgesetzt
             r = None
+        if r is not None and r["st"] == "ended":
+            # Ende wurde bestaetigt geschrieben. Laedt das Geraet jetzt, hat es
+            # jemand von Hand neu gestartet: nicht noch einmal beenden.
+            if not man:
+                reedge.add(i)
+            if edge or not charging:
+                rc.pop(i, None)
+                r = None
+            else:
+                r["st"] = "done"
+                continue
         if edge:
             if own and man:
                 r["st"] = "run" if charging else "stop"     # Ladefenster -> Ladefenster: weiterladen
@@ -922,6 +935,8 @@ def _write(writes, fixed, cfg, start=None, stop=None):
             if r is not None and r["st"] == "fix":
                 _note("{}: Ladestart kam nur teilweise an - Schalter zurueckgesetzt".format(lbl(i)))
             else:
+                if r is not None and r["st"] == "stop":
+                    r["st"] = "ended"                    # kein zweites Ende (Laden von Hand danach)
                 _note("{}: Laden beendet".format(lbl(i)))
     for i, p in sorted(start.items()):
         if calls:
@@ -992,7 +1007,7 @@ def tick():
         restart = prev is None and not edge
         retry = any(r["want"] is not None for r in _rt["devices"].values()) or _rt["fixed"]["want"] is not None
         # Laden: jede Minute pruefen (Ziel-SoC, Ende, offener Start)
-        charging = any(r["st"] in ("wait", "run", "stop", "fix") for r in _rt["charge"].values())
+        charging = any(r["st"] in ("wait", "run", "stop", "ended", "fix") for r in _rt["charge"].values())
         due = time.monotonic() - _rt["last_check"] >= CHECK_S - 5
         if not (edge or due or retry or charging or prev is None):
             return                                   # zwischen den Planzeiten: alle zwei Minuten
