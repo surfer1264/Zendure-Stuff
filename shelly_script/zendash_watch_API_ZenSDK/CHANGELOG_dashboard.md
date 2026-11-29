@@ -12,13 +12,14 @@ Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard un
 
 **Ziel:** Die Reserve (`minSoc`) folgt auf Wunsch einem Wert je Kalendermonat, z. B. im Winter höher als im Sommer. Keine Änderung an den Shelly-Scripten und am Regler.
 
-- **Monats-Reserve auf `/zeitplan`:** eigener Abschnitt mit Schalter und zwölf Werten (Jan–Dez). Ein Wert gilt für alle Geräte, unabhängig vom Ein/Aus des Zeitplans und ohne Watchdog-Bedingung. Standard aus.
-- **Geschrieben** wird der bestehende Key `zdmc_devN_minSoc` – wie eine Reserve-Änderung im Dashboard. Nur zum Monatswechsel, beim Einschalten, nach dem Speichern geänderter Werte und nach einem Proxy-Start, wenn ein Monatswechsel verpasst wurde. Dazwischen nichts: Eine Reserve von Hand bleibt bis zum nächsten Monatswechsel.
+- **minSoc-Reserve auf `/zeitplan`:** eigener Abschnitt mit Schalter und zwölf Werten (Jan–Dez). Ein Wert gilt für alle Geräte. Standard aus.
+- **Geschrieben** wird der bestehende Key `zdmc_devN_minSoc` – wie eine Reserve-Änderung im Dashboard. Zum Monatswechsel, beim Einschalten, nach dem Speichern geänderter Werte und nach einem Proxy-Start, wenn ein Monatswechsel verpasst wurde.
+- **Täglicher Abgleich zum Sonnenuntergang:** Reserve aller Geräte mit dem Monatswert vergleichen, nur bei Abweichung schreiben. Eine Reserve von Hand gilt bis zum nächsten Sonnenuntergang. Uhrzeit aus dem Standort des Shellys (gleiche Rechnung wie die Anzeige im Dashboard), ohne Standort 18:00. Ohne Abweichung keine Zeile im Protokoll, nur eine `config_api`-Abfrage am Tag.
 - **Nie gleichzeitig:** höchstens ein Gerät je Minute und nie in einer Minute, in der der Zeitplan schreibt (Laden starten/beenden, Entladen sperren/freigeben). Beginnt um 00:00 am Monatsersten ein Ladefenster, folgt die Reserve eine Minute später.
 - **Grenzen wie im Regler:** 10 % bis `maxSoc` − 5 des Geräts mit dem kleinsten `maxSoc`; größere Werte lehnt die Seite beim Speichern ab. Ein Gerät, das den Wert nicht annimmt (Grenze, Ablehnung, 5 Fehlversuche), wird bis zum nächsten Wechsel ausgelassen und auf der Seite gemeldet.
-- **Protokoll:** jeder Schritt als `[zeitplan] Monats-Reserve …`, auch im Protokoll der Home-Assistant-App.
-- Neue Datei `zendure_minsoc_state.json` neben dem Plan (zuletzt angewendeter Monat). Ältere Plandateien ohne Monats-Reserve gelten weiter (Monats-Reserve aus).
-- Ladefenster, Wechselminute und Entladeplan aus 6.2.x unverändert (Tests des Zeitplans unverändert bestanden, dazu ein Test für Monatswechsel mit gleichzeitigem Ladefenster).
+- **Protokoll:** jeder Schritt als `[zeitplan] minSoc-Reserve …`, auch im Protokoll der Home-Assistant-App.
+- Neue Datei `zendure_minsoc_state.json` neben dem Plan (zuletzt angewendeter Monat). Ältere Plandateien ohne minSoc-Reserve gelten weiter (minSoc-Reserve aus).
+- Ladefenster, Wechselminute und Entladeplan aus 6.2.x unverändert (Tests des Zeitplans unverändert bestanden, dazu Tests für Monatswechsel mit gleichzeitigem Ladefenster und für den täglichen Abgleich mit und ohne Standort).
 - Home-Assistant-App 6.4.0.0.
 
 Keine Änderung am CONFIG-Block nötig.

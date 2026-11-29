@@ -69,7 +69,7 @@ Regeln (je Geraet):
   - Nach einem Neustart des Proxys greift der Plan beim naechsten Wechsel,
     nach dem Speichern eines geaenderten Plans sofort.
 
-Monats-Reserve (minSoC je Kalendermonat):
+minSoc-Reserve (minSoC je Kalendermonat):
   - Im Plan unter "minSoc": {"enabled", "values": [12 Werte Jan..Dez in %]}.
     Ein Wert fuer alle Geraete, unabhaengig vom Ein/Aus des Zeitplans und
     ohne Watchdog-Bedingung. Gepflegt auf /zeitplan.
@@ -81,11 +81,15 @@ Monats-Reserve (minSoC je Kalendermonat):
     zuletzt angewendete Monat steht in MINSOC_STATE_FILE). Dazwischen wird
     nichts geschrieben - eine Reserve von Hand bleibt bis zum naechsten
     Monatswechsel stehen.
+  - Taeglicher Abgleich zum Sonnenuntergang (Standort des Shellys ueber
+    location() vom Proxy, gleiche Formel wie im Dashboard; ohne Standort
+    SUNSET_FALLBACK_MIN): config_api lesen, nur abweichende Geraete
+    schreiben. Eine Reserve von Hand gilt also bis zum naechsten Abgleich.
   - Nie gleichzeitig: laeuft im selben Thread wie der Zeitplan, nicht in
     einem Takt, in dem der Zeitplan geschrieben hat, und hoechstens EIN
     Geraet je Takt (eine Minute Abstand). So schreibt das Regel-Script nie
-    zwei SolarFlows gleichzeitig wegen der Monats-Reserve.
-  - Jeder Schritt steht im Log ([zeitplan] Monats-Reserve ...).
+    zwei SolarFlows gleichzeitig wegen der minSoc-Reserve.
+  - Jeder Schritt steht im Log ([zeitplan] minSoc-Reserve ...).
 
 Massgeblich ist die Uhrzeit des Rechners, auf dem der Proxy laeuft.
 Endpunkte (im Proxy verdrahtet): GET /zeitplan (Seite), GET /schedule
@@ -94,6 +98,7 @@ Endpunkte (im Proxy verdrahtet): GET /zeitplan (Seite), GET /schedule
 
 import datetime
 import json
+import math
 import os
 import re
 import threading
@@ -109,6 +114,7 @@ MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
 
 LOG = True
 _say = print            # vom Proxy gesetzt
+_location = None        # vom Proxy gesetzt: () -> {"lat", "lon"}
 _get = None             # vom Proxy gesetzt: _get(endpoint, query, timeout) -> bytes
 _data_dir = "."
 
@@ -131,6 +137,7 @@ MINSOC_MIN = 10        # wie im Regel-Script
 SOC_GAP = 5            # Mindestabstand minSoc/maxSoc, wie im Regel-Script
 MINSOC_TRIES = 5       # Versuche je Geraet und Monatswechsel
 MINSOC_DEFAULT = [15] * 12
+SUNSET_FALLBACK_MIN = 18 * 60   # taeglicher Abgleich ohne Standort
 MONTHS = ("Januar", "Februar", "Maerz", "April", "Mai", "Juni", "Juli",
           "August", "September", "Oktober", "November", "Dezember")
 
@@ -160,7 +167,7 @@ _rt = {
     "no_watchdog": False,   # Watchdog aus: Plan schaltet nicht
 }
 
-# Monats-Reserve: Laufzeitzustand ("applied" wird gespeichert)
+# minSoc-Reserve: Laufzeitzustand ("applied" wird gespeichert)
 _ms = {
     "applied": None,        # "JJJJ-MM": zuletzt an allen Geraeten angewendet
     "flank": None,          # "JJJJ-MM": offener Wechsel, wird gerade geschrieben
@@ -168,6 +175,12 @@ _ms = {
     "tries": {},            # id -> Schreibversuche in dieser Flanke
     "skip": set(),          # ids, die in dieser Flanke ausgelassen werden
     "error": None,
+    "why": "",              # Anlass der offenen Flanke (fuers Log)
+    "quiet": False,         # taeglicher Abgleich: nur melden, wenn geschrieben wird
+    "wrote": False,
+    "daily": None,          # "JJJJ-MM-TT": Abgleich heute schon begonnen
+    "sun": None,            # (Datum, Minute) Sonnenuntergang aus dem Standort
+    "sun_note": None,       # Datum, an dem "ohne Standort" gemeldet wurde
 }
 
 
@@ -369,12 +382,12 @@ def validate(data):
         ms_out = {"enabled": False, "values": list(MINSOC_DEFAULT)}
     else:
         if not isinstance(ms, dict) or not isinstance(ms.get("enabled"), bool):
-            return None, "Monats-Reserve ungueltig"
+            return None, "minSoc-Reserve ungueltig"
         vals = ms.get("values")
         if not (isinstance(vals, list) and len(vals) == 12 and
                 all(isinstance(v, int) and not isinstance(v, bool) and
                     MINSOC_MIN <= v <= 100 - SOC_GAP for v in vals)):
-            return None, "Monats-Reserve: 12 ganze Werte von {} bis {} % noetig".format(MINSOC_MIN, 100 - SOC_GAP)
+            return None, "minSoc-Reserve: 12 ganze Werte von {} bis {} % noetig".format(MINSOC_MIN, 100 - SOC_GAP)
         ms_out = {"enabled": ms["enabled"], "values": list(vals)}
     return {"enabled": enabled, "windows": out, "excluded": ex, "minSoc": ms_out}, None
 
@@ -437,7 +450,7 @@ def handle_post(data):
             _rt["fixed"] = {"owned": True, "want": None}
     _note("Plan gespeichert: " + describe(plan))
     if ms_changed:
-        _note("Monats-Reserve gespeichert: " + minsoc_describe(plan))
+        _note("minSoc-Reserve gespeichert: " + minsoc_describe(plan))
     _wake.set()
     return True, None
 
@@ -488,7 +501,7 @@ def minsoc_error(plan, cfg):
     ceil, who = minsoc_ceiling(cfg)
     for k, v in enumerate(ms["values"]):
         if v > ceil:
-            return "Monats-Reserve {}: {} % ueber der Obergrenze {} % ({})".format(
+            return "minSoc-Reserve {}: {} % ueber der Obergrenze {} % ({})".format(
                 MONTHS[k], v, ceil, who or "maxSoc - {}".format(SOC_GAP))
     return None
 
@@ -1167,7 +1180,7 @@ def tick():
 
 
 # ---------------------------------------------------------------
-# Monats-Reserve (minSoC je Monat)
+# minSoc-Reserve (minSoC je Monat)
 # ---------------------------------------------------------------
 def _ms_path():
     return os.path.join(_data_dir, MINSOC_STATE_FILE)
@@ -1182,7 +1195,7 @@ def _ms_load():
     except FileNotFoundError:
         pass
     except (OSError, ValueError, AttributeError) as e:
-        _err("Monats-Reserve: Zustandsdatei nicht lesbar ({}) - Monat wird neu angewendet".format(e))
+        _err("minSoc-Reserve: Zustandsdatei nicht lesbar ({}) - Monat wird neu angewendet".format(e))
 
 
 def _ms_save(applied):
@@ -1192,20 +1205,75 @@ def _ms_save(applied):
             json.dump({"applied": applied}, fh)
         os.replace(tmp, _ms_path())
     except OSError as e:
-        _err("Monats-Reserve: Zustand nicht gespeichert ({})".format(e))
+        _err("minSoc-Reserve: Zustand nicht gespeichert ({})".format(e))
 
 
 def _num(v):
     return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
+def sunset_minute(day, lat, lon):
+    """Sonnenuntergang (Ortszeit des Rechners) als Minute des Tages, None bei
+    Polartag/-nacht. Wie im Dashboard: Almanac for Computers, Zenit 90,833
+    Grad, genau auf etwa 1-2 Minuten."""
+    r = math.pi / 180
+    n = day.timetuple().tm_yday
+    t = n + (18 - lon / 15) / 24
+    M = 0.9856 * t - 3.289
+    L = (M + 1.916 * math.sin(M * r) + 0.020 * math.sin(2 * M * r) + 282.634) % 360
+    RA = (math.atan(0.91764 * math.tan(L * r)) / r) % 360
+    RA = (RA + math.floor(L / 90) * 90 - math.floor(RA / 90) * 90) / 15
+    sin_dec = 0.39782 * math.sin(L * r)
+    cos_dec = math.cos(math.asin(sin_dec))
+    cos_h = (math.cos(90.833 * r) - sin_dec * math.sin(lat * r)) / (cos_dec * math.cos(lat * r))
+    if cos_h > 1 or cos_h < -1:
+        return None
+    H = (math.acos(cos_h) / r) / 15
+    T = H + RA - 0.06571 * t - 6.622
+    ut = (T - lon / 15) % 24
+    utc = datetime.datetime(day.year, day.month, day.day, tzinfo=datetime.timezone.utc) + \
+        datetime.timedelta(hours=ut)
+    loc = utc.astimezone()
+    return loc.hour * 60 + loc.minute
+
+
+def _sunset_today(today):
+    """(Minute, aus Standort?) fuer heute. Der Proxy haelt den Standort einen
+    Tag im Speicher; ein Fehlschlag wird im naechsten Takt neu versucht."""
+    sun = _ms["sun"]
+    if sun and sun[0] == today:
+        return sun[1], True
+    lat = lon = None
+    if _location is not None:
+        try:
+            loc = _location() or {}
+            lat, lon = loc.get("lat"), loc.get("lon")
+        except Exception:
+            lat = lon = None
+    if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
+        m = sunset_minute(today, lat, lon)
+        if m is not None:
+            _ms["sun"] = (today, m)
+            return m, True
+    if _ms["sun_note"] != today:
+        _ms["sun_note"] = today
+        _log("minSoc-Reserve: kein Standort im Shelly - taeglicher Abgleich um {}".format(_fmt(SUNSET_FALLBACK_MIN)))
+    return SUNSET_FALLBACK_MIN, False
+
+
 def minsoc_tick(busy):
-    """Ein Durchlauf der Monats-Reserve, direkt nach tick() im selben Thread.
+    """Ein Durchlauf der minSoc-Reserve, direkt nach tick() im selben Thread.
     busy = der Zeitplan hat in diesem Takt geschrieben -> erst im naechsten.
     Hoechstens EIN kvs_set_api-Aufruf (ein Geraet) je Takt."""
-    _d, _m, now = _now()
+    _d, minute, now = _now()
     ym = "%04d-%02d" % (now.year, now.month)
+    today = now.date()
     name = MONTHS[now.month - 1]
+    with _lock:
+        enabled = bool((PLAN.get("minSoc") or {}).get("enabled"))
+        idle = _ms["flank"] is None and not _ms["apply_now"] and _ms["applied"] == ym
+        due = enabled and idle and _ms["daily"] != today.isoformat()
+    sun = _sunset_today(today)[0] if due else None   # ausserhalb des Locks (evtl. Netz)
     with _lock:
         ms = PLAN.get("minSoc") or {}
         if not ms.get("enabled"):
@@ -1218,20 +1286,28 @@ def minsoc_tick(busy):
         if start:
             why = ("nach dem Speichern" if _ms["apply_now"] else
                    "Monatswechsel" if (_ms["applied"] or _ms["flank"]) else "erster Durchlauf")
-            _ms.update(flank=ym, apply_now=False, tries={}, skip=set(), error=None)
+            _ms.update(flank=ym, apply_now=False, tries={}, skip=set(), error=None,
+                       why=why, quiet=False, wrote=False)
+        elif (_ms["flank"] is None and sun is not None and minute >= sun
+              and _ms["daily"] != today.isoformat()):
+            # Taeglicher Abgleich: nur Geraete schreiben, die abweichen
+            _ms.update(flank=ym, tries={}, skip=set(), error=None,
+                       why="taeglicher Abgleich", quiet=True, wrote=False,
+                       daily=today.isoformat())
         if _ms["flank"] is None:
-            return                                   # angewendet: bis zum naechsten Monat nichts
+            return                                   # erledigt: bis zum naechsten Abgleich nichts
+        quiet, why = _ms["quiet"], _ms["why"]
     if start:
-        _note("Monats-Reserve {}: Sollwert {} % fuer alle Geraete ({})".format(name, target, why))
+        _note("minSoc-Reserve {}: Sollwert {} % fuer alle Geraete ({})".format(name, target, why))
     if busy:
-        _log("Monats-Reserve: Zeitplan hat gerade geschrieben - weiter im naechsten Takt")
+        _log("minSoc-Reserve: Zeitplan hat gerade geschrieben - weiter im naechsten Takt")
         return
     try:
         cfg = _config(CACHE_EDGE_S)
     except Exception as e:
         with _lock:
             _ms["error"] = str(e)[:200]
-        _err("Monats-Reserve: Shelly nicht erreichbar ({}) - neuer Versuch im naechsten Takt".format(e))
+        _err("minSoc-Reserve: Shelly nicht erreichbar ({}) - neuer Versuch im naechsten Takt".format(e))
         return
     todo = None
     with _lock:
@@ -1247,23 +1323,30 @@ def minsoc_tick(busy):
             ceil = int(mx) - SOC_GAP if mx is not None else 100 - SOC_GAP
             if target > ceil:
                 _ms["skip"].add(i)
-                _err("Monats-Reserve: {} kann {} % nicht uebernehmen (hoechstens {} %) - ausgelassen bis zum naechsten Wechsel".format(lbl, target, ceil))
+                _err("minSoc-Reserve: {} kann {} % nicht uebernehmen (hoechstens {} %) - ausgelassen bis zum naechsten Wechsel".format(lbl, target, ceil))
                 continue
             if _ms["tries"].get(i, 0) >= MINSOC_TRIES:
                 _ms["skip"].add(i)
-                _err("Monats-Reserve: {} nach {} Versuchen nicht uebernommen - ausgelassen bis zum naechsten Wechsel".format(lbl, MINSOC_TRIES))
+                _err("minSoc-Reserve: {} nach {} Versuchen nicht uebernommen - ausgelassen bis zum naechsten Wechsel".format(lbl, MINSOC_TRIES))
                 continue
             _ms["tries"][i] = _ms["tries"].get(i, 0) + 1
             todo = (i, lbl, cur)
             break
         if todo is None:
             skipped = sorted(_ms["skip"])
+            changed = _ms["applied"] != ym
+            wrote = _ms["wrote"]
             _ms["applied"], _ms["flank"] = ym, None
             _ms["error"] = ("Ausgelassen: " + ", ".join("dev%d" % i for i in skipped)) if skipped else None
     if todo is None:
-        _ms_save(ym)
-        _note("Monats-Reserve {}: abgeschlossen, {} %{}".format(
-            name, target, (" (ausgelassen: " + ", ".join("dev%d" % i for i in skipped) + ")") if skipped else ""))
+        if changed:
+            _ms_save(ym)
+        msg = "minSoc-Reserve {}: {} abgeschlossen, {} %{}".format(
+            name, why, target, (" (ausgelassen: " + ", ".join("dev%d" % i for i in skipped) + ")") if skipped else "")
+        if quiet and not wrote and not skipped:
+            _log(msg + " - keine Abweichung")        # nichts geschrieben: nur im ausfuehrlichen Log
+        else:
+            _note(msg)
         return
     i, lbl, cur = todo
     ok, rejected = _send({"zdmc_dev%d_minSoc" % i: target})
@@ -1271,12 +1354,13 @@ def minsoc_tick(busy):
         if rejected:
             _ms["skip"].add(i)
             _ms["error"] = rejected
-            _err("Monats-Reserve: {} abgelehnt ({}) - ausgelassen bis zum naechsten Wechsel".format(lbl, rejected))
+            _err("minSoc-Reserve: {} abgelehnt ({}) - ausgelassen bis zum naechsten Wechsel".format(lbl, rejected))
         elif ok:
             _ms["error"] = None
+            _ms["wrote"] = True
             _cache_dev(i, {"minSoc": target})
-            _note("Monats-Reserve {}: {} Reserve {} -> {} %".format(
-                name, lbl, "?" if cur is None else "%g" % cur, target))
+            _note("minSoc-Reserve {}: {} Reserve {} -> {} % ({})".format(
+                name, lbl, "?" if cur is None else "%g" % cur, target, why))
         else:
             _ms["error"] = "Schreiben fehlgeschlagen"
 
@@ -1287,6 +1371,7 @@ def _minsoc_state(cfg):
     ms = PLAN.get("minSoc") or {}
     vals = ms.get("values") or MINSOC_DEFAULT
     ceil, who = minsoc_ceiling(cfg)
+    sun = _ms["sun"]
     nxt = now.month % 12
     return {
         "month": now.month,
@@ -1297,6 +1382,8 @@ def _minsoc_state(cfg):
         "running": _ms["flank"] is not None,
         "error": _ms["error"],
         "ceiling": ceil, "ceilingBy": who,
+        "checkAt": _fmt(sun[1] if sun and sun[0] == now.date() else SUNSET_FALLBACK_MIN),
+        "checkBySun": bool(sun and sun[0] == now.date()),
         "devices": [{"id": d.get("id"), "label": d.get("label"), "minSoc": _num(d.get("minSoc"))}
                     for d in (cfg or {}).get("devices") or [] if isinstance(d.get("id"), int)],
     }
@@ -1315,7 +1402,7 @@ def _loop(stop):
                 busy = _rt["last_write_at"] != before
             minsoc_tick(busy)
         except Exception as e:
-            _err("Fehler in der Monats-Reserve: {}".format(e))
+            _err("Fehler in der minSoc-Reserve: {}".format(e))
         now = time.time()
         nxt = (int(now // 60) + 1) * 60 + TICK_OFFSET_S
         _wake.clear()
@@ -1324,14 +1411,15 @@ def _loop(stop):
                 break
 
 
-def start(data_dir, get, say=print):
-    """Vom Proxy beim Start aufgerufen. get(endpoint, query, timeout) -> bytes."""
-    global _data_dir, _get, _say, _thread
-    _data_dir, _get, _say = data_dir, get, say
+def start(data_dir, get, say=print, location=None):
+    """Vom Proxy beim Start aufgerufen. get(endpoint, query, timeout) -> bytes,
+    location() -> {"lat", "lon"} (Standort des Shellys, fuer den Sonnenuntergang)."""
+    global _data_dir, _get, _say, _thread, _location
+    _data_dir, _get, _say, _location = data_dir, get, say, location
     _load()
     _ms_load()
     _note("Plan " + describe())
-    _note("Monats-Reserve " + minsoc_describe() +
+    _note("minSoc-Reserve " + minsoc_describe() +
           (" (zuletzt angewendet: {})".format(_ms["applied"]) if _ms["applied"] else ""))
     stop = threading.Event()
     _thread = threading.Thread(target=_loop, args=(stop,), name="zeitplan", daemon=True)
@@ -1727,8 +1815,8 @@ _PAGE = r"""<!DOCTYPE html>
         'Pour toujours suivre le compteur sans exception, il suffit d’arrêter le planning.'] }
   };
   var TM = {
-    de: { msTitle:'Monats-Reserve', msActive:'Monats-Reserve aktiv',
-      msHint:'Setzt zum Monatsbeginn die Reserve (minSoC) aller Geräte auf den Wert des Monats. Unabhängig vom Zeitplan oben.',
+    de: { msTitle:'minSoc-Reserve', msActive:'minSoc-Reserve aktiv',
+      msHint:'Setzt zum Monatsbeginn die Reserve (minSoC) aller Geräte auf den Wert des Monats und gleicht sie täglich zum Sonnenuntergang ab.',
       months:['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],
       monthsLong:['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],
       msOff:'Aus – die Reserve wird nicht verändert.', msDone:'{m}: {v} % · an allen Geräten gesetzt',
@@ -1736,9 +1824,10 @@ _PAGE = r"""<!DOCTYPE html>
       msNext:'ab 1. {m}: {v} %', msDirty:'Nach dem Speichern wird der Wert für {m} sofort gesetzt.',
       msRange:'Erlaubt {a} bis {b} % (Obergrenze: maxSoC {d} minus 5).', msRangeAll:'Erlaubt {a} bis {b} %.',
       msBad:'{m}: ganze Zahl von {a} bis {b} % eingeben.', msErrState:' · Hinweis: {e}',
-      msRule:'Geschrieben wird nur zum Monatswechsel, beim Einschalten und nach dem Speichern geänderter Werte – ein Gerät nach dem anderen im Minutenabstand, nie gleichzeitig. Eine Reserve, die du im Dashboard von Hand änderst, bleibt bis zum nächsten Monatswechsel. Jeder Schritt steht im Proxy-Log.' },
-    en: { msTitle:'Monthly reserve', msActive:'Monthly reserve active',
-      msHint:'At the start of each month, sets the reserve (minSoC) of all devices to that month’s value. Independent of the schedule above.',
+      msDaily:' · Abgleich täglich {t} (Sonnenuntergang)', msDailyFix:' · Abgleich täglich {t} (kein Standort im Shelly)',
+      msRule:'Geschrieben wird zum Monatswechsel, beim Einschalten, nach dem Speichern geänderter Werte und beim täglichen Abgleich zum Sonnenuntergang – dann nur bei Geräten, deren Reserve abweicht. Ein Gerät nach dem anderen im Minutenabstand, nie gleichzeitig. Eine Reserve, die du im Dashboard von Hand änderst, gilt bis zum nächsten Abgleich. Jeder Schreibvorgang steht im Proxy-Log.' },
+    en: { msTitle:'minSoc reserve', msActive:'minSoc reserve active',
+      msHint:'At the start of each month, sets the reserve (minSoC) of all devices to that month’s value and re-checks it daily at sunset.',
       months:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
       monthsLong:['January','February','March','April','May','June','July','August','September','October','November','December'],
       msOff:'Off – the reserve is not changed.', msDone:'{m}: {v} % · set on all devices',
@@ -1746,9 +1835,10 @@ _PAGE = r"""<!DOCTYPE html>
       msNext:'from 1 {m}: {v} %', msDirty:'After saving, the value for {m} is set right away.',
       msRange:'Allowed {a} to {b} % (upper limit: maxSoC of {d} minus 5).', msRangeAll:'Allowed {a} to {b} %.',
       msBad:'{m}: enter a whole number from {a} to {b} %.', msErrState:' · Note: {e}',
-      msRule:'Values are written only at the change of month, when switched on and after saving changed values – one device after the other, a minute apart, never at the same time. A reserve you change by hand in the dashboard stays until the next change of month. Every step is in the proxy log.' },
-    fr: { msTitle:'Réserve mensuelle', msActive:'Réserve mensuelle active',
-      msHint:'En début de mois, règle la réserve (minSoC) de tous les appareils sur la valeur du mois. Indépendant du planning ci-dessus.',
+      msDaily:' · daily check {t} (sunset)', msDailyFix:' · daily check {t} (no location in the Shelly)',
+      msRule:'Values are written at the change of month, when switched on, after saving changed values and at the daily check at sunset – then only for devices whose reserve differs. One device after the other, a minute apart, never at the same time. A reserve you change by hand in the dashboard applies until the next check. Every write is in the proxy log.' },
+    fr: { msTitle:'Réserve minSoc', msActive:'Réserve minSoc active',
+      msHint:'En début de mois, règle la réserve (minSoC) de tous les appareils sur la valeur du mois et la vérifie chaque jour au coucher du soleil.',
       months:['janv','févr','mars','avr','mai','juin','juil','août','sept','oct','nov','déc'],
       monthsLong:['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],
       msOff:'Arrêt – la réserve n’est pas modifiée.', msDone:'{m}\u00a0: {v} % · réglée sur tous les appareils',
@@ -1756,7 +1846,8 @@ _PAGE = r"""<!DOCTYPE html>
       msNext:'dès le 1er {m}\u00a0: {v} %', msDirty:'Après l’enregistrement, la valeur de {m} est réglée aussitôt.',
       msRange:'Autorisé de {a} à {b} % (limite\u00a0: maxSoC de {d} moins 5).', msRangeAll:'Autorisé de {a} à {b} %.',
       msBad:'{m}\u00a0: saisis un nombre entier de {a} à {b} %.', msErrState:' · Remarque\u00a0: {e}',
-      msRule:'L’écriture n’a lieu qu’au changement de mois, à l’activation et après l’enregistrement de valeurs modifiées – un appareil après l’autre, à une minute d’intervalle, jamais en même temps. Une réserve modifiée à la main dans le tableau de bord reste jusqu’au prochain changement de mois. Chaque étape figure dans le journal du proxy.' }
+      msDaily:' · vérification quotidienne {t} (coucher du soleil)', msDailyFix:' · vérification quotidienne {t} (pas de position dans le Shelly)',
+      msRule:'L’écriture a lieu au changement de mois, à l’activation, après l’enregistrement de valeurs modifiées et lors de la vérification quotidienne au coucher du soleil – alors seulement pour les appareils dont la réserve diffère. Un appareil après l’autre, à une minute d’intervalle, jamais en même temps. Une réserve modifiée à la main dans le tableau de bord vaut jusqu’à la prochaine vérification. Chaque écriture figure dans le journal du proxy.' }
   };
   Object.keys(TM).forEach(function(l){ Object.keys(TM[l]).forEach(function(k){ T[l][k] = TM[l][k]; }); });
   var lang = 'en';
@@ -1963,7 +2054,7 @@ _PAGE = r"""<!DOCTYPE html>
     } else if (anyFix) { fb.textContent = t('fixInfo'); fb.className = 'banner'; fb.hidden = false; }
     else fb.hidden = true;
   }
-  // ---- Monats-Reserve ----
+  // ---- minSoc-Reserve ----
   var MS_MIN = 10;
   function msDefault(){ return { enabled:false, values:[15,15,15,15,15,15,15,15,15,15,15,15] }; }
   function msCeil(){ var m = S && S.minSoc; return m && typeof m.ceiling === 'number' ? m.ceiling : 95; }
@@ -2002,6 +2093,7 @@ _PAGE = r"""<!DOCTYPE html>
       if (st.applied) { line = t('msDone', p); cls = 'st-ok'; }
       else if (st.running) { line = t('msRun', p); cls = 'st-pause'; }
       else { line = t('msWait', p); cls = 'st-pause'; }
+      if (st.checkAt) line += t(st.checkBySun ? 'msDaily' : 'msDailyFix', { t:st.checkAt });
       line += ' · ' + t('msNext', { m:L.monthsLong[st.nextMonth - 1], v:ms.values[st.nextMonth - 1] });
       if (st.error) { line += t('msErrState', { e:st.error }); cls = 'st-warn'; }
     }

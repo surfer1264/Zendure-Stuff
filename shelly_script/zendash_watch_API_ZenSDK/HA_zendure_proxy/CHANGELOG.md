@@ -4,7 +4,7 @@ Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changel
 
 ## 6.4.0.0
 
-- Zeitplan: Monats-Reserve – Reserve (`minSoc`) je Kalendermonat für alle Geräte, geschrieben zum Monatswechsel, ein Gerät pro Minute; neue Datei `zendure_minsoc_state.json` in `/data` (siehe Changelog Dashboard und Proxy 6.4.0)
+- Zeitplan: minSoc-Reserve – Reserve (`minSoc`) je Kalendermonat für alle Geräte, geschrieben zum Monatswechsel und bei Abweichung täglich zum Sonnenuntergang, ein Gerät pro Minute; neue Datei `zendure_minsoc_state.json` in `/data` (siehe Changelog Dashboard und Proxy 6.4.0)
 
 ## 6.3.0.0
 

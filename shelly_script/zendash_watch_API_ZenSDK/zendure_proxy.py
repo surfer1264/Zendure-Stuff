@@ -1533,7 +1533,7 @@ def main():
 
     if zeitplan is not None:
         zeitplan.LOG = not (QUIET or SILENT)
-        zeitplan.start(data_dir(), shelly_get, say_always)
+        zeitplan.start(data_dir(), shelly_get, say_always, standort_holen)
 
     try:
         # Mehrere gleichzeitige Anfragen: waehrend der Proxy auf den Shelly

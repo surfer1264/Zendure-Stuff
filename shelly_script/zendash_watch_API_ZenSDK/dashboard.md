@@ -194,17 +194,18 @@ Betriebsart je Fenster:
 **Gut zu wissen:**
 
 - Der Plan läuft im Proxy nach dessen Uhrzeit. Bei mehr als 3 min Abweichung zur Uhr des Handys erscheint ein Hinweis. Ist der Proxy aus, bleibt der letzte Zustand stehen.
-- Geschrieben werden nur `zdmc_devN_dischargeAllowed` und `zdmc_dischargeFixed`, im Ladefenster zusätzlich `zdmc_devN_reverse` und `zdmc_devN_inputLimit`, mit Monats-Reserve `zdmc_devN_minSoc`. Zwischen den Planzeiten prüft der Proxy alle 2 min, während eines Ladefensters jede Minute, mit den Werten, die ohnehin abgefragt werden.
+- Geschrieben werden nur `zdmc_devN_dischargeAllowed` und `zdmc_dischargeFixed`, im Ladefenster zusätzlich `zdmc_devN_reverse` und `zdmc_devN_inputLimit`, mit minSoc-Reserve `zdmc_devN_minSoc`. Zwischen den Planzeiten prüft der Proxy alle 2 min, während eines Ladefensters jede Minute, mit den Werten, die ohnehin abgefragt werden.
 - Die Fix-Leistung gilt für alle Geräte, die entladen dürfen, auch für solche, die dem Plan nicht folgen. Lädt ein Gerät aus Überschuss, verteilt sich die Fix-Leistung auf die übrigen.
-- Speicherort: `zendure_schedule_config.json` neben der Proxy-Konfiguration (Home Assistant: `/data`), dazu `zendure_minsoc_state.json` (zuletzt angewendeter Monat der Monats-Reserve).
+- Speicherort: `zendure_schedule_config.json` neben der Proxy-Konfiguration (Home Assistant: `/data`), dazu `zendure_minsoc_state.json` (zuletzt angewendeter Monat der minSoc-Reserve).
 
-**Monats-Reserve** (ab 6.4.0):
+**minSoc-Reserve** (ab 6.4.0):
 
-- Eigener Abschnitt auf `/zeitplan`: Schalter und je Monat ein Wert für die Reserve (`minSoc`), z. B. im Winter höher als im Sommer. Ein Wert gilt für alle Geräte – unabhängig davon, ob der Zeitplan an ist, und ohne Watchdog-Bedingung. Der aktuelle Monat ist hervorgehoben.
-- Gesetzt wird zum Monatswechsel, beim Einschalten, nach dem Speichern geänderter Werte und nach einem Proxy-Start, wenn ein Monatswechsel verpasst wurde. Dazwischen nicht: Eine Reserve, die du im Dashboard von Hand änderst, bleibt bis zum nächsten Monatswechsel.
+- Eigener Abschnitt auf `/zeitplan`: Schalter und je Monat ein Wert für die Reserve (`minSoc`), z. B. im Winter höher als im Sommer. Ein Wert gilt für alle Geräte. Der aktuelle Monat ist hervorgehoben.
+- Gesetzt wird zum Monatswechsel, beim Einschalten, nach dem Speichern geänderter Werte und nach einem Proxy-Start, wenn ein Monatswechsel verpasst wurde.
+- **Täglicher Abgleich zum Sonnenuntergang:** Der Proxy vergleicht die Reserve aller Geräte mit dem Monatswert und schreibt nur bei Abweichung. Eine Reserve, die du im Dashboard von Hand änderst, gilt also bis zum nächsten Sonnenuntergang. Die Uhrzeit wird aus dem Standort des Shellys berechnet (wie die Anzeige im Dashboard); ist dort kein Standort eingetragen, gleicht der Proxy um 18:00 ab. Die Seite zeigt die Uhrzeit an.
 - Ein Gerät nach dem anderen im Minutenabstand und nie in einer Minute, in der der Zeitplan schreibt. Beginnt am Monatsersten um 00:00 ein Ladefenster, folgt die Reserve eine Minute später.
 - Erlaubt sind 10 % bis `maxSoc` − 5 (maßgeblich ist das Gerät mit dem kleinsten `maxSoc`). Nimmt ein Gerät den Wert nicht an, wird es bis zum nächsten Wechsel ausgelassen; die Seite zeigt den Hinweis.
-- Jeder Schritt steht im Proxy-Protokoll als `[zeitplan] Monats-Reserve …`.
+- Jeder Schritt steht im Proxy-Protokoll als `[zeitplan] minSoc-Reserve …`.
 
 ### Was du einstellen kannst
 
