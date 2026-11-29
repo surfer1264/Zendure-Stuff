@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 6.4.1.0
+
+- Zeitplan: „minSoc-Reserve“ statt „Monats-Reserve“, täglicher Abgleich zum Sonnenuntergang – der erste Stand von 6.4.0.0 enthielt beides noch nicht (siehe Changelog Dashboard und Proxy 6.4.1)
+
 ## 6.4.0.0
 
 - Zeitplan: minSoc-Reserve – Reserve (`minSoc`) je Kalendermonat für alle Geräte, geschrieben zum Monatswechsel und bei Abweichung täglich zum Sonnenuntergang, ein Gerät pro Minute; neue Datei `zendure_minsoc_state.json` in `/data` (siehe Changelog Dashboard und Proxy 6.4.0)

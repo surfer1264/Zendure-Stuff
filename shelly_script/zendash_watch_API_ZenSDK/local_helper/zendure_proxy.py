@@ -95,7 +95,7 @@ except ImportError:
 # ts_bridge.py und zeitplan.py tragen dieselbe Nummer als VERSION (ab
 # 6.2.2) - bei jeder neuen Version alle drei mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "6.4.0"
+APP_VERSION = "6.4.1"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------

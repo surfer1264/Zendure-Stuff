@@ -8,6 +8,16 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 6.4.1
+
+**Ziel:** Die Home-Assistant-App übernimmt die Umbenennung und den täglichen Abgleich aus 6.4.0 (sie baut nur bei neuer Versionsnummer neu).
+
+- **Name:** „minSoc-Reserve“ statt „Monats-Reserve“ auf `/zeitplan`, im Protokoll und in der Doku; Satz „Unabhängig vom Zeitplan oben“ entfällt.
+- **Täglicher Abgleich zum Sonnenuntergang** (Beschreibung unter 6.4.0). Wer 6.4.0 aus dem ersten Stand installiert hat, bekommt ihn erst mit 6.4.1.
+- Home-Assistant-App 6.4.1.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 6.4.0
 
 **Ziel:** Die Reserve (`minSoc`) folgt auf Wunsch einem Wert je Kalendermonat, z. B. im Winter höher als im Sommer. Keine Änderung an den Shelly-Scripten und am Regler.
