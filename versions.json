@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-11-29T09:04:07Z",
+  "generated": "2026-11-29T14:13:22Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -454,13 +454,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "6.1.0",
+      "version": "6.2.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fb66cbc27d7ae5afab0ff35e3c0fde39783baf09/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/85422905f370818ee34f1eeebf3b88b9887028a4/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Neues Häkchen auf `/thingsboard`:** „Sollwert des Controllers (W) als Attribut `setpoint`“, Standard **aus**. Bestehende Einstellungen bleiben unverändert, ohne Häkchen fragt der Proxy nichts zusätzlich ab.",
-        "**Nur bei Änderung:** gesendet wird beim ersten bekannten Wert nach einem Neustart oder Speichern und danach nur, wenn sich der Sollwert ändert. 0 W (Nulleinspeisung) wird wie jeder andere Wert gesendet. Attribute kosten in ThingsBoard keinen Datenpunkt.",
-        "**Quelle `config_api`:** Der Proxy nimmt den Wert aus den `config_api`-Antworten, die Dashboard und Zeitplan ohnehin abrufen. Ohne beide fragt er `config_api` höchstens alle 15 Minuten selbst ab, nach dem Minutenversand und nie gleichzeitig mit den `status_api`-Abfragen."
+        "**Neue Betriebsart „Laden“** für Fenster auf `/zeitplan`, mit optionalem Ziel **bis %** (1–99). Lade- und Entladefenster dürfen sich nicht überschneiden, aber direkt aneinander anschließen. Außerhalb der Entladefenster bleibt Entladen gesperrt, also auch im Ladefenster.",
+        "**Start am Fensterbeginn** für jedes Gerät, das dem Plan folgt: ein `kvs_set_api`-Aufruf mit `dischargeAllowed` 0, `reverse` 0 und `inputLimit` = `maxInputPower` (wie „Max“ im Dashboard). `zendash_watch` merkt sich dabei wie beim Dashboard den Zustand vor dem Laden.",
+        "**Nicht gestartet** wird, wenn das Gerät schon das Ziel erreicht hat, voll ist (`socLimit` 1) oder schon manuell lädt. Ist es offline, startet das Laden, sobald es im Fenster wieder erreichbar ist."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -469,6 +469,15 @@
       },
       "history": [
         {
+          "version": "6.1.0",
+          "changes": [
+            "**Neues Häkchen auf `/thingsboard`:** „Sollwert des Controllers (W) als Attribut `setpoint`“, Standard **aus**. Bestehende Einstellungen bleiben unverändert, ohne Häkchen fragt der Proxy nichts zusätzlich ab.",
+            "**Nur bei Änderung:** gesendet wird beim ersten bekannten Wert nach einem Neustart oder Speichern und danach nur, wenn sich der Sollwert ändert. 0 W (Nulleinspeisung) wird wie jeder andere Wert gesendet. Attribute kosten in ThingsBoard keinen Datenpunkt.",
+            "**Quelle `config_api`:** Der Proxy nimmt den Wert aus den `config_api`-Antworten, die Dashboard und Zeitplan ohnehin abrufen. Ohne beide fragt er `config_api` höchstens alle 15 Minuten selbst ab, nach dem Minutenversand und nie gleichzeitig mit den `status_api`-Abfragen."
+          ],
+          "notice": null
+        },
+        {
           "version": "6.0.2",
           "changes": [
             "**Barrierefreiheit (heller Modus, WCAG 1.4.11):** Schalter „aus“ mit sichtbarem Rahmen (vorher 1,2 : 1, jetzt 5,7 : 1), Schalter „an“ in Grün etwas dunkler (`#168577`, 4,2 : 1 statt 2,9 : 1), Schiene des Sollwert-Reglers mit Rahmen (vorher 1,2 : 1, jetzt 6,1 : 1), gewählter Reiter in den Einstellungen mit deutlichem Rahmen (vorher 1,9 : 1, jetzt 5,7 : 1). Der dunkle Modus bleibt unverändert.",
@@ -545,15 +554,6 @@
             "**Offgrid nur mit Steckdose:** Knoten, Linie und Punkte erscheinen nur, wenn im gewählten Ausschnitt mindestens ein Gerät eine Offgrid-Steckdose hat (bei „Gesamt“ irgendein Gerät, sonst genau das gewählte). Erkannt wird das wie beim Reiter „Offgrid“ an `offGrid` (Report `gridOffPower`). Bisher stand der Knoten immer da, ohne Steckdose mit „nicht belegt“.",
             "**Gemischte Anlagen:** Bei „Gesamt“ zählt die Summe der Geräte mit Steckdose. Ein einzeln gewähltes Gerät ohne Steckdose zeigt keinen Offgrid-Knoten.",
             "**Kein Flackern:** Der Browser merkt sich je Gerät „hat Steckdose“ (`localStorage`). Ist ein solches Gerät offline, bleibt der Knoten stehen und zeigt „keine Daten“. Meldet ein Gerät online keinen Offgrid-Wert mehr (z. B. nach einem Tausch), oder ist es nicht mehr konfiguriert, fällt es aus der Merkliste."
-          ],
-          "notice": null
-        },
-        {
-          "version": "5.7.0",
-          "changes": [
-            "**Einstellung:** Menü **Ansicht → Einspeisung**: Schalter, frei wählbarer Name (bis 24 Zeichen) und bis zu zwei IP-Adressen. Gespeichert beim Proxy in `zendure_einspeisung_config.json` (HA-App: Datenordner), gilt für alle Browser. Neue Adresse `/einspeisung` (GET, mit `?mess=1` samt Messung; POST zum Speichern, nur JSON).",
-            "**Messung im Proxy:** Der Proxy fragt die Shellys direkt ab, beide parallel, nur solange ein Browser den Energiefluss zeigt (Zwischenspeicher 2 s für mehrere Browser). Typ wird selbst erkannt: `Shelly.GetStatus` mit `switch:0`/`pm1:0` (`apower`), `em1:0` (`act_power`), `em:0` (`total_act_power`); ohne RPC Gen1 `/status` mit `meters[0]` bzw. `emeters` (3EM: Summe der drei Phasen). Kein Passwortschutz.",
-            "**Testabfrage beim Speichern:** Bei eingeschalteter Funktion fragt der Proxy jede Adresse einmal ab und speichert nur, wenn alle einen Leistungswert liefern. Sonst „Nicht gespeichert: Shelly unter … nicht erreichbar“ bzw. „… liefert keine Leistung“, Schalter und Eingaben bleiben zum Korrigieren stehen. Ungültige IP-Adressen werden abgelehnt. Bei Erfolg zeigt die Bestätigung die aktuelle Leistung je Shelly. Ausschalten speichert ohne Test."
           ],
           "notice": null
         }
@@ -561,18 +561,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "6.1.0",
+      "version": "6.2.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fb66cbc27d7ae5afab0ff35e3c0fde39783baf09/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/85422905f370818ee34f1eeebf3b88b9887028a4/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Neues Häkchen auf `/thingsboard`:** „Sollwert des Controllers (W) als Attribut `setpoint`“, Standard **aus**. Bestehende Einstellungen bleiben unverändert, ohne Häkchen fragt der Proxy nichts zusätzlich ab.",
-        "**Nur bei Änderung:** gesendet wird beim ersten bekannten Wert nach einem Neustart oder Speichern und danach nur, wenn sich der Sollwert ändert. 0 W (Nulleinspeisung) wird wie jeder andere Wert gesendet. Attribute kosten in ThingsBoard keinen Datenpunkt.",
-        "**Quelle `config_api`:** Der Proxy nimmt den Wert aus den `config_api`-Antworten, die Dashboard und Zeitplan ohnehin abrufen. Ohne beide fragt er `config_api` höchstens alle 15 Minuten selbst ab, nach dem Minutenversand und nie gleichzeitig mit den `status_api`-Abfragen."
+        "**Neue Betriebsart „Laden“** für Fenster auf `/zeitplan`, mit optionalem Ziel **bis %** (1–99). Lade- und Entladefenster dürfen sich nicht überschneiden, aber direkt aneinander anschließen. Außerhalb der Entladefenster bleibt Entladen gesperrt, also auch im Ladefenster.",
+        "**Start am Fensterbeginn** für jedes Gerät, das dem Plan folgt: ein `kvs_set_api`-Aufruf mit `dischargeAllowed` 0, `reverse` 0 und `inputLimit` = `maxInputPower` (wie „Max“ im Dashboard). `zendash_watch` merkt sich dabei wie beim Dashboard den Zustand vor dem Laden.",
+        "**Nicht gestartet** wird, wenn das Gerät schon das Ziel erreicht hat, voll ist (`socLimit` 1) oder schon manuell lädt. Ist es offline, startet das Laden, sobald es im Fenster wieder erreichbar ist."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "6.1.0",
+          "changes": [
+            "**Neues Häkchen auf `/thingsboard`:** „Sollwert des Controllers (W) als Attribut `setpoint`“, Standard **aus**. Bestehende Einstellungen bleiben unverändert, ohne Häkchen fragt der Proxy nichts zusätzlich ab.",
+            "**Nur bei Änderung:** gesendet wird beim ersten bekannten Wert nach einem Neustart oder Speichern und danach nur, wenn sich der Sollwert ändert. 0 W (Nulleinspeisung) wird wie jeder andere Wert gesendet. Attribute kosten in ThingsBoard keinen Datenpunkt.",
+            "**Quelle `config_api`:** Der Proxy nimmt den Wert aus den `config_api`-Antworten, die Dashboard und Zeitplan ohnehin abrufen. Ohne beide fragt er `config_api` höchstens alle 15 Minuten selbst ab, nach dem Minutenversand und nie gleichzeitig mit den `status_api`-Abfragen."
+          ],
+          "notice": null
+        },
         {
           "version": "6.0.2",
           "changes": [
@@ -650,15 +659,6 @@
             "**Offgrid nur mit Steckdose:** Knoten, Linie und Punkte erscheinen nur, wenn im gewählten Ausschnitt mindestens ein Gerät eine Offgrid-Steckdose hat (bei „Gesamt“ irgendein Gerät, sonst genau das gewählte). Erkannt wird das wie beim Reiter „Offgrid“ an `offGrid` (Report `gridOffPower`). Bisher stand der Knoten immer da, ohne Steckdose mit „nicht belegt“.",
             "**Gemischte Anlagen:** Bei „Gesamt“ zählt die Summe der Geräte mit Steckdose. Ein einzeln gewähltes Gerät ohne Steckdose zeigt keinen Offgrid-Knoten.",
             "**Kein Flackern:** Der Browser merkt sich je Gerät „hat Steckdose“ (`localStorage`). Ist ein solches Gerät offline, bleibt der Knoten stehen und zeigt „keine Daten“. Meldet ein Gerät online keinen Offgrid-Wert mehr (z. B. nach einem Tausch), oder ist es nicht mehr konfiguriert, fällt es aus der Merkliste."
-          ],
-          "notice": null
-        },
-        {
-          "version": "5.7.0",
-          "changes": [
-            "**Einstellung:** Menü **Ansicht → Einspeisung**: Schalter, frei wählbarer Name (bis 24 Zeichen) und bis zu zwei IP-Adressen. Gespeichert beim Proxy in `zendure_einspeisung_config.json` (HA-App: Datenordner), gilt für alle Browser. Neue Adresse `/einspeisung` (GET, mit `?mess=1` samt Messung; POST zum Speichern, nur JSON).",
-            "**Messung im Proxy:** Der Proxy fragt die Shellys direkt ab, beide parallel, nur solange ein Browser den Energiefluss zeigt (Zwischenspeicher 2 s für mehrere Browser). Typ wird selbst erkannt: `Shelly.GetStatus` mit `switch:0`/`pm1:0` (`apower`), `em1:0` (`act_power`), `em:0` (`total_act_power`); ohne RPC Gen1 `/status` mit `meters[0]` bzw. `emeters` (3EM: Summe der drei Phasen). Kein Passwortschutz.",
-            "**Testabfrage beim Speichern:** Bei eingeschalteter Funktion fragt der Proxy jede Adresse einmal ab und speichert nur, wenn alle einen Leistungswert liefern. Sonst „Nicht gespeichert: Shelly unter … nicht erreichbar“ bzw. „… liefert keine Leistung“, Schalter und Eingaben bleiben zum Korrigieren stehen. Ungültige IP-Adressen werden abgelehnt. Bei Erfolg zeigt die Bestätigung die aktuelle Leistung je Shelly. Ausschalten speichert ohne Test."
           ],
           "notice": null
         }
