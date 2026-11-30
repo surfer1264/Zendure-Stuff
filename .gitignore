@@ -25,6 +25,11 @@ zendure_versions_cache.json
 # Von deploy.cmd erzeugtes Script MIT eigener Konfiguration - nie committen
 upload_mini.js
 
+# Zwischendatei der Test-Scripte (minify_patch*.cmd) - sonst doppelter SCRIPT_TYPE im Versions-Manifest
+shelly_script/testController/zerooutput_multi_kvs_mini.js
+# Ergebnisordner der 14-h-Testlaeufe - nur lokal
+shelly_script/testController/Test14h-*/
+
 # simplemon: eigene Konfiguration mit echten Adressen - nie committen
 config_local.py
 # simplemon Testmodus --once: enthaelt Seriennummern

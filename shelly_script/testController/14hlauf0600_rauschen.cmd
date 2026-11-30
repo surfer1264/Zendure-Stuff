@@ -20,8 +20,8 @@ set NOISE_SEED=42
 
 rem Geraeteverzoegerung (leer bzw. 0 = Vorgabe wirkt sofort)
 set WRITE_LAG_S=1.25
-set DEVICE_RATE_WPS=350
-set START_DELAY_S=3.25
+set DEVICE_RATE_WPS=700
+set START_DELAY_S=4.75
 set DEVICE_DELAY_S=
 set REPORT_AGE_S=0
 
