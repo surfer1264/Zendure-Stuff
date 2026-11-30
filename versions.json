@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-11-29T18:41:43Z",
+  "generated": "2026-11-30T20:14:10Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -454,13 +454,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "6.4.1",
+      "version": "6.5.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/c865f3e0807396d7f18935d5eed5550466b9ed6b/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/e59598fe938be0f2f0a937f86eb42f4152687da9/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Name:** „minSoc-Reserve“ statt „Monats-Reserve“ auf `/zeitplan`, im Protokoll und in der Doku; Satz „Unabhängig vom Zeitplan oben“ entfällt.",
-        "**Täglicher Abgleich zum Sonnenuntergang** (Beschreibung unter 6.4.0). Wer 6.4.0 aus dem ersten Stand installiert hat, bekommt ihn erst mit 6.4.1.",
-        "Home-Assistant-App 6.4.1.0."
+        "**Ladeleistung je Ladefenster:** neues Feld „Leistung“ neben „bis %“, je Gerät, 50 W bis Max. Leer = wie bisher `maxInputPower` je Gerät. Ein Gerät mit kleinerem `maxInputPower` lädt mit seinem Maximum. Beim Speichern abgelehnt: über dem größten `maxInputPower` der Geräte.",
+        "**Leistung im laufenden Fenster ändern:** Nach dem Speichern schreibt der Proxy je Gerät nur das neue `zdmc_devN_inputLimit` (ein Aufruf je Gerät, mit Pause). Das Laden läuft weiter, der gemerkte Vorzustand bleibt. Geht die Antwort verloren, wird nachgeholt, was noch fehlt. Protokoll `[zeitplan] SF800: Ladeleistung 400 W`.",
+        "**Anzeige:** Liste, Gerätekarte, Zeitleiste und Planzeile im Dashboard nennen die Leistung („Laden mit 400 W bis 80 %“, „Plan · lädt mit 400 W bis 06:00“)."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -468,6 +468,15 @@
         "zdmc-zendash-watch": ">=4.1.0"
       },
       "history": [
+        {
+          "version": "6.4.1",
+          "changes": [
+            "**Name:** „minSoc-Reserve“ statt „Monats-Reserve“ auf `/zeitplan`, im Protokoll und in der Doku; Satz „Unabhängig vom Zeitplan oben“ entfällt.",
+            "**Täglicher Abgleich zum Sonnenuntergang** (Beschreibung unter 6.4.0). Wer 6.4.0 aus dem ersten Stand installiert hat, bekommt ihn erst mit 6.4.1.",
+            "Home-Assistant-App 6.4.1.0."
+          ],
+          "notice": null
+        },
         {
           "version": "6.4.0",
           "changes": [
@@ -542,15 +551,6 @@
         },
         {
           "version": "6.0.0",
-          "changes": [
-            "**Neuer Knopf im Energiefluss** rechts neben dem Hintergrund-Knopf (Symbol: vier Ecken). Nur auf Handy und Tablet (Touch ohne Maus) im Querformat; am PC und im Hochformat ausgeblendet. Ohne Standort am Shelly fehlt nur der Hintergrund-Knopf, der Vollbild-Knopf bleibt.",
-            "**Vollbild nur für den Energiefluss:** Das Flowchart wird so groß, dass es ohne seitliches Wischen auf das Display passt; Geräteauswahl, Hintergrund (Bild/Bewegung) und Linien laufen mit. Mit Fullscreen-API (Android, iPad) echtes Vollbild, sonst (Safari auf dem iPhone) legt sich der Energiefluss über die Seite – dort bleiben die Safari-Leisten sichtbar, als Home-Bildschirm-App nicht.",
-            "**Beenden:** gleicher Knopf, Zurück-Geste/Esc, Drehen ins Hochformat oder Wechsel zur Geräteansicht. Ein Seiten-Vollbild aus dem Menü bleibt danach bestehen."
-          ],
-          "notice": null
-        },
-        {
-          "version": "5.8.3",
           "changes": [
             "**Neuer Knopf im Energiefluss** rechts neben dem Hintergrund-Knopf (Symbol: vier Ecken). Nur auf Handy und Tablet (Touch ohne Maus) im Querformat; am PC und im Hochformat ausgeblendet. Ohne Standort am Shelly fehlt nur der Hintergrund-Knopf, der Vollbild-Knopf bleibt.",
             "**Vollbild nur für den Energiefluss:** Das Flowchart wird so groß, dass es ohne seitliches Wischen auf das Display passt; Geräteauswahl, Hintergrund (Bild/Bewegung) und Linien laufen mit. Mit Fullscreen-API (Android, iPad) echtes Vollbild, sonst (Safari auf dem iPhone) legt sich der Energiefluss über die Seite – dort bleiben die Safari-Leisten sichtbar, als Home-Bildschirm-App nicht.",
@@ -562,18 +562,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "6.4.1",
+      "version": "6.5.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/c865f3e0807396d7f18935d5eed5550466b9ed6b/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/e59598fe938be0f2f0a937f86eb42f4152687da9/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Name:** „minSoc-Reserve“ statt „Monats-Reserve“ auf `/zeitplan`, im Protokoll und in der Doku; Satz „Unabhängig vom Zeitplan oben“ entfällt.",
-        "**Täglicher Abgleich zum Sonnenuntergang** (Beschreibung unter 6.4.0). Wer 6.4.0 aus dem ersten Stand installiert hat, bekommt ihn erst mit 6.4.1.",
-        "Home-Assistant-App 6.4.1.0."
+        "**Ladeleistung je Ladefenster:** neues Feld „Leistung“ neben „bis %“, je Gerät, 50 W bis Max. Leer = wie bisher `maxInputPower` je Gerät. Ein Gerät mit kleinerem `maxInputPower` lädt mit seinem Maximum. Beim Speichern abgelehnt: über dem größten `maxInputPower` der Geräte.",
+        "**Leistung im laufenden Fenster ändern:** Nach dem Speichern schreibt der Proxy je Gerät nur das neue `zdmc_devN_inputLimit` (ein Aufruf je Gerät, mit Pause). Das Laden läuft weiter, der gemerkte Vorzustand bleibt. Geht die Antwort verloren, wird nachgeholt, was noch fehlt. Protokoll `[zeitplan] SF800: Ladeleistung 400 W`.",
+        "**Anzeige:** Liste, Gerätekarte, Zeitleiste und Planzeile im Dashboard nennen die Leistung („Laden mit 400 W bis 80 %“, „Plan · lädt mit 400 W bis 06:00“)."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "6.4.1",
+          "changes": [
+            "**Name:** „minSoc-Reserve“ statt „Monats-Reserve“ auf `/zeitplan`, im Protokoll und in der Doku; Satz „Unabhängig vom Zeitplan oben“ entfällt.",
+            "**Täglicher Abgleich zum Sonnenuntergang** (Beschreibung unter 6.4.0). Wer 6.4.0 aus dem ersten Stand installiert hat, bekommt ihn erst mit 6.4.1.",
+            "Home-Assistant-App 6.4.1.0."
+          ],
+          "notice": null
+        },
         {
           "version": "6.4.0",
           "changes": [
@@ -648,15 +657,6 @@
         },
         {
           "version": "6.0.0",
-          "changes": [
-            "**Neuer Knopf im Energiefluss** rechts neben dem Hintergrund-Knopf (Symbol: vier Ecken). Nur auf Handy und Tablet (Touch ohne Maus) im Querformat; am PC und im Hochformat ausgeblendet. Ohne Standort am Shelly fehlt nur der Hintergrund-Knopf, der Vollbild-Knopf bleibt.",
-            "**Vollbild nur für den Energiefluss:** Das Flowchart wird so groß, dass es ohne seitliches Wischen auf das Display passt; Geräteauswahl, Hintergrund (Bild/Bewegung) und Linien laufen mit. Mit Fullscreen-API (Android, iPad) echtes Vollbild, sonst (Safari auf dem iPhone) legt sich der Energiefluss über die Seite – dort bleiben die Safari-Leisten sichtbar, als Home-Bildschirm-App nicht.",
-            "**Beenden:** gleicher Knopf, Zurück-Geste/Esc, Drehen ins Hochformat oder Wechsel zur Geräteansicht. Ein Seiten-Vollbild aus dem Menü bleibt danach bestehen."
-          ],
-          "notice": null
-        },
-        {
-          "version": "5.8.3",
           "changes": [
             "**Neuer Knopf im Energiefluss** rechts neben dem Hintergrund-Knopf (Symbol: vier Ecken). Nur auf Handy und Tablet (Touch ohne Maus) im Querformat; am PC und im Hochformat ausgeblendet. Ohne Standort am Shelly fehlt nur der Hintergrund-Knopf, der Vollbild-Knopf bleibt.",
             "**Vollbild nur für den Energiefluss:** Das Flowchart wird so groß, dass es ohne seitliches Wischen auf das Display passt; Geräteauswahl, Hintergrund (Bild/Bewegung) und Linien laufen mit. Mit Fullscreen-API (Android, iPad) echtes Vollbild, sonst (Safari auf dem iPhone) legt sich der Energiefluss über die Seite – dort bleiben die Safari-Leisten sichtbar, als Home-Bildschirm-App nicht.",
