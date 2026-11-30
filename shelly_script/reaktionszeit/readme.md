@@ -149,4 +149,4 @@ Ordner `ergebnis-<Datum>-<Uhrzeit>` neben dem Programm (in `.gitignore`):
 
 CSV mit Semikolon und Dezimalkomma (für Excel). Leistungen immer mit Entladen positiv: Misst der Shelly Entladen als negativ, erkennt das Programm das am ersten Entladen und dreht die Werte um (Ausgabe „Shelly misst Entladen als negativ“). Spalte `vorzeichen`: „ja“ = Vorzeichen vom Shelly, „ergaenzt“ = der Shelly liefert beim Laden kein Minus, die Richtung kommt aus dem Befehl (bis zum Tiefpunkt nach t0 die alte, danach die neue).
 
-Die Werte lassen sich mit den Annahmen der Test-Umgebung vergleichen (`WRITE_LAG_S`, `DEVICE_RATE_WPS`, `START_DELAY_S` in `testController/14hlauf0600_rauschen.cmd`).
+Die Werte lassen sich mit den Annahmen der Test-Umgebung vergleichen (`WRITE_LAG_S`, `DEVICE_RATE_WPS`, `START_DELAY_S` in `testController/14hlauf0600_rauschen.cmd`). Die Test-Umgebung nutzt seit 30.11.2026 die mit diesem Programm gemessenen Werte: 1,25 s Totzeit, 700 W/s Rampe, 4,75 s zusätzlich beim Anlauf aus Standby (Herleitung in `Controller/Damping_Kompromiss.md`, Abschnitt Gerätemodell).

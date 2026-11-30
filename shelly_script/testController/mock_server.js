@@ -312,13 +312,15 @@ function socLimitOf(dev) {
 //   DEVICE_RATE_WPS Steigung der Rampe in W/s (Default 0 = aus). Wenn gesetzt,
 //                   dauert die Rampe |neu - alt| / DEVICE_RATE_WPS Sekunden und
 //                   ersetzt die feste Dauer DEVICE_DELAY_S. Gemessenes Modell
-//                   aus echten Logs: WRITE_LAG_S=1.25, DEVICE_RATE_WPS=350,
-//                   START_DELAY_S=3.25 (Standby-Start gesamt 4,5 s Totzeit).
+//                   (reaktionszeit, 30.11.2026, Shelly am Solarflow-Ausgang):
+//                   WRITE_LAG_S=1.25, DEVICE_RATE_WPS=700, START_DELAY_S=4.75
+//                   (Standby-Start gesamt 6 s Totzeit). Bis dahin aus Logs:
+//                   350 W/s und 3.25 s (Rampe zu langsam, Anlauf zu kurz).
 //                   Gilt fuer jede Richtung (Abgabe, Laden, Wechsel).
 //   START_DELAY_S   zusaetzliche Sekunden, bevor ein Geraet aus dem Standby
 //                   (|Leistung| <= START_THRESH_W) mit der Abgabe beginnt
-//                   (Default 0 = aus). Echtes Log 15.10.: Start aus 0 W
-//                   meist erst im uebernaechsten Takt sichtbar (~4 s mehr).
+//                   (Default 0 = aus). Gemessen (reaktionszeit): Leistung
+//                   aus 0 W erst nach 6,7-7,5 s ab Senden sichtbar.
 //                   Gilt nur fuer den Start der Abgabe; der Start des Ladens
 //                   ist im Log nicht gemessen und wird nicht verzoegert.
 //                   Kommt waehrend der Anlaufzeit ein neuer Befehl, laeuft

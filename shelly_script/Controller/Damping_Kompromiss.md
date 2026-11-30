@@ -326,16 +326,20 @@ Ohne diese Variablen setzt ein Gerät jede Vorgabe sofort um, und das Ergebnis i
 
 **Wichtig zur Wirkung:** Der Zähler wird am Ende jedes Zyklus gemessen. Erreicht das Gerät den neuen Wert vor der nächsten Messung (`WRITE_LAG_S + DEVICE_DELAY_S` kleiner als das Intervall), sieht der Controller keinen Unterschied. Es ändern sich nur Bezug und Export **zwischen** den Messungen. Erst wenn die Summe das Intervall erreicht, sieht der Controller bei der nächsten Messung noch nicht das Ergebnis seiner Vorgabe.
 
-**Gemessenes Modell (aus echten Logs):** Totzeit im Betrieb 1,25 s, danach Rampe mit 350 W/s; aus Standby 4,5 s Totzeit. Im Mock:
+**Gemessenes Modell (seit 30.11.2026):** Totzeit im Betrieb 1,25 s, danach Rampe mit 700 W/s; aus Standby 6 s Totzeit. Gemessen mit dem Programm `reaktionszeit/` (Shelly direkt am Ausgang des Solarflows, 5 Läufe, 4 Fälle). Das Mock-Modell wurde dafür durch dieselbe Messkette geschickt (Shelly-Takt 1,06 s, Abfrage alle 0,25 s) und an die Mediane angepasst. Im Mock:
 
 ```text
 set WRITE_LAG_S=1.25
-set DEVICE_RATE_WPS=350
-set START_DELAY_S=3.25
+set DEVICE_RATE_WPS=700
+set START_DELAY_S=4.75
 set DEVICE_DELAY_S=
 ```
 
-`START_DELAY_S` kommt zu `WRITE_LAG_S` hinzu: 1,25 + 3,25 = 4,5 s. Kleine Änderungen sind damit nach etwa 1,5 s umgesetzt, 800 W nach 3,5 s, 1500 W erst nach 5,5 s. Geprüft mit einem Kurztest (Schreiben im Takt n):
+`START_DELAY_S` kommt zu `WRITE_LAG_S` hinzu: 1,25 + 4,75 = 6 s.
+
+Nicht im Modell: In einem von zwei Läufen blieb der Solarflow beim Wechsel von Entladen auf Laden etwa 3 s bei 0 W und steigerte die Ladeleistung danach nur mit etwa 100 W/s. Im anderen Lauf ging er glatt durch null. Wann das auftritt, ist noch offen. Außerdem weicht die Ist-Leistung um einige Watt vom Sollwert ab (−8 W bzw. +3…+9 W).
+
+**Bis 29.11.2026 (aus echten Logs vom 11.10. und 15.10.):** `DEVICE_RATE_WPS=350`, `START_DELAY_S=3.25`, also 4,5 s aus Standby. Die Rampe war damit zu langsam, der Anlauf zu kurz. Alle Matrix-Ergebnisse in diesem Dokument stammen aus diesem älteren Modell. Die folgenden Angaben gelten für das ältere Modell: Mit 1,25 + 3,25 = 4,5 s Kleine Änderungen sind damit nach etwa 1,5 s umgesetzt, 800 W nach 3,5 s, 1500 W erst nach 5,5 s. Geprüft mit einem Kurztest (Schreiben im Takt n):
 
 | Vorgabe | Takt n+1 | Takt n+2 |
 |---|---|---|

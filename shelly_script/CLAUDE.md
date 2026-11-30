@@ -38,7 +38,7 @@ Das gilt auch für Fragen zu Code, Texten oder Verhalten: nicht aus dem Gedächt
   python3 swap_config.py zerooutput_multi_kvs_mini.js --config-from testconfig.js -o zdmc_test.js
   START_MIN=360 CYCLES=12600 SPEED_FACTOR=120 STEP_MIN=0.0666667 INTERVAL_MS=4000 \
   START_SOC=30 LOAD_SCALE=0.5 SCENARIO=szenario_werktag.json NOISE_SEED=42 \
-  WRITE_LAG_S=1.25 DEVICE_RATE_WPS=350 START_DELAY_S=3.25 REPORT_AGE_S=0 \
+  WRITE_LAG_S=1.25 DEVICE_RATE_WPS=700 START_DELAY_S=4.75 REPORT_AGE_S=0 \
   node run_test.js > 14tageslauf.log 2>&1
   node generate_charts.js closed_loop_result.csv report.html
   ```
