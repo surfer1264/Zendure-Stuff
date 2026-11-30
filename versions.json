@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-11-30T20:14:10Z",
+  "generated": "2026-11-30T20:56:03Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -454,13 +454,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "6.5.0",
+      "version": "6.5.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/e59598fe938be0f2f0a937f86eb42f4152687da9/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fe19777ec02d87f1123a7c6f752605cfe427ca09/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Ladeleistung je Ladefenster:** neues Feld „Leistung“ neben „bis %“, je Gerät, 50 W bis Max. Leer = wie bisher `maxInputPower` je Gerät. Ein Gerät mit kleinerem `maxInputPower` lädt mit seinem Maximum. Beim Speichern abgelehnt: über dem größten `maxInputPower` der Geräte.",
-        "**Leistung im laufenden Fenster ändern:** Nach dem Speichern schreibt der Proxy je Gerät nur das neue `zdmc_devN_inputLimit` (ein Aufruf je Gerät, mit Pause). Das Laden läuft weiter, der gemerkte Vorzustand bleibt. Geht die Antwort verloren, wird nachgeholt, was noch fehlt. Protokoll `[zeitplan] SF800: Ladeleistung 400 W`.",
-        "**Anzeige:** Liste, Gerätekarte, Zeitleiste und Planzeile im Dashboard nennen die Leistung („Laden mit 400 W bis 80 %“, „Plan · lädt mit 400 W bis 06:00“)."
+        "Fenster mit Ende 00:00 (z. B. 23:00–00:00) erscheinen in der Fensterliste als „23:00 – 24:00“, ohne den Zusatz „über Mitternacht“. Auch der Hinweis im Formular entfällt.",
+        "Gerätekarte und Planzeile im Dashboard zeigen dafür „bis 24:00“ statt „bis morgen 00:00“.",
+        "Nur Anzeige: Speicherung (weiter `\"to\": \"00:00\"`), Regelverhalten und Prüfung auf Überschneidung unverändert. Ein Fenster bis 00:00 ließ sich schon vorher anlegen und endete um Mitternacht."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -469,6 +469,15 @@
       },
       "history": [
         {
+          "version": "6.5.0",
+          "changes": [
+            "**Ladeleistung je Ladefenster:** neues Feld „Leistung“ neben „bis %“, je Gerät, 50 W bis Max. Leer = wie bisher `maxInputPower` je Gerät. Ein Gerät mit kleinerem `maxInputPower` lädt mit seinem Maximum. Beim Speichern abgelehnt: über dem größten `maxInputPower` der Geräte.",
+            "**Leistung im laufenden Fenster ändern:** Nach dem Speichern schreibt der Proxy je Gerät nur das neue `zdmc_devN_inputLimit` (ein Aufruf je Gerät, mit Pause). Das Laden läuft weiter, der gemerkte Vorzustand bleibt. Geht die Antwort verloren, wird nachgeholt, was noch fehlt. Protokoll `[zeitplan] SF800: Ladeleistung 400 W`.",
+            "**Anzeige:** Liste, Gerätekarte, Zeitleiste und Planzeile im Dashboard nennen die Leistung („Laden mit 400 W bis 80 %“, „Plan · lädt mit 400 W bis 06:00“)."
+          ],
+          "notice": null
+        },
+        {
           "version": "6.4.1",
           "changes": [
             "**Name:** „minSoc-Reserve“ statt „Monats-Reserve“ auf `/zeitplan`, im Protokoll und in der Doku; Satz „Unabhängig vom Zeitplan oben“ entfällt.",
@@ -546,15 +555,6 @@
             "**Heller Modus mit Hintergrund (Bild/Bewegung) bei dunklem Himmel:** Ab der Dämmerung (Sonne mehr als 4° unter dem Horizont) zeigt der Energiefluss die Farben des dunklen Modus – dunkle Kacheln, helle Linien, Fließpunkte und Schrift. Bisher waren die Linien auf dem Nachthimmel praktisch unsichtbar und die weißen Kacheln wirkten grell.",
             "Nur der Energiefluss wechselt, die übrige Seite bleibt hell. Am Tag, ohne Hintergrund und im dunklen Modus bleibt alles wie bisher. Umgeschaltet wird mit der minütlichen Neuberechnung des Himmels.",
             "Home-Assistant-App 6.0.1.0. Der Proxy ändert sich nur in der Versionsnummer."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.0.0",
-          "changes": [
-            "**Neuer Knopf im Energiefluss** rechts neben dem Hintergrund-Knopf (Symbol: vier Ecken). Nur auf Handy und Tablet (Touch ohne Maus) im Querformat; am PC und im Hochformat ausgeblendet. Ohne Standort am Shelly fehlt nur der Hintergrund-Knopf, der Vollbild-Knopf bleibt.",
-            "**Vollbild nur für den Energiefluss:** Das Flowchart wird so groß, dass es ohne seitliches Wischen auf das Display passt; Geräteauswahl, Hintergrund (Bild/Bewegung) und Linien laufen mit. Mit Fullscreen-API (Android, iPad) echtes Vollbild, sonst (Safari auf dem iPhone) legt sich der Energiefluss über die Seite – dort bleiben die Safari-Leisten sichtbar, als Home-Bildschirm-App nicht.",
-            "**Beenden:** gleicher Knopf, Zurück-Geste/Esc, Drehen ins Hochformat oder Wechsel zur Geräteansicht. Ein Seiten-Vollbild aus dem Menü bleibt danach bestehen."
           ],
           "notice": null
         }
@@ -562,18 +562,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "6.5.0",
+      "version": "6.5.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/e59598fe938be0f2f0a937f86eb42f4152687da9/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fe19777ec02d87f1123a7c6f752605cfe427ca09/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Ladeleistung je Ladefenster:** neues Feld „Leistung“ neben „bis %“, je Gerät, 50 W bis Max. Leer = wie bisher `maxInputPower` je Gerät. Ein Gerät mit kleinerem `maxInputPower` lädt mit seinem Maximum. Beim Speichern abgelehnt: über dem größten `maxInputPower` der Geräte.",
-        "**Leistung im laufenden Fenster ändern:** Nach dem Speichern schreibt der Proxy je Gerät nur das neue `zdmc_devN_inputLimit` (ein Aufruf je Gerät, mit Pause). Das Laden läuft weiter, der gemerkte Vorzustand bleibt. Geht die Antwort verloren, wird nachgeholt, was noch fehlt. Protokoll `[zeitplan] SF800: Ladeleistung 400 W`.",
-        "**Anzeige:** Liste, Gerätekarte, Zeitleiste und Planzeile im Dashboard nennen die Leistung („Laden mit 400 W bis 80 %“, „Plan · lädt mit 400 W bis 06:00“)."
+        "Fenster mit Ende 00:00 (z. B. 23:00–00:00) erscheinen in der Fensterliste als „23:00 – 24:00“, ohne den Zusatz „über Mitternacht“. Auch der Hinweis im Formular entfällt.",
+        "Gerätekarte und Planzeile im Dashboard zeigen dafür „bis 24:00“ statt „bis morgen 00:00“.",
+        "Nur Anzeige: Speicherung (weiter `\"to\": \"00:00\"`), Regelverhalten und Prüfung auf Überschneidung unverändert. Ein Fenster bis 00:00 ließ sich schon vorher anlegen und endete um Mitternacht."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "6.5.0",
+          "changes": [
+            "**Ladeleistung je Ladefenster:** neues Feld „Leistung“ neben „bis %“, je Gerät, 50 W bis Max. Leer = wie bisher `maxInputPower` je Gerät. Ein Gerät mit kleinerem `maxInputPower` lädt mit seinem Maximum. Beim Speichern abgelehnt: über dem größten `maxInputPower` der Geräte.",
+            "**Leistung im laufenden Fenster ändern:** Nach dem Speichern schreibt der Proxy je Gerät nur das neue `zdmc_devN_inputLimit` (ein Aufruf je Gerät, mit Pause). Das Laden läuft weiter, der gemerkte Vorzustand bleibt. Geht die Antwort verloren, wird nachgeholt, was noch fehlt. Protokoll `[zeitplan] SF800: Ladeleistung 400 W`.",
+            "**Anzeige:** Liste, Gerätekarte, Zeitleiste und Planzeile im Dashboard nennen die Leistung („Laden mit 400 W bis 80 %“, „Plan · lädt mit 400 W bis 06:00“)."
+          ],
+          "notice": null
+        },
         {
           "version": "6.4.1",
           "changes": [
@@ -652,15 +661,6 @@
             "**Heller Modus mit Hintergrund (Bild/Bewegung) bei dunklem Himmel:** Ab der Dämmerung (Sonne mehr als 4° unter dem Horizont) zeigt der Energiefluss die Farben des dunklen Modus – dunkle Kacheln, helle Linien, Fließpunkte und Schrift. Bisher waren die Linien auf dem Nachthimmel praktisch unsichtbar und die weißen Kacheln wirkten grell.",
             "Nur der Energiefluss wechselt, die übrige Seite bleibt hell. Am Tag, ohne Hintergrund und im dunklen Modus bleibt alles wie bisher. Umgeschaltet wird mit der minütlichen Neuberechnung des Himmels.",
             "Home-Assistant-App 6.0.1.0. Der Proxy ändert sich nur in der Versionsnummer."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.0.0",
-          "changes": [
-            "**Neuer Knopf im Energiefluss** rechts neben dem Hintergrund-Knopf (Symbol: vier Ecken). Nur auf Handy und Tablet (Touch ohne Maus) im Querformat; am PC und im Hochformat ausgeblendet. Ohne Standort am Shelly fehlt nur der Hintergrund-Knopf, der Vollbild-Knopf bleibt.",
-            "**Vollbild nur für den Energiefluss:** Das Flowchart wird so groß, dass es ohne seitliches Wischen auf das Display passt; Geräteauswahl, Hintergrund (Bild/Bewegung) und Linien laufen mit. Mit Fullscreen-API (Android, iPad) echtes Vollbild, sonst (Safari auf dem iPhone) legt sich der Energiefluss über die Seite – dort bleiben die Safari-Leisten sichtbar, als Home-Bildschirm-App nicht.",
-            "**Beenden:** gleicher Knopf, Zurück-Geste/Esc, Drehen ins Hochformat oder Wechsel zur Geräteansicht. Ein Seiten-Vollbild aus dem Menü bleibt danach bestehen."
           ],
           "notice": null
         }
