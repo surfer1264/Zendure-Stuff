@@ -1231,7 +1231,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "6.5.1";
+  const APP_VERSION = "6.6.0";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -3743,7 +3743,13 @@
         let start = 0, cur = planWindow(s.plan, s.weekday, 0);
         for (let m = 5; m <= 1440; m += 5) {
           const x = m < 1440 ? planWindow(s.plan, s.weekday, m) : undefined;
-          if (x !== cur) { if (cur) segs.push([start, m, (cur.mode === 'fixed' || cur.mode === 'charge') ? cur.mode : 'zero']); start = m; cur = x; }
+          if (x !== cur) {
+            // Luecke: nur bei "ausserhalb: Nulleinspeisung" (ab 6.6.0); Fenster "gesperrt" ohne Balken
+            const md = cur ? ((cur.mode === 'fixed' || cur.mode === 'charge' || cur.mode === 'locked') ? cur.mode : 'zero')
+              : (s.plan.outside === 'zero' ? 'zero' : null);
+            if (md && md !== 'locked') segs.push([start, m, md]);
+            start = m; cur = x;
+          }
         }
       }
       const now = planToMin(s.now);

@@ -8,6 +8,21 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 6.6.0
+
+**Ziel:** Im Zeitplan wählen können, was außerhalb der Fenster gilt – gesperrt wie bisher oder Nulleinspeisung.
+
+- **Außerhalb der Fenster:** neue Einstellung unter der Fensterliste, **Gesperrt** (Standard, wie bisher) oder **Nulleinspeisung**. Mit Nulleinspeisung braucht es keine eigenen Fenster mehr für die Zeit zwischen Laden und Entladen fix.
+- **Neue Betriebsart „Gesperrt“** für Fenster: kein Entladen. Damit lassen sich bei „außerhalb: Nulleinspeisung“ gezielt Sperrzeiten festlegen.
+- Wechselminute wie bisher: Folgt Laden direkt auf Entladen oder umgekehrt – jetzt auch auf Nulleinspeisung außerhalb der Fenster –, bleibt die erste Minute gesperrt.
+- **Anzeige:** Zeitleiste und Dashboard-Leiste zeigen bei „außerhalb: Nulleinspeisung“ die Lücken türkis; Fenster „Gesperrt“ mit grauem Abzeichen. Erklärtexte angepasst (DE/EN/FR).
+- **Formular „Laden“:** Leistung und „bis %“ nebeneinander, die Erklärtexte darunter. Bei schmalem Bildschirm stehen die vier Betriebsarten in zwei Reihen.
+- Neues Feld `outside` im Plan (`locked` oder `zero`); ältere Pläne gelten unverändert als „gesperrt“. Ein Plan ohne Fenster tut weiter nichts, auch mit Nulleinspeisung.
+- Alle Tests des Zeitplans bestanden, dazu 23 neue Prüfungen für „außerhalb der Fenster“ und die Betriebsart „Gesperrt“.
+- Home-Assistant-App 6.6.0.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 6.5.1
 
 **Ziel:** Ein Zeitfenster bis 00:00 als „bis Tagesende“ anzeigen.

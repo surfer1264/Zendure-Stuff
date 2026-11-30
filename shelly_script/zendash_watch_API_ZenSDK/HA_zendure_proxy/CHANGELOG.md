@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 6.6.0.0
+
+- Zeitplan: wählbar, was außerhalb der Fenster gilt (gesperrt oder Nulleinspeisung), neue Betriebsart „Gesperrt“; Formular „Laden“ mit Leistung und „bis %“ nebeneinander (siehe Changelog Dashboard und Proxy 6.6.0)
+
 ## 6.5.1.0
 
 - Zeitplan: Fenster bis 00:00 werden als „bis 24:00“ angezeigt, ohne „über Mitternacht“ (siehe Changelog Dashboard und Proxy 6.5.1)

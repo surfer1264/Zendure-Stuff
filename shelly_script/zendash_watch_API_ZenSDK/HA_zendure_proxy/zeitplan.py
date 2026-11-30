@@ -112,7 +112,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "6.5.1"
+VERSION = "6.6.0"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -135,7 +135,8 @@ TICK_OFFSET_S = 3       # Sekunden nach der vollen Minute
 MAX_WINDOWS = 20
 MAX_DEVICES = 64
 MAX_POWER = 20000       # obere Grenze fuer die Fix-Leistung ohne Geraeteliste
-MODES = ("zero", "fixed", "charge")
+MODES = ("zero", "fixed", "charge", "locked")   # locked als Fenster ab 6.6.0
+OUTSIDE = ("locked", "zero")  # was ausserhalb der Fenster gilt (ab 6.6.0)
 CHARGE_MIN_W = 50       # kleinste Ladeleistung im Ladefenster (ab 6.5.0)
 DISCHARGE_MODES = ("zero", "fixed")
 
@@ -153,7 +154,7 @@ _lock = threading.RLock()
 _wake = threading.Event()
 _thread = None
 
-PLAN = {"enabled": False, "windows": [], "excluded": [],
+PLAN = {"enabled": False, "outside": "locked", "windows": [], "excluded": [],
         "minSoc": {"enabled": False, "values": list(MINSOC_DEFAULT)}}
 
 # Laufzeitzustand, nur im Speicher
@@ -238,7 +239,8 @@ def _in_window(w, day, minute):
 
 def window_at(windows, day, minute):
     """day: 1 = Mo ... 7 = So. Fenster ueber Mitternacht zaehlen zum Starttag.
-    Gibt das gueltige Fenster zurueck oder None (= gesperrt)."""
+    Gibt das gueltige Fenster zurueck oder None (= ausserhalb, siehe
+    outside_mode)."""
     for w in windows or []:
         if _in_window(w, day, minute):
             return w
@@ -259,7 +261,15 @@ def window_mode(w):
         return "fixed", int(w.get("power") or 0)
     if w.get("mode") == "charge":
         return "charge", int(w.get("soc") or 0), int(w.get("chargePower") or 0)
+    if w.get("mode") == "locked":
+        return "locked", 0
     return "zero", 0
+
+
+def outside_mode(plan):
+    """Betriebsart ausserhalb der Fenster (ab 6.6.0): gesperrt (Standard,
+    wie bisher) oder Nulleinspeisung."""
+    return ("zero", 0) if plan.get("outside") == "zero" else ("locked", 0)
 
 
 def _cpow(mode):
@@ -268,8 +278,10 @@ def _cpow(mode):
 
 
 def mode_at(plan, day, minute):
-    """Betriebsart laut Fensterliste (ohne Wechselminute, siehe effective_mode)."""
-    return window_mode(window_at(plan.get("windows"), day, minute))
+    """Betriebsart laut Fensterliste (ohne Wechselminute, siehe effective_mode).
+    Ausserhalb der Fenster gilt plan["outside"]."""
+    w = window_at(plan.get("windows"), day, minute)
+    return outside_mode(plan) if w is None else window_mode(w)
 
 
 def _kind(mode):
@@ -348,6 +360,9 @@ def validate(data):
     enabled = data.get("enabled")
     if not isinstance(enabled, bool):
         return None, "enabled fehlt"
+    outside = data.get("outside", "locked")
+    if outside not in OUTSIDE:
+        return None, "outside ungueltig (locked oder zero)"
     windows = data.get("windows")
     if not isinstance(windows, list) or len(windows) > MAX_WINDOWS:
         return None, "Fensterliste ungueltig (hoechstens %d)" % MAX_WINDOWS
@@ -367,7 +382,7 @@ def validate(data):
             return None, "Wochentag ungueltig (1 = Mo ... 7 = So)"
         mode = w.get("mode", "zero")
         if mode not in MODES:
-            return None, "Betriebsart ungueltig (zero, fixed oder charge)"
+            return None, "Betriebsart ungueltig (zero, fixed, charge oder locked)"
         win = {"from": f, "to": t, "days": clean, "mode": mode}
         if mode == "fixed":
             p = w.get("power")
@@ -409,7 +424,7 @@ def validate(data):
                     MINSOC_MIN <= v <= 100 - SOC_GAP for v in vals)):
             return None, "minSoc-Reserve: 12 ganze Werte von {} bis {} % noetig".format(MINSOC_MIN, 100 - SOC_GAP)
         ms_out = {"enabled": ms["enabled"], "values": list(vals)}
-    return {"enabled": enabled, "windows": out, "excluded": ex, "minSoc": ms_out}, None
+    return {"enabled": enabled, "outside": outside, "windows": out, "excluded": ex, "minSoc": ms_out}, None
 
 
 # ---------------------------------------------------------------
@@ -560,7 +575,7 @@ def describe(plan=None):
         return "an, aber kein Fenster - tut nichts"
     return "an, " + ", ".join("{}-{} ({}) {}".format(w["from"], w["to"], ",".join(str(d) for d in w["days"]),
                                                       mode_text(window_mode(w)))
-                              for w in p["windows"]) + \
+                              for w in p["windows"]) +         (", sonst Nulleinspeisung" if p.get("outside") == "zero" else "") + \
         (" - ohne Geraet " + ",".join(str(e) for e in p["excluded"]) if p["excluded"] else "")
 
 
@@ -1644,6 +1659,7 @@ _PAGE = r"""<!DOCTYPE html>
   .tl .seg{ position:absolute; top:0; bottom:0; background:var(--win); border-left:2px solid var(--win-edge); }
   .tl .seg.fixed{ background:var(--fix); border-left-color:var(--fix-edge); }
   .tl .seg.charge{ background:var(--chg); border-left-color:var(--chg-edge); }
+  .tl .seg.locked{ background:transparent; border-left-color:var(--text-muted); }
   .legend{ display:flex; flex-wrap:wrap; gap:.875rem; font-size:.75rem; color:var(--text-muted); margin-top:.875rem; }
   .legend span{ display:inline-flex; align-items:center; gap:.35rem; }
   .legend i{ display:inline-block; width:.9rem; height:.6rem; border-radius:2px; }
@@ -1668,12 +1684,19 @@ _PAGE = r"""<!DOCTYPE html>
   .badge.zero{ background:var(--win); color:var(--teal-text); }
   .badge.fixed{ background:var(--fix); color:var(--amber-text); }
   .badge.charge{ background:var(--chg); color:var(--blue-text); }
+  .badge.locked{ background:var(--lock); color:var(--text-muted); }
   .sublbl{ display:block; font-size:.72rem; color:var(--text-muted); margin-top:.875rem; }
-  .seg-sw{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:.25rem; padding:.25rem; border-radius:var(--radius-md); background:var(--surface-2); border:1px solid var(--border); margin-top:.3rem; }
+  .seg-sw{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:.25rem; padding:.25rem; border-radius:var(--radius-md); background:var(--surface-2); border:1px solid var(--border); margin-top:.3rem; }
   .seg-sw button{ appearance:none; border:0; background:transparent; color:var(--text-muted); font:inherit; font-size:.82rem; font-weight:600; min-height:2.4rem; border-radius:var(--radius-sm); cursor:pointer; padding:0 .25rem; line-height:1.15; }
   .seg-sw button[aria-checked="true"][data-mode="zero"]{ background:var(--win); color:var(--text); box-shadow:inset 0 0 0 1px var(--win-edge); }
   .seg-sw button[aria-checked="true"][data-mode="fixed"]{ background:var(--fix); color:var(--text); box-shadow:inset 0 0 0 1px var(--fix-edge); }
   .seg-sw button[aria-checked="true"][data-mode="charge"]{ background:var(--chg); color:var(--text); box-shadow:inset 0 0 0 1px var(--chg-edge); }
+  .seg-sw button[aria-checked="true"][data-mode="locked"], .seg-sw button[aria-checked="true"][data-out="locked"]{ background:var(--surface); color:var(--text); box-shadow:inset 0 0 0 1px var(--text-muted); }
+  .seg-sw button[aria-checked="true"][data-out="zero"]{ background:var(--win); color:var(--text); box-shadow:inset 0 0 0 1px var(--win-edge); }
+  .seg-sw.two{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+  @media (max-width:420px){ .seg-sw:not(.two){ grid-template-columns:repeat(2, minmax(0,1fr)); } }
+  .pair{ display:flex; flex-wrap:wrap; column-gap:1.25rem; }
+  .pair .power input{ width:6rem; }
   .power{ display:flex; align-items:center; gap:.5rem; margin-top:.625rem; }
   .power[hidden]{ display:none; }
   .power label{ font-size:.8rem; color:var(--text-muted); }
@@ -1747,6 +1770,9 @@ _PAGE = r"""<!DOCTYPE html>
   <div class="card">
     <div id="windows"></div>
     <button type="button" class="btn add" id="addWin" data-t="add"></button>
+    <span class="sublbl" id="outLbl" data-t="outLbl"></span>
+    <div class="seg-sw two" role="radiogroup" aria-labelledby="outLbl" id="outSw"><button type="button" role="radio" data-out="locked" data-t="outLocked"></button><button type="button" role="radio" data-out="zero" data-t="outZero"></button></div>
+    <div class="note" data-t="outNote"></div>
   </div>
 
   <h2 class="section-title" data-t="msTitle"></h2>
@@ -1773,7 +1799,9 @@ _PAGE = r"""<!DOCTYPE html>
   'use strict';
   var T = {
     de: { sub:'Lade- und Entladefenster für alle Geräte', back:'Zurück zum Dashboard', active:'Zeitplan aktiv',
-      activeHint:'In Entladefenstern wird entladen – nach Zähler (Nulleinspeisung) oder mit fester Leistung. In Ladefenstern wird mit voller Leistung aus dem Netz geladen. Außerhalb der Entladefenster ist Entladen gesperrt.',
+      activeHint:'In Entladefenstern wird entladen – nach Zähler (Nulleinspeisung) oder mit fester Leistung. In Ladefenstern wird aus dem Netz geladen. Was außerhalb der Fenster gilt, legst du unter der Fensterliste fest.',
+      mLocked:'Gesperrt', outLbl:'Außerhalb der Fenster', outLocked:'Gesperrt', outZero:'Nulleinspeisung',
+      outNote:'Gesperrt: kein Entladen außerhalb der Fenster (wie bisher). Nulleinspeisung: außerhalb der Fenster wird nach Zähler geregelt – Sperrzeiten legst du dann mit Fenstern der Betriebsart „Gesperrt“ fest.',
       mZero:'Nulleinspeisung', mFixed:'Entladen fix', mFixedW:'fix {p} W', modeLbl:'Betriebsart', daysLbl:'Wochentage', power:'Leistung',
       mCharge:'Laden', mChargeSoc:'Laden bis {s} %', socLbl:'bis', socNote:'Leer lassen: bis zum Fensterende oder bis der Akku voll ist.',
       errSoc:'Ziel zwischen 1 und 99 % angeben oder leer lassen.',
@@ -1801,8 +1829,8 @@ _PAGE = r"""<!DOCTYPE html>
       clock:'Uhrzeit des Proxys: {p} – dieses Gerät zeigt {b}. Der Plan richtet sich nach dem Proxy.',
       leave:'Änderungen sind noch nicht gespeichert.',
       foot:'Proxy-Zeit {t} · letzter Durchlauf {r}',
-      rules:['In jedem Fenster gilt eine Betriebsart: <b>Nulleinspeisung</b> regelt nach dem Zähler, <b>Entladen fix</b> speist die eingestellte Leistung ein – verteilt auf alle Geräte, die entladen dürfen. <b>Außerhalb der Entladefenster ist Entladen gesperrt.</b>',
-        '<b>Laden</b> lädt jedes Gerät, das dem Plan folgt, mit voller Leistung aus dem Netz – wie „Manuelles Laden“ im Dashboard. Schluss ist beim Ziel (<b>bis %</b>), bei vollem Akku oder am Fensterende. Danach gilt wieder der Zustand von vor dem Laden; Entladen bleibt außerhalb der Entladefenster gesperrt. Nicht gestartet wird, wenn das Gerät schon am Ziel, voll oder im manuellen Laden ist. Beendest du das Laden im Dashboard, startet der Plan es im selben Fenster nicht neu. Folgt ein Ladefenster direkt auf ein Entladefenster oder umgekehrt, bleibt die <b>erste Minute gesperrt</b>: Erst wird das alte Fenster abgeschlossen, eine Minute später das neue begonnen.',
+      rules:['In jedem Fenster gilt eine Betriebsart: <b>Nulleinspeisung</b> regelt nach dem Zähler, <b>Entladen fix</b> speist die eingestellte Leistung ein – verteilt auf alle Geräte, die entladen dürfen, <b>Gesperrt</b> verbietet das Entladen. <b>Außerhalb der Fenster</b> gilt, was du unter der Fensterliste wählst: gesperrt (Standard) oder Nulleinspeisung.',
+        '<b>Laden</b> lädt jedes Gerät, das dem Plan folgt, aus dem Netz – mit der eingestellten Leistung oder voll (Max), wie „Manuelles Laden“ im Dashboard. Schluss ist beim Ziel (<b>bis %</b>), bei vollem Akku oder am Fensterende. Danach gilt wieder der Zustand von vor dem Laden bzw. was außerhalb der Fenster eingestellt ist. Nicht gestartet wird, wenn das Gerät schon am Ziel, voll oder im manuellen Laden ist. Beendest du das Laden im Dashboard, startet der Plan es im selben Fenster nicht neu. Folgt ein Ladefenster direkt auf Entladen (auch Nulleinspeisung außerhalb der Fenster) oder umgekehrt, bleibt die <b>erste Minute gesperrt</b>: Erst wird das alte Fenster abgeschlossen, eine Minute später das neue begonnen.',
         'Geschaltet wird <b>nur zu den Planzeiten</b> – auch ein Wechsel der Betriebsart ist eine Planzeit. Was du dazwischen von Hand umstellst (Schalter oder Fix-Leistung), gilt bis zum nächsten Wechsel.',
         '<b>Sperren</b> klappt immer. <b>Freigeben</b> nur, wenn die schwächste Zelle über der Freigabeschwelle des Watchdogs liegt{v}, sonst wird alle zwei Minuten neu versucht.',
         'Der Plan braucht den <b>Watchdog</b> und schaltet nur Geräte, die er überwacht (<span class="num">watch: true</span>). Er nutzt dessen Messwerte und prüft zwischen den Planzeiten alle zwei Minuten.',
@@ -1810,7 +1838,9 @@ _PAGE = r"""<!DOCTYPE html>
         'Der Plan läuft im Proxy und richtet sich nach dessen Uhrzeit. Ist der Proxy aus, bleibt der letzte Zustand stehen. Nach einem Neustart greift er beim nächsten Wechsel; ein laufendes Laden beendet er wie geplant, startet aber keins mehr.',
         'Soll ohne Ausnahme immer nach Zähler geregelt werden, den Zeitplan einfach ausschalten.'] },
     en: { sub:'Charge and discharge windows for all devices', back:'Back to the dashboard', active:'Schedule active',
-      activeHint:'Inside discharge windows the battery discharges – following the meter (zero feed-in) or at a fixed power. Inside charge windows it charges from the grid at full power. Outside the discharge windows discharging is blocked.',
+      activeHint:'Inside discharge windows the battery discharges – following the meter (zero feed-in) or at a fixed power. Inside charge windows it charges from the grid. What applies outside the windows is set below the window list.',
+      mLocked:'Blocked', outLbl:'Outside the windows', outLocked:'Blocked', outZero:'Zero feed-in',
+      outNote:'Blocked: no discharging outside the windows (as before). Zero feed-in: outside the windows the meter is followed – set blocked times with windows of mode “Blocked”.',
       mZero:'Zero feed-in', mFixed:'Fixed discharge', mFixedW:'fixed {p} W', modeLbl:'Mode', daysLbl:'Weekdays', power:'Power',
       mCharge:'Charge', mChargeSoc:'Charge to {s} %', socLbl:'to', socNote:'Leave empty: until the window ends or the battery is full.',
       errSoc:'Enter a target between 1 and 99 % or leave it empty.',
@@ -1838,8 +1868,8 @@ _PAGE = r"""<!DOCTYPE html>
       clock:'Proxy time: {p} – this device shows {b}. The schedule follows the proxy.',
       leave:'Changes aren’t saved yet.',
       foot:'Proxy time {t} · last run {r}',
-      rules:['Each window has a mode: <b>zero feed-in</b> follows the meter, <b>fixed discharge</b> feeds in the set power – shared by all devices allowed to discharge. <b>Outside the discharge windows discharging is blocked.</b>',
-        '<b>Charge</b> charges every device that follows the schedule from the grid at full power – like “Manual charging” in the dashboard. It stops at the target (<b>to %</b>), with a full battery or when the window ends. Then the state from before charging applies again; outside the discharge windows discharging stays blocked. It doesn’t start if the device is already at the target, full or charging manually. If you stop charging in the dashboard, the schedule doesn’t restart it in the same window. If a charge window directly follows a discharge window or vice versa, the <b>first minute stays blocked</b>: the old window is closed first, the new one starts a minute later.',
+      rules:['Each window has a mode: <b>zero feed-in</b> follows the meter, <b>fixed discharge</b> feeds in the set power – shared by all devices allowed to discharge, <b>blocked</b> prevents discharging. <b>Outside the windows</b> applies what you choose below the window list: blocked (default) or zero feed-in.',
+        '<b>Charge</b> charges every device that follows the schedule from the grid – at the set power or full (max), like “Manual charging” in the dashboard. It stops at the target (<b>to %</b>), with a full battery or when the window ends. Then the state from before charging applies again, or what is set for outside the windows. It doesn’t start if the device is already at the target, full or charging manually. If you stop charging in the dashboard, the schedule doesn’t restart it in the same window. If a charge window directly follows discharging (including zero feed-in outside the windows) or vice versa, the <b>first minute stays blocked</b>: the old window is closed first, the new one starts a minute later.',
         'Switching happens <b>only at the scheduled times</b> – a change of mode counts as one too. Anything you change by hand in between (switch or fixed power) stays until the next change.',
         '<b>Blocking</b> always works. <b>Releasing</b> only if the weakest cell is above the watchdog’s release threshold{v}; otherwise it retries every two minutes.',
         'The schedule needs the <b>watchdog</b> and only switches devices it monitors (<span class="num">watch: true</span>). It uses the watchdog’s readings and checks every two minutes between the scheduled times.',
@@ -1847,7 +1877,9 @@ _PAGE = r"""<!DOCTYPE html>
         'The schedule runs in the proxy and follows its clock. If the proxy is off, the last state stays. After a restart it takes over at the next change; a running charge is ended as planned, but no new one is started.',
         'To always follow the meter without exception, simply switch the schedule off.'] },
     fr: { sub:'Plages de charge et de décharge pour tous les appareils', back:'Retour au tableau de bord', active:'Planning actif',
-      activeHint:'Dans les plages de décharge, la batterie se décharge – selon le compteur (injection zéro) ou à puissance fixe. Dans les plages de charge, elle se charge sur le réseau à pleine puissance. En dehors des plages de décharge, la décharge est bloquée.',
+      activeHint:'Dans les plages de décharge, la batterie se décharge – selon le compteur (injection zéro) ou à puissance fixe. Dans les plages de charge, elle se charge sur le réseau. Ce qui s’applique en dehors des plages se règle sous la liste des plages.',
+      mLocked:'Bloqué', outLbl:'En dehors des plages', outLocked:'Bloqué', outZero:'Injection zéro',
+      outNote:'Bloqué\u00a0: pas de décharge en dehors des plages (comme avant). Injection zéro\u00a0: en dehors des plages, la régulation suit le compteur – les périodes bloquées se définissent alors avec des plages en mode «\u00a0Bloqué\u00a0».',
       mZero:'Injection zéro', mFixed:'Décharge fixe', mFixedW:'fixe {p} W', modeLbl:'Mode', daysLbl:'Jours', power:'Puissance',
       mCharge:'Charge', mChargeSoc:'Charge jusqu’à {s} %', socLbl:'jusqu’à', socNote:'Laisser vide : jusqu’à la fin de la plage ou batterie pleine.',
       errSoc:'Indique un objectif entre 1 et 99 % ou laisse vide.',
@@ -1875,8 +1907,8 @@ _PAGE = r"""<!DOCTYPE html>
       clock:'Heure du proxy\u00a0: {p} – cet appareil affiche {b}. Le planning suit le proxy.',
       leave:'Les modifications ne sont pas encore enregistrées.',
       foot:'Heure du proxy {t} · dernier passage {r}',
-      rules:['Chaque plage a un mode : <b>injection zéro</b> suit le compteur, <b>décharge fixe</b> injecte la puissance réglée – répartie sur tous les appareils autorisés à décharger. <b>En dehors des plages de décharge, la décharge est bloquée.</b>',
-        '<b>Charge</b> charge chaque appareil qui suit le planning sur le réseau à pleine puissance – comme « Charge manuelle » dans le tableau de bord. Elle s’arrête à l’objectif (<b>jusqu’à %</b>), batterie pleine ou en fin de plage. Ensuite, l’état d’avant la charge revient ; en dehors des plages de décharge, la décharge reste bloquée. Elle ne démarre pas si l’appareil est déjà à l’objectif, plein ou en charge manuelle. Si tu arrêtes la charge dans le tableau de bord, le planning ne la relance pas dans la même plage. Si une plage de charge suit directement une plage de décharge ou l’inverse, la <b>première minute reste bloquée</b> : l’ancienne plage est d’abord terminée, la nouvelle commence une minute plus tard.',
+      rules:['Chaque plage a un mode : <b>injection zéro</b> suit le compteur, <b>décharge fixe</b> injecte la puissance réglée – répartie sur tous les appareils autorisés à décharger, <b>bloqué</b> interdit la décharge. <b>En dehors des plages</b> s’applique ce que tu choisis sous la liste des plages\u00a0: bloqué (par défaut) ou injection zéro.',
+        '<b>Charge</b> charge chaque appareil qui suit le planning sur le réseau – à la puissance réglée ou au max, comme « Charge manuelle » dans le tableau de bord. Elle s’arrête à l’objectif (<b>jusqu’à %</b>), batterie pleine ou en fin de plage. Ensuite, l’état d’avant la charge revient, ou ce qui est réglé pour l’extérieur des plages. Elle ne démarre pas si l’appareil est déjà à l’objectif, plein ou en charge manuelle. Si tu arrêtes la charge dans le tableau de bord, le planning ne la relance pas dans la même plage. Si une plage de charge suit directement une décharge (y compris l’injection zéro en dehors des plages) ou l’inverse, la <b>première minute reste bloquée</b> : l’ancienne plage est d’abord terminée, la nouvelle commence une minute plus tard.',
         'La commutation se fait <b>uniquement aux heures prévues</b> – un changement de mode en fait partie. Ce que tu modifies à la main entre-temps (interrupteur ou puissance fixe) reste jusqu’au prochain changement.',
         '<b>Bloquer</b> fonctionne toujours. <b>Libérer</b> seulement si la cellule la plus faible dépasse le seuil de libération du watchdog{v}, sinon nouvel essai toutes les deux minutes.',
         'Le planning a besoin du <b>watchdog</b> et ne commute que les appareils qu’il surveille (<span class="num">watch: true</span>). Il utilise ses mesures et contrôle toutes les deux minutes entre les heures prévues.',
@@ -1954,20 +1986,22 @@ _PAGE = r"""<!DOCTYPE html>
     }
     return -1;
   }
-  function wMode(w){ return w && (w.mode === 'fixed' || w.mode === 'charge') ? w.mode : 'zero'; }
+  function wMode(w){ return w && (w.mode === 'fixed' || w.mode === 'charge' || w.mode === 'locked') ? w.mode : 'zero'; }
   function modeText(w){
     var m = wMode(w);
     if (m === 'fixed') return t('mFixedW', { p:w.power });
+    if (m === 'locked') return t('mLocked');
     if (m === 'charge') return w.chargePower ? (w.soc ? t('mChargeSocW', { s:w.soc, p:w.chargePower }) : t('mChargeW', { p:w.chargePower }))
       : (w.soc ? t('mChargeSoc', { s:w.soc }) : t('mCharge'));
     return t('mZero');
   }
-  // Abschnitte des Tages [von, bis, Fenster|null], nur die Fenster
+  // Abschnitte des Tages [von, bis, Fenster]; Luecken nur bei
+  // "ausserhalb: Nulleinspeisung" (als Nulleinspeisung)
   function segments(p, day){
-    var segs = [], st = 0, cur = windowAt(p.windows, day, 0);
+    var segs = [], st = 0, cur = windowAt(p.windows, day, 0), out = p.outside === 'zero' ? { mode:'zero' } : null;
     for (var m = 1; m <= 1440; m++){
       var x = m < 1440 ? windowAt(p.windows, day, m) : -2;
-      if (x !== cur){ if (cur >= 0) segs.push([st, m, p.windows[cur]]); st = m; cur = x; }
+      if (x !== cur){ var sw = cur >= 0 ? p.windows[cur] : out; if (sw) segs.push([st, m, sw]); st = m; cur = x; }
     }
     return segs;
   }
@@ -2065,15 +2099,15 @@ _PAGE = r"""<!DOCTYPE html>
       '<div class="note" id="fNight"' + (night ? '' : ' hidden') + '>' + esc(t('nightNote')) + '</div>' +
       '<span class="sublbl" id="fModeLbl">' + esc(t('modeLbl')) + '</span>' +
       '<div class="seg-sw" role="radiogroup" aria-labelledby="fModeLbl">' +
-      [['zero', t('mZero')], ['fixed', t('mFixed')], ['charge', t('mCharge')]].map(function(m){
+      [['zero', t('mZero')], ['fixed', t('mFixed')], ['charge', t('mCharge')], ['locked', t('mLocked')]].map(function(m){
         return '<button type="button" role="radio" data-mode="' + m[0] + '" aria-checked="' + (draft.mode === m[0]) + '">' + esc(m[1]) + '</button>'; }).join('') + '</div>' +
       '<div class="power" id="fPowerRow"' + (draft.mode === 'fixed' ? '' : ' hidden') + '><label for="fPower">' + esc(t('power')) + '</label>' +
       '<input type="number" id="fPower" inputmode="numeric" step="10" min="' + lim().a + '"' + (lim().b ? ' max="' + lim().b + '"' : '') + ' value="' + (draft.power || '') + '"><span class="unit">W</span></div>' +
-      '<div id="fSocBox"' + (draft.mode === 'charge' ? '' : ' hidden') + '><div class="power"><label for="fChg">' + esc(t('power')) + '</label>' +
+      '<div id="fSocBox"' + (draft.mode === 'charge' ? '' : ' hidden') + '><div class="pair"><div class="power"><label for="fChg">' + esc(t('power')) + '</label>' +
       '<input type="number" id="fChg" inputmode="numeric" step="10" min="' + chgLim().a + '"' + (chgLim().b ? ' max="' + chgLim().b + '"' : '') + ' placeholder="Max" aria-describedby="fChgNote" value="' + (draft.cp || '') + '"><span class="unit">W</span></div>' +
-      '<div class="note" id="fChgNote">' + esc(t('chgNote', { a:chgLim().a })) + '</div>' +
       '<div class="power"><label for="fSoc">' + esc(t('socLbl')) + '</label>' +
-      '<input type="number" id="fSoc" inputmode="numeric" step="1" min="1" max="99" aria-describedby="fSocNote" value="' + (draft.soc || '') + '"><span class="unit">%</span></div>' +
+      '<input type="number" id="fSoc" inputmode="numeric" step="1" min="1" max="99" aria-describedby="fSocNote" value="' + (draft.soc || '') + '"><span class="unit">%</span></div></div>' +
+      '<div class="note" id="fChgNote">' + esc(t('chgNote', { a:chgLim().a })) + '</div>' +
       '<div class="note" id="fSocNote">' + esc(t('socNote')) + '</div></div>' +
       '<span class="sublbl">' + esc(t('daysLbl')) + '</span>' +
       '<div class="chips" role="group" aria-label="' + esc(t('daysAria')) + '">' + chips + '</div>' +
@@ -2192,6 +2226,8 @@ _PAGE = r"""<!DOCTYPE html>
   }
   function render(){
     $('planSw').setAttribute('aria-checked', String(!!plan.enabled));
+    var out = plan.outside === 'zero' ? 'zero' : 'locked';
+    document.querySelectorAll('#outSw [data-out]').forEach(function(b){ b.setAttribute('aria-checked', String(b.getAttribute('data-out') === out)); });
     renderDevices(); renderWindows(); renderMinSoc(); renderRules(); renderBanners();
   }
   function setDirty(v){ dirty = v; $('saveBar').hidden = !v; }
@@ -2218,6 +2254,11 @@ _PAGE = r"""<!DOCTYPE html>
   }
 
   $('planSw').addEventListener('click', function(){ if (!plan) return; plan.enabled = !plan.enabled; setDirty(true); render(); });
+  $('outSw').addEventListener('click', function(e){
+    var b = e.target.closest('[data-out]'); if (!b || !plan) return;
+    var v = b.getAttribute('data-out'); if ((plan.outside || 'locked') === v) return;
+    plan.outside = v; setDirty(true); render();
+  });
   buildMsGrid();
   $('msSw').addEventListener('click', function(){ if (!plan) return; if (!plan.minSoc) plan.minSoc = msDefault(); plan.minSoc.enabled = !plan.minSoc.enabled; $('msErr').textContent = ''; setDirty(true); render(); });
   $('msGrid').addEventListener('input', function(e){
