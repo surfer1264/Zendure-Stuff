@@ -112,7 +112,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "6.5.0"
+VERSION = "6.5.1"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -1930,6 +1930,9 @@ _PAGE = r"""<!DOCTYPE html>
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function toMin(s){ var p = s.split(':'); return (+p[0]) * 60 + (+p[1]); }
+  // Ende 00:00 = bis Tagesende: Anzeige 24:00, kein Hinweis "ueber Mitternacht"
+  function endTxt(s){ return s === '00:00' ? '24:00' : s; }
+  function isNight(f, to){ return f !== to && to !== '00:00' && toMin(to) <= toMin(f); }
   function prevDay(d){ return d === 1 ? 7 : d - 1; }
   function fmtV(v){ return String(v).replace('.', lang === 'en' ? '.' : ','); }
 
@@ -1971,10 +1974,12 @@ _PAGE = r"""<!DOCTYPE html>
   function whenText(){
     var n = S && S.next;
     if (!n) return t('always');
-    if (n.days === 0) return t('until', { t:n.time });
-    if (n.days === 1) return t('untilTomorrow', { t:n.time });
-    var d = ((S.weekday - 1 + n.days) % 7);
-    return t('untilDay', { d:L.days[d], t:n.time });
+    var nt = n.time, nd = n.days;
+    if (nt === '00:00' && nd >= 1){ nt = '24:00'; nd--; }
+    if (nd === 0) return t('until', { t:nt });
+    if (nd === 1) return t('untilTomorrow', { t:nt });
+    var d = ((S.weekday - 1 + nd) % 7);
+    return t('untilDay', { d:L.days[d], t:nt });
   }
   function stateLine(dv){
     var w = whenText(), st = dv.state;
@@ -2041,8 +2046,8 @@ _PAGE = r"""<!DOCTYPE html>
     if (!plan.windows.length && editIdx === null) html = '<div class="empty">' + esc(t('empty')) + '</div>';
     plan.windows.forEach(function(w, i){
       if (i === editIdx) { html += editForm(); return; }
-      var night = toMin(w.to) <= toMin(w.from);
-      html += '<div class="win" role="button" tabindex="0" data-edit="' + i + '"><div><div class="t num">' + w.from + ' – ' + w.to + '</div>' +
+      var night = isNight(w.from, w.to);
+      html += '<div class="win" role="button" tabindex="0" data-edit="' + i + '"><div><div class="t num">' + w.from + ' – ' + endTxt(w.to) + '</div>' +
         '<div class="d">' + esc(daysText(w.days)) + (night ? ' · ' + esc(t('night')) : '') + '</div>' +
         '<span class="badge ' + wMode(w) + '">' + esc(modeText(w)) + '</span></div><span class="chev" aria-hidden="true">›</span></div>';
     });
@@ -2053,7 +2058,7 @@ _PAGE = r"""<!DOCTYPE html>
   function editForm(){
     var isNew = editIdx === plan.windows.length, chips = '';
     for (var d = 1; d <= 7; d++) chips += '<button type="button" class="chip" data-day="' + d + '" aria-pressed="' + (draft.days.indexOf(d) >= 0) + '">' + esc(L.days[d - 1]) + '</button>';
-    var night = draft.from !== draft.to && toMin(draft.to) <= toMin(draft.from);
+    var night = isNight(draft.from, draft.to);
     return '<div class="edit">' +
       '<div class="times"><div><label for="fFrom">' + esc(t('from')) + '</label><input type="time" id="fFrom" value="' + draft.from + '"></div>' +
       '<span class="sep">–</span><div><label for="fTo">' + esc(t('to')) + '</label><input type="time" id="fTo" value="' + draft.to + '"></div></div>' +
@@ -2100,7 +2105,7 @@ _PAGE = r"""<!DOCTYPE html>
       for (var m = 0; m < 1440; m++){
         if (windowAt(probe, day, m) < 0) continue;
         var j = windowAt(plan.windows, day, m, editIdx);
-        if (j >= 0){ var w = plan.windows[j]; return t('errOverlap', { w: w.from + '–' + w.to + ' (' + daysText(w.days) + ')' }); }
+        if (j >= 0){ var w = plan.windows[j]; return t('errOverlap', { w: w.from + '–' + endTxt(w.to) + ' (' + daysText(w.days) + ')' }); }
       }
     }
     return '';
@@ -2270,7 +2275,7 @@ _PAGE = r"""<!DOCTYPE html>
     if (e.target.id !== 'fFrom' && e.target.id !== 'fTo') return;
     if (e.target.id === 'fFrom') draft.from = e.target.value; else draft.to = e.target.value;
     $('fErr').textContent = '';
-    $('fNight').hidden = !(draft.from && draft.to && draft.from !== draft.to && toMin(draft.to) <= toMin(draft.from));
+    $('fNight').hidden = !(draft.from && draft.to && isNight(draft.from, draft.to));
   });
   $('saveBtn').addEventListener('click', function(){
     if (plan && plan.minSoc){

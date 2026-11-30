@@ -8,6 +8,17 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 6.5.1
+
+**Ziel:** Ein Zeitfenster bis 00:00 als „bis Tagesende“ anzeigen.
+
+- Fenster mit Ende 00:00 (z. B. 23:00–00:00) erscheinen in der Fensterliste als „23:00 – 24:00“, ohne den Zusatz „über Mitternacht“. Auch der Hinweis im Formular entfällt.
+- Gerätekarte und Planzeile im Dashboard zeigen dafür „bis 24:00“ statt „bis morgen 00:00“.
+- Nur Anzeige: Speicherung (weiter `"to": "00:00"`), Regelverhalten und Prüfung auf Überschneidung unverändert. Ein Fenster bis 00:00 ließ sich schon vorher anlegen und endete um Mitternacht.
+- Home-Assistant-App 6.5.1.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 6.5.0
 
 **Ziel:** Ladefenster im Zeitplan mit wählbarer Ladeleistung statt immer voller Leistung.

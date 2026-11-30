@@ -1231,7 +1231,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "6.5.0";
+  const APP_VERSION = "6.5.1";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -3699,10 +3699,12 @@
   function planWhen(){
     const n = schedState.next;
     if (!n) return '';
-    if (n.days === 0) return t('planUntil', { t: n.time });
-    if (n.days === 1) return t('planUntilTomorrow', { t: n.time });
+    let nt = n.time, nd = n.days;
+    if (nt === '00:00' && nd >= 1) { nt = '24:00'; nd--; }   // Ende 00:00 = bis Tagesende
+    if (nd === 0) return t('planUntil', { t: nt });
+    if (nd === 1) return t('planUntilTomorrow', { t: nt });
     const names = t('planDays').split(',');
-    return t('planUntilDay', { d: names[(schedState.weekday - 1 + n.days) % 7], t: n.time });
+    return t('planUntilDay', { d: names[(schedState.weekday - 1 + nd) % 7], t: nt });
   }
   function renderPlanLines(){
     const s = schedState;
