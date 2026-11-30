@@ -8,6 +8,19 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 6.5.0
+
+**Ziel:** Ladefenster im Zeitplan mit wählbarer Ladeleistung statt immer voller Leistung.
+
+- **Ladeleistung je Ladefenster:** neues Feld „Leistung“ neben „bis %“, je Gerät, 50 W bis Max. Leer = wie bisher `maxInputPower` je Gerät. Ein Gerät mit kleinerem `maxInputPower` lädt mit seinem Maximum. Beim Speichern abgelehnt: über dem größten `maxInputPower` der Geräte.
+- **Leistung im laufenden Fenster ändern:** Nach dem Speichern schreibt der Proxy je Gerät nur das neue `zdmc_devN_inputLimit` (ein Aufruf je Gerät, mit Pause). Das Laden läuft weiter, der gemerkte Vorzustand bleibt. Geht die Antwort verloren, wird nachgeholt, was noch fehlt. Protokoll `[zeitplan] SF800: Ladeleistung 400 W`.
+- **Anzeige:** Liste, Gerätekarte, Zeitleiste und Planzeile im Dashboard nennen die Leistung („Laden mit 400 W bis 80 %“, „Plan · lädt mit 400 W bis 06:00“).
+- Neues optionales Feld `chargePower` im Plan; ältere Pläne gelten unverändert (volle Leistung).
+- Ladefenster, Wechselminute, Entladeplan und minSoc-Reserve unverändert (alle Tests des Zeitplans bestanden, dazu 27 neue Prüfungen für die Ladeleistung).
+- Home-Assistant-App 6.5.0.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 6.4.1
 
 **Ziel:** Die Home-Assistant-App übernimmt die Umbenennung und den täglichen Abgleich aus 6.4.0 (sie baut nur bei neuer Versionsnummer neu).

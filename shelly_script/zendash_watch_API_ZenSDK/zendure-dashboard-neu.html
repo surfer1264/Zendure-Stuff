@@ -1231,7 +1231,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "6.4.1";
+  const APP_VERSION = "6.5.0";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -1684,7 +1684,7 @@
     setPlan: 'Zeitplan', setPlanHint: 'Lade- und Entladefenster festlegen',
     setKeys: 'Tastenkürzel', setKeysHint: 'Z Zeitplan · T Details · O Übersicht · ? Hilfe',
     kbHelp: 'Tasten: Z Zeitplan · T Details · O Übersicht · Esc Menü schließen', kbNoPlan: 'Zeitplan nicht verfügbar',
-    planFree: 'Plan · {m} {w}', planCharge: 'Plan · lädt {w}', planChargeSoc: 'Plan · lädt bis {s} %, längstens {w}', planZero: 'Nulleinspeisung', planFixedW: 'fix {p} W', planLocked: 'Plan · gesperrt {w}', planManual: 'Plan · pausiert {w} (manuelles Laden)',
+    planFree: 'Plan · {m} {w}', planCharge: 'Plan · lädt {w}', planChargeSoc: 'Plan · lädt bis {s} %, längstens {w}', planChargeW: 'Plan · lädt mit {p} W {w}', planChargeSocW: 'Plan · lädt mit {p} W bis {s} %, längstens {w}', planZero: 'Nulleinspeisung', planFixedW: 'fix {p} W', planLocked: 'Plan · gesperrt {w}', planManual: 'Plan · pausiert {w} (manuelles Laden)',
     planFull: 'Plan · pausiert {w} (Akku voll)', planVolt: 'Plan · wartet auf Zellspannung', planHand: 'von Hand · {w}',
     planUnknown: 'Plan · greift ab {t}', planUntil: 'bis {t}', planUntilTomorrow: 'bis morgen {t}', planUntilDay: 'bis {d} {t}',
     planDays: 'Mo,Di,Mi,Do,Fr,Sa,So', planTitle: 'Zeitplan öffnen', planNoWd: 'Plan · schaltet nicht (Watchdog aus)', planOffline: 'Plan · Gerät offline',
@@ -1721,7 +1721,7 @@
     setPlan: 'Schedule', setPlanHint: 'Set charge and discharge windows',
     setKeys: 'Keyboard shortcuts', setKeysHint: 'Z schedule · T details · O overview · ? help',
     kbHelp: 'Keys: Z schedule · T details · O overview · Esc close menu', kbNoPlan: 'Schedule not available',
-    planFree: 'Schedule · {m} {w}', planCharge: 'Schedule · charging {w}', planChargeSoc: 'Schedule · charging to {s} %, at most {w}', planZero: 'zero feed-in', planFixedW: 'fixed {p} W', planLocked: 'Schedule · blocked {w}', planManual: 'Schedule · paused {w} (manual charging)',
+    planFree: 'Schedule · {m} {w}', planCharge: 'Schedule · charging {w}', planChargeSoc: 'Schedule · charging to {s} %, at most {w}', planChargeW: 'Schedule · charging at {p} W {w}', planChargeSocW: 'Schedule · charging at {p} W to {s} %, at most {w}', planZero: 'zero feed-in', planFixedW: 'fixed {p} W', planLocked: 'Schedule · blocked {w}', planManual: 'Schedule · paused {w} (manual charging)',
     planFull: 'Schedule · paused {w} (battery full)', planVolt: 'Schedule · waiting for cell voltage', planHand: 'manual change · {w}',
     planUnknown: 'Schedule · takes over {t}', planUntil: 'until {t}', planUntilTomorrow: 'until tomorrow {t}', planUntilDay: 'until {d} {t}',
     planDays: 'Mon,Tue,Wed,Thu,Fri,Sat,Sun', planTitle: 'Open schedule', planNoWd: 'Schedule · not switching (watchdog off)', planOffline: 'Schedule · device offline',
@@ -1758,7 +1758,7 @@
     setPlan: 'Planning', setPlanHint: 'Définir les plages de charge et de décharge',
     setKeys: 'Raccourcis clavier', setKeysHint: 'Z planning · T détails · O vue d’ensemble · ? aide',
     kbHelp: 'Touches : Z planning · T détails · O vue d’ensemble · Échap fermer le menu', kbNoPlan: 'Planning non disponible',
-    planFree: 'Planning · {m} {w}', planCharge: 'Planning · charge {w}', planChargeSoc: 'Planning · charge jusqu’à {s} %, au plus {w}', planZero: 'injection zéro', planFixedW: 'fixe {p} W', planLocked: 'Planning · bloqué {w}', planManual: 'Planning · en pause {w} (charge manuelle)',
+    planFree: 'Planning · {m} {w}', planCharge: 'Planning · charge {w}', planChargeSoc: 'Planning · charge jusqu’à {s} %, au plus {w}', planChargeW: 'Planning · charge à {p} W {w}', planChargeSocW: 'Planning · charge à {p} W jusqu’à {s} %, au plus {w}', planZero: 'injection zéro', planFixedW: 'fixe {p} W', planLocked: 'Planning · bloqué {w}', planManual: 'Planning · en pause {w} (charge manuelle)',
     planFull: 'Planning · en pause {w} (batterie pleine)', planVolt: 'Planning · attend la tension de cellule', planHand: 'modifié à la main · {w}',
     planUnknown: 'Planning · actif {t}', planUntil: 'jusqu’à {t}', planUntilTomorrow: 'jusqu’à demain {t}', planUntilDay: 'jusqu’à {d} {t}',
     planDays: 'lun,mar,mer,jeu,ven,sam,dim', planTitle: 'Ouvrir le planning', planNoWd: 'Planning · ne commute pas (watchdog arrêté)', planOffline: 'Planning · appareil hors ligne',
@@ -3728,7 +3728,9 @@
       const m = fix ? t('planFixedW', { p: s.power }) : t('planZero');
       const map = {
         free: [fix ? 'pl-fix' : 'pl-ok', t('planFree', { m: m, w: w })], locked: ['pl-lock', t('planLocked', { w: w })],
-        charge: ['pl-chg', s.soc ? t('planChargeSoc', { s: s.soc, w: w }) : t('planCharge', { w: w })],
+        charge: ['pl-chg', s.chargePower
+          ? (s.soc ? t('planChargeSocW', { s: s.soc, w: w, p: s.chargePower }) : t('planChargeW', { w: w, p: s.chargePower }))
+          : (s.soc ? t('planChargeSoc', { s: s.soc, w: w }) : t('planCharge', { w: w }))],
         manual: ['pl-pause', t('planManual', { w: w })], full: ['pl-pause', t('planFull', { w: w })],
         volt: ['pl-warn', t('planVolt')], hand: ['pl-pause', t('planHand', { w: w })],
         nowd: ['pl-warn', t('planNoWd')], offline: ['pl-warn', t('planOffline')]

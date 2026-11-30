@@ -10,11 +10,14 @@ Betriebsart (ab 5.6.0):
   zero   - Nulleinspeisung (Regelung nach Zaehler), zdmc_dischargeFixed 0
   fixed  - Entladen mit fester Leistung, zdmc_dischargeFixed = power (W)
   charge - Laden aus dem Netz mit maxInputPower je Geraet (ab 6.2.0),
-           optional bis soc (%). Entladen ist im Ladefenster gesperrt.
+           optional bis soc (%) und mit chargePower (W je Geraet, ab 6.5.0;
+           hoechstens maxInputPower des Geraets). Entladen ist im
+           Ladefenster gesperrt.
 
 Ladefenster (ab 6.2.0) - wie "Manuelles Laden" im Dashboard:
   - Start am Fensterbeginn: je Geraet ein eigener kvs_set_api-Aufruf mit
-    dischargeAllowed 0, reverse 0, inputLimit = maxInputPower, nacheinander
+    dischargeAllowed 0, reverse 0, inputLimit = chargePower bzw.
+    maxInputPower (das kleinere), nacheinander
     mit Pause (wie das Dashboard). zendash merkt sich dabei den Vorzustand
     (preManual). Laedt ein Geraet nach einem Startversuch, gilt das als
     Start des Plans, auch wenn die Antwort verloren ging (ab 6.2.1).
@@ -30,6 +33,8 @@ Ladefenster (ab 6.2.0) - wie "Manuelles Laden" im Dashboard:
     geht dischargeAllowed 0 gleich mit. socLimit 1 beendet zendash selbst
     (Auto-Stop). Danach greift der Entladeplan fuer das Geraet wie an
     einer Planzeit.
+  - Wird chargePower bei laufendem Ladefenster geaendert und gespeichert,
+    schreibt der Proxy je Geraet nur das neue inputLimit (ab 6.5.0).
   - Beendet jemand das Laden von Hand, startet der Plan es in diesem
     Fenster nicht neu. Nach einem Neustart des Proxys mitten im Fenster
     wird ein laufendes Laden uebernommen und beendet, aber keins gestartet.
@@ -107,7 +112,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "6.4.1"
+VERSION = "6.5.0"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -131,6 +136,7 @@ MAX_WINDOWS = 20
 MAX_DEVICES = 64
 MAX_POWER = 20000       # obere Grenze fuer die Fix-Leistung ohne Geraeteliste
 MODES = ("zero", "fixed", "charge")
+CHARGE_MIN_W = 50       # kleinste Ladeleistung im Ladefenster (ab 6.5.0)
 DISCHARGE_MODES = ("zero", "fixed")
 
 MINSOC_MIN = 10        # wie im Regel-Script
@@ -244,15 +250,21 @@ def allowed_at(plan, day, minute):
 
 
 def window_mode(w):
-    """("locked", 0), ("zero", 0), ("fixed", power) oder ("charge", soc);
-    soc 0 = ohne Ziel (bis Fensterende oder voll)."""
+    """("locked", 0), ("zero", 0), ("fixed", power) oder
+    ("charge", soc, chargePower); soc 0 = ohne Ziel (bis Fensterende oder
+    voll), chargePower 0 = Max (maxInputPower je Geraet)."""
     if w is None:
         return "locked", 0
     if w.get("mode") == "fixed":
         return "fixed", int(w.get("power") or 0)
     if w.get("mode") == "charge":
-        return "charge", int(w.get("soc") or 0)
+        return "charge", int(w.get("soc") or 0), int(w.get("chargePower") or 0)
     return "zero", 0
+
+
+def _cpow(mode):
+    """Ladeleistung je Geraet aus der Betriebsart, 0 = Max."""
+    return mode[2] if mode and mode[0] == "charge" and len(mode) > 2 else 0
 
 
 def mode_at(plan, day, minute):
@@ -281,14 +293,17 @@ def effective_mode(plan, day, minute):
 
 
 def mode_key(mode):
-    return mode[0] + (":%d" % mode[1] if mode[0] in ("fixed", "charge") else "")
+    if mode[0] == "charge":
+        return "charge:%d:%d" % (mode[1], _cpow(mode))
+    return mode[0] + (":%d" % mode[1] if mode[0] == "fixed" else "")
 
 
 def mode_text(mode):
     if mode[0] == "fixed":
         return "fix %d W" % mode[1]
     if mode[0] == "charge":
-        return "Laden bis %d %%" % mode[1] if mode[1] else "Laden"
+        p = _cpow(mode)
+        return "Laden" + (" mit %d W" % p if p else "") + (" bis %d %%" % mode[1] if mode[1] else "")
     return {"locked": "gesperrt", "zero": "Nulleinspeisung"}[mode[0]]
 
 
@@ -365,6 +380,11 @@ def validate(data):
                 if not (isinstance(s, int) and not isinstance(s, bool) and 1 <= s <= 99):
                     return None, "Ziel-SoC ungueltig (1 bis 99 % oder leer)"
                 win["soc"] = s
+            cp = w.get("chargePower")
+            if cp is not None:
+                if not (isinstance(cp, int) and not isinstance(cp, bool) and CHARGE_MIN_W <= cp <= MAX_POWER):
+                    return None, "Ladeleistung ungueltig ({} W bis Max oder leer)".format(CHARGE_MIN_W)
+                win["chargePower"] = cp
         out.append(win)
     out.sort(key=lambda w: _to_min(w["from"]))
     ov = _overlap(out)
@@ -425,7 +445,7 @@ def handle_post(data):
         return False, error
     with _lock:
         cfg = _rt["cfg"]
-    error = power_error(plan, cfg) or minsoc_error(plan, cfg)
+    error = power_error(plan, cfg) or charge_power_error(plan, cfg) or minsoc_error(plan, cfg)
     if error:
         return False, error
     try:
@@ -478,6 +498,25 @@ def power_error(plan, cfg):
             return "Fix-Leistung {} W unter dischargeStartupPower ({} W)".format(p, int(lo))
         if hi is not None and p > hi:
             return "Fix-Leistung {} W ueber der Summe maxOutput ({} W)".format(p, int(hi))
+    return None
+
+
+def charge_max(cfg):
+    """Groesstes maxInputPower der Geraete (Obergrenze der Ladeleistung im
+    Ladefenster); None = unbekannt."""
+    vals = [d.get("maxInputPower") for d in (cfg or {}).get("devices") or []]
+    vals = [int(v) for v in vals if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0]
+    return max(vals) if vals else None
+
+
+def charge_power_error(plan, cfg):
+    """Ladeleistung beim Speichern pruefen: hoechstens das groesste
+    maxInputPower. Ein Geraet mit kleinerem Maximum laedt mit seinem."""
+    hi = charge_max(cfg) if isinstance(cfg, dict) else None
+    for w in plan.get("windows") or []:
+        cp = w.get("chargePower") if w.get("mode") == "charge" else None
+        if cp and hi and cp > hi:
+            return "Ladeleistung {} W ueber dem groessten maxInputPower ({} W)".format(cp, hi)
     return None
 
 
@@ -765,11 +804,14 @@ def _soc(hub):
     return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
-def charge_power(d):
-    """Ladeleistung im Ladefenster: maxInputPower des Geraets (wie "Max" im
-    Dashboard). None = unbekannt, dann wird nicht geladen."""
+def charge_power(d, want=0):
+    """Ladeleistung im Ladefenster: want (chargePower des Fensters), aber
+    hoechstens maxInputPower des Geraets; want 0 = maxInputPower (wie "Max"
+    im Dashboard). None = maxInputPower unbekannt, dann wird nicht geladen."""
     p = d.get("maxInputPower")
-    return int(p) if isinstance(p, (int, float)) and not isinstance(p, bool) and p > 0 else None
+    if not (isinstance(p, (int, float)) and not isinstance(p, bool) and p > 0):
+        return None
+    return min(int(want), int(p)) if want else int(p)
 
 
 def _charge_needed(d, hub, target):
@@ -831,6 +873,7 @@ def evaluate_charge(cfg, status, mode, edge, restart, follow, rc):
     start, stop, reedge = {}, {}, set()
     charging = bool(mode) and mode[0] == "charge"
     target = mode[1] if charging else 0
+    want = _cpow(mode)
     lock_after = bool(mode) and mode[0] not in DISCHARGE_MODES
     end = {"inputLimit": 0}
     if lock_after:
@@ -916,7 +959,7 @@ def evaluate_charge(cfg, status, mode, edge, restart, follow, rc):
             elif hub.get("online") is not False:
                 if not tried:
                     r["pre"] = {"da": bool(d.get("dischargeAllowed")), "rv": bool(d.get("reverse"))}
-                start[i] = charge_power(d)
+                start[i] = charge_power(d, want)
         if r["st"] == "run":
             if not man:
                 r["st"] = "stop"                          # beendet (voll/Hand): unten bestaetigen
@@ -924,6 +967,15 @@ def evaluate_charge(cfg, status, mode, edge, restart, follow, rc):
                 r["st"] = "stop"
             elif target and _soc(hub) is not None and _soc(hub) >= target:
                 r["st"] = "stop"
+            elif edge or r.get("adj"):
+                # Ladeleistung im laufenden Fenster geaendert (ab 6.5.0): nur
+                # inputLimit nachziehen; "adj" haelt den Wunsch bis zum Erfolg
+                p = charge_power(d, want)
+                if p and abs(float(d.get("inputLimit") or 0) - p) >= 1:
+                    start[i] = p
+                    r["adj"] = True
+                else:
+                    r.pop("adj", None)
         if r["st"] == "stop":
             if not man:
                 reedge.add(i)
@@ -1071,12 +1123,20 @@ def _write(writes, fixed, cfg, start=None, stop=None):
         if calls:
             time.sleep(STEP_PAUSE_S)
         calls += 1
-        f = start_fields(p)
+        with _lock:
+            adj = bool((_rt["charge"].get(i) or {}).get("adj"))
+        f = {"inputLimit": p} if adj else start_fields(p)
         ok, _r = _send(dev_data(i, f))
         if not ok:
             continue
         with _lock:
             r = _rt["charge"].get(i)
+            if adj:
+                if r is not None:
+                    r.pop("adj", None)
+                _cache_dev(i, f)
+                _note("{}: Ladeleistung {} W".format(lbl(i), p))
+                continue
             if r is not None and r["st"] == "wait":
                 r["st"] = "run"
             rd = _rt["devices"].get(i)
@@ -1485,8 +1545,9 @@ def state():
             "mode": mode[0] if mode else None,
             "power": mode[1] if mode and mode[0] == "fixed" else None,
             "soc": (mode[1] or None) if mode and mode[0] == "charge" else None,
+            "chargePower": (_cpow(mode) or None) if mode and mode[0] == "charge" else None,
             "fixed": _fixed_state(cfg, plan, active, mode),
-            "limits": dict(zip(("startup", "max"), _limits(cfg))),
+            "limits": dict(zip(("startup", "max"), _limits(cfg)), chargeMin=CHARGE_MIN_W, chargeMax=charge_max(cfg)),
             "devices": devices,
             "error": _rt["error"] or _rt["write_error"],
             "watchdog": wd_on,
@@ -1716,6 +1777,9 @@ _PAGE = r"""<!DOCTYPE html>
       mZero:'Nulleinspeisung', mFixed:'Entladen fix', mFixedW:'fix {p} W', modeLbl:'Betriebsart', daysLbl:'Wochentage', power:'Leistung',
       mCharge:'Laden', mChargeSoc:'Laden bis {s} %', socLbl:'bis', socNote:'Leer lassen: bis zum Fensterende oder bis der Akku voll ist.',
       errSoc:'Ziel zwischen 1 und 99 % angeben oder leer lassen.',
+      mChargeW:'Laden mit {p} W', mChargeSocW:'Laden mit {p} W bis {s} %', stChargeW:'Plan · lädt mit {p} W {w}', stChargeSocW:'Plan · lädt mit {p} W bis {s} %, längstens {w}',
+      chgNote:'Leistung je Gerät, {a} W bis Max. Leer lassen: Max (maxInputPower). Ein Gerät mit kleinerem Maximum lädt mit seinem Maximum.',
+      errChg:'Ladeleistung zwischen {a} und {b} W angeben oder leer lassen.',
       stCharge:'Plan · lädt {w}', stChargeSoc:'Plan · lädt bis {s} %, längstens {w}',
       lgZero:'Nulleinspeisung', lgFixed:'fix', lgCharge:'Laden', lgLocked:'gesperrt', pOff:'aus',
       errPow:'Leistung zwischen {a} und {b} W angeben.', errPowMin:'Leistung ab {a} W angeben (ganze Watt).', errOverlap:'Überschneidet sich mit {w}.',
@@ -1750,6 +1814,9 @@ _PAGE = r"""<!DOCTYPE html>
       mZero:'Zero feed-in', mFixed:'Fixed discharge', mFixedW:'fixed {p} W', modeLbl:'Mode', daysLbl:'Weekdays', power:'Power',
       mCharge:'Charge', mChargeSoc:'Charge to {s} %', socLbl:'to', socNote:'Leave empty: until the window ends or the battery is full.',
       errSoc:'Enter a target between 1 and 99 % or leave it empty.',
+      mChargeW:'Charge at {p} W', mChargeSocW:'Charge at {p} W to {s} %', stChargeW:'Schedule · charging at {p} W {w}', stChargeSocW:'Schedule · charging at {p} W to {s} %, at most {w}',
+      chgNote:'Power per device, {a} W up to max. Leave empty: max (maxInputPower). A device with a lower maximum charges at its maximum.',
+      errChg:'Enter a charging power between {a} and {b} W or leave it empty.',
       stCharge:'Schedule · charging {w}', stChargeSoc:'Schedule · charging to {s} %, at most {w}',
       lgZero:'zero feed-in', lgFixed:'fixed', lgCharge:'charge', lgLocked:'blocked', pOff:'off',
       errPow:'Enter a power between {a} and {b} W.', errPowMin:'Enter a power of at least {a} W (whole watts).', errOverlap:'Overlaps with {w}.',
@@ -1784,6 +1851,9 @@ _PAGE = r"""<!DOCTYPE html>
       mZero:'Injection zéro', mFixed:'Décharge fixe', mFixedW:'fixe {p} W', modeLbl:'Mode', daysLbl:'Jours', power:'Puissance',
       mCharge:'Charge', mChargeSoc:'Charge jusqu’à {s} %', socLbl:'jusqu’à', socNote:'Laisser vide : jusqu’à la fin de la plage ou batterie pleine.',
       errSoc:'Indique un objectif entre 1 et 99 % ou laisse vide.',
+      mChargeW:'Charge à {p} W', mChargeSocW:'Charge à {p} W jusqu’à {s} %', stChargeW:'Planning · charge à {p} W {w}', stChargeSocW:'Planning · charge à {p} W jusqu’à {s} %, au plus {w}',
+      chgNote:'Puissance par appareil, de {a} W au max. Laisser vide : max (maxInputPower). Un appareil au maximum plus bas charge à son maximum.',
+      errChg:'Indique une puissance de charge entre {a} et {b} W ou laisse vide.',
       stCharge:'Planning · charge {w}', stChargeSoc:'Planning · charge jusqu’à {s} %, au plus {w}',
       lgZero:'injection zéro', lgFixed:'fixe', lgCharge:'charge', lgLocked:'bloqué', pOff:'arrêt',
       errPow:'Indique une puissance entre {a} et {b} W.', errPowMin:'Indique une puissance d’au moins {a} W (watts entiers).', errOverlap:'Chevauche {w}.',
@@ -1885,7 +1955,8 @@ _PAGE = r"""<!DOCTYPE html>
   function modeText(w){
     var m = wMode(w);
     if (m === 'fixed') return t('mFixedW', { p:w.power });
-    if (m === 'charge') return w.soc ? t('mChargeSoc', { s:w.soc }) : t('mCharge');
+    if (m === 'charge') return w.chargePower ? (w.soc ? t('mChargeSocW', { s:w.soc, p:w.chargePower }) : t('mChargeW', { p:w.chargePower }))
+      : (w.soc ? t('mChargeSoc', { s:w.soc }) : t('mCharge'));
     return t('mZero');
   }
   // Abschnitte des Tages [von, bis, Fenster|null], nur die Fenster
@@ -1922,7 +1993,9 @@ _PAGE = r"""<!DOCTYPE html>
       case 'excluded': return ['st-lock', t('stExcluded')];
       case 'free': return [cur.mode === 'fixed' ? 'st-fix' : 'st-ok', t('stFree', { m:modeText(cur), w:w })];
       case 'locked': return ['st-lock', t('stLocked', { w:w })];
-      case 'charge': return ['st-chg', S && S.soc ? t('stChargeSoc', { s:S.soc, w:w }) : t('stCharge', { w:w })];
+      case 'charge': var cp = S && S.chargePower;
+        return ['st-chg', cp ? (S.soc ? t('stChargeSocW', { s:S.soc, w:w, p:cp }) : t('stChargeW', { w:w, p:cp }))
+          : (S && S.soc ? t('stChargeSoc', { s:S.soc, w:w }) : t('stCharge', { w:w }))];
       case 'manual': return ['st-pause', t('stManual', { w:w })];
       case 'full': return ['st-pause', t('stFull', { w:w })];
       case 'volt': return ['st-warn', t('stVolt', { v: minVoltReset != null ? fmtV(minVoltReset) : '–' })];
@@ -1991,7 +2064,10 @@ _PAGE = r"""<!DOCTYPE html>
         return '<button type="button" role="radio" data-mode="' + m[0] + '" aria-checked="' + (draft.mode === m[0]) + '">' + esc(m[1]) + '</button>'; }).join('') + '</div>' +
       '<div class="power" id="fPowerRow"' + (draft.mode === 'fixed' ? '' : ' hidden') + '><label for="fPower">' + esc(t('power')) + '</label>' +
       '<input type="number" id="fPower" inputmode="numeric" step="10" min="' + lim().a + '"' + (lim().b ? ' max="' + lim().b + '"' : '') + ' value="' + (draft.power || '') + '"><span class="unit">W</span></div>' +
-      '<div id="fSocBox"' + (draft.mode === 'charge' ? '' : ' hidden') + '><div class="power"><label for="fSoc">' + esc(t('socLbl')) + '</label>' +
+      '<div id="fSocBox"' + (draft.mode === 'charge' ? '' : ' hidden') + '><div class="power"><label for="fChg">' + esc(t('power')) + '</label>' +
+      '<input type="number" id="fChg" inputmode="numeric" step="10" min="' + chgLim().a + '"' + (chgLim().b ? ' max="' + chgLim().b + '"' : '') + ' placeholder="Max" aria-describedby="fChgNote" value="' + (draft.cp || '') + '"><span class="unit">W</span></div>' +
+      '<div class="note" id="fChgNote">' + esc(t('chgNote', { a:chgLim().a })) + '</div>' +
+      '<div class="power"><label for="fSoc">' + esc(t('socLbl')) + '</label>' +
       '<input type="number" id="fSoc" inputmode="numeric" step="1" min="1" max="99" aria-describedby="fSocNote" value="' + (draft.soc || '') + '"><span class="unit">%</span></div>' +
       '<div class="note" id="fSocNote">' + esc(t('socNote')) + '</div></div>' +
       '<span class="sublbl">' + esc(t('daysLbl')) + '</span>' +
@@ -2006,6 +2082,13 @@ _PAGE = r"""<!DOCTYPE html>
   // Grenzen der Fix-Leistung aus config_api (ueber den Proxy): ab
   // dischargeStartupPower, hoechstens Summe maxOutput
   function lim(){ var l = (S && S.limits) || {}; return { a: l.startup || 1, b: l.max || 0 }; }
+  // Ladeleistung je Geraet: ab chargeMin (50 W) bis zum groessten maxInputPower
+  function chgLim(){ var l = (S && S.limits) || {}; return { a: l.chargeMin || 50, b: l.chargeMax || 0 }; }
+  function chgError(p){
+    var l = chgLim();
+    if (!(p >= l.a) || Math.round(p) !== p || (l.b && p > l.b)) return t('errChg', { a:l.a, b:l.b || 'Max' });
+    return '';
+  }
   function powerError(p){
     var l = lim();
     if (!(p >= l.a) || Math.round(p) !== p || (l.b && p > l.b)) return l.b ? t('errPow', { a:l.a, b:l.b }) : t('errPowMin', { a:l.a });
@@ -2027,6 +2110,7 @@ _PAGE = r"""<!DOCTYPE html>
     if (d.from === d.to) return t('errSame');
     if (!d.days.length) return t('errDays');
     if (d.mode === 'fixed'){ var e = powerError(d.power); if (e) return e; }
+    if (d.mode === 'charge' && d.cp != null){ var ec = chgError(d.cp); if (ec) return ec; }
     if (d.mode === 'charge' && d.soc != null && !(d.soc >= 1 && d.soc <= 99 && Math.round(d.soc) === d.soc)) return t('errSoc');
     return overlap(d);
   }
@@ -2145,9 +2229,9 @@ _PAGE = r"""<!DOCTYPE html>
   });
   $('addWin').addEventListener('click', function(){
     if (!plan) return;
-    editIdx = plan.windows.length; draft = { from:'17:00', to:'22:00', days:[1,2,3,4,5,6,7], mode:'zero', power:null, soc:null }; renderWindows(); $('fFrom').focus();
+    editIdx = plan.windows.length; draft = { from:'17:00', to:'22:00', days:[1,2,3,4,5,6,7], mode:'zero', power:null, soc:null, cp:null }; renderWindows(); $('fFrom').focus();
   });
-  function openEdit(i){ var w = plan.windows[i]; editIdx = i; draft = { from:w.from, to:w.to, days:w.days.slice(), mode:wMode(w), power:w.power || null, soc:w.soc || null }; renderWindows(); }
+  function openEdit(i){ var w = plan.windows[i]; editIdx = i; draft = { from:w.from, to:w.to, days:w.days.slice(), mode:wMode(w), power:w.power || null, soc:w.soc || null, cp:w.chargePower || null }; renderWindows(); }
   $('windows').addEventListener('click', function(e){
     var tg = e.target;
     var row = tg.closest('[data-edit]'); if (row && editIdx === null){ openEdit(+row.getAttribute('data-edit')); return; }
@@ -2155,7 +2239,7 @@ _PAGE = r"""<!DOCTYPE html>
     if (md){ draft.mode = md.getAttribute('data-mode');
       document.querySelectorAll('#windows [data-mode]').forEach(function(b){ b.setAttribute('aria-checked', String(b === md)); });
       $('fPowerRow').hidden = draft.mode !== 'fixed'; $('fSocBox').hidden = draft.mode !== 'charge'; $('fErr').textContent = '';
-      if (draft.mode === 'fixed') $('fPower').focus(); else if (draft.mode === 'charge') $('fSoc').focus(); return; }
+      if (draft.mode === 'fixed') $('fPower').focus(); else if (draft.mode === 'charge') $('fChg').focus(); return; }
     var chip = tg.closest('[data-day]');
     if (chip){ var d = +chip.getAttribute('data-day'), k = draft.days.indexOf(d);
       if (k >= 0) draft.days.splice(k, 1); else draft.days.push(d);
@@ -2169,6 +2253,7 @@ _PAGE = r"""<!DOCTYPE html>
       var nw = { from:draft.from, to:draft.to, days:draft.days.slice().sort(), mode:draft.mode };
       if (draft.mode === 'fixed') nw.power = draft.power;
       if (draft.mode === 'charge' && draft.soc != null) nw.soc = draft.soc;
+      if (draft.mode === 'charge' && draft.cp != null) nw.chargePower = draft.cp;
       plan.windows[editIdx] = nw;
       plan.windows.sort(function(a, c){ return toMin(a.from) - toMin(c.from); });
       editIdx = null; setDirty(true); render();
@@ -2181,6 +2266,7 @@ _PAGE = r"""<!DOCTYPE html>
   $('windows').addEventListener('input', function(e){
     if (e.target.id === 'fPower'){ draft.power = e.target.value === '' ? null : +e.target.value; $('fErr').textContent = ''; return; }
     if (e.target.id === 'fSoc'){ draft.soc = e.target.value === '' ? null : +e.target.value; $('fErr').textContent = ''; return; }
+    if (e.target.id === 'fChg'){ draft.cp = e.target.value === '' ? null : +e.target.value; $('fErr').textContent = ''; return; }
     if (e.target.id !== 'fFrom' && e.target.id !== 'fTo') return;
     if (e.target.id === 'fFrom') draft.from = e.target.value; else draft.to = e.target.value;
     $('fErr').textContent = '';

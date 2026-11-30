@@ -162,7 +162,7 @@ Betriebsart je Fenster:
 
 - **Nulleinspeisung** – der Regler folgt dem Zähler.
 - **Entladen fix** – feste Leistung (`zdmc_dischargeFixed`), von `dischargeStartupPower` bis zur Summe `maxOutput` aller Geräte.
-- **Laden** – aus dem Netz mit voller Leistung (`maxInputPower` je Gerät), optional **bis %** (1–99). Leer = bis zum Fensterende oder bis der Akku voll ist.
+- **Laden** – aus dem Netz, optional mit **Leistung** je Gerät (ab 6.5.0, 50 W bis Max) und **bis %** (1–99). Leistung leer = volle Leistung (`maxInputPower` je Gerät); ein Gerät mit kleinerem `maxInputPower` lädt mit seinem Maximum. „bis %“ leer = bis zum Fensterende oder bis der Akku voll ist.
 
 Öffnen über **Ansicht → Zeitplan**, Taste **Z** oder `http://<Proxy-Adresse>:8000/zeitplan`. Zurück zum Dashboard mit **←** oder wieder **Z**.
 
@@ -172,7 +172,7 @@ Betriebsart je Fenster:
 | --- | --- |
 | **Zeitplan aktiv** | Plan an/aus, die Fenster bleiben erhalten |
 | **Heute** | je Gerät Zustand, Zeitleiste (türkis = Nulleinspeisung, orange = Entladen fix, blau = Laden, grau = gesperrt, roter Strich = jetzt) und Schalter **folgt**. Geräte, die nicht folgen, schaltet der Proxy nie (z. B. für eine Offgrid-Steckdose) |
-| **Fenster** | Liste der Fenster. Antippen öffnet: Von/Bis, Betriebsart (bei „Entladen fix“ mit Leistung, bei „Laden“ mit Ziel „bis %“), Wochentage, Kurzwahl „täglich · Mo–Fr · Sa, So“. Fenster über Mitternacht zählen zum Starttag |
+| **Fenster** | Liste der Fenster. Antippen öffnet: Von/Bis, Betriebsart (bei „Entladen fix“ mit Leistung, bei „Laden“ mit Leistung und Ziel „bis %“), Wochentage, Kurzwahl „täglich · Mo–Fr · Sa, So“. Fenster über Mitternacht zählen zum Starttag |
 | **Plan speichern** | erscheint nach einer Änderung, gilt sofort |
 
 **Schaltregeln:**
@@ -185,7 +185,8 @@ Betriebsart je Fenster:
 
 **Ladefenster:**
 
-- **Start** am Fensterbeginn wie **Manuelles Laden starten** mit „Max“: Entladen und Laden vom Netz aus, Ladeleistung `maxInputPower`. Die Gerätekarte zeigt „manuelles Laden aktiv“ und „Plan · lädt bis 06:00“ bzw. „Plan · lädt bis 80 %, längstens bis 06:00“.
+- **Start** am Fensterbeginn wie **Manuelles Laden starten**: Entladen und Laden vom Netz aus, Ladeleistung die Leistung des Fensters bzw. `maxInputPower` („Max“). Die Gerätekarte zeigt „manuelles Laden aktiv“ und z. B. „Plan · lädt bis 06:00“ oder „Plan · lädt mit 400 W bis 80 %, längstens bis 06:00“.
+- **Leistung ändern im laufenden Fenster:** Nach dem Speichern schreibt der Proxy je Gerät nur das neue `zdmc_devN_inputLimit`; das Laden läuft weiter.
 - **Kein Start**, wenn das Gerät das Ziel schon erreicht hat, voll ist (`socLimit` 1) oder schon manuell lädt. Ist es offline, startet das Laden, sobald es im Fenster wieder erreichbar ist.
 - **Ende** beim Ziel, bei vollem Akku (`socLimit` 1, unabhängig von `socSet`) oder am Fensterende. Danach gilt wieder der Zustand von vor dem Laden; Entladen bleibt außerhalb der Entladefenster gesperrt.
 - **Abbrechen:** **Manuelles Laden beenden** in der Gerätekarte. Im selben Fenster startet der Plan nicht neu.

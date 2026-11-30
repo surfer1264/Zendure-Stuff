@@ -145,7 +145,7 @@ Mode par plage :
 
 - **Injection zéro** – le régulateur suit le compteur.
 - **Décharge fixe** – puissance fixe (`zdmc_dischargeFixed`), de `dischargeStartupPower` jusqu'à la somme des `maxOutput` de tous les appareils.
-- **Charge** – sur le réseau à pleine puissance (`maxInputPower` par appareil), en option **jusqu'à %** (1–99). Vide = jusqu'à la fin de la plage ou batterie pleine.
+- **Charge** – sur le réseau, en option avec une **puissance** par appareil (à partir de 6.5.0, de 50 W au max) et **jusqu'à %** (1–99). Puissance vide = pleine puissance (`maxInputPower` par appareil) ; un appareil au `maxInputPower` plus bas charge à son maximum. « jusqu'à % » vide = jusqu'à la fin de la plage ou batterie pleine.
 
 Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du-proxy>:8000/zeitplan`. Retour au tableau de bord avec **←** ou de nouveau **Z**.
 
@@ -155,7 +155,7 @@ Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du
 | --- | --- |
 | **Planning actif** | planning activé/désactivé, les plages sont conservées |
 | **Aujourd'hui** | par appareil l'état, une frise (turquoise = injection zéro, orange = décharge fixe, bleu = charge, gris = bloqué, trait rouge = maintenant) et l'interrupteur **suit**. Les appareils qui ne suivent pas ne sont jamais commutés par le proxy (p. ex. pour alimenter une prise hors réseau) |
-| **Plages** | liste des plages. Un appui ouvre : de/à, mode (puissance pour « décharge fixe », objectif « jusqu'à % » pour « charge »), jours, raccourcis « tous les jours · lun–ven · sam, dim ». Les plages après minuit comptent pour le jour de début |
+| **Plages** | liste des plages. Un appui ouvre : de/à, mode (puissance pour « décharge fixe », puissance et objectif « jusqu'à % » pour « charge »), jours, raccourcis « tous les jours · lun–ven · sam, dim ». Les plages après minuit comptent pour le jour de début |
 | **Enregistrer le planning** | apparaît après une modification, s'applique immédiatement |
 
 **Règles de commutation :**
@@ -168,7 +168,8 @@ Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du
 
 **Plages de charge :**
 
-- **Démarrage** au début de la plage comme **Démarrer la charge manuelle** avec « Max » : décharge et charge réseau désactivées, puissance de charge `maxInputPower`. La carte de l'appareil affiche « charge manuelle active » et « Planning · charge jusqu'à 06:00 » ou « Planning · charge jusqu'à 80 %, au plus jusqu'à 06:00 ».
+- **Démarrage** au début de la plage comme **Démarrer la charge manuelle** : décharge et charge réseau désactivées, puissance de charge celle de la plage ou `maxInputPower` (« Max »). La carte de l'appareil affiche « charge manuelle active » et p. ex. « Planning · charge jusqu'à 06:00 » ou « Planning · charge à 400 W jusqu'à 80 %, au plus jusqu'à 06:00 ».
+- **Modifier la puissance pendant une plage en cours :** après l'enregistrement, le proxy n'écrit que le nouveau `zdmc_devN_inputLimit` par appareil ; la charge continue.
 - **Pas de démarrage** si l'appareil a déjà atteint l'objectif, est plein (`socLimit` 1) ou charge déjà manuellement. S'il est hors ligne, la charge démarre dès qu'il est de nouveau joignable pendant la plage.
 - **Fin** à l'objectif, batterie pleine (`socLimit` 1, indépendamment de `socSet`) ou en fin de plage. Ensuite, l'état d'avant la charge revient ; en dehors des plages de décharge, la décharge reste bloquée.
 - **Annuler :** **Arrêter la charge manuelle** sur la carte de l'appareil. Le planning ne la relance pas dans la même plage.

@@ -145,7 +145,7 @@ Mode per window:
 
 - **Zero feed-in** – the controller follows the meter.
 - **Fixed discharge** – fixed power (`zdmc_dischargeFixed`), from `dischargeStartupPower` up to the sum of `maxOutput` of all devices.
-- **Charge** – from the grid at full power (`maxInputPower` per device), optionally **to %** (1–99). Empty = until the window ends or the battery is full.
+- **Charge** – from the grid, optionally with a **power** per device (from 6.5.0, 50 W up to max) and **to %** (1–99). Power empty = full power (`maxInputPower` per device); a device with a lower `maxInputPower` charges at its maximum. "To %" empty = until the window ends or the battery is full.
 
 Open via **View → Schedule**, key **Z** or `http://<proxy-address>:8000/zeitplan`. Back to the dashboard with **←** or **Z** again.
 
@@ -155,7 +155,7 @@ Open via **View → Schedule**, key **Z** or `http://<proxy-address>:8000/zeitpl
 | --- | --- |
 | **Schedule active** | schedule on/off, the windows are kept |
 | **Today** | per device state, timeline (teal = zero feed-in, orange = fixed discharge, blue = charge, grey = blocked, red line = now) and the **follows** switch. Devices that do not follow are never switched by the proxy (e.g. to supply an off-grid socket) |
-| **Windows** | list of windows. Tap opens: from/to, mode (power for "fixed discharge", target "to %" for "charge"), weekdays, shortcuts "daily · Mon–Fri · Sat, Sun". Windows past midnight count for the start day |
+| **Windows** | list of windows. Tap opens: from/to, mode (power for "fixed discharge", power and target "to %" for "charge"), weekdays, shortcuts "daily · Mon–Fri · Sat, Sun". Windows past midnight count for the start day |
 | **Save schedule** | appears after a change, applies immediately |
 
 **Switching rules:**
@@ -168,7 +168,8 @@ Open via **View → Schedule**, key **Z** or `http://<proxy-address>:8000/zeitpl
 
 **Charge windows:**
 
-- **Start** at the beginning of the window like **Start manual charging** with "Max": discharging and grid charging off, charging power `maxInputPower`. The device card shows "manual charging active" and "Schedule · charging until 06:00" or "Schedule · charging to 80 %, at most until 06:00".
+- **Start** at the beginning of the window like **Start manual charging**: discharging and grid charging off, charging power the window's power or `maxInputPower` ("Max"). The device card shows "manual charging active" and e.g. "Schedule · charging until 06:00" or "Schedule · charging at 400 W to 80 %, at most until 06:00".
+- **Changing the power during a running window:** after saving, the proxy writes only the new `zdmc_devN_inputLimit` per device; charging continues.
 - **No start** if the device has already reached the target, is full (`socLimit` 1) or is already charging manually. If it is offline, charging starts as soon as it is reachable again within the window.
 - **End** at the target, with a full battery (`socLimit` 1, regardless of `socSet`) or when the window ends. Then the state from before charging applies again; outside the discharge windows discharging stays blocked.
 - **Cancel:** **Stop manual charging** in the device card. The schedule does not restart it in the same window.
