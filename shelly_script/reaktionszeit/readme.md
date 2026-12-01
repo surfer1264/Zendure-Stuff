@@ -6,7 +6,10 @@ Misst, wie schnell ein Solarflow einen Stellbefehl umsetzt: vom Absenden des Bef
 
 - Python 3 auf einem Rechner im selben Netz
 - einen Solarflow mit zenSDK (ab SolarFlow 800)
-- einen Shelly mit Leistungsmessung direkt am Ausgang des Solarflows (gedacht für Shelly Pro 1PM Gen4, gelesen wird `Switch.GetStatus` → `apower`); der Ausgang des Shellys muss an sein
+- einen Shelly mit Leistungsmessung direkt am Ausgang des Solarflows, gelesen wird `apower`:
+  - mit Schaltausgang (z. B. Shelly Pro 1PM Gen4, Plus 1PM) über `Switch.GetStatus`; der Ausgang muss an sein
+  - ohne Schaltausgang (Shelly PM Mini Gen3) über `PM1.GetStatus` (ab 1.1.0)
+  - Welche Abfrage passt, erkennt das Programm selbst (`SHELLY_KOMPONENTE = "auto"`). Fest einstellen mit `"Switch"` oder `"PM1"`
 
 ## Einrichten
 
@@ -41,7 +44,7 @@ Leistungen: positiv = Entladen, negativ = Laden aus dem Netz, 0 = Standby.
 
 ### Beim Start
 
-1. **Shelly lesen:** einmal `Switch.GetStatus`. Abbruch, wenn er nicht antwortet, kein `apower` liefert oder sein Ausgang aus ist.
+1. **Shelly lesen:** einmal `Switch.GetStatus`, bei „auto“ und ohne Antwort danach `PM1.GetStatus`. Die erste Abfrage mit `apower` gilt für die ganze Messung und steht in der Ausgabe („Shelly: PM1.GetStatus (ID 0)“). Abbruch, wenn keine Abfrage `apower` liefert oder – nur bei `Switch` – der Ausgang aus ist.
 2. **Solarflow lesen:** einmal `/properties/report`. Abbruch, wenn ein Fall über `inverseMaxPower` (Entladen) oder `chargeMaxLimit` (Laden) liegt oder der SoC zu nah an Reserve oder Ladegrenze ist. Die Werte `acMode`, `outputLimit`, `inputLimit` und `smartMode` merkt sich das Programm für das Zurückschreiben.
 3. **Rückfrage**, dann 10 s warten und den Report ein zweites Mal lesen. Haben sich `acMode`, `outputLimit` oder `inputLimit` geändert, schreibt noch jemand anderes: Abbruch.
 4. **Shelly-Abfrage starten** (siehe unten) und 10 s lang den **Takt des Shellys** schätzen: Abstand zwischen zwei Änderungen von `apower`, Ergebnis in der Startzeile. Steht der Solarflow dabei still (z. B. 0 W), ändert sich nichts, und dort steht „?“. Für das Ergebnis wird der Takt am Ende genauer aus allen Messwerten des Laufs bestimmt (Median der Abstände zwischen zwei Änderungen, Abschnitte ohne Änderung über 5 s zählen nicht).
@@ -78,7 +81,7 @@ Ein `/properties/write` mit den gemerkten Werten von vorher (`acMode`, `outputLi
 
 | Gerät | Wie oft | Zeitlimit je Anfrage |
 | --- | --- | --- |
-| Shelly (`Switch.GetStatus`) | alle `SHELLY_TAKT_S` = 0,25 s, ohne Pause vom Start der Abfrage bis zum Ende der Messung, in einem eigenen Ablauf | 1,5 s |
+| Shelly (`Switch.GetStatus` bzw. `PM1.GetStatus`) | alle `SHELLY_TAKT_S` = 0,25 s, ohne Pause vom Start der Abfrage bis zum Ende der Messung, in einem eigenen Ablauf | 1,5 s |
 | Solarflow | 2 Reports beim Start, je Schritt 2 Schreibbefehle und 1 Report, am Ende 1 Schreibbefehl | 5 s |
 
 Beim Standardplan (20 Schritte) sind das 63 Anfragen an den Solarflow in etwa 17 Minuten, im Mittel eine alle 16 s. Während des Fensters wird der Solarflow nie gefragt.

@@ -1,5 +1,15 @@
 # Changelog Reaktionszeit-Messung
 
+## 1.1.0
+
+**Ziel:** Auch mit einem Shelly ohne Schaltausgang messen, z. B. Shelly PM Mini Gen3 am Ausgang des Solarflows.
+
+- **Neue Einstellung `SHELLY_KOMPONENTE`:** `"Switch"` (Pro 1PM, Plus 1PM u. a.), `"PM1"` (PM Mini Gen3) oder `"auto"` (Standard: erst `Switch.GetStatus`, dann `PM1.GetStatus`). Die gefundene Abfrage steht zu Beginn in der Ausgabe.
+- Die Prüfung „Ausgang des Shellys ist an“ gibt es nur bei `Switch`; der PM Mini hat keinen Ausgang.
+- Messung und Auswertung unverändert. Geprüft mit einem nachgebildeten PM Mini und einem nachgebildeten Pro 1PM: beide automatisch erkannt, alle Schritte gültig.
+
+Fehlt der Eintrag in einer bestehenden `config_local.py`, gilt `"auto"` – nichts anzupassen.
+
 ## 1.0.0
 
 **Ziel:** Messen, wie schnell ein Solarflow einen Stellbefehl umsetzt – vom Absenden bis die Leistung am Ausgang anliegt –, ohne den Solarflow mit Anfragen zu belasten.

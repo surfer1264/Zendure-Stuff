@@ -12,9 +12,12 @@
 # ----------------------------- Geraete -----------------------------------
 # Solarflow (zenSDK): nur Adresse, ohne /properties/...
 SOLARFLOW = "http://<IP-Adresse>"
-# Shelly direkt am Ausgang des Solarflows (Pro 1PM Gen4: Switch-Komponente)
+# Shelly direkt am Ausgang des Solarflows
 SHELLY = "http://<IP-Adresse>"
-SHELLY_ID = 0                 # Switch-ID, beim Pro 1PM immer 0
+SHELLY_ID = 0                 # Kanal, beim Pro 1PM und PM Mini immer 0
+# Woher die Leistung kommt: "Switch" (Pro 1PM, Plus 1PM u. a. mit Schaltausgang),
+# "PM1" (PM Mini Gen3, nur Messung) oder "auto" (erst Switch, dann PM1)
+SHELLY_KOMPONENTE = "auto"
 
 # ----------------------------- Messplan ----------------------------------
 # Leistung in W: positiv = Entladen (ins Haus), negativ = Laden aus dem Netz,

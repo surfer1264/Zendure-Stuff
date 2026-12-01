@@ -3,7 +3,8 @@
 Reaktionszeit eines Solarflows messen.
 
 Der Befehl geht per zenSDK an den Solarflow (POST /properties/write), die
-Wirkung misst ein Shelly direkt am Ausgang (Switch.GetStatus -> apower).
+Wirkung misst ein Shelly direkt am Ausgang (Switch.GetStatus bzw. beim
+Shelly PM Mini Gen3 PM1.GetStatus -> apower).
 Alle Zeiten kommen von derselben Uhr (dieser Rechner), eine Synchronisation
 ist nicht noetig.
 
@@ -37,7 +38,7 @@ import threading
 import time
 import urllib.request
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -79,6 +80,11 @@ def c(name, default):
 SOLARFLOW = c("SOLARFLOW", "").rstrip("/")
 SHELLY = c("SHELLY", "").rstrip("/")
 SHELLY_ID = c("SHELLY_ID", 0)
+# Komponente, ueber die der Shelly seine Leistung meldet (ab 1.1.0):
+# "Switch" (z. B. Pro 1PM, Plus 1PM), "PM1" (PM Mini Gen3, ohne Schaltausgang)
+# oder "auto" = erst Switch, dann PM1 probieren
+SHELLY_KOMPONENTE = c("SHELLY_KOMPONENTE", "auto")
+KOMPONENTEN = ("Switch", "PM1")
 FAELLE = c("FAELLE", [])
 WIEDERHOLUNGEN = c("WIEDERHOLUNGEN", 5)
 PAUSE_S = c("PAUSE_S", 5)
@@ -97,6 +103,8 @@ def fehler_konfig():
     for name, wert in (("SOLARFLOW", SOLARFLOW), ("SHELLY", SHELLY)):
         if not wert.startswith("http") or "<" in wert:
             return "{} ist nicht eingetragen ({})".format(name, os.path.basename(CFG_PFAD))
+    if SHELLY_KOMPONENTE not in KOMPONENTEN + ("auto",):
+        return "SHELLY_KOMPONENTE muss \"Switch\", \"PM1\" oder \"auto\" sein ({})".format(SHELLY_KOMPONENTE)
     if not FAELLE:
         return "FAELLE ist leer"
     for f in FAELLE:
@@ -139,8 +147,30 @@ def props_fuer(w):
     return {"acMode": 1, "outputLimit": 0, "inputLimit": 0, "smartMode": 1}
 
 
-def shelly_status():
-    return http_json("{}/rpc/Switch.GetStatus?id={}".format(SHELLY, SHELLY_ID), timeout=1.5)
+_komp = None   # erkannte Komponente ("Switch" oder "PM1"), gesetzt in shelly_erkennen()
+
+
+def shelly_status(komp=None):
+    return http_json("{}/rpc/{}.GetStatus?id={}".format(SHELLY, komp or _komp, SHELLY_ID), timeout=1.5)
+
+
+def shelly_erkennen():
+    """Komponente festlegen (bei "auto": erst Switch, dann PM1). Gibt den
+    ersten Status zurueck; Abbruch, wenn keine Komponente apower liefert."""
+    global _komp
+    probe = KOMPONENTEN if SHELLY_KOMPONENTE == "auto" else (SHELLY_KOMPONENTE,)
+    gruende = []
+    for k in probe:
+        try:
+            st = shelly_status(k)
+        except Exception as e:
+            gruende.append("{}: {}".format(k, e))
+            continue
+        if isinstance(st, dict) and "apower" in st:
+            _komp = k
+            return st
+        gruende.append("{}: kein apower".format(k))
+    sys.exit("FEHLER: Shelly liefert keine Leistung (ID {}) - {}".format(SHELLY_ID, "; ".join(gruende)))
 
 
 # ---------------------------------------------------------------
@@ -346,13 +376,10 @@ def main():
     print("Reaktionszeit-Messung {} - Konfiguration: {}".format(VERSION, os.path.basename(CFG_PFAD)))
 
     # --- Vorpruefung -------------------------------------------------
-    try:
-        st = shelly_status()
-    except Exception as e:
-        sys.exit("FEHLER: Shelly nicht erreichbar ({})".format(e))
-    if "apower" not in st:
-        sys.exit("FEHLER: Shelly liefert kein apower (Switch-ID {}?)".format(SHELLY_ID))
-    if st.get("output") is False:
+    st = shelly_erkennen()
+    print("Shelly: {}.GetStatus (ID {})".format(_komp, SHELLY_ID))
+    # Schaltausgang gibt es nur bei Switch; PM1 (PM Mini) misst nur
+    if _komp == "Switch" and st.get("output") is False:
         sys.exit("FEHLER: Ausgang des Shellys ist aus - der Solarflow haette kein Netz")
     try:
         rep1 = report()
