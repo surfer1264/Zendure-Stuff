@@ -8,6 +8,16 @@ Es gibt drei Changelogs:
 
 Ab Dashboard/Proxy 5.0.0 zählt das Script unabhängig von Dashboard und Proxy. Welche Script-Version das Dashboard mindestens braucht, steht in dessen Changelog. Bis 3.5.12 stand alles gemeinsam hier.
 
+## Changelog 4.6.2
+
+**Ziel:** Der Zeitplan im Proxy erkennt, wenn `config_api` nur die CONFIG-Vorgaben liefert, statt sie für den echten Stand zu halten.
+
+- **Neues Feld `kvs` in `config_api`:** `true`, wenn die KVS gelesen wurde, `false`, wenn nicht. Bisher lieferte das Script dann still die CONFIG-Vorgaben („Entladen erlaubt, `inputLimit` 0“). Das passiert vor allem, wenn das Script die KVS über das Netz vom Regel-Shelly liest und das Netz kurz gestört ist.
+- Anlass: Bei einem kurzen Netzausfall hielt der Zeitplan (Proxy 6.6.0) eine solche Antwort für „Laden von Hand beendet“ und gab ein Ladefenster ab – das Laden lief dann bis 100 % weiter. Proxy 6.6.1 lässt Antworten mit `kvs: false` aus.
+- Sonst keine Änderung. Die Antwort wird 11 Byte länger; Speicherbedarf praktisch unverändert (nicht auf dem Gerät gemessen).
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 4.6.1
 
 **Ziel:** Im Morgen- und Abend-Update stehen beide Temperaturen im selben Format.

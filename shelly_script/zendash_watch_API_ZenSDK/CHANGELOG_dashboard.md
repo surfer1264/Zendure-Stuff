@@ -8,6 +8,29 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 6.6.1
+
+**Ziel:** Ein Ladefenster endet auch nach einer kurzen Netzstörung pünktlich am Ziel-SoC bzw. am Fensterende.
+
+- **Fehler behoben:** Lieferte `config_api` einmal falsche Werte – etwa weil zendash die KVS bei einer Netzstörung nicht lesen konnte und still die CONFIG-Vorgaben meldete –, hielt der Zeitplan das für „Laden von Hand beendet“ und gab das Gerät ab. Das Laden lief dann bis 100 % weiter, Ziel-SoC und Fensterende wurden nicht mehr beachtet.
+- **Antworten ohne KVS auslassen:** Meldet zendash ab 4.6.2 `kvs: false`, wartet der Zeitplan und schaltet nichts. Protokoll einmal `[zeitplan] zendash kann die KVS nicht lesen …`, danach `[zeitplan] KVS wieder lesbar nach … s`.
+- **Eindeutige Signale gelten sofort:** Akku voll (`socLimit` 1, Gerät online) beendet das Laden für den Plan sofort, ebenso eine Eingabe im Dashboard (der Proxy sieht sie; gilt 3 Minuten für dieses Gerät) – beim Laden wie beim Entladen-Schalter.
+- **Sonst erst nach 3 Prüfungen glauben:** Ohne eindeutiges Signal gelten „lädt nicht mehr“ im Ladefenster und „Entladen von Hand verstellt“ erst, wenn es dreimal hintereinander so aussieht (beim Laden je Prüfung eine Minute). Offline zählt nicht. Das fängt Fehlantworten auch mit älterem zendash ab, sofern sie kürzer als drei Minuten sind oder die Geräte dabei offline gemeldet werden. Nur eine Änderung am Dashboard vorbei (z. B. Home Assistant direkt in die KVS) merkt der Zeitplan so rund zwei Minuten später als bisher.
+- **Neue Protokollzeilen** (Beispiel `SF800`):
+  - `SF800: meldet kein manuelles Laden mehr (1/3) - Laden bleibt beim Plan, pruefe erneut`
+  - `SF800: laedt wieder wie geplant - 2 Fehlmeldung(en) ignoriert`
+  - `SF800: Akku voll - Laden beendet, Plan gibt das Geraet ab`
+  - `SF800: Laden im Dashboard beendet - Plan gibt das Geraet ab`
+  - `SF800: kein manuelles Laden mehr (3x hintereinander) - Laden gilt als beendet (von Hand, nicht ueber das Dashboard)`
+  - `SF800: offline - Laden bleibt beim Plan`
+  - `SF800: Entladen-Schalter weicht vom Plan ab (1/3) - pruefe erneut` bzw. `Entladen von Hand freigegeben/gesperrt (Dashboard)` oder `(3x hintereinander) - Plan haelt still bis zum naechsten Wechsel`
+- Ein Gerät, das das Ladefenster noch als ladend führt, gilt auch für den Entladeplan als „manuelles Laden“ – keine widersprüchlichen Meldungen bei einer Fehlantwort.
+- Alle Tests des Zeitplans bestanden, dazu 30 neue Prüfungen mit dem Netzausfall aus einem Nutzer-Log (4 Minuten, 3 Geräte, Ladefenster 200 W bis 50 %).
+- Empfohlen: zendash 4.6.2. Mit 4.6.1 greift nur die dreifache Prüfung.
+- Home-Assistant-App 6.6.1.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 6.6.0
 
 **Ziel:** Im Zeitplan wählen können, was außerhalb der Fenster gilt – gesperrt wie bisher oder Nulleinspeisung.

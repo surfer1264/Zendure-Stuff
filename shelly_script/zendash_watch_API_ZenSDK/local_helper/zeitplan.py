@@ -112,7 +112,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "6.6.0"
+VERSION = "6.6.1"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -139,6 +139,14 @@ MODES = ("zero", "fixed", "charge", "locked")   # locked als Fenster ab 6.6.0
 OUTSIDE = ("locked", "zero")  # was ausserhalb der Fenster gilt (ab 6.6.0)
 CHARGE_MIN_W = 50       # kleinste Ladeleistung im Ladefenster (ab 6.5.0)
 DISCHARGE_MODES = ("zero", "fixed")
+# Ab 6.6.1: "laedt nicht mehr" (Ladefenster) bzw. "Schalter von Hand verstellt"
+# gilt erst, wenn es so viele Pruefungen hintereinander so aussieht. Eine
+# einzelne Fehlantwort (z. B. aelteres zendash, das bei nicht lesbarer KVS
+# still die CONFIG-Vorgaben liefert) nimmt dem Plan so nicht das Geraet ab.
+# Sofort gilt es bei eindeutigem Signal: Akku voll (socLimit 1, online) bzw.
+# Schalter des Geraets in den letzten HAND_S Sekunden im Dashboard geaendert.
+CONFIRM_N = 3
+HAND_S = 180
 
 MINSOC_MIN = 10        # wie im Regel-Script
 SOC_GAP = 5            # Mindestabstand minSoc/maxSoc, wie im Regel-Script
@@ -172,6 +180,8 @@ _rt = {
     "last_run": None, "error": None,
     "last_check": 0.0,      # monotonic des letzten Pruefens
     "no_watchdog": False,   # Watchdog aus: Plan schaltet nicht
+    "kvs_bad": None,        # monotonic seit "KVS nicht lesbar" (ab 6.6.1)
+    "hand_at": {},          # id -> monotonic der letzten Dashboard-Eingabe (ab 6.6.1)
 }
 
 # minSoc-Reserve: Laufzeitzustand ("applied" wird gespeichert)
@@ -582,6 +592,15 @@ def describe(plan=None):
 # ---------------------------------------------------------------
 # Mitlesen: Antworten, die das Dashboard ohnehin ueber den Proxy holt
 # ---------------------------------------------------------------
+class KvsUnreadable(RuntimeError):
+    """config_api meldet kvs:false (zendash ab 4.6.2): die Werte sind nur die
+    CONFIG-Vorgaben, nicht der echte Schalterstand."""
+
+
+def kvs_bad(cfg):
+    return isinstance(cfg, dict) and cfg.get("kvs") is False
+
+
 def feed(endpoint, body):
     try:
         data = json.loads(body.decode("utf-8"))
@@ -589,7 +608,7 @@ def feed(endpoint, body):
         return
     now = time.monotonic()
     with _lock:
-        if endpoint == "config_api" and isinstance(data, dict) and "devices" in data:
+        if endpoint == "config_api" and isinstance(data, dict) and "devices" in data and not kvs_bad(data):
             # Eine Antwort, die vor unserem letzten Schreiben angefragt wurde,
             # kann noch den alten Wert tragen - erst danach wieder uebernehmen.
             if now - _rt["last_write_at"] > CONFIG_TIMEOUT:
@@ -626,6 +645,8 @@ def feed_kvs(query, body):
                     pass
                 continue
             m = RE_DEV_KEY.match(str(k))
+            if m:
+                _rt["hand_at"][int(m.group(1))] = time.monotonic()   # klare Aktion von Hand
             if not m or int(m.group(1)) not in devs:
                 continue
             d = devs[int(m.group(1))]
@@ -649,6 +670,8 @@ def _config(max_age=CACHE_CONFIG_S):
     cfg = _fetch_json("config_api", "", CONFIG_TIMEOUT)
     if not isinstance(cfg, dict) or not isinstance(cfg.get("devices"), list):
         raise RuntimeError("config_api ohne Geraeteliste")
+    if kvs_bad(cfg):
+        raise KvsUnreadable("zendash kann die KVS nicht lesen")
     with _lock:
         _rt["cfg"], _rt["cfg_at"] = cfg, time.monotonic()
     return cfg
@@ -694,11 +717,32 @@ def _pack_discharging(hub):
     return isinstance(p, (int, float)) and p > FULL_RELOCK_W
 
 
-def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=()):
+def _confirm(r, hub, key, sure=False):
+    """Abweichung erst glauben, wenn sie CONFIRM_N Pruefungen hintereinander
+    besteht (ab 6.6.1). Zaehlt in r[key]; offline wird nicht gezaehlt.
+    sure: eindeutiges Signal, sofort glauben (Zaehlerstand dann 0).
+    Gibt (bestaetigt, Zaehlerstand) zurueck."""
+    if sure:
+        r.pop(key, None)
+        return True, 0
+    if (hub or {}).get("online") is False:
+        return False, 0
+    n = r.get(key, 0) + 1
+    if n < CONFIRM_N:
+        r[key] = n
+        return False, n
+    r.pop(key, None)
+    return True, n
+
+
+def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=(), notes=None, busy=(), hand=()):
     """Reine Entscheidung ohne Ein-/Ausgabe (auch fuer Tests).
     Aendert rt_devices und gibt {id: 0/1} zurueck, was geschrieben werden soll.
     force: Geraete, fuer die dieser Durchlauf wie eine Planzeit zaehlt
-    (Laden aus dem Ladefenster gerade beendet)."""
+    (Laden aus dem Ladefenster gerade beendet). notes: Liste fuer
+    Protokollzeilen (id, art, n). busy: Geraete, die das Ladefenster noch
+    als ladend fuehrt (ab 6.6.1) - gelten hier als manuell. hand: Geraete mit
+    frischer Eingabe im Dashboard - Abweichung gilt sofort als von Hand."""
     writes = {}
     edge_all = edge
     wd = cfg.get("watchdog") or {}
@@ -718,8 +762,10 @@ def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=()):
         hub = hubs.get(i) or {}
         soc_limit = hub.get("socLimit")
         edge = edge_all or i in force
+        man = _manual(d) or i in busy
+        sus = False                              # Schalter weicht ab, noch unbestaetigt
 
-        if not edge and not r["owned"] and r["reason"] == "manual" and not _manual(d):
+        if not edge and not r["owned"] and r["reason"] == "manual" and not man:
             # Manuelles Laden vorbei (zendash hat den Vorzustand hergestellt):
             # gleich wieder uebernehmen; die Pruefung unten entscheidet, ob der
             # Schalter zum Plan passt (sonst "von Hand", voll -> "full").
@@ -727,7 +773,7 @@ def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=()):
 
         if edge:
             r.update({"owned": True, "pending": False, "reason": None, "want": None})
-            if _manual(d):
+            if man:
                 r.update({"owned": False, "reason": "manual"})
             elif not allowed:
                 if soc_limit == 1:
@@ -743,7 +789,7 @@ def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=()):
                     else:
                         r["pending"] = True
         elif r["owned"]:
-            if _manual(d):
+            if man:
                 r.update({"owned": False, "pending": False, "reason": "manual", "want": None})
             elif r["want"] is not None:
                 pass                                 # Schreiben fehlgeschlagen: erneut
@@ -753,7 +799,12 @@ def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=()):
                     if not da:
                         r["want"] = 1
                 elif da:
-                    r.update({"owned": False, "reason": "hand"})
+                    sus = True
+                    ok, n = _confirm(r, hub, "susp", i in hand)
+                    if ok:
+                        r.update({"owned": False, "reason": "hand"})
+                    if notes is not None and (ok or n):
+                        notes.append((i, "hand1" if ok else "hand?", n))
             else:
                 if r["pending"]:
                     if da:
@@ -762,19 +813,26 @@ def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=()):
                         r["pending"] = False
                         r["want"] = 1
                 elif not da:
-                    r.update({"owned": False, "reason": "hand"})
-        elif r["reason"] == "hand" and da == allowed and not _manual(d):
+                    sus = True
+                    ok, n = _confirm(r, hub, "susp", i in hand)
+                    if ok:
+                        r.update({"owned": False, "reason": "hand"})
+                    if notes is not None and (ok or n):
+                        notes.append((i, "hand0" if ok else "hand?", n))
+        elif r["reason"] == "hand" and da == allowed and not man:
             # Von Hand wieder auf den Planstand gestellt: Plan uebernimmt wieder
             r.update({"owned": True, "reason": None})
-        elif (r["reason"] == "full" and not allowed and da and not _manual(d)
+        elif (r["reason"] == "full" and not allowed and da and not man
               and soc_limit != 1 and _pack_discharging(hub)):
             # Freigabe wegen vollem Akku war nur fuer die PV-Durchleitung
             # gedacht. Nicht mehr voll und der Akku gibt selbst ab (PV reicht
             # nicht mehr): Plansperre wieder herstellen. Wird er wieder voll,
             # gibt der naechste Durchlauf erneut frei.
             r.update({"owned": True, "reason": None, "want": 0})
-        elif r["want"] is not None and _manual(d):
+        elif r["want"] is not None and man:
             r["want"] = None
+        if not sus:
+            r.pop("susp", None)
 
         if r["want"] is not None and r["want"] != (1 if da else 0):
             writes[i] = r["want"]
@@ -866,7 +924,7 @@ def _restore_fields(d, pre, with_da):
     return f
 
 
-def evaluate_charge(cfg, status, mode, edge, restart, follow, rc):
+def evaluate_charge(cfg, status, mode, edge, restart, follow, rc, notes=None, hand=()):
     """Reine Entscheidung fuer die Ladefenster (auch fuer Tests).
     mode: Planzustand oder None (Plan aus). restart: erster Durchlauf nach
     Proxy-Start bzw. Einschalten des Plans. follow: siehe follow_ids.
@@ -884,7 +942,13 @@ def evaluate_charge(cfg, status, mode, edge, restart, follow, rc):
     Gibt (start {id: W}, stop {id: {feld: wert}}, reedge {id}) zurueck.
     stop: je Geraet ein eigener kvs_set_api-Aufruf (Laden beenden bzw.
     Reste eines Startversuchs zuruecknehmen). reedge: Laden ist vorbei, der
-    Entladeplan soll das Geraet wie an einer Planzeit schalten."""
+    Entladeplan soll das Geraet wie an einer Planzeit schalten.
+    Ab 6.6.1 gilt ein vom Plan geladenes Geraet erst als "laedt nicht mehr",
+    wenn config_api das CONFIRM_N-mal hintereinander meldet (offline zaehlt
+    nicht, gemeldet wird es einmal); bis dahin bleibt es in run/stop.
+    Sofort gilt es, wenn der Akku voll ist (socLimit 1) oder das Geraet in
+    hand steht (frische Eingabe im Dashboard). notes: Liste fuer
+    Protokollzeilen (id, art, n)."""
     start, stop, reedge = {}, {}, set()
     charging = bool(mode) and mode[0] == "charge"
     target = mode[1] if charging else 0
@@ -903,6 +967,28 @@ def evaluate_charge(cfg, status, mode, edge, restart, follow, rc):
             continue
         man = _manual(d)
         hub = hubs.get(i) or {}
+        if r is not None and r["st"] in ("run", "stop"):
+            if man:
+                n = r.pop("gone", 0)
+                if n and notes is not None:
+                    notes.append((i, "back", n))
+            elif i in hand or (hub.get("online") is not False and hub.get("socLimit") == 1):
+                r.pop("gone", None)                       # eindeutig: von Hand bzw. voll
+                if notes is not None:
+                    notes.append((i, "byhand" if i in hand else "full", 0))
+            elif hub.get("online") is False:
+                man = True                                # offline: nichts entscheiden
+                if not r.get("offl") and notes is not None:
+                    notes.append((i, "offline", 0))
+                r["offl"] = True
+            else:
+                ok, n = _confirm(r, hub, "gone")
+                if not ok:
+                    man = True                            # noch nicht bestaetigt: laedt weiter
+                if notes is not None:
+                    notes.append((i, "gone" if ok else "gone?", n))
+            if hub.get("online") is not False:
+                r.pop("offl", None)
         tried = r is not None and "pre" in r
         own = r is not None and (r["st"] in ("run", "stop") or (r["st"] == "wait" and tried and man))
         planned = bool(mode) and i in follow
@@ -1218,19 +1304,38 @@ def tick():
     try:
         cfg = _config(CACHE_EDGE_S if edge else CACHE_CONFIG_S)
         status = _status()
+    except KvsUnreadable as e:
+        with _lock:
+            _rt["error"] = str(e)[:200]
+            _rt["last_run"] = time.time()
+            first = _rt["kvs_bad"] is None
+            if first:
+                _rt["kvs_bad"] = time.monotonic()
+        if first:
+            _err("zendash kann die KVS nicht lesen (Netz zum Controller-Shelly gestoert?) - "
+                 "Zeitplan wartet und schaltet nichts, bis die KVS wieder lesbar ist")
+        return                                       # Flanke bleibt offen: naechster Takt
     except Exception as e:
         with _lock:
             _rt["error"] = str(e)[:200]
             _rt["last_run"] = time.time()
         _err("Shelly nicht erreichbar: {}".format(e))
         return                                       # Flanke bleibt offen: naechster Takt
+    notes = []
     with _lock:
+        bad, _rt["kvs_bad"] = _rt["kvs_bad"], None
+        if bad is not None:
+            _note("KVS wieder lesbar nach {:.0f} s - Zeitplan arbeitet weiter".format(time.monotonic() - bad))
         if edge:
             _note("Wechsel: {} ({:s})".format(mode_text(mode), _fmt(minute)))
             _rt["write_error"] = None
+        now = time.monotonic()
+        hand = set(i for i, t in _rt["hand_at"].items() if now - t < HAND_S)
+        _rt["hand_at"] = {i: _rt["hand_at"][i] for i in hand}
         start, stop, reedge = evaluate_charge(cfg, status, mode, edge, restart,
-                                              follow_ids(plan, cfg), _rt["charge"])
-        writes = evaluate(plan, cfg, status, allowed, edge, _rt["devices"], reedge)
+                                              follow_ids(plan, cfg), _rt["charge"], notes, hand)
+        busy = set(i for i, r in _rt["charge"].items() if r["st"] in ("run", "stop"))
+        writes = evaluate(plan, cfg, status, allowed, edge, _rt["devices"], reedge, notes, busy, hand)
         follow_any = bool(_rt["devices"])            # leer, wenn Watchdog aus oder kein Geraet folgt
         fixed = None
         if follow_any and mode[0] == "fixed" and power_error(plan, cfg):
@@ -1250,8 +1355,28 @@ def tick():
         _rt["error"] = None
         _rt["last_run"] = time.time()
         _rt["last_check"] = time.monotonic()
+    for i, kind, n in notes:
+        _note(note_text(cfg, i, kind, n))
     if writes or fixed is not None or start or stop:
         _write(writes, fixed, cfg, start, stop)
+
+
+def note_text(cfg, i, kind, n):
+    """Protokollzeile zu evaluate/evaluate_charge (ab 6.6.1)."""
+    lbl = next((d.get("label") for d in cfg.get("devices") or [] if d.get("id") == i), None) or "dev%d" % i
+    t = {
+        "gone?": "meldet kein manuelles Laden mehr ({n}/{N}) - Laden bleibt beim Plan, pruefe erneut",
+        "gone": "kein manuelles Laden mehr ({N}x hintereinander) - Laden gilt als beendet (von Hand, nicht ueber das Dashboard)",
+        "full": "Akku voll - Laden beendet, Plan gibt das Geraet ab",
+        "byhand": "Laden im Dashboard beendet - Plan gibt das Geraet ab",
+        "offline": "offline - Laden bleibt beim Plan",
+        "back": "laedt wieder wie geplant - {n} Fehlmeldung(en) ignoriert",
+        "hand?": "Entladen-Schalter weicht vom Plan ab ({n}/{N}) - pruefe erneut",
+        "hand1": "Entladen von Hand freigegeben{w} - Plan haelt still bis zum naechsten Wechsel",
+        "hand0": "Entladen von Hand gesperrt{w} - Plan haelt still bis zum naechsten Wechsel",
+    }.get(kind, kind)
+    w = " ({}x hintereinander)".format(CONFIRM_N) if n else " (Dashboard)"
+    return "{}: {}".format(lbl, t.format(n=n, N=CONFIRM_N, w=w))
 
 
 # ---------------------------------------------------------------

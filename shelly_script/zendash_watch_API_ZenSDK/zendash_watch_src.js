@@ -48,7 +48,7 @@
 // Aenderungen je Version: CHANGELOG.md in diesem Ordner.
 // =====================================================================
 let SCRIPT_TYPE = "zdmc-zendash-watch";
-let VERSION = "4.6.1";
+let VERSION = "4.6.2";
 let CONFIG_SCHEMA = 1;
 let CONFIG = {
   // ------------------------------------------------------------------
@@ -1667,6 +1667,8 @@ function configRespond(res, kv, kvsOk) {
 
   let body = JSON.stringify({
     version: VERSION,
+    // false: KVS nicht lesbar, alle Werte sind nur CONFIG-Vorgaben (ab 4.6.2)
+    kvs: kvsOk,
     setpoint: setpoint,
     hysteresis: CONFIG.api.hysteresis,
     dischargeFixed: dischargeFixed,

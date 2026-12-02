@@ -190,7 +190,7 @@ Betriebsart je Fenster:
 - **Start** am Fensterbeginn wie **Manuelles Laden starten**: Entladen und Laden vom Netz aus, Ladeleistung die Leistung des Fensters bzw. `maxInputPower` („Max“). Die Gerätekarte zeigt „manuelles Laden aktiv“ und z. B. „Plan · lädt bis 06:00“ oder „Plan · lädt mit 400 W bis 80 %, längstens bis 06:00“.
 - **Leistung ändern im laufenden Fenster:** Nach dem Speichern schreibt der Proxy je Gerät nur das neue `zdmc_devN_inputLimit`; das Laden läuft weiter.
 - **Kein Start**, wenn das Gerät das Ziel schon erreicht hat, voll ist (`socLimit` 1) oder schon manuell lädt. Ist es offline, startet das Laden, sobald es im Fenster wieder erreichbar ist.
-- **Ende** beim Ziel, bei vollem Akku (`socLimit` 1, unabhängig von `socSet`) oder am Fensterende. Danach gilt wieder der Zustand von vor dem Laden bzw. was außerhalb der Fenster eingestellt ist.
+- **Ende** beim Ziel, bei vollem Akku (`socLimit` 1, unabhängig von `socSet`) oder am Fensterende. Danach gilt wieder der Zustand von vor dem Laden bzw. was außerhalb der Fenster eingestellt ist. Akku voll oder Laden im Dashboard beendet erkennt der Zeitplan sofort. Sieht es ohne solches Signal nach „lädt nicht mehr“ aus, glaubt er das ab 6.6.1 erst nach drei Prüfungen hintereinander (rund 2 Minuten). Eine kurze Netzstörung nimmt ihm das Laden so nicht ab; das Proxy-Protokoll meldet sie (`[zeitplan] … pruefe erneut`, mit zendash ab 4.6.2 `zendash kann die KVS nicht lesen`).
 - **Abbrechen:** **Manuelles Laden beenden** in der Gerätekarte. Im selben Fenster startet der Plan nicht neu.
 - **Neustart des Proxys** im Fenster: Ein laufendes Laden wird wie geplant beendet, ein neues startet erst im nächsten Ladefenster.
 

@@ -134,7 +134,8 @@ eigenen Eingabe zusätzlich sofort.
 
 ```json
 {
-  "version": "4.6.1",
+  "version": "4.6.2",
+  "kvs": true,
   "setpoint": -20,
   "hysteresis": 12,
   "dischargeFixed": 0,
@@ -164,6 +165,7 @@ eigenen Eingabe zusätzlich sofort.
 | Feld | Herkunft |
 | --- | --- |
 | `version` | Version des Scripts. Ist sie älter als `MIN_SCRIPT`, färbt das Dashboard den Hinweis in der Fußzeile gelb |
+| `kvs` | ab 4.6.2. `false`: Das Script konnte die KVS nicht lesen (z. B. Netz zum Regel-Shelly gestört). Dann stehen in allen KVS-Feldern nur die Vorgaben aus `CONFIG`, nicht der echte Stand – nicht danach schalten. Der Zeitplan im Proxy lässt solche Antworten aus. Ältere Scripte liefern das Feld nicht |
 | `setpoint` | KVS (`zdmc_setpoint`), Zielwert für den Netzsaldo in W. Fehlt der Key: `0` (Nulleinspeisung) |
 | `hysteresis` | `CONFIG`, **nicht** über die KVS änderbar. Nur zur Anzeige — muss mit dem Wert im Regel-Script übereinstimmen |
 | `dischargeFixed` | KVS, globaler Fix-Sollwert für die Entladeleistung in W. `0` = aus, ebenso wenn der Key fehlt |
