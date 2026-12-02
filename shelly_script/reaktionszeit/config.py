@@ -29,8 +29,8 @@ FAELLE = [
     {"name": "Entladen hoch",      "von": 100, "nach": 600,  "vorlauf": 10, "fenster": 20},
     {"name": "Entladen runter",    "von": 600, "nach": 100,  "vorlauf": 10, "fenster": 20},
     {"name": "Anlauf aus Standby", "von": 0,   "nach": 600,  "vorlauf": 30, "fenster": 30},
-    {"name": "Richtungswechsel",   "von": 600, "nach": -600, "vorlauf": 10, "fenster": 30},
-    {"name": "Richtungswechsel",   "von": -600, "nach": 600, "vorlauf": 10, "fenster": 30},
+    {"name": "Richtungswechsel1",   "von": 600, "nach": -600, "vorlauf": 10, "fenster": 30},
+    {"name": "Richtungswechsel2",   "von": -600, "nach": 600, "vorlauf": 10, "fenster": 30},
 ]
 WIEDERHOLUNGEN = 5            # je Fall; die Faelle wechseln sich ab (1,2,3,4,1,2,...)
 PAUSE_S = 5                   # Pause nach jedem Schritt
