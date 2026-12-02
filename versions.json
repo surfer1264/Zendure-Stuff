@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-11-30T21:58:25Z",
+  "generated": "2026-12-02T20:23:02Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -179,12 +179,12 @@
       ]
     },
     "zdmc-zendash-watch": {
-      "version": "4.6.1",
+      "version": "4.6.2",
       "schema": 1,
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fb66cbc27d7ae5afab0ff35e3c0fde39783baf09/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
-      "size": 38639,
-      "codeHash": "sha256:23e7b3fde6dc2721aa1105180a33a0648b017f9020055feb8bd05c34908ec595",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/6c4a12d84acbdfd7f25e083f55fd078a735b34b5/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
+      "size": 38645,
+      "codeHash": "sha256:588720b225ad30c0086f7f36907028ddc06e65ab5f0a988523e2fc9ca1909c89",
       "configKeys": [
         "api",
         "apiEvents",
@@ -231,14 +231,25 @@
         "webhookUrl"
       ],
       "changes": [
-        "**Hub-Temperatur in ganzen Grad** wie die Pack-Temperatur: `SF800: 55%, Hub 16C, Pack 12C, 3.21V`. Bisher `Hub 15.8C` mit Nachkommastelle. Die Geräte melden die Temperatur ohnehin nur in ganzen Grad.",
-        "Die Meldung „Temp hoch“ und die Grenzwerte `tempWarn`/`tempReset` bleiben unverändert.",
-        "Kopfkommentar im Script ohne Versionshistorie, die steht nur noch hier."
+        "**Neues Feld `kvs` in `config_api`:** `true`, wenn die KVS gelesen wurde, `false`, wenn nicht. Bisher lieferte das Script dann still die CONFIG-Vorgaben („Entladen erlaubt, `inputLimit` 0“). Das passiert vor allem, wenn das Script die KVS über das Netz vom Regel-Shelly liest und das Netz kurz gestört ist.",
+        "Anlass: Bei einem kurzen Netzausfall hielt der Zeitplan (Proxy 6.6.0) eine solche Antwort für „Laden von Hand beendet“ und gab ein Ladefenster ab – das Laden lief dann bis 100 % weiter. Proxy 6.6.1 lässt Antworten mit `kvs: false` aus.",
+        "Sonst keine Änderung. Die Antwort wird 11 Byte länger; Speicherbedarf praktisch unverändert (nicht auf dem Gerät gemessen)."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "4.6.1",
+          "schema": 1,
+          "codeHash": "sha256:23e7b3fde6dc2721aa1105180a33a0648b017f9020055feb8bd05c34908ec595",
+          "changes": [
+            "**Hub-Temperatur in ganzen Grad** wie die Pack-Temperatur: `SF800: 55%, Hub 16C, Pack 12C, 3.21V`. Bisher `Hub 15.8C` mit Nachkommastelle. Die Geräte melden die Temperatur ohnehin nur in ganzen Grad.",
+            "Die Meldung „Temp hoch“ und die Grenzwerte `tempWarn`/`tempReset` bleiben unverändert.",
+            "Kopfkommentar im Script ohne Versionshistorie, die steht nur noch hier."
+          ],
+          "notice": null
+        },
         {
           "version": "4.6.0",
           "schema": 1,
@@ -334,16 +345,6 @@
             "**status_api:** Je Hub gibt es das neue Feld `gridOffModeHw`, den am Gerät eingestellten Modus aus dem Report (`0` = EIN, `1` = Öko, `2` = AUS). Fehlt das Feld oder ist der Hub offline, steht dort `null`. Darüber wird auch eine Änderung in der App sichtbar, denn das Regel-Script gleicht sie nicht ab.",
             "**config_api:** Je Gerät gibt es das neue Feld `gridOffMode` mit dem Wert aus `zdmc_devN_gridOffMode`. Es gibt keinen CONFIG-Default. Fehlt der Key, steht dort `null`.",
             "**kvs_set_api:** `zdmc_devN_gridOffMode` wird nur mit `0`, `1` oder `2` angenommen. Bei anderen Werten antwortet die API mit `400` und schreibt keinen Key, denn das Regel-Script würde solche Werte stillschweigend verwerfen."
-          ],
-          "notice": null
-        },
-        {
-          "version": "4.0.1",
-          "schema": 1,
-          "codeHash": "sha256:d17490276f9bd7b43db9873e98a204f055ddd52df02a032c876683bcadc24c42",
-          "changes": [
-            "**Minifiziert mit `--mangle`:** Lokale Namen werden verkürzt, der Code ohne CONFIG-Block ist rund 4 kB kleiner (37,6 → 33,5 kB)",
-            "Der Programmcode belegt auf dem Shelly RAM, die Grundlast sollte deshalb etwas sinken – noch nicht gemessen"
           ],
           "notice": null
         }
@@ -454,13 +455,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "6.6.0",
+      "version": "6.6.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/01b57f3b63e9fcdcab3262077b9d8e3af475d189/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/6c4a12d84acbdfd7f25e083f55fd078a735b34b5/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Außerhalb der Fenster:** neue Einstellung unter der Fensterliste, **Gesperrt** (Standard, wie bisher) oder **Nulleinspeisung**. Mit Nulleinspeisung braucht es keine eigenen Fenster mehr für die Zeit zwischen Laden und Entladen fix.",
-        "**Neue Betriebsart „Gesperrt“** für Fenster: kein Entladen. Damit lassen sich bei „außerhalb: Nulleinspeisung“ gezielt Sperrzeiten festlegen.",
-        "Wechselminute wie bisher: Folgt Laden direkt auf Entladen oder umgekehrt – jetzt auch auf Nulleinspeisung außerhalb der Fenster –, bleibt die erste Minute gesperrt."
+        "**Fehler behoben:** Lieferte `config_api` einmal falsche Werte – etwa weil zendash die KVS bei einer Netzstörung nicht lesen konnte und still die CONFIG-Vorgaben meldete –, hielt der Zeitplan das für „Laden von Hand beendet“ und gab das Gerät ab. Das Laden lief dann bis 100 % weiter, Ziel-SoC und Fensterende wurden nicht mehr beachtet.",
+        "**Antworten ohne KVS auslassen:** Meldet zendash ab 4.6.2 `kvs: false`, wartet der Zeitplan und schaltet nichts. Protokoll einmal `[zeitplan] zendash kann die KVS nicht lesen …`, danach `[zeitplan] KVS wieder lesbar nach … s`.",
+        "**Eindeutige Signale gelten sofort:** Akku voll (`socLimit` 1, Gerät online) beendet das Laden für den Plan sofort, ebenso eine Eingabe im Dashboard (der Proxy sieht sie; gilt 3 Minuten für dieses Gerät) – beim Laden wie beim Entladen-Schalter."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -469,6 +470,15 @@
       },
       "history": [
         {
+          "version": "6.6.0",
+          "changes": [
+            "**Außerhalb der Fenster:** neue Einstellung unter der Fensterliste, **Gesperrt** (Standard, wie bisher) oder **Nulleinspeisung**. Mit Nulleinspeisung braucht es keine eigenen Fenster mehr für die Zeit zwischen Laden und Entladen fix.",
+            "**Neue Betriebsart „Gesperrt“** für Fenster: kein Entladen. Damit lassen sich bei „außerhalb: Nulleinspeisung“ gezielt Sperrzeiten festlegen.",
+            "Wechselminute wie bisher: Folgt Laden direkt auf Entladen oder umgekehrt – jetzt auch auf Nulleinspeisung außerhalb der Fenster –, bleibt die erste Minute gesperrt."
+          ],
+          "notice": null
+        },
+        {
           "version": "6.5.1",
           "changes": [
             "Fenster mit Ende 00:00 (z. B. 23:00–00:00) erscheinen in der Fensterliste als „23:00 – 24:00“, ohne den Zusatz „über Mitternacht“. Auch der Hinweis im Formular entfällt.",
@@ -546,15 +556,6 @@
             "**Neues Häkchen auf `/thingsboard`:** „Sollwert des Controllers (W) als Attribut `setpoint`“, Standard **aus**. Bestehende Einstellungen bleiben unverändert, ohne Häkchen fragt der Proxy nichts zusätzlich ab.",
             "**Nur bei Änderung:** gesendet wird beim ersten bekannten Wert nach einem Neustart oder Speichern und danach nur, wenn sich der Sollwert ändert. 0 W (Nulleinspeisung) wird wie jeder andere Wert gesendet. Attribute kosten in ThingsBoard keinen Datenpunkt.",
             "**Quelle `config_api`:** Der Proxy nimmt den Wert aus den `config_api`-Antworten, die Dashboard und Zeitplan ohnehin abrufen. Ohne beide fragt er `config_api` höchstens alle 15 Minuten selbst ab, nach dem Minutenversand und nie gleichzeitig mit den `status_api`-Abfragen."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.0.2",
-          "changes": [
-            "**Barrierefreiheit (heller Modus, WCAG 1.4.11):** Schalter „aus“ mit sichtbarem Rahmen (vorher 1,2 : 1, jetzt 5,7 : 1), Schalter „an“ in Grün etwas dunkler (`#168577`, 4,2 : 1 statt 2,9 : 1), Schiene des Sollwert-Reglers mit Rahmen (vorher 1,2 : 1, jetzt 6,1 : 1), gewählter Reiter in den Einstellungen mit deutlichem Rahmen (vorher 1,9 : 1, jetzt 5,7 : 1). Der dunkle Modus bleibt unverändert.",
-            "**Hilfe-Tipp (WCAG 4.1.2):** Ist kein Tipp offen, ist das Tipp-Element ausgeblendet. Bisher lasen Screenreader ein leeres Element mit der Rolle „Tooltip“ ohne Namen. Beim Antippen erscheint der Tipp wie bisher.",
-            "Geprüft mit axe-core 4.10 (WCAG 2.2 A/AA) und eigener Kontrastrechnung in Edge: PC und Handy, Geräte, Energiefluss, technische Details, entsperrt mit Einstellungen, Menü offen – keine Verstöße. Tastaturbedienung und Screenreader nicht von Hand geprüft."
           ],
           "notice": null
         }
@@ -562,18 +563,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "6.6.0",
+      "version": "6.6.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/01b57f3b63e9fcdcab3262077b9d8e3af475d189/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/6c4a12d84acbdfd7f25e083f55fd078a735b34b5/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Außerhalb der Fenster:** neue Einstellung unter der Fensterliste, **Gesperrt** (Standard, wie bisher) oder **Nulleinspeisung**. Mit Nulleinspeisung braucht es keine eigenen Fenster mehr für die Zeit zwischen Laden und Entladen fix.",
-        "**Neue Betriebsart „Gesperrt“** für Fenster: kein Entladen. Damit lassen sich bei „außerhalb: Nulleinspeisung“ gezielt Sperrzeiten festlegen.",
-        "Wechselminute wie bisher: Folgt Laden direkt auf Entladen oder umgekehrt – jetzt auch auf Nulleinspeisung außerhalb der Fenster –, bleibt die erste Minute gesperrt."
+        "**Fehler behoben:** Lieferte `config_api` einmal falsche Werte – etwa weil zendash die KVS bei einer Netzstörung nicht lesen konnte und still die CONFIG-Vorgaben meldete –, hielt der Zeitplan das für „Laden von Hand beendet“ und gab das Gerät ab. Das Laden lief dann bis 100 % weiter, Ziel-SoC und Fensterende wurden nicht mehr beachtet.",
+        "**Antworten ohne KVS auslassen:** Meldet zendash ab 4.6.2 `kvs: false`, wartet der Zeitplan und schaltet nichts. Protokoll einmal `[zeitplan] zendash kann die KVS nicht lesen …`, danach `[zeitplan] KVS wieder lesbar nach … s`.",
+        "**Eindeutige Signale gelten sofort:** Akku voll (`socLimit` 1, Gerät online) beendet das Laden für den Plan sofort, ebenso eine Eingabe im Dashboard (der Proxy sieht sie; gilt 3 Minuten für dieses Gerät) – beim Laden wie beim Entladen-Schalter."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "6.6.0",
+          "changes": [
+            "**Außerhalb der Fenster:** neue Einstellung unter der Fensterliste, **Gesperrt** (Standard, wie bisher) oder **Nulleinspeisung**. Mit Nulleinspeisung braucht es keine eigenen Fenster mehr für die Zeit zwischen Laden und Entladen fix.",
+            "**Neue Betriebsart „Gesperrt“** für Fenster: kein Entladen. Damit lassen sich bei „außerhalb: Nulleinspeisung“ gezielt Sperrzeiten festlegen.",
+            "Wechselminute wie bisher: Folgt Laden direkt auf Entladen oder umgekehrt – jetzt auch auf Nulleinspeisung außerhalb der Fenster –, bleibt die erste Minute gesperrt."
+          ],
+          "notice": null
+        },
         {
           "version": "6.5.1",
           "changes": [
@@ -652,15 +662,6 @@
             "**Neues Häkchen auf `/thingsboard`:** „Sollwert des Controllers (W) als Attribut `setpoint`“, Standard **aus**. Bestehende Einstellungen bleiben unverändert, ohne Häkchen fragt der Proxy nichts zusätzlich ab.",
             "**Nur bei Änderung:** gesendet wird beim ersten bekannten Wert nach einem Neustart oder Speichern und danach nur, wenn sich der Sollwert ändert. 0 W (Nulleinspeisung) wird wie jeder andere Wert gesendet. Attribute kosten in ThingsBoard keinen Datenpunkt.",
             "**Quelle `config_api`:** Der Proxy nimmt den Wert aus den `config_api`-Antworten, die Dashboard und Zeitplan ohnehin abrufen. Ohne beide fragt er `config_api` höchstens alle 15 Minuten selbst ab, nach dem Minutenversand und nie gleichzeitig mit den `status_api`-Abfragen."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.0.2",
-          "changes": [
-            "**Barrierefreiheit (heller Modus, WCAG 1.4.11):** Schalter „aus“ mit sichtbarem Rahmen (vorher 1,2 : 1, jetzt 5,7 : 1), Schalter „an“ in Grün etwas dunkler (`#168577`, 4,2 : 1 statt 2,9 : 1), Schiene des Sollwert-Reglers mit Rahmen (vorher 1,2 : 1, jetzt 6,1 : 1), gewählter Reiter in den Einstellungen mit deutlichem Rahmen (vorher 1,9 : 1, jetzt 5,7 : 1). Der dunkle Modus bleibt unverändert.",
-            "**Hilfe-Tipp (WCAG 4.1.2):** Ist kein Tipp offen, ist das Tipp-Element ausgeblendet. Bisher lasen Screenreader ein leeres Element mit der Rolle „Tooltip“ ohne Namen. Beim Antippen erscheint der Tipp wie bisher.",
-            "Geprüft mit axe-core 4.10 (WCAG 2.2 A/AA) und eigener Kontrastrechnung in Edge: PC und Handy, Geräte, Energiefluss, technische Details, entsperrt mit Einstellungen, Menü offen – keine Verstöße. Tastaturbedienung und Screenreader nicht von Hand geprüft."
           ],
           "notice": null
         }
