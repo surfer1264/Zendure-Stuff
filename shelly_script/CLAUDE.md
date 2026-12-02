@@ -170,6 +170,7 @@ node compare_runs.js              # Stellbefehle zweier Läufe vergleichen
 - Vor jeder Controller-Änderung einen Referenzlauf mit der alten Version, danach Vergleich. Bei reinen Speicher-/Ablaufänderungen müssen die Stellbefehle identisch bleiben.
 - `shelly_shim.js` bildet `Shelly.call`, `Timer`, `KVS`, `print` nach – neue Shelly-APIs dort ergänzen, sonst schlägt der Test fehl.
 - Syntax-Check ohne Upload: `python3 Controller/Deploy/minify_keep_config.py Controller/zerooutput_multi_kvs_src.js /tmp/out.js`
+- Zeitplan des Proxys (`zeitplan.py`): vor jedem Commit `python3 zendash_watch_API_ZenSDK/zeitplan_tests/run_all.py` – alle Tests müssen bestehen. Gewollte Verhaltensänderungen im selben Commit im Test nachziehen.
 
 ## Proxy und Uploads (Python)
 

@@ -1,0 +1,57 @@
+"""Alle Tests des Zeitplans (zeitplan.py) nacheinander ausfuehren.
+
+Aufruf aus beliebigem Ordner:  python3 run_all.py [Name ...]
+Ohne Namen laufen alle Tests. Getestet wird die zeitplan.py eine Ebene hoeher
+(zendash_watch_API_ZenSDK/). Jeder Test bekommt einen leeren Daten-Ordner im
+Temp-Verzeichnis - Plan- und Zustandsdateien des echten Proxys bleiben
+unberuehrt. Keine Netzwerkzugriffe: der Shelly ist nachgebildet.
+"""
+import os
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MOD = os.path.dirname(HERE)
+
+TESTS = [
+    "test_tick.py",       # Entladeplan, Wechsel, Hand-Erkennung
+    "test_tick2.py",      # Ladefenster mit nachgebildetem zendash
+    "test_tick3.py",      # Teilerfolg beim Schreiben
+    "test_charge.py",     # Ladefenster: Start, Ziel, Ende, Abbruch
+    "test_chgpow.py",     # Ladeleistung je Fenster (ab 6.5.0)
+    "test_daily.py",      # minSoc-Reserve: taeglicher Abgleich
+    "test_minsoc.py",     # minSoc-Reserve: Monatswechsel
+    "test_outside.py",    # ausserhalb der Fenster, Betriebsart gesperrt (ab 6.6.0)
+    "test_ausfall.py",    # Netzausfall, kvs:false, Bestaetigung (ab 6.6.1)
+    "test_matrix.py",     # Ladefenster in 320 Kombinationen (ab 6.6.1)
+    "test_calib.py",      # Auto-Kalibrierung (ab 6.7.0)
+]
+
+
+def main(names):
+    todo = [t for t in TESTS if not names or t in names or t[:-3] in names]
+    bad = 0
+    t0 = time.time()
+    for t in todo:
+        with tempfile.TemporaryDirectory(prefix="zeitplan_test_") as dd:
+            r = subprocess.run([sys.executable, os.path.join(HERE, t), MOD, dd],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace")
+        out = r.stdout.splitlines()
+        ok = sum(1 for l in out if l.startswith("OK"))
+        fail = [l for l in out if l.startswith("FAIL")]
+        good = r.returncode == 0 and not fail
+        print("{:<16} {}  ok={:<4} fail={}".format(t, "OK  " if good else "FEHL", ok, len(fail)))
+        if not good:
+            bad += 1
+            for l in fail[:20]:
+                print("    " + l)
+            if r.returncode and not fail:
+                print("    " + "\n    ".join((r.stderr or r.stdout).strip().splitlines()[-8:]))
+    print("\n{} von {} Tests ohne Fehler ({:.0f} s)".format(len(todo) - bad, len(todo), time.time() - t0))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -199,7 +199,7 @@ Betriebsart je Fenster:
 - Der Plan läuft im Proxy nach dessen Uhrzeit. Bei mehr als 3 min Abweichung zur Uhr des Handys erscheint ein Hinweis. Ist der Proxy aus, bleibt der letzte Zustand stehen.
 - Geschrieben werden nur `zdmc_devN_dischargeAllowed` und `zdmc_dischargeFixed`, im Ladefenster zusätzlich `zdmc_devN_reverse` und `zdmc_devN_inputLimit`, mit minSoc-Reserve `zdmc_devN_minSoc`. Zwischen den Planzeiten prüft der Proxy alle 2 min, während eines Ladefensters jede Minute, mit den Werten, die ohnehin abgefragt werden.
 - Die Fix-Leistung gilt für alle Geräte, die entladen dürfen, auch für solche, die dem Plan nicht folgen. Lädt ein Gerät aus Überschuss, verteilt sich die Fix-Leistung auf die übrigen.
-- Speicherort: `zendure_schedule_config.json` neben der Proxy-Konfiguration (Home Assistant: `/data`), dazu `zendure_minsoc_state.json` (zuletzt angewendeter Monat der minSoc-Reserve).
+- Speicherort: `zendure_schedule_config.json` neben der Proxy-Konfiguration (Home Assistant: `/data`), dazu `zendure_minsoc_state.json` (zuletzt angewendeter Monat der minSoc-Reserve) und `zendure_calib_state.json` (laufende Auto-Kalibrierung).
 
 **minSoc-Reserve** (ab 6.4.0):
 
@@ -209,6 +209,18 @@ Betriebsart je Fenster:
 - Ein Gerät nach dem anderen im Minutenabstand und nie in einer Minute, in der der Zeitplan schreibt. Beginnt am Monatsersten um 00:00 ein Ladefenster, folgt die Reserve eine Minute später.
 - Erlaubt sind 10 % bis `maxSoc` − 5 (maßgeblich ist das Gerät mit dem kleinsten `maxSoc`). Nimmt ein Gerät den Wert nicht an, wird es bis zum nächsten Wechsel ausgelassen; die Seite zeigt den Hinweis.
 - Jeder Schritt steht im Proxy-Protokoll als `[zeitplan] minSoc-Reserve …`.
+
+**Auto-Kalibrierung** (ab 6.7.0):
+
+- Eigener Abschnitt auf `/zeitplan`: Schalter, **Start ab** (Uhrzeit), bei mehreren fälligen Geräten **gleichzeitig** oder **nacheinander**, je Gerät ein Schalter und der Abstand **5 bis 29 Tage**.
+- **Fällig** ist ein Gerät, wenn es seit dem Abstand nicht mehr wirklich bei 100 % war (`lastFull` aus zendash, auch eine Vollladung per Solar zählt). Ohne erfasste Vollladung zählt der Proxy ab dem Einschalten. Die Seite zeigt je Gerät „zuletzt voll“ und „fällig am“.
+- Am Tag der Fälligkeit ab der Startzeit lädt der Proxy das Gerät aus dem Netz mit voller Leistung (`maxInputPower`), bis zendash bei 100 % selbst stoppt. Läuft der Proxy zur Startzeit nicht, startet er später am selben Tag.
+- **Vorrang:** Solange die Kalibrierung läuft, ist das Gerät für Zeitplan, Ladefenster und Entladeplan nicht vorhanden – wie ein ausgenommenes Gerät. Lädt ein Ladefenster gerade, übernimmt die Kalibrierung ohne Unterbrechung und lädt mit voller Leistung bis 100 %. Danach gilt sofort wieder, was der Plan für diese Zeit vorsieht. Die Kalibrierung läuft auch bei ausgeschaltetem Zeitplan.
+- **Dashboard:** Auf der Gerätekarte steht deutlich „Kalibrierung läuft – lädt auf 100 % (seit …)“, auf `/zeitplan` „Kalibrierung läuft – Pläne pausiert“.
+- **Abbrechen:** im Dashboard „Manuelles Laden“ beenden. Neuer Versuch am nächsten Tag ab der Startzeit. Nach 12 Stunden ohne 100 % bricht der Proxy selbst ab.
+- **Nicht gestartet** wird bei Ladegrenze am Gerät (`socSet`) unter 100 %, ohne Watchdog bzw. ohne `watch: true` und bei schon vollem Akku. Läuft gerade ein manuelles Laden, wartet die Kalibrierung, bis es endet.
+- Der Zustand liegt in `zendure_calib_state.json`. Nach einem Proxy-Neustart setzt der Proxy eine laufende Kalibrierung fort (bzw. startet sie neu, wenn das Gerät zwischendurch aufgehört hat zu laden).
+- Jeder Schritt steht im Proxy-Protokoll, z. B. `[zeitplan] SF800: Kalibrierung faellig (zuletzt voll vor 14 Tagen) - aus dem Plan genommen, Laden mit 800 W` und `… Kalibrierung fertig (Akku voll nach 5 h 12 min) - zurueck im Plan`.
 
 ### Was du einstellen kannst
 

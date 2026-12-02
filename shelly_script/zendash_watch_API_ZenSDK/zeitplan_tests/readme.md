@@ -1,0 +1,36 @@
+# Tests des Zeitplans (`zeitplan.py`)
+
+Prüfen den Zeitplan des Proxys ohne echte Geräte. zendash und die Speicher sind in `test_tick2_mock.py` nachgebildet: KVS, Vorzustand beim manuellen Laden, Auto-Stop bei 100 %, `lastFull`. Es gibt keine Netzwerkzugriffe.
+
+## Aufruf
+
+```
+python3 run_all.py              # alle Tests
+python3 run_all.py test_calib   # einzelne Tests
+run_tests.cmd                   # Windows, mit pause
+```
+
+Getestet wird `zeitplan.py` eine Ebene höher. Jeder Test bekommt einen leeren Daten-Ordner im Temp-Verzeichnis. Plan- und Zustandsdateien des echten Proxys bleiben unberührt. Laufzeit insgesamt etwa eine Minute.
+
+Einzeln geht auch `python3 test_calib.py .. <Daten-Ordner>`: erstes Argument ist der Ordner mit `zeitplan.py`, zweites ein beschreibbarer leerer Ordner.
+
+## Was geprüft wird
+
+| Test | Inhalt |
+|---|---|
+| `test_tick.py` | Entladeplan, Wechsel, „von Hand“ |
+| `test_tick2.py` | Ladefenster mit nachgebildetem zendash |
+| `test_tick3.py` | Teilerfolg beim Schreiben |
+| `test_charge.py` | Ladefenster: Start, Ziel-SoC, Fensterende, Abbruch, Auto-Stop |
+| `test_chgpow.py` | Ladeleistung je Fenster (ab 6.5.0) |
+| `test_daily.py`, `test_minsoc.py` | minSoc-Reserve: täglicher Abgleich, Monatswechsel |
+| `test_outside.py` | Außerhalb der Fenster, Betriebsart „Gesperrt“ (ab 6.6.0) |
+| `test_ausfall.py` | Netzausfall, `kvs: false`, dreifache Bestätigung, Akku voll und Dashboard sofort (ab 6.6.1) |
+| `test_matrix.py` | Ladefenster in 320 Kombinationen bei normalem Netz (ab 6.6.1) |
+| `test_calib.py` | Auto-Kalibrierung: Vorrang, Übergabe, Abbruch, Proxy-Neustart, gleichzeitig/nacheinander (ab 6.7.0) |
+
+## Wann laufen lassen
+
+Vor jedem Commit, der `zeitplan.py` ändert. Ändert sich das Verhalten gewollt, den betroffenen Test im selben Commit anpassen und im Changelog nennen.
+
+Ausgabe je Prüfung: `OK …` bzw. `FAIL …`. Ein Test mit `FAIL` oder Abbruch gilt als fehlgeschlagen. `run_all.py` endet dann mit Fehlercode 1.

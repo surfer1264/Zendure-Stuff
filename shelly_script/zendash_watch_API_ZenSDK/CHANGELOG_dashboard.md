@@ -8,6 +8,24 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 6.7.0
+
+**Ziel:** Jedes Gerät regelmäßig auf 100 % laden lassen (Kalibrierung), unabhängig vom Zeitplan und mit Vorrang vor ihm.
+
+- **Auto-Kalibrierung** auf `/zeitplan`: Schalter, Startzeit, „gleichzeitig“ oder „nacheinander“, je Gerät ein Schalter und der Abstand 5 bis 29 Tage.
+- **Fällig** nach dem Abstand seit der letzten echten Vollladung (`lastFull` aus zendash, Solar zählt mit). Ohne erfasste Vollladung ab dem Einschalten gezählt.
+- **Laden** ab der Startzeit mit voller Leistung (`maxInputPower`), bis zendash bei 100 % stoppt.
+- **Vorrang:** Während der Kalibrierung ist das Gerät für alle Pläne „nicht vorhanden“ (wie ausgenommen). Ein laufendes Ladefenster wird ohne Unterbrechung übergeben (nur `inputLimit` auf Max). Danach schaltet der Plan das Gerät sofort wie an einer Planzeit.
+- **Anzeige:** Banner auf der Gerätekarte „Kalibrierung läuft – lädt auf 100 % (seit …)“, auf `/zeitplan` „Kalibrierung läuft – Pläne pausiert“ und je Gerät „zuletzt voll / fällig am“.
+- **Abbruch** im Dashboard („Manuelles Laden“ beenden), Sicherheitsabbruch nach 12 h, neuer Versuch am nächsten Tag. Nicht gestartet bei `socSet` unter 100 %, ohne Watchdog/`watch` oder bei vollem Akku; bei laufendem manuellem Laden wird gewartet.
+- **Neustart-fest:** Zustand in der neuen Datei `zendure_calib_state.json` (zuerst gesichert, dann geschaltet). Nach einem Proxy-Neustart wird fortgesetzt bzw. neu gestartet.
+- **Protokoll** `[zeitplan] … Kalibrierung faellig / fertig / abgebrochen / nach Neustart fortgesetzt …`.
+- Neues Feld `calib` im Plan, optional; ältere Pläne gelten unverändert (Kalibrierung aus).
+- Tests: alle bisherigen Zeitplan-Tests und die Matrix (320 Läufe) unverändert bestanden, dazu 35 neue Prüfungen für die Kalibrierung (Vorrang mit Ladefenster und Entladen fix, Übergabe, Abbruch, Proxy-Neustart, gleichzeitig/nacheinander, socSet, 12-h-Abbruch, fremdes manuelles Laden, Ausschalten, Zählung ohne `lastFull`).
+- Home-Assistant-App 6.7.0.0.
+
+Keine Änderung am CONFIG-Block nötig. Voraussetzung: Watchdog an und `watch: true` für die Geräte.
+
 ## Changelog 6.6.1
 
 **Ziel:** Ein Ladefenster endet auch nach einer kurzen Netzstörung pünktlich am Ziel-SoC bzw. am Fensterende.

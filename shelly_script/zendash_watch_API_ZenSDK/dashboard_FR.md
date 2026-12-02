@@ -182,7 +182,7 @@ Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du
 - Le planning tourne dans le proxy et suit son horloge. Si elle diffère de plus de 3 min de celle du téléphone, une remarque s'affiche. Si le proxy est arrêté, le dernier état reste.
 - Seuls `zdmc_devN_dischargeAllowed` et `zdmc_dischargeFixed` sont écrits, dans une plage de charge aussi `zdmc_devN_reverse` et `zdmc_devN_inputLimit`, avec la réserve minSoc `zdmc_devN_minSoc`. Entre les heures prévues, le proxy contrôle toutes les 2 min, pendant une plage de charge chaque minute, avec les valeurs déjà relevées.
 - La puissance fixe vaut pour tous les appareils autorisés à décharger, y compris ceux qui ne suivent pas le planning. Si un appareil charge un surplus, la puissance fixe se répartit sur les autres.
-- Emplacement : `zendure_schedule_config.json` à côté de la configuration du proxy (Home Assistant : `/data`), plus `zendure_minsoc_state.json` (dernier mois appliqué par la réserve minSoc).
+- Emplacement : `zendure_schedule_config.json` à côté de la configuration du proxy (Home Assistant : `/data`), plus `zendure_minsoc_state.json` (dernier mois appliqué par la réserve minSoc) et `zendure_calib_state.json` (calibrage automatique en cours).
 
 **Réserve minSoc** (à partir de 6.4.0) :
 
@@ -192,6 +192,18 @@ Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du
 - Un appareil après l'autre, à une minute d'intervalle, et jamais dans une minute où le planning écrit. Si une plage de charge commence à 00:00 le premier du mois, la réserve suit une minute plus tard.
 - Autorisé : de 10 % à `maxSoc` − 5 (l'appareil au plus petit `maxSoc` décide). Si un appareil n'accepte pas la valeur, il est sauté jusqu'au prochain changement ; la page l'indique.
 - Chaque étape figure dans le journal du proxy sous `[zeitplan] minSoc-Reserve …`.
+
+**Calibrage automatique** (à partir de 6.7.0) :
+
+- Section dédiée sur `/zeitplan` : interrupteur, **début à partir de** (heure), avec plusieurs appareils à calibrer **en même temps** ou **l'un après l'autre**, et par appareil un interrupteur et l'intervalle **5 à 29 jours**.
+- Un appareil est **à calibrer** s'il n'a pas vraiment atteint 100 % depuis cet intervalle (`lastFull` de zendash ; une charge complète solaire compte aussi). Sans charge complète enregistrée, le proxy compte depuis l'activation. La page affiche « plein le » et « prévu le » par appareil.
+- Le jour prévu, à partir de l'heure de début, le proxy charge l'appareil sur le réseau à pleine puissance (`maxInputPower`) jusqu'à ce que zendash s'arrête à 100 %. Si le proxy ne tourne pas à l'heure de début, il démarre plus tard le même jour.
+- **Priorité :** pendant le calibrage, l'appareil n'existe pas pour le planning, les plages de charge et le plan de décharge – comme un appareil exclu. Si une plage de charge est en cours, le calibrage reprend sans interruption et charge à pleine puissance jusqu'à 100 %. Ensuite, ce que le planning prévoit pour ce moment s'applique aussitôt. Le calibrage fonctionne aussi planning arrêté.
+- **Tableau de bord :** la carte de l'appareil affiche clairement « Calibrage en cours – charge jusqu'à 100 % (depuis …) », `/zeitplan` « Calibrage en cours – plannings en pause ».
+- **Annuler :** arrêter la « Charge manuelle » dans le tableau de bord. Nouvel essai le lendemain à partir de l'heure de début. Après 12 heures sans 100 %, le proxy annule de lui-même.
+- **Pas de démarrage** si la limite de charge de l'appareil (`socSet`) est inférieure à 100 %, sans watchdog ou `watch: true`, ou batterie déjà pleine. Si une charge manuelle est en cours, le calibrage attend qu'elle se termine.
+- L'état est conservé dans `zendure_calib_state.json`. Après un redémarrage du proxy, un calibrage en cours continue (ou redémarre si l'appareil a cessé de charger entre-temps).
+- Chaque étape figure dans le journal du proxy, p. ex. `[zeitplan] SF800: Kalibrierung faellig (zuletzt voll vor 14 Tagen) - aus dem Plan genommen, Laden mit 800 W` et `… Kalibrierung fertig (Akku voll nach 5 h 12 min) - zurueck im Plan`.
 
 ### Ce que vous pouvez régler
 

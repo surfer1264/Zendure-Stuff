@@ -182,7 +182,7 @@ Open via **View → Schedule**, key **Z** or `http://<proxy-address>:8000/zeitpl
 - The schedule runs in the proxy on its clock. If it differs from the phone's clock by more than 3 min, a note appears. If the proxy is off, the last state stays.
 - Only `zdmc_devN_dischargeAllowed` and `zdmc_dischargeFixed` are written, in a charge window also `zdmc_devN_reverse` and `zdmc_devN_inputLimit`, with the minSoc reserve `zdmc_devN_minSoc`. Between planned times the proxy checks every 2 min, during a charge window every minute, using values that are fetched anyway.
 - The fixed power applies to all devices allowed to discharge, including those that do not follow the schedule. If a device charges from surplus, the fixed power is shared by the others.
-- Storage: `zendure_schedule_config.json` next to the proxy configuration (Home Assistant: `/data`), plus `zendure_minsoc_state.json` (last month applied by the minSoc reserve).
+- Storage: `zendure_schedule_config.json` next to the proxy configuration (Home Assistant: `/data`), plus `zendure_minsoc_state.json` (last month applied by the minSoc reserve) and `zendure_calib_state.json` (running auto calibration).
 
 **minSoc reserve** (from 6.4.0):
 
@@ -192,6 +192,18 @@ Open via **View → Schedule**, key **Z** or `http://<proxy-address>:8000/zeitpl
 - One device after the other, a minute apart, and never in a minute in which the schedule writes. If a charge window starts at 00:00 on the first of the month, the reserve follows a minute later.
 - Allowed are 10 % up to `maxSoc` − 5 (the device with the lowest `maxSoc` decides). If a device does not accept the value, it is skipped until the next change; the page shows a note.
 - Every step is in the proxy log as `[zeitplan] minSoc-Reserve …`.
+
+**Auto calibration** (from 6.7.0):
+
+- Own section on `/zeitplan`: switch, **start from** (time), with several devices due **at the same time** or **one after another**, and per device a switch and the interval **5 to 29 days**.
+- A device is **due** when it hasn't really been at 100 % for that interval (`lastFull` from zendash; a full charge from solar counts too). Without a recorded full charge the proxy counts from switching on. The page shows "last full" and "due" per device.
+- On the due day, from the start time, the proxy charges the device from the grid at full power (`maxInputPower`) until zendash stops at 100 %. If the proxy isn't running at the start time, it starts later the same day.
+- **Precedence:** while calibration runs, the device doesn't exist for the schedule, charge windows and discharge plan – like an excluded device. If a charge window is charging, calibration takes over without a break and charges at full power to 100 %. Afterwards whatever the schedule says for that time applies right away. Calibration also runs with the schedule switched off.
+- **Dashboard:** the device card clearly shows "Calibration running – charging to 100 % (since …)", `/zeitplan` shows "Calibration running – schedules paused".
+- **Cancel:** stop "Manual charging" in the dashboard. Next try the following day from the start time. After 12 hours without 100 % the proxy cancels by itself.
+- **Not started** with a charge limit on the device (`socSet`) below 100 %, without watchdog or `watch: true`, and with a full battery. If manual charging is running, calibration waits until it ends.
+- The state is kept in `zendure_calib_state.json`. After a proxy restart a running calibration continues (or restarts if the device stopped charging in between).
+- Every step is in the proxy log, e.g. `[zeitplan] SF800: Kalibrierung faellig (zuletzt voll vor 14 Tagen) - aus dem Plan genommen, Laden mit 800 W` and `… Kalibrierung fertig (Akku voll nach 5 h 12 min) - zurueck im Plan`.
 
 ### What you can set
 

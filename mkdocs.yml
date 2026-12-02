@@ -23,6 +23,7 @@ exclude_docs: |
   /testController/
   /simplemon/
   /reaktionszeit/
+  /zendash_watch_API_ZenSDK/zeitplan_tests/
   
 
 # ------------------------------------------------------------------

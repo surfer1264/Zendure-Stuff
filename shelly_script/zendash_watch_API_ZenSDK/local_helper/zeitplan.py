@@ -112,10 +112,11 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "6.6.1"
+VERSION = "6.7.0"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
+CALIB_FILE = "zendure_calib_state.json"          # laufende Kalibrierung (ab 6.7.0)
 
 LOG = True
 _say = print            # vom Proxy gesetzt
@@ -147,6 +148,9 @@ DISCHARGE_MODES = ("zero", "fixed")
 # Schalter des Geraets in den letzten HAND_S Sekunden im Dashboard geaendert.
 CONFIRM_N = 3
 HAND_S = 180
+CALIB_DAYS_MIN, CALIB_DAYS_MAX = 5, 29   # Abstand der Auto-Kalibrierung (ab 6.7.0)
+CALIB_MAX_H = 12        # Sicherheitsabbruch, wenn das Geraet nicht voll wird
+CALIB_START_TRIES = 5   # Startversuche, bis aufgegeben wird
 
 MINSOC_MIN = 10        # wie im Regel-Script
 SOC_GAP = 5            # Mindestabstand minSoc/maxSoc, wie im Regel-Script
@@ -163,7 +167,8 @@ _wake = threading.Event()
 _thread = None
 
 PLAN = {"enabled": False, "outside": "locked", "windows": [], "excluded": [],
-        "minSoc": {"enabled": False, "values": list(MINSOC_DEFAULT)}}
+        "minSoc": {"enabled": False, "values": list(MINSOC_DEFAULT)},
+        "calib": {"enabled": False, "start": "01:00", "serial": False, "devices": []}}
 
 # Laufzeitzustand, nur im Speicher
 _rt = {
@@ -182,6 +187,15 @@ _rt = {
     "no_watchdog": False,   # Watchdog aus: Plan schaltet nicht
     "kvs_bad": None,        # monotonic seit "KVS nicht lesbar" (ab 6.6.1)
     "hand_at": {},          # id -> monotonic der letzten Dashboard-Eingabe (ab 6.6.1)
+    "calib_back": set(),    # Kalibrierung vorbei: wie an einer Planzeit schalten (ab 6.7.0)
+}
+
+# Auto-Kalibrierung (ab 6.7.0): run und tried/act werden gespeichert
+_cal = {
+    "run": {},              # id -> {"since": epoch, "phase": start|run, "pre", "handover", "tries", "gone"}
+    "tried": {},            # id -> "JJJJ-MM-TT": heute schon gestartet/abgebrochen/gepruefte Huerde
+    "act": {},              # id -> "JJJJ-MM-TT": eingeschaltet am (Zaehlbeginn ohne lastFull)
+    "noted": {},            # id -> "JJJJ-MM-TT": "wartet" schon gemeldet (nur im Speicher)
 }
 
 # minSoc-Reserve: Laufzeitzustand ("applied" wird gespeichert)
@@ -434,7 +448,37 @@ def validate(data):
                     MINSOC_MIN <= v <= 100 - SOC_GAP for v in vals)):
             return None, "minSoc-Reserve: 12 ganze Werte von {} bis {} % noetig".format(MINSOC_MIN, 100 - SOC_GAP)
         ms_out = {"enabled": ms["enabled"], "values": list(vals)}
-    return {"enabled": enabled, "outside": outside, "windows": out, "excluded": ex, "minSoc": ms_out}, None
+    cb = data.get("calib")
+    if cb is None:
+        cb_out = calib_default()
+    else:
+        if not isinstance(cb, dict) or not isinstance(cb.get("enabled"), bool):
+            return None, "Kalibrierung ungueltig"
+        st = cb.get("start", "01:00")
+        if not (isinstance(st, str) and RE_HHMM.match(st)):
+            return None, "Kalibrierung: Startzeit ungueltig (HH:MM)"
+        serial = cb.get("serial", False)
+        if not isinstance(serial, bool):
+            return None, "Kalibrierung: serial ungueltig"
+        devs = cb.get("devices", [])
+        if not isinstance(devs, list) or len(devs) > MAX_DEVICES:
+            return None, "Kalibrierung: Geraeteliste ungueltig"
+        dv_out, seen = [], set()
+        for x in devs:
+            i = x.get("id") if isinstance(x, dict) else None
+            if not (isinstance(i, int) and not isinstance(i, bool) and 0 <= i < MAX_DEVICES) or i in seen:
+                return None, "Kalibrierung: Geraet ungueltig"
+            if not isinstance(x.get("on"), bool):
+                return None, "Kalibrierung: on ungueltig"
+            dd = x.get("days")
+            if not (isinstance(dd, int) and not isinstance(dd, bool) and CALIB_DAYS_MIN <= dd <= CALIB_DAYS_MAX):
+                return None, "Kalibrierung: Abstand {} bis {} Tage".format(CALIB_DAYS_MIN, CALIB_DAYS_MAX)
+            seen.add(i)
+            dv_out.append({"id": i, "on": x["on"], "days": dd})
+        dv_out.sort(key=lambda x: x["id"])
+        cb_out = {"enabled": cb["enabled"], "start": st, "serial": serial, "devices": dv_out}
+    return {"enabled": enabled, "outside": outside, "windows": out, "excluded": ex, "minSoc": ms_out,
+            "calib": cb_out}, None
 
 
 # ---------------------------------------------------------------
@@ -481,6 +525,7 @@ def handle_post(data):
         old_ms = PLAN.get("minSoc") or {}
         new_ms = plan["minSoc"]
         ms_changed = new_ms != old_ms
+        cb_changed = plan["calib"] != (PLAN.get("calib") or calib_default())
         if new_ms["enabled"] and (not old_ms.get("enabled") or new_ms["values"] != old_ms.get("values")):
             _ms["apply_now"] = True              # eingeschaltet oder Werte geaendert: sofort
         if not new_ms["enabled"]:
@@ -496,6 +541,8 @@ def handle_post(data):
     _note("Plan gespeichert: " + describe(plan))
     if ms_changed:
         _note("minSoc-Reserve gespeichert: " + minsoc_describe(plan))
+    if cb_changed:
+        _note("Kalibrierung gespeichert: " + calib_describe(plan))
     _wake.set()
     return True, None
 
@@ -735,14 +782,15 @@ def _confirm(r, hub, key, sure=False):
     return True, n
 
 
-def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=(), notes=None, busy=(), hand=()):
+def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=(), notes=None, busy=(), hand=(), skip=()):
     """Reine Entscheidung ohne Ein-/Ausgabe (auch fuer Tests).
     Aendert rt_devices und gibt {id: 0/1} zurueck, was geschrieben werden soll.
     force: Geraete, fuer die dieser Durchlauf wie eine Planzeit zaehlt
     (Laden aus dem Ladefenster gerade beendet). notes: Liste fuer
     Protokollzeilen (id, art, n). busy: Geraete, die das Ladefenster noch
     als ladend fuehrt (ab 6.6.1) - gelten hier als manuell. hand: Geraete mit
-    frischer Eingabe im Dashboard - Abweichung gilt sofort als von Hand."""
+    frischer Eingabe im Dashboard - Abweichung gilt sofort als von Hand.
+    skip: Geraete in der Kalibrierung (ab 6.7.0) - wie ausgenommen."""
     writes = {}
     edge_all = edge
     wd = cfg.get("watchdog") or {}
@@ -754,8 +802,8 @@ def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=(), notes=None,
         i = d.get("id")
         if not isinstance(i, int):
             continue
-        if i in plan["excluded"] or not d.get("watch"):
-            rt_devices.pop(i, None)              # nicht im Plan bzw. vom Watchdog nicht ueberwacht
+        if i in plan["excluded"] or i in skip or not d.get("watch"):
+            rt_devices.pop(i, None)              # nicht im Plan, kalibriert bzw. vom Watchdog nicht ueberwacht
             continue
         r = rt_devices.setdefault(i, {"owned": True, "pending": False, "reason": None, "want": None})
         da = bool(d.get("dischargeAllowed"))
@@ -1270,6 +1318,7 @@ def tick():
             own = any(r["st"] in ("run", "stop", "fix") or "pre" in r for r in _rt["charge"].values())
             if not own:
                 _rt["charge"] = {}
+            _rt["calib_back"] = set()
         if not active:
             if own:
                 # Plan ausgeschaltet, waehrend er laedt: Laden beenden
@@ -1332,10 +1381,13 @@ def tick():
         now = time.monotonic()
         hand = set(i for i, t in _rt["hand_at"].items() if now - t < HAND_S)
         _rt["hand_at"] = {i: _rt["hand_at"][i] for i in hand}
+        skip = set(_cal["run"])                      # Kalibrierung: fuer alle Plaene nicht vorhanden
+        back, _rt["calib_back"] = _rt["calib_back"], set()
         start, stop, reedge = evaluate_charge(cfg, status, mode, edge, restart,
-                                              follow_ids(plan, cfg), _rt["charge"], notes, hand)
+                                              follow_ids(plan, cfg) - skip, _rt["charge"], notes, hand)
+        reedge = set(reedge) | (back - skip)
         busy = set(i for i, r in _rt["charge"].items() if r["st"] in ("run", "stop"))
-        writes = evaluate(plan, cfg, status, allowed, edge, _rt["devices"], reedge, notes, busy, hand)
+        writes = evaluate(plan, cfg, status, allowed, edge, _rt["devices"], reedge, notes, busy, hand, skip)
         follow_any = bool(_rt["devices"])            # leer, wenn Watchdog aus oder kein Geraet folgt
         fixed = None
         if follow_any and mode[0] == "fixed" and power_error(plan, cfg):
@@ -1589,10 +1641,376 @@ def _minsoc_state(cfg):
     }
 
 
+# ---------------------------------------------------------------
+# Auto-Kalibrierung (ab 6.7.0)
+# ---------------------------------------------------------------
+# Je Geraet: liegt die letzte echte Vollladung (lastFull aus zendash) N Tage
+# zurueck, wird ab der Startzeit aus dem Netz mit Max-Leistung bis 100 %
+# geladen. Solange das laeuft, ist das Geraet fuer alle anderen Plaene
+# "nicht vorhanden" (wie ausgenommen). Der Zustand liegt in CALIB_FILE, damit
+# ein Proxy-Neustart die Kalibrierung fortsetzt statt sie zu vergessen.
+# Laeuft unabhaengig davon, ob der Zeitplan an ist.
+def _cal_path():
+    return os.path.join(_data_dir, CALIB_FILE)
+
+
+def _cal_load():
+    try:
+        with open(_cal_path(), encoding="utf-8") as fh:
+            data = json.load(fh)
+        for k, r in (data.get("run") or {}).items():
+            if isinstance(r, dict) and isinstance(r.get("since"), (int, float)):
+                r["resumed"] = True
+                r["tries"] = 0
+                _cal["run"][int(k)] = r
+        for name in ("tried", "act"):
+            for k, v in (data.get(name) or {}).items():
+                if isinstance(v, str) and re.match(r"^\d{4}-\d{2}-\d{2}$", v):
+                    _cal[name][int(k)] = v
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError, AttributeError, TypeError) as e:
+        _err("Kalibrierung: Zustandsdatei nicht lesbar ({}) - beginnt neu".format(e))
+
+
+def _cal_save():
+    try:
+        run = {}
+        for i, r in _cal["run"].items():
+            run[str(i)] = {k: v for k, v in r.items() if k in ("since", "phase", "pre", "handover")}
+            run[str(i)]["calib"] = True
+        data = {"run": run,
+                "tried": {str(i): v for i, v in _cal["tried"].items()},
+                "act": {str(i): v for i, v in _cal["act"].items()}}
+        tmp = _cal_path() + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=1)
+        os.replace(tmp, _cal_path())
+        return True
+    except OSError as e:
+        _err("Kalibrierung: Zustand nicht gespeichert ({})".format(e))
+        return False
+
+
+def calib_default():
+    return {"enabled": False, "start": "01:00", "serial": False, "devices": []}
+
+
+def calib_ids():
+    """Geraete, die gerade kalibrieren - fuer alle Plaene "nicht vorhanden"."""
+    with _lock:
+        return set(_cal["run"])
+
+
+def _lf_date(v):
+    """lastFull (JJJJMMTT) als date, sonst None."""
+    try:
+        v = int(v)
+        return datetime.date(v // 10000, v // 100 % 100, v % 100) if v > 0 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def calib_due(days, last_full, act):
+    """Faelligkeitsdatum: letzte echte Vollladung (bzw. ohne Erfassung das
+    Einschalten) plus days Tage. None = unbekannt."""
+    base = _lf_date(last_full)
+    if base is None and act:
+        try:
+            base = datetime.date.fromisoformat(act)
+        except ValueError:
+            base = None
+    return base + datetime.timedelta(days=days) if base else None
+
+
+def calib_describe(plan=None):
+    cb = (plan or PLAN).get("calib") or calib_default()
+    if not cb["enabled"]:
+        return "aus"
+    on = ["dev{} alle {} Tage".format(x["id"], x["days"]) for x in cb["devices"] if x["on"]]
+    return "an, ab {}{} - {}".format(cb["start"], ", nacheinander" if cb["serial"] else "",
+                                    ", ".join(on) if on else "kein Geraet")
+
+
+def _cal_full(hub):
+    if (hub or {}).get("online") is False:
+        return False
+    s = _soc(hub)
+    return hub.get("socLimit") == 1 or (s is not None and s >= 100)
+
+
+def calib_decide(cb, cfg, status, today, minute, hand, run, tried, act, rc, notes, noted=None):
+    """Reine Entscheidung (auch fuer Tests). Aendert run/tried (und rc bei der
+    Uebergabe aus einem Ladefenster) und gibt Aufrufe zurueck:
+    [(art, id, felder)], art "start" | "stop". notes: (id, art, info).
+    Zurueck in den Plan: in notes mit art "back"."""
+    calls = []
+    noted = {} if noted is None else noted
+    tiso = today.isoformat()
+    on = {x["id"]: x["days"] for x in cb["devices"] if x["on"]} if cb["enabled"] else {}
+    start_min = _to_min(cb["start"])
+    wd = bool((cfg.get("watchdog") or {}).get("enabled"))
+    devs = {d.get("id"): d for d in cfg.get("devices") or [] if isinstance(d.get("id"), int)}
+    hubs = {h.get("id"): h for h in ((status or {}).get("hubs") or []) if isinstance(h, dict)}
+    now = time.time()
+
+    def back(i, kind, info="", retry=True):
+        run.pop(i, None)
+        if retry:
+            tried[i] = tiso
+        notes.append((i, kind, info))
+        notes.append((i, "back", ""))
+
+    # 1) laufende Kalibrierungen
+    for i in sorted(run):
+        r = run[i]
+        d, hub = devs.get(i), hubs.get(i) or {}
+        if d is None:
+            back(i, "gone_dev")
+            continue
+        man = _manual(d)
+        if i not in on:
+            if man:
+                calls.append(("stop", i, {"inputLimit": 0}))
+            back(i, "off", retry=False)
+            continue
+        if now - r["since"] > CALIB_MAX_H * 3600:
+            if man:
+                calls.append(("stop", i, {"inputLimit": 0}))
+            back(i, "timeout")
+            continue
+        if man:
+            r.pop("gone", None)
+            if r.get("resumed"):
+                notes.append((i, "resumed", r["since"]))
+                r.pop("resumed", None)
+            if r.get("phase") != "run":
+                r["phase"] = "run"
+            continue
+        full = _cal_full(hub)
+        if full:
+            back(i, "done", r["since"])
+            continue
+        if r.get("resumed"):
+            # Proxy-Neustart: laedt nicht mehr, ist aber nicht voll -> neu starten
+            r.pop("resumed", None)
+            r["phase"] = "start"
+            r["tries"] = 0
+            notes.append((i, "restart", r["since"]))
+        if r.get("phase") == "start":
+            if hub.get("online") is False:
+                continue
+            if r.get("tries", 0) >= CALIB_START_TRIES:
+                back(i, "nostart")
+                continue
+            p = charge_power(d)
+            if p is None:
+                back(i, "nostart")
+                continue
+            r["tries"] = r.get("tries", 0) + 1
+            calls.append(("start", i, start_fields(p)))
+            continue
+        if i in hand:
+            back(i, "hand")
+            continue
+        if hub.get("online") is False:
+            continue
+        ok, n = _confirm(r, hub, "gone")
+        if ok:
+            back(i, "ended")
+        else:
+            notes.append((i, "gone?", n))
+
+    # 2) neue Kalibrierungen
+    if minute < start_min:
+        return calls
+    for i in sorted(on):
+        if i in run or tried.get(i) == tiso:
+            continue
+        if cb["serial"] and run:
+            break
+        due = calib_due(on[i], (devs.get(i) or {}).get("lastFull"), act.get(i))
+        if due is None or today < due:
+            continue
+        d, hub = devs.get(i), hubs.get(i) or {}
+        if d is None:
+            continue
+        if not wd or not d.get("watch"):
+            tried[i] = tiso
+            notes.append((i, "nowatch", ""))
+            continue
+        ss = _num(hub.get("socSet"))
+        if ss is not None and ss < 100:
+            tried[i] = tiso
+            notes.append((i, "socset", ss))
+            continue
+        if hub.get("online") is False:
+            continue
+        if _cal_full(hub):
+            tried[i] = tiso
+            notes.append((i, "already", ""))
+            continue
+        p = charge_power(d)
+        if p is None:
+            tried[i] = tiso
+            notes.append((i, "nopower", ""))
+            continue
+        r_ch = rc.get(i)
+        own = r_ch is not None and r_ch.get("st") in ("run", "stop", "wait")
+        man = _manual(d)
+        if man and not own:
+            if noted.get(i) != tiso:
+                noted[i] = tiso
+                notes.append((i, "wait", ""))
+            continue                                 # fremdes manuelles Laden: warten
+        lf = _lf_date(d.get("lastFull"))
+        info = (today - lf).days if lf else None
+        pre = (r_ch or {}).get("pre") or {"da": bool(d.get("dischargeAllowed")), "rv": bool(d.get("reverse"))}
+        rc.pop(i, None)                              # Ladefenster gibt still ab (kein Stopp)
+        run[i] = {"since": now, "phase": "run" if man else "start", "pre": pre, "tries": 1 if not man else 0,
+                  "handover": bool(man)}
+        calls.append(("start", i, {"inputLimit": p} if man else start_fields(p)))
+        notes.append((i, "handover" if man else "start", (info, p)))
+    return calls
+
+
+def calib_tick():
+    """Ein Durchlauf der Auto-Kalibrierung, vor tick() im selben Thread."""
+    _d, minute, now = _now()
+    today = now.date()
+    tiso = today.isoformat()
+    with _lock:
+        cb = PLAN.get("calib") or calib_default()
+        on = set(x["id"] for x in cb["devices"] if x["on"]) if cb["enabled"] else set()
+        changed = False
+        for i in on:
+            if i not in _cal["act"]:
+                _cal["act"][i] = tiso
+                changed = True
+        for i in list(_cal["act"]):
+            if i not in on:
+                del _cal["act"][i]
+                changed = True
+        busy = bool(_cal["run"])
+        check = busy or (on and minute >= _to_min(cb["start"]) and
+                         any(_cal["tried"].get(i) != tiso for i in on))
+    if changed:
+        _cal_save()
+    if not check:
+        return
+    try:
+        cfg = _config()
+        status = _status()
+    except Exception:
+        return                                       # tick() meldet den Fehler
+    notes = []
+    with _lock:
+        nowm = time.monotonic()
+        hand = set(i for i, t in _rt["hand_at"].items() if nowm - t < HAND_S)
+        before = json.dumps([sorted(_cal["run"]), sorted(_cal["tried"].items())])
+        calls = calib_decide(cb, cfg, status, today, minute, hand, _cal["run"], _cal["tried"],
+                             _cal["act"], _rt["charge"], notes, _cal["noted"])
+        for i, kind, _info in notes:
+            if kind == "back":
+                _rt["calib_back"].add(i)
+        after = json.dumps([sorted(_cal["run"]), sorted(_cal["tried"].items())])
+    if before != after or calls:
+        _cal_save()                                  # erst sichern, dann schalten
+    for i, kind, info in notes:
+        if kind != "back":
+            _note(calib_note(cfg, cb, i, kind, info))
+    for k, (kind, i, fields) in enumerate(calls):
+        if k:
+            time.sleep(STEP_PAUSE_S)
+        ok, _r = _send(dev_data(i, fields))
+        if not ok:
+            continue
+        with _lock:
+            _cache_dev(i, fields)
+            r = _cal["run"].get(i)
+            if kind == "start" and r is not None and r.get("phase") == "start":
+                r["phase"] = "run"
+                r["tries"] = 0
+        if kind == "stop":
+            _note(calib_note(cfg, cb, i, "stopped", ""))
+
+
+def calib_note(cfg, cb, i, kind, info):
+    lbl = next((d.get("label") for d in cfg.get("devices") or [] if d.get("id") == i), None) or "dev%d" % i
+
+    def dur(since):
+        m = int(max(0, time.time() - since) // 60)
+        return "{} h {} min".format(m // 60, m % 60)
+
+    def hhmm(since):
+        return time.strftime("%H:%M", time.localtime(since))
+
+    again = "neuer Versuch morgen ab {}".format(cb["start"])
+    if kind in ("start", "handover"):
+        age, p = info
+        why = "zuletzt voll vor {} Tagen".format(age) if age is not None else "noch nie voll erfasst"
+        how = "Ladefenster uebergeben, Laden mit {} W" if kind == "handover" else "Laden mit {} W"
+        t = "Kalibrierung faellig ({}) - aus dem Plan genommen, {}".format(why, how.format(p))
+    else:
+        t = {
+            "resumed": "Kalibrierung nach Neustart fortgesetzt (seit {})".format(hhmm(info) if info else "?"),
+            "restart": "Kalibrierung nach Neustart neu gestartet (seit {}, lud nicht mehr)".format(hhmm(info) if info else "?"),
+            "done": "Kalibrierung fertig (Akku voll nach {}) - zurueck im Plan".format(dur(info) if info else "?"),
+            "hand": "Kalibrierung im Dashboard abgebrochen - zurueck im Plan, " + again,
+            "ended": "Kalibrierung beendet, ohne voll zu sein ({}x geprueft, nicht ueber das Dashboard) - zurueck im Plan, {}".format(CONFIRM_N, again),
+            "timeout": "Kalibrierung nach {} h abgebrochen (nicht voll geworden) - zurueck im Plan, {}".format(CALIB_MAX_H, again),
+            "off": "Kalibrierung ausgeschaltet - zurueck im Plan",
+            "gone_dev": "Kalibrierung beendet - Geraet nicht mehr in config_api",
+            "nostart": "Kalibrierung: Start kam nicht an ({} Versuche) - zurueck im Plan, {}".format(CALIB_START_TRIES, again),
+            "gone?": "Kalibrierung: meldet kein manuelles Laden mehr ({}/{}) - pruefe erneut".format(info, CONFIRM_N),
+            "nowatch": "Kalibrierung faellig, aber nicht moeglich - Watchdog aus bzw. Geraet nicht ueberwacht (watch)",
+            "socset": "Kalibrierung faellig, aber nicht moeglich - Ladegrenze am Geraet (socSet) {} % statt 100 %".format(
+                "%g" % info if isinstance(info, (int, float)) else info),
+            "already": "Kalibrierung faellig - Akku ist schon voll, nichts zu tun",
+            "nopower": "Kalibrierung faellig, aber maxInputPower unbekannt - nicht gestartet",
+            "wait": "Kalibrierung faellig - wartet, manuelles Laden laeuft",
+            "stopped": "Kalibrierung: Laden beendet",
+        }.get(kind, kind)
+    return "{}: {}".format(lbl, t)
+
+
+def _calib_state(cfg):
+    _d, minute, now = _now()
+    today = now.date()
+    cb = PLAN.get("calib") or calib_default()
+    hubs = {h.get("id"): h for h in ((_rt["status"] or {}).get("hubs") or []) if isinstance(h, dict)}
+    conf = {x["id"]: x for x in cb["devices"]}
+    out = []
+    for d in (cfg or {}).get("devices") or []:
+        i = d.get("id")
+        if not isinstance(i, int):
+            continue
+        x = conf.get(i) or {"on": False, "days": 14}
+        r = _cal["run"].get(i)
+        lf = _lf_date(d.get("lastFull"))
+        due = calib_due(x["days"], d.get("lastFull"), _cal["act"].get(i)) if x["on"] else None
+        hub = hubs.get(i) or {}
+        out.append({"id": i, "label": d.get("label"), "on": x["on"], "days": x["days"],
+                    "lastFull": lf.isoformat() if lf else None,
+                    "due": due.isoformat() if due else None,
+                    "running": r is not None,
+                    "since": time.strftime("%H:%M", time.localtime(r["since"])) if r else None,
+                    "sinceDate": time.strftime("%Y-%m-%d", time.localtime(r["since"])) if r else None,
+                    "soc": _soc(hub), "socSet": _num(hub.get("socSet")),
+                    "triedToday": _cal["tried"].get(i) == today.isoformat()})
+    return {"enabled": cb["enabled"], "start": cb["start"], "serial": cb["serial"],
+            "maxHours": CALIB_MAX_H, "devices": out}
+
+
+
 def _loop(stop):
     while not stop.is_set():
         with _lock:
             before = _rt["last_write_at"]
+        try:
+            calib_tick()
+        except Exception as e:
+            _err("Fehler in der Kalibrierung: {}".format(e))
         try:
             tick()
         except Exception as e:                       # nie den Thread verlieren
@@ -1618,7 +2036,11 @@ def start(data_dir, get, say=print, location=None):
     _data_dir, _get, _say, _location = data_dir, get, say, location
     _load()
     _ms_load()
+    _cal_load()
     _note("Plan " + describe())
+    _note("Kalibrierung " + calib_describe() +
+          ("".join(" - dev{} lief vor dem Neustart (seit {})".format(
+              i, time.strftime("%d.%m. %H:%M", time.localtime(r["since"]))) for i, r in sorted(_cal["run"].items()))))
     _note("minSoc-Reserve " + minsoc_describe() +
           (" (zuletzt angewendet: {})".format(_ms["applied"]) if _ms["applied"] else ""))
     stop = threading.Event()
@@ -1651,7 +2073,9 @@ def state():
             follows = i not in plan["excluded"]
             r = _rt["devices"].get(i)
             rc = _rt["charge"].get(i)
-            if not plan["enabled"]:
+            if i in _cal["run"]:
+                st = "calib"                         # ab 6.7.0: vor allem anderen
+            elif not plan["enabled"]:
                 st = "off"
             elif not plan["windows"]:
                 st = "empty"
@@ -1680,7 +2104,7 @@ def state():
             "plan": plan,
             "active": active,
             "allowed": allowed,
-            "now": _fmt(minute), "weekday": day,
+            "now": _fmt(minute), "weekday": day, "today": now.date().isoformat(),
             "next": ({"time": _fmt(nc[0]), "days": nc[1]} if nc else None),
             "mode": mode[0] if mode else None,
             "power": mode[1] if mode and mode[0] == "fixed" else None,
@@ -1693,6 +2117,7 @@ def state():
             "watchdog": wd_on,
             "lastRun": (time.strftime("%H:%M:%S", time.localtime(_rt["last_run"])) if _rt["last_run"] else None),
             "minSoc": _minsoc_state(cfg),
+            "calib": _calib_state(cfg),
         }
 
 
@@ -1864,6 +2289,13 @@ _PAGE = r"""<!DOCTYPE html>
   .ms-in input[aria-invalid="true"]{ border-color:var(--alert-text); }
   .ms-in .unit{ color:var(--text-muted); font-size:.85rem; }
   .ms-grid.off{ opacity:.5; }
+  .cb-ctl{ display:flex; align-items:center; gap:.5rem; flex-shrink:0; }
+  .cb-ctl select, .cb-time{ min-height:var(--tap); padding:0 .5rem; font:inherit; font-size:.95rem; color:var(--text); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); }
+  .power input.cb-time{ width:8.5rem; }
+  .power label{ white-space:nowrap; }
+  .cb-opts[hidden], #cbDevs[hidden]{ display:none; }
+  .cb-run{ margin-top:.375rem; padding:.5rem .75rem; border-radius:var(--radius-sm); background:var(--chg); color:var(--text); font-weight:700; font-size:.88rem; box-shadow:inset 3px 0 0 var(--chg-edge); }
+  .st-cal{ color:var(--blue-text); font-weight:700; }
   .toast{ position:fixed; left:50%; bottom:calc(1rem + env(safe-area-inset-bottom, 0px)); z-index:60; transform:translate(-50%, .75rem); max-width:calc(100vw - 32px);
     background:var(--text); color:var(--bg); border-radius:var(--radius-sm); box-shadow:var(--shadow); padding:.625rem 1rem; font-size:.86rem;
     opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease; }
@@ -1910,6 +2342,21 @@ _PAGE = r"""<!DOCTYPE html>
     <div class="ms-grid num" id="msGrid"></div>
     <div class="err" id="msErr"></div>
     <div class="note" id="msNote"></div>
+  </div>
+  <h2 class="section-title" data-t="cbTitle"></h2>
+  <div class="card" id="cbCard">
+    <div class="row">
+      <span><span class="lbl" id="cbLbl" data-t="cbActive"></span><span class="hint" data-t="cbHint"></span></span>
+      <button type="button" class="sw-btn" id="cbSw" role="switch" aria-checked="false" aria-labelledby="cbLbl"></button>
+    </div>
+    <div class="cb-opts" id="cbOpts">
+      <div class="power"><label for="cbStart" data-t="cbStart"></label><input type="time" id="cbStart" class="cb-time"></div>
+      <span class="sublbl" id="cbSerLbl" data-t="cbSerLbl"></span>
+      <div class="seg-sw two" role="radiogroup" aria-labelledby="cbSerLbl" id="cbSer"><button type="button" role="radio" data-ser="0" data-out="zero" data-t="cbPar"></button><button type="button" role="radio" data-ser="1" data-out="zero" data-t="cbSerial"></button></div>
+    </div>
+    <div id="cbDevs"></div>
+    <div class="err" id="cbErr"></div>
+    <div class="note" data-t="cbNote"></div>
   </div>
   <h2 class="section-title" data-t="how"></h2>
   <div class="card"><ul class="rules" id="rules"></ul></div>
@@ -2076,6 +2523,39 @@ _PAGE = r"""<!DOCTYPE html>
       msDaily:' · vérification quotidienne {t} (coucher du soleil)', msDailyFix:' · vérification quotidienne {t} (pas de position dans le Shelly)',
       msRule:'L’écriture a lieu au changement de mois, à l’activation, après l’enregistrement de valeurs modifiées et lors de la vérification quotidienne au coucher du soleil – alors seulement pour les appareils dont la réserve diffère. Un appareil après l’autre, à une minute d’intervalle, jamais en même temps. Une réserve modifiée à la main dans le tableau de bord vaut jusqu’à la prochaine vérification. Chaque écriture figure dans le journal du proxy.' }
   };
+  var TC = {
+    de: { cbTitle:'Auto-Kalibrierung', cbActive:'Auto-Kalibrierung aktiv',
+      cbHint:'Lädt ein Gerät aus dem Netz auf 100 %, wenn es seit der gewählten Zahl von Tagen nicht mehr voll war. Läuft unabhängig vom Zeitplan und hat Vorrang.',
+      cbStart:'Start ab', cbSerLbl:'Mehrere Geräte fällig', cbPar:'Gleichzeitig', cbSerial:'Nacheinander',
+      cbDays:'alle {n} Tage', cbDaysAria:'Abstand für {d}', cbOnAria:'Auto-Kalibrierung für {d}',
+      cbOff:'Aus', cbRun:'Kalibrierung läuft – lädt auf 100 % (seit {t}{s})', cbSoc:', jetzt {v} %',
+      cbLast:'zuletzt voll {d}', cbNever:'noch nie voll erfasst – gezählt ab Einschalten', cbDue:'fällig am {d}',
+      cbDueNow:'fällig – Start ab {t}', cbTried:'heute schon versucht – nächster Versuch morgen ab {t}',
+      cbSocSet:'nicht möglich: Ladegrenze am Gerät (socSet) {v} % statt 100 %', cbDirty:'Wird nach dem Speichern übernommen.',
+      cbErrStart:'Startzeit angeben (HH:MM).', stCalib:'Kalibrierung läuft – Pläne pausiert',
+      cbNote:'Geladen wird mit voller Leistung (maxInputPower), bis zendash bei 100 % stoppt. Solange die Kalibrierung läuft, schalten Zeitplan, Ladefenster und Entladeplan das Gerät nicht – danach gilt sofort wieder der Plan. Gezählt wird ab der letzten echten Vollladung, auch per Solar. Abbrechen: im Dashboard „Manuelles Laden“ beenden, neuer Versuch am nächsten Tag. Nach 12 Stunden ohne 100 % bricht der Proxy ab. Läuft gerade ein manuelles Laden, wartet die Kalibrierung, bis es endet. Voraussetzung: Watchdog an, Gerät überwacht (watch: true), Ladegrenze 100 %. Jeder Schritt steht im Proxy-Log.' },
+    en: { cbTitle:'Auto calibration', cbActive:'Auto calibration active',
+      cbHint:'Charges a device from the grid to 100 % if it hasn’t been full for the chosen number of days. Runs independently of the schedule and takes precedence.',
+      cbStart:'Start from', cbSerLbl:'Several devices due', cbPar:'At the same time', cbSerial:'One after another',
+      cbDays:'every {n} days', cbDaysAria:'Interval for {d}', cbOnAria:'Auto calibration for {d}',
+      cbOff:'Off', cbRun:'Calibration running – charging to 100 % (since {t}{s})', cbSoc:', now {v} %',
+      cbLast:'last full {d}', cbNever:'never recorded full – counted from switching on', cbDue:'due {d}',
+      cbDueNow:'due – starts from {t}', cbTried:'already tried today – next try tomorrow from {t}',
+      cbSocSet:'not possible: charge limit on the device (socSet) {v} % instead of 100 %', cbDirty:'Applied after saving.',
+      cbErrStart:'Enter a start time (HH:MM).', stCalib:'Calibration running – schedules paused',
+      cbNote:'Charging uses full power (maxInputPower) until zendash stops at 100 %. While calibration runs, the schedule, charge windows and discharge plan leave the device alone – afterwards the schedule applies again right away. The count starts at the last real full charge, solar included. To cancel: stop “Manual charging” in the dashboard; next try the following day. After 12 hours without 100 % the proxy cancels. If manual charging is running, calibration waits until it ends. Requires: watchdog on, device monitored (watch: true), charge limit 100 %. Every step is in the proxy log.' },
+    fr: { cbTitle:'Calibrage automatique', cbActive:'Calibrage automatique actif',
+      cbHint:'Charge un appareil sur le réseau jusqu’à 100 % s’il n’a pas été plein depuis le nombre de jours choisi. Fonctionne indépendamment du planning et a la priorité.',
+      cbStart:'Début à partir de', cbSerLbl:'Plusieurs appareils à calibrer', cbPar:'En même temps', cbSerial:'L’un après l’autre',
+      cbDays:'tous les {n} jours', cbDaysAria:'Intervalle pour {d}', cbOnAria:'Calibrage automatique pour {d}',
+      cbOff:'Arrêt', cbRun:'Calibrage en cours – charge jusqu’à 100 % (depuis {t}{s})', cbSoc:', maintenant {v} %',
+      cbLast:'plein le {d}', cbNever:'jamais plein enregistré – compté depuis l’activation', cbDue:'prévu le {d}',
+      cbDueNow:'à faire – début à partir de {t}', cbTried:'déjà essayé aujourd’hui – nouvel essai demain à partir de {t}',
+      cbSocSet:'impossible : limite de charge de l’appareil (socSet) {v} % au lieu de 100 %', cbDirty:'Appliqué après l’enregistrement.',
+      cbErrStart:'Indique une heure de début (HH:MM).', stCalib:'Calibrage en cours – plannings en pause',
+      cbNote:'La charge se fait à pleine puissance (maxInputPower) jusqu’à ce que zendash s’arrête à 100 %. Pendant le calibrage, le planning, les plages de charge et le plan de décharge ne commutent pas l’appareil – ensuite le planning s’applique à nouveau aussitôt. Le décompte part de la dernière vraie charge complète, solaire compris. Pour annuler : arrêter la « Charge manuelle » dans le tableau de bord, nouvel essai le lendemain. Après 12 heures sans 100 %, le proxy annule. Si une charge manuelle est en cours, le calibrage attend qu’elle se termine. Conditions : watchdog actif, appareil surveillé (watch: true), limite de charge 100 %. Chaque étape figure dans le journal du proxy.' }
+  };
+  Object.keys(TC).forEach(function(l){ Object.keys(TC[l]).forEach(function(k){ T[l][k] = TC[l][k]; }); });
   Object.keys(TM).forEach(function(l){ Object.keys(TM[l]).forEach(function(k){ T[l][k] = TM[l][k]; }); });
   var lang = 'en';
   try { var sv = localStorage.getItem('zendash_lang'); if (T[sv]) lang = sv; else throw 0; }
@@ -2152,6 +2632,7 @@ _PAGE = r"""<!DOCTYPE html>
       else if (st === 'manual' && dv.manual === false) st = dv.dischargeAllowed === S.allowed ? (S.allowed ? 'free' : 'locked') : 'hand';
     }
     switch (st){
+      case 'calib': return ['st-cal', t('stCalib')];
       case 'off': return ['st-lock', t('stOff')];
       case 'empty': return ['st-lock', t('stEmpty')];
       case 'excluded': return ['st-lock', t('stExcluded')];
@@ -2185,13 +2666,13 @@ _PAGE = r"""<!DOCTYPE html>
     var devs = S.devices || [];
     devs.forEach(function(dv){
       var follows = plan.excluded.indexOf(dv.id) < 0;
-      var keep = dv.state === 'nowd' || dv.state === 'nowatch' || dv.state === 'offline';
-      var shown = dirty ? { state: !plan.enabled ? 'off' : (!plan.windows.length ? 'empty' : (!follows ? 'excluded' : (keep || dv.follows ? dv.state : 'unknown'))) } : dv;
+      var keep = dv.state === 'nowd' || dv.state === 'nowatch' || dv.state === 'offline' || dv.state === 'calib';
+      var shown = dirty ? { state: dv.state === 'calib' ? 'calib' : !plan.enabled ? 'off' : (!plan.windows.length ? 'empty' : (!follows ? 'excluded' : (keep || dv.follows ? dv.state : 'unknown'))) } : dv;
       var st = stateLine(shown);
       html += '<div class="dev"><div class="dev-head"><div><div class="dev-name">' + esc(dv.label) + '</div>' +
         '<div class="dev-state ' + st[0] + '">' + esc(st[1]) + '</div></div>' +
         '<label class="follow">' + esc(t('follows')) + '<button type="button" class="sw-btn" role="switch" data-follow="' + dv.id + '" aria-checked="' + follows + '" aria-label="' + esc(t('followsAria', { d:dv.label })) + '"></button></label></div>' +
-        '<div class="tl' + ((!plan.enabled || !follows) ? ' off' : '') + '" aria-hidden="true">';
+        '<div class="tl' + ((!plan.enabled || !follows || dv.state === 'calib') ? ' off' : '') + '" aria-hidden="true">';
       segs.forEach(function(s){ html += '<div class="seg ' + wMode(s[2]) + '" style="left:' + (s[0] / 14.4) + '%;width:' + ((s[1] - s[0]) / 14.4) + '%"></div>'; });
       html += '<div class="now" style="left:' + (nowMin / 14.4) + '%"></div></div>' +
         '<div class="ticks num"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>';
@@ -2349,11 +2830,54 @@ _PAGE = r"""<!DOCTYPE html>
     var rng = st && st.ceilingBy ? t('msRange', { a:MS_MIN, b:c, d:st.ceilingBy }) : t('msRangeAll', { a:MS_MIN, b:c });
     $('msNote').textContent = rng + ' ' + t('msRule');
   }
+  // ---- Auto-Kalibrierung (ab 6.7.0) ----
+  function cbDefault(){ return { enabled:false, start:'01:00', serial:false, devices:[] }; }
+  function cbDev(id){
+    if (!plan.calib) plan.calib = cbDefault();
+    for (var k = 0; k < plan.calib.devices.length; k++) if (plan.calib.devices[k].id === id) return plan.calib.devices[k];
+    var x = { id:id, on:false, days:14 }; plan.calib.devices.push(x);
+    plan.calib.devices.sort(function(a, c){ return a.id - c.id; }); return x;
+  }
+  function dmy(iso){ if (!iso) return '–'; var p = iso.split('-'); return p[2] + '.' + p[1] + '.'; }
+  function cbLine(x, st, cb){
+    if (st && st.running) return ['cb-run', t('cbRun', { t: (st.sinceDate && S && st.sinceDate !== S.today ? dmy(st.sinceDate) + ' ' : '') + st.since, s: typeof st.soc === 'number' ? t('cbSoc', { v:st.soc }) : '' })];
+    if (!cb.enabled || !x.on) return ['dev-state st-lock', t('cbOff')];
+    if (dirty) return ['dev-state st-pause', t('cbDirty')];
+    if (!st) return ['dev-state st-lock', ''];
+    if (typeof st.socSet === 'number' && st.socSet < 100) return ['dev-state st-warn', t('cbSocSet', { v:st.socSet })];
+    var last = st.lastFull ? t('cbLast', { d:dmy(st.lastFull) }) : t('cbNever');
+    var today = S && S.today, due = st.due;
+    if (due && today && due <= today) return ['dev-state st-pause', last + ' · ' + (st.triedToday ? t('cbTried', { t:cb.start }) : t('cbDueNow', { t:cb.start }))];
+    return ['dev-state st-ok', last + (due ? ' · ' + t('cbDue', { d:dmy(due) }) : '')];
+  }
+  function renderCalib(){
+    if (!plan.calib) plan.calib = cbDefault();
+    var cb = plan.calib, stl = (S && S.calib && S.calib.devices) || [], html = '';
+    $('cbSw').setAttribute('aria-checked', String(!!cb.enabled));
+    $('cbOpts').hidden = !cb.enabled;
+    if (document.activeElement !== $('cbStart')) $('cbStart').value = cb.start;
+    document.querySelectorAll('#cbSer [data-ser]').forEach(function(b){ b.setAttribute('aria-checked', String((b.getAttribute('data-ser') === '1') === !!cb.serial)); });
+    var box = $('cbDevs');
+    if (box.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;
+    stl.forEach(function(st){
+      var x = null;
+      for (var k = 0; k < cb.devices.length; k++) if (cb.devices[k].id === st.id) x = cb.devices[k];
+      x = x || { id:st.id, on:false, days:14 };
+      var ln = cbLine(x, st, cb), opts = '';
+      for (var n = 5; n <= 29; n++) opts += '<option value="' + n + '"' + (n === x.days ? ' selected' : '') + '>' + esc(t('cbDays', { n:n })) + '</option>';
+      html += '<div class="dev"><div class="dev-head"><div><div class="dev-name">' + esc(st.label) + '</div>' +
+        (ln[0] === 'cb-run' ? '' : '<div class="' + ln[0] + '">' + esc(ln[1]) + '</div>') + '</div>' +
+        '<div class="cb-ctl"><select data-cbdays="' + st.id + '" aria-label="' + esc(t('cbDaysAria', { d:st.label })) + '"' + (cb.enabled ? '' : ' disabled') + '>' + opts + '</select>' +
+        '<button type="button" class="sw-btn" role="switch" data-cbon="' + st.id + '" aria-checked="' + (!!x.on) + '" aria-label="' + esc(t('cbOnAria', { d:st.label })) + '"' + (cb.enabled ? '' : ' disabled') + '></button></div></div>' +
+        (ln[0] === 'cb-run' ? '<div class="cb-run" role="status">' + esc(ln[1]) + '</div>' : '') + '</div>';
+    });
+    box.innerHTML = html || '<div class="empty">–</div>';
+  }
   function render(){
     $('planSw').setAttribute('aria-checked', String(!!plan.enabled));
     var out = plan.outside === 'zero' ? 'zero' : 'locked';
     document.querySelectorAll('#outSw [data-out]').forEach(function(b){ b.setAttribute('aria-checked', String(b.getAttribute('data-out') === out)); });
-    renderDevices(); renderWindows(); renderMinSoc(); renderRules(); renderBanners();
+    renderDevices(); renderWindows(); renderMinSoc(); renderCalib(); renderRules(); renderBanners();
   }
   function setDirty(v){ dirty = v; $('saveBar').hidden = !v; }
 
@@ -2391,6 +2915,20 @@ _PAGE = r"""<!DOCTYPE html>
     if (!plan.minSoc) plan.minSoc = msDefault();
     plan.minSoc.values[+k] = e.target.value === '' ? null : +e.target.value;
     $('msErr').textContent = ''; setDirty(true); renderMinSoc();
+  });
+  $('cbSw').addEventListener('click', function(){ if (!plan) return; if (!plan.calib) plan.calib = cbDefault(); plan.calib.enabled = !plan.calib.enabled; $('cbErr').textContent = ''; setDirty(true); render(); });
+  $('cbStart').addEventListener('input', function(e){ if (!plan) return; if (!plan.calib) plan.calib = cbDefault(); plan.calib.start = e.target.value; $('cbErr').textContent = ''; setDirty(true); });
+  $('cbSer').addEventListener('click', function(e){
+    var b = e.target.closest('[data-ser]'); if (!b || !plan) return;
+    if (!plan.calib) plan.calib = cbDefault(); plan.calib.serial = b.getAttribute('data-ser') === '1'; setDirty(true); render();
+  });
+  $('cbDevs').addEventListener('click', function(e){
+    var b = e.target.closest('[data-cbon]'); if (!b || !plan || b.disabled) return;
+    var x = cbDev(+b.getAttribute('data-cbon')); x.on = !x.on; setDirty(true); render();
+  });
+  $('cbDevs').addEventListener('change', function(e){
+    var s = e.target.getAttribute && e.target.getAttribute('data-cbdays'); if (s === null || !plan) return;
+    cbDev(+s).days = +e.target.value; setDirty(true); e.target.blur(); render();
   });
   $('devices').addEventListener('click', function(e){
     var b = e.target.closest('[data-follow]'); if (!b || !plan) return;
@@ -2448,6 +2986,7 @@ _PAGE = r"""<!DOCTYPE html>
       var bk = msBad();
       if (bk >= 0){ var m = t('msBad', { m:L.monthsLong[bk], a:MS_MIN, b:msCeil() }); $('msErr').textContent = m; toast(m); $('msV' + bk).focus(); return; }
     }
+    if (plan && plan.calib && !/^\d\d:\d\d$/.test(plan.calib.start || '')){ var ce = t('cbErrStart'); $('cbErr').textContent = ce; toast(ce); $('cbStart').focus(); return; }
     var btn = $('saveBtn'); btn.disabled = true;
     fetch('schedule', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(plan) })
       .then(function(r){ return r.json(); })

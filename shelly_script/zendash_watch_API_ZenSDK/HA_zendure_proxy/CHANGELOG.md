@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 6.7.0.0
+
+- Zeitplan: Auto-Kalibrierung – lädt ein Gerät nach 5 bis 29 Tagen ohne Vollladung ab einer Startzeit auf 100 %, mit Vorrang vor allen Plänen; neue Datei `zendure_calib_state.json` in `/data` (siehe Changelog Dashboard und Proxy 6.7.0)
+
 ## 6.6.1.0
 
 - Zeitplan: Ladefenster endet auch nach einer kurzen Netzstörung am Ziel-SoC bzw. Fensterende; neue Protokollzeilen dazu (siehe Changelog Dashboard und Proxy 6.6.1). Empfohlen mit zendash 4.6.2
