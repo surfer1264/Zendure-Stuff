@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-02T20:23:02Z",
+  "generated": "2026-12-02T21:58:23Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -455,13 +455,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "6.6.1",
+      "version": "6.7.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/6c4a12d84acbdfd7f25e083f55fd078a735b34b5/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/bcab62d97341708e1a8ee4aa130a1104dc82f53d/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Fehler behoben:** Lieferte `config_api` einmal falsche Werte – etwa weil zendash die KVS bei einer Netzstörung nicht lesen konnte und still die CONFIG-Vorgaben meldete –, hielt der Zeitplan das für „Laden von Hand beendet“ und gab das Gerät ab. Das Laden lief dann bis 100 % weiter, Ziel-SoC und Fensterende wurden nicht mehr beachtet.",
-        "**Antworten ohne KVS auslassen:** Meldet zendash ab 4.6.2 `kvs: false`, wartet der Zeitplan und schaltet nichts. Protokoll einmal `[zeitplan] zendash kann die KVS nicht lesen …`, danach `[zeitplan] KVS wieder lesbar nach … s`.",
-        "**Eindeutige Signale gelten sofort:** Akku voll (`socLimit` 1, Gerät online) beendet das Laden für den Plan sofort, ebenso eine Eingabe im Dashboard (der Proxy sieht sie; gilt 3 Minuten für dieses Gerät) – beim Laden wie beim Entladen-Schalter."
+        "**Auto-Kalibrierung** auf `/zeitplan`: Schalter, Startzeit, „gleichzeitig“ oder „nacheinander“, je Gerät ein Schalter und der Abstand 5 bis 29 Tage.",
+        "**Fällig** nach dem Abstand seit der letzten echten Vollladung (`lastFull` aus zendash, Solar zählt mit). Ohne erfasste Vollladung ab dem Einschalten gezählt.",
+        "**Laden** ab der Startzeit mit voller Leistung (`maxInputPower`), bis zendash bei 100 % stoppt."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -470,6 +470,15 @@
       },
       "history": [
         {
+          "version": "6.6.1",
+          "changes": [
+            "**Fehler behoben:** Lieferte `config_api` einmal falsche Werte – etwa weil zendash die KVS bei einer Netzstörung nicht lesen konnte und still die CONFIG-Vorgaben meldete –, hielt der Zeitplan das für „Laden von Hand beendet“ und gab das Gerät ab. Das Laden lief dann bis 100 % weiter, Ziel-SoC und Fensterende wurden nicht mehr beachtet.",
+            "**Antworten ohne KVS auslassen:** Meldet zendash ab 4.6.2 `kvs: false`, wartet der Zeitplan und schaltet nichts. Protokoll einmal `[zeitplan] zendash kann die KVS nicht lesen …`, danach `[zeitplan] KVS wieder lesbar nach … s`.",
+            "**Eindeutige Signale gelten sofort:** Akku voll (`socLimit` 1, Gerät online) beendet das Laden für den Plan sofort, ebenso eine Eingabe im Dashboard (der Proxy sieht sie; gilt 3 Minuten für dieses Gerät) – beim Laden wie beim Entladen-Schalter."
+          ],
+          "notice": null
+        },
+        {
           "version": "6.6.0",
           "changes": [
             "**Außerhalb der Fenster:** neue Einstellung unter der Fensterliste, **Gesperrt** (Standard, wie bisher) oder **Nulleinspeisung**. Mit Nulleinspeisung braucht es keine eigenen Fenster mehr für die Zeit zwischen Laden und Entladen fix.",
@@ -547,15 +556,6 @@
             "**Neue Betriebsart „Laden“** für Fenster auf `/zeitplan`, mit optionalem Ziel **bis %** (1–99). Lade- und Entladefenster dürfen sich nicht überschneiden, aber direkt aneinander anschließen. Außerhalb der Entladefenster bleibt Entladen gesperrt, also auch im Ladefenster.",
             "**Start am Fensterbeginn** für jedes Gerät, das dem Plan folgt: ein `kvs_set_api`-Aufruf mit `dischargeAllowed` 0, `reverse` 0 und `inputLimit` = `maxInputPower` (wie „Max“ im Dashboard). `zendash_watch` merkt sich dabei wie beim Dashboard den Zustand vor dem Laden.",
             "**Nicht gestartet** wird, wenn das Gerät schon das Ziel erreicht hat, voll ist (`socLimit` 1) oder schon manuell lädt. Ist es offline, startet das Laden, sobald es im Fenster wieder erreichbar ist."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.1.0",
-          "changes": [
-            "**Neues Häkchen auf `/thingsboard`:** „Sollwert des Controllers (W) als Attribut `setpoint`“, Standard **aus**. Bestehende Einstellungen bleiben unverändert, ohne Häkchen fragt der Proxy nichts zusätzlich ab.",
-            "**Nur bei Änderung:** gesendet wird beim ersten bekannten Wert nach einem Neustart oder Speichern und danach nur, wenn sich der Sollwert ändert. 0 W (Nulleinspeisung) wird wie jeder andere Wert gesendet. Attribute kosten in ThingsBoard keinen Datenpunkt.",
-            "**Quelle `config_api`:** Der Proxy nimmt den Wert aus den `config_api`-Antworten, die Dashboard und Zeitplan ohnehin abrufen. Ohne beide fragt er `config_api` höchstens alle 15 Minuten selbst ab, nach dem Minutenversand und nie gleichzeitig mit den `status_api`-Abfragen."
           ],
           "notice": null
         }
@@ -563,18 +563,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "6.6.1",
+      "version": "6.7.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/6c4a12d84acbdfd7f25e083f55fd078a735b34b5/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/bcab62d97341708e1a8ee4aa130a1104dc82f53d/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Fehler behoben:** Lieferte `config_api` einmal falsche Werte – etwa weil zendash die KVS bei einer Netzstörung nicht lesen konnte und still die CONFIG-Vorgaben meldete –, hielt der Zeitplan das für „Laden von Hand beendet“ und gab das Gerät ab. Das Laden lief dann bis 100 % weiter, Ziel-SoC und Fensterende wurden nicht mehr beachtet.",
-        "**Antworten ohne KVS auslassen:** Meldet zendash ab 4.6.2 `kvs: false`, wartet der Zeitplan und schaltet nichts. Protokoll einmal `[zeitplan] zendash kann die KVS nicht lesen …`, danach `[zeitplan] KVS wieder lesbar nach … s`.",
-        "**Eindeutige Signale gelten sofort:** Akku voll (`socLimit` 1, Gerät online) beendet das Laden für den Plan sofort, ebenso eine Eingabe im Dashboard (der Proxy sieht sie; gilt 3 Minuten für dieses Gerät) – beim Laden wie beim Entladen-Schalter."
+        "**Auto-Kalibrierung** auf `/zeitplan`: Schalter, Startzeit, „gleichzeitig“ oder „nacheinander“, je Gerät ein Schalter und der Abstand 5 bis 29 Tage.",
+        "**Fällig** nach dem Abstand seit der letzten echten Vollladung (`lastFull` aus zendash, Solar zählt mit). Ohne erfasste Vollladung ab dem Einschalten gezählt.",
+        "**Laden** ab der Startzeit mit voller Leistung (`maxInputPower`), bis zendash bei 100 % stoppt."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "6.6.1",
+          "changes": [
+            "**Fehler behoben:** Lieferte `config_api` einmal falsche Werte – etwa weil zendash die KVS bei einer Netzstörung nicht lesen konnte und still die CONFIG-Vorgaben meldete –, hielt der Zeitplan das für „Laden von Hand beendet“ und gab das Gerät ab. Das Laden lief dann bis 100 % weiter, Ziel-SoC und Fensterende wurden nicht mehr beachtet.",
+            "**Antworten ohne KVS auslassen:** Meldet zendash ab 4.6.2 `kvs: false`, wartet der Zeitplan und schaltet nichts. Protokoll einmal `[zeitplan] zendash kann die KVS nicht lesen …`, danach `[zeitplan] KVS wieder lesbar nach … s`.",
+            "**Eindeutige Signale gelten sofort:** Akku voll (`socLimit` 1, Gerät online) beendet das Laden für den Plan sofort, ebenso eine Eingabe im Dashboard (der Proxy sieht sie; gilt 3 Minuten für dieses Gerät) – beim Laden wie beim Entladen-Schalter."
+          ],
+          "notice": null
+        },
         {
           "version": "6.6.0",
           "changes": [
@@ -653,15 +662,6 @@
             "**Neue Betriebsart „Laden“** für Fenster auf `/zeitplan`, mit optionalem Ziel **bis %** (1–99). Lade- und Entladefenster dürfen sich nicht überschneiden, aber direkt aneinander anschließen. Außerhalb der Entladefenster bleibt Entladen gesperrt, also auch im Ladefenster.",
             "**Start am Fensterbeginn** für jedes Gerät, das dem Plan folgt: ein `kvs_set_api`-Aufruf mit `dischargeAllowed` 0, `reverse` 0 und `inputLimit` = `maxInputPower` (wie „Max“ im Dashboard). `zendash_watch` merkt sich dabei wie beim Dashboard den Zustand vor dem Laden.",
             "**Nicht gestartet** wird, wenn das Gerät schon das Ziel erreicht hat, voll ist (`socLimit` 1) oder schon manuell lädt. Ist es offline, startet das Laden, sobald es im Fenster wieder erreichbar ist."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.1.0",
-          "changes": [
-            "**Neues Häkchen auf `/thingsboard`:** „Sollwert des Controllers (W) als Attribut `setpoint`“, Standard **aus**. Bestehende Einstellungen bleiben unverändert, ohne Häkchen fragt der Proxy nichts zusätzlich ab.",
-            "**Nur bei Änderung:** gesendet wird beim ersten bekannten Wert nach einem Neustart oder Speichern und danach nur, wenn sich der Sollwert ändert. 0 W (Nulleinspeisung) wird wie jeder andere Wert gesendet. Attribute kosten in ThingsBoard keinen Datenpunkt.",
-            "**Quelle `config_api`:** Der Proxy nimmt den Wert aus den `config_api`-Antworten, die Dashboard und Zeitplan ohnehin abrufen. Ohne beide fragt er `config_api` höchstens alle 15 Minuten selbst ab, nach dem Minutenversand und nie gleichzeitig mit den `status_api`-Abfragen."
           ],
           "notice": null
         }
