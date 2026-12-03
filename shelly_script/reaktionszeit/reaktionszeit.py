@@ -21,6 +21,12 @@ Gemessen je Schritt (Sekunden ab dem Absenden des Befehls):
   stabil   ab hier bleibt die Leistung im Band +/-5 % um den Endwert
   rampe    W/s zwischen 10 % und 90 % des Sprungs
   null     (nur Richtungswechsel) erste Messung unter NULL_W
+  anlauf   Sekunden vom Schreiben des Ausgangszustands, bis er ruhig anliegt
+
+Bleibt der Solarflow beim Einstellen des Ausgangszustands im Standby haengen,
+wird nach NACHSCHIEBEN_S einmal Standby und danach der Ausgangszustand erneut
+geschrieben (ab 1.2.0). Ein Schritt gilt nur, wenn der Endwert in der Richtung
+des Befehls liegt und mindestens ENDWERT_MIN_ANTEIL davon erreicht (ab 1.2.0).
 
 Aufruf: python reaktionszeit.py [--config datei.py] [--ja]
   --config  andere Konfigurationsdatei (Standard: config_local.py, sonst config.py)
@@ -38,7 +44,7 @@ import threading
 import time
 import urllib.request
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -92,11 +98,17 @@ SHELLY_TAKT_S = c("SHELLY_TAKT_S", 0.25)
 RUHE_TIMEOUT_S = c("RUHE_TIMEOUT_S", 90)
 NULL_W = c("NULL_W", 15)
 AUSGABE_ORDNER = c("AUSGABE_ORDNER", ".")
+# ab 1.2.0: haengt der Solarflow nach dem Schreiben des Ausgangszustands noch
+# so viele Sekunden im Standby, einmal Standby + Ausgangszustand neu schreiben
+# (0 = aus). Endwert muss mindestens diesen Anteil des Ziels erreichen.
+NACHSCHIEBEN_S = c("NACHSCHIEBEN_S", 30)
+ENDWERT_MIN_ANTEIL = c("ENDWERT_MIN_ANTEIL", 0.5)
 
 RUHE_FENSTER_S = 3.0          # so lange muss die Leistung ruhig sein
 VOR_S = 3.0                   # Ausgangswert = Median der letzten 3 s vor dem Befehl
 END_S = 5.0                   # Endwert = Median der letzten 5 s des Fensters
 STABIL_MIN_S = 3.0            # stabil nur, wenn es danach noch mind. 3 s so bleibt
+NACHSCHIEBEN_STANDBY_S = 3.0  # so lange Standby beim Nachschieben
 
 
 def fehler_konfig():
@@ -107,6 +119,11 @@ def fehler_konfig():
         return "SHELLY_KOMPONENTE muss \"Switch\", \"PM1\" oder \"auto\" sein ({})".format(SHELLY_KOMPONENTE)
     if not FAELLE:
         return "FAELLE ist leer"
+    if not 0 <= ENDWERT_MIN_ANTEIL <= 1:
+        return "ENDWERT_MIN_ANTEIL muss zwischen 0 und 1 liegen ({})".format(ENDWERT_MIN_ANTEIL)
+    if NACHSCHIEBEN_S < 0 or (NACHSCHIEBEN_S and NACHSCHIEBEN_S + NACHSCHIEBEN_STANDBY_S + 10 > RUHE_TIMEOUT_S):
+        return "NACHSCHIEBEN_S muss 0 sein oder mindestens 13 s unter RUHE_TIMEOUT_S liegen ({} / {})".format(
+            NACHSCHIEBEN_S, RUHE_TIMEOUT_S)
     for f in FAELLE:
         if not all(k in f for k in ("name", "von", "nach")):
             return "Fall ohne name/von/nach: {}".format(f)
@@ -249,9 +266,14 @@ def auswerten(proben, t0, fenster, von, nach):
         r["hinweis"] = "zu wenige Messwerte"
         return r
     p0, p1 = statistics.median(vor), statistics.median(ende)
-    r["p0"], r["p1"] = round(p0, 1), round(p1, 1)
+    r["p0"], r["p1"] = round(p0, 1) + 0.0, round(p1, 1) + 0.0   # + 0.0: kein "-0"
     if not nah_am_soll(p0, von):
         r["hinweis"] = "Ausgangswert {:.0f} W statt {} W".format(p0, von)
+        return r
+    # Endwert muss in der Richtung des Befehls liegen und einen Teil davon
+    # erreichen - sonst zaehlt z. B. ein Haenger bei 0 W statt Laden als Sprung
+    if nach != 0 and (vorzeichen(p1) != vorzeichen(nach) or abs(p1) < ENDWERT_MIN_ANTEIL * abs(nach)):
+        r["hinweis"] = "Endwert {:.0f} W statt {} W (nicht umgesetzt)".format(p1 if abs(p1) >= 0.5 else 0.0, nach)
         return r
     sprung = p1 - p0
     if abs(sprung) < max(20.0, 0.3 * abs(nach - von)):
@@ -309,6 +331,24 @@ def nah_am_soll(p, soll):
     if soll == 0:
         return abs(p) < NULL_W
     return abs(abs(p) - abs(soll)) <= max(0.2 * abs(soll), 25.0)
+
+
+def anlaufzeit(m, t_set, soll):
+    """Sekunden vom Schreiben des Ausgangszustands bis zum ersten Messwert,
+    ab dem die Leistung bis jetzt durchgehend beim Sollwert liegt."""
+    werte = m.zwischen(t_set, time.monotonic())
+    k = len(werte)
+    while k > 0 and nah_am_soll(werte[k - 1][1], soll):
+        k -= 1
+    return round(werte[k][0] - t_set, 1) if k < len(werte) else None
+
+
+def noch_standby(m):
+    """True, wenn die Leistung in den letzten RUHE_FENSTER_S durchgehend
+    unter NULL_W lag (Solarflow steht noch im Standby)."""
+    jetzt = time.monotonic()
+    werte = [p for _t, p in m.zwischen(jetzt - RUHE_FENSTER_S, jetzt)]
+    return len(werte) >= 3 and all(abs(p) < NULL_W for p in werte)
 
 
 def ruhig(m, seit, soll):
@@ -446,13 +486,35 @@ def main():
                 # 1. Ausgangszustand einstellen und Ruhe abwarten
                 schreibe(sn, props_fuer(von))
                 t_set = time.monotonic()
+                t_ruhe = t_set                       # ab hier zaehlt das Ruhefenster
                 time.sleep(vorlauf)
                 ruhe_ok = True
-                while not ruhig(m, t_set, von):
-                    if time.monotonic() - t_set > RUHE_TIMEOUT_S:
+                nachgeschoben = False
+                while not ruhig(m, t_ruhe, von):
+                    jetzt = time.monotonic()
+                    if jetzt - t_set > RUHE_TIMEOUT_S:
                         ruhe_ok = False              # trotzdem messen, Schritt aber ungueltig
                         break
+                    if (NACHSCHIEBEN_S and not nachgeschoben and von != 0
+                            and jetzt - t_set >= NACHSCHIEBEN_S and noch_standby(m)):
+                        # Haengt im Standby (z. B. Laden angenommen, aber nicht
+                        # gestartet): einmal Standby, dann den Ausgangszustand neu
+                        nachgeschoben = True
+                        print("  nach {:.0f} s noch Standby - schreibe Standby und dann {} W erneut".format(
+                            jetzt - t_set, von))
+                        try:
+                            schreibe(sn, props_fuer(0))
+                            time.sleep(NACHSCHIEBEN_STANDBY_S)
+                            schreibe(sn, props_fuer(von))
+                        except Exception as e:
+                            print("  Nachschieben fehlgeschlagen: {}".format(e))
+                        t_ruhe = time.monotonic()
+                        continue
                     time.sleep(0.5)
+                anlauf = anlaufzeit(m, t_set, von) if ruhe_ok else None
+                if nachgeschoben:
+                    print("  Ausgangszustand nach dem Nachschieben {}".format(
+                        "nach {} s ab dem ersten Schreiben erreicht".format(anlauf) if ruhe_ok else "weiter nicht erreicht"))
                 if faktor is None and von > 0:
                     jetzt = time.monotonic()
                     med = statistics.median([p for _t, p in m.zwischen(jetzt - RUHE_FENSTER_S, jetzt)] or [0])
@@ -488,6 +550,7 @@ def main():
                     r["gueltig"] = False
                     r["hinweis"] = "; ".join(filter(None, [r["hinweis"]] + hinweise))
                 r.update(nr=nr, fall=f["name"], von=von, nach=nach, wdh=wdh, ack=ack,
+                         anlauf=anlauf, nachgeschoben="ja" if nachgeschoben else "nein",
                          vorzeichen="ja" if mit_vz else "ergaenzt")
                 schritte.append(r)
                 for t, p in proben:
@@ -525,7 +588,7 @@ def main():
 # Ausgabe
 # ---------------------------------------------------------------
 SPALTEN = ["nr", "fall", "wdh", "von", "nach", "ack", "totzeit", "null", "t90", "stabil",
-           "rampe", "p0", "p1", "gueltig", "vorzeichen", "hinweis"]
+           "rampe", "p0", "p1", "anlauf", "nachgeschoben", "gueltig", "vorzeichen", "hinweis"]
 GROESSEN = ["ack", "totzeit", "null", "t90", "stabil", "rampe"]
 
 
@@ -534,7 +597,8 @@ def speichern(ordner, schritte, roh, takt):
         wr = csv.writer(fh, delimiter=";")
         wr.writerow(SPALTEN)
         for r in schritte:
-            wr.writerow([zahl(r.get(k)) if k != "gueltig" else ("ja" if r["gueltig"] else "nein") for k in SPALTEN])
+            wr.writerow([("ja" if r["gueltig"] else "nein") if k == "gueltig"
+                         else r.get(k, "") if k == "nachgeschoben" else zahl(r.get(k)) for k in SPALTEN])
     with open(os.path.join(ordner, "rohdaten.csv"), "w", newline="", encoding="utf-8-sig") as fh:
         wr = csv.writer(fh, delimiter=";")
         wr.writerow(["nr", "fall", "wdh", "t_s", "leistung_w"])
@@ -556,8 +620,11 @@ def speichern(ordner, schritte, roh, takt):
                 zeile[g + "_min"], zeile[g + "_max"] = min(v), max(v)
                 teile.append("{} {:g} ({:g}-{:g})".format(g, zeile[g], min(v), max(v)))
         zus.append(zeile)
-        print("  {:<20} {}/{} gueltig | {}".format(f["name"], len(gs), len(alle), " | ".join(teile) or "-"))
-    kopf = ["fall", "von", "nach", "gueltig", "schritte"] + [x for g in GROESSEN for x in (g, g + "_min", g + "_max")]
+        ns = sum(1 for r in alle if r.get("nachgeschoben") == "ja")
+        zeile["nachgeschoben"] = ns
+        print("  {:<20} {}/{} gueltig{} | {}".format(f["name"], len(gs), len(alle),
+              ", {}x nachgeschoben".format(ns) if ns else "", " | ".join(teile) or "-"))
+    kopf = ["fall", "von", "nach", "gueltig", "schritte", "nachgeschoben"] + [x for g in GROESSEN for x in (g, g + "_min", g + "_max")]
     with open(os.path.join(ordner, "zusammenfassung.csv"), "w", newline="", encoding="utf-8-sig") as fh:
         wr = csv.writer(fh, delimiter=";")
         wr.writerow(kopf)

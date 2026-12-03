@@ -65,6 +65,8 @@ Geschrieben werden immer `acMode`, `outputLimit`, `inputLimit` und `smartMode` 1
 
 **Ruhig** heißt: In den letzten 3 s gibt es mindestens 3 Messwerte, alle liegen innerhalb ±5 % (mindestens ±10 W) um ihren Median, **und** der Median liegt beim befohlenen Ausgangswert: höchstens 20 % (mindestens 25 W) daneben, bei Standby unter 15 W. Verglichen wird der Betrag, weil die Richtung des Shellys vor dem ersten Entladen noch nicht bekannt ist. Wird es bis `RUHE_TIMEOUT_S` nicht ruhig – z. B. weil der Solarflow nach dem Laden noch im Standby steht –, misst das Programm trotzdem, der Schritt gilt aber als ungültig.
 
+**Nachschieben (ab 1.2.0):** Steht der Solarflow `NACHSCHIEBEN_S` (Standard 30 s) nach dem Schreiben des Ausgangszustands noch im Standby (die letzten 3 s alle Werte unter `NULL_W`), schreibt das Programm einmal Standby, wartet 3 s und schreibt den Ausgangszustand erneut. Hintergrund: Beim SF 800 Pro kam es vor, dass er nach einem Wechsel auf Laden den Befehl annahm, aber über 2 Minuten nicht lud. Derselbe Befehl noch einmal geschrieben änderte nichts, weil sich für das Gerät kein Wert änderte. Ausgabe „nach 30 s noch Standby – schreibe Standby und dann … W erneut“, in `schritte.csv` Spalte `nachgeschoben`. Gilt nicht für Standby als Ausgangszustand. `NACHSCHIEBEN_S = 0` schaltet es ab.
+
 **Zufällige Wartezeit:** Der Befehl geht zu einem zufälligen Zeitpunkt innerhalb einer Sekunde ab. So fällt er mal früh, mal spät in den Takt des Shellys, und der Median über die Wiederholungen streut weniger.
 
 **Prüfung nach dem Schritt (Report):**
@@ -82,7 +84,7 @@ Ein `/properties/write` mit den gemerkten Werten von vorher (`acMode`, `outputLi
 | Gerät | Wie oft | Zeitlimit je Anfrage |
 | --- | --- | --- |
 | Shelly (`Switch.GetStatus` bzw. `PM1.GetStatus`) | alle `SHELLY_TAKT_S` = 0,25 s, ohne Pause vom Start der Abfrage bis zum Ende der Messung, in einem eigenen Ablauf | 1,5 s |
-| Solarflow | 2 Reports beim Start, je Schritt 2 Schreibbefehle und 1 Report, am Ende 1 Schreibbefehl | 5 s |
+| Solarflow | 2 Reports beim Start, je Schritt 2 Schreibbefehle und 1 Report (beim Nachschieben 2 Schreibbefehle mehr), am Ende 1 Schreibbefehl | 5 s |
 
 Beim Standardplan (20 Schritte) sind das 63 Anfragen an den Solarflow in etwa 17 Minuten, im Mittel eine alle 16 s. Während des Fensters wird der Solarflow nie gefragt.
 
@@ -102,6 +104,7 @@ Alle Zeiten kommen von der Uhr des Rechners (monoton, unabhängig von Uhrzeitän
 - **Ausgangswert (`p0`)** = Median aller Messwerte der letzten 3 s vor t0.
 - **Endwert (`p1`)** = Median aller Messwerte der letzten 5 s des Fensters.
 - Liegt der Ausgangswert nicht beim befohlenen (gleiche Grenze wie bei „ruhig“), ist der Schritt ungültig („Ausgangswert 0 W statt 100 W“). Sonst würde z. B. ein Anlauf aus dem Standby als Regelschritt gezählt.
+- **Endwert in Zielrichtung (ab 1.2.0):** Liegt der Endwert nicht in der Richtung des Befehls oder erreicht er nicht `ENDWERT_MIN_ANTEIL` (Standard 50 %) davon, ist der Schritt ungültig („Endwert 0 W statt -600 W (nicht umgesetzt)“). Vorher zählte z. B. ein Richtungswechsel 600 → −600 W, bei dem der Solarflow bei 0 W stehen blieb, als gültig, weil 600 → 0 W schon die Hälfte des befohlenen Sprungs ist. Gilt nicht für Sprünge auf Standby.
 - **Sprung** = Endwert − Ausgangswert. Ist er kleiner als 20 W oder als 30 % des befohlenen Sprungs, ist der Schritt ungültig („kein Sprung“).
 
 Gerechnet wird mit dem tatsächlich erreichten Endwert, nicht mit dem befohlenen. Wie weit beide auseinanderliegen, zeigt `p1` in `schritte.csv`.
@@ -115,6 +118,7 @@ Gerechnet wird mit dem tatsächlich erreichten Endwert, nicht mit dem befohlenen
 | `t90` | erster Messwert nach t0, der 90 % des Sprungs erreicht hat |
 | `stabil` | erster Messwert nach dem letzten, der außerhalb ±5 % des Sprungs (mindestens ±10 W) um den Endwert lag. Gilt nur, wenn danach noch mindestens 3 s Fenster folgen |
 | `rampe` | 80 % des Sprungs geteilt durch die Zeit zwischen dem ersten Messwert über 10 % und dem ersten über 90 % des Sprungs, in W/s. Leer, wenn beide im selben Messwert liegen (Sprung schneller als ein Shelly-Takt) |
+| `anlauf` | Zeit vom Schreiben des Ausgangszustands bis zum ersten Messwert, ab dem die Leistung bis zum Ende des Vorlaufs durchgehend beim Ausgangswert liegt (ab 1.2.0). Zeigt, wie lange der Solarflow vor dem Messschritt gebraucht hat, z. B. nach einem Richtungswechsel |
 | `null` | nur beim Richtungswechsel: erster Messwert unter 15 W; liegt keiner darunter, der Nulldurchgang linear interpoliert zwischen dem letzten Wert der alten und dem ersten der neuen Richtung |
 
 Ein Schritt ist **gültig**, wenn der Ausgangswert stimmt, `totzeit`, `t90` und `stabil` erreicht wurden, beide Schreibbefehle angekommen sind, der Ausgangszustand ruhig war und die Prüfung des Reports bestanden ist. Die Zusammenfassung zählt nur gültige Schritte.
@@ -146,8 +150,8 @@ Ordner `ergebnis-<Datum>-<Uhrzeit>` neben dem Programm (in `.gitignore`):
 | Datei | Inhalt |
 | --- | --- |
 | `grafik.html` | je Fall alle Wiederholungen als Kurve über der Zeit ab t0, im Browser öffnen |
-| `zusammenfassung.csv` | je Fall Median, kleinster und größter Wert jeder Messgröße (nur gültige Schritte) |
-| `schritte.csv` | eine Zeile je Messschritt mit allen Messgrößen, `p0`, `p1`, gültig ja/nein und Grund |
+| `zusammenfassung.csv` | je Fall Median, kleinster und größter Wert jeder Messgröße (nur gültige Schritte) und wie oft nachgeschoben wurde |
+| `schritte.csv` | eine Zeile je Messschritt mit allen Messgrößen, `p0`, `p1`, `anlauf`, `nachgeschoben`, gültig ja/nein und Grund |
 | `rohdaten.csv` | alle Messwerte des Shellys je Schritt: Zeit ab t0 und Leistung |
 
 CSV mit Semikolon und Dezimalkomma (für Excel). Leistungen immer mit Entladen positiv: Misst der Shelly Entladen als negativ, erkennt das Programm das am ersten Entladen und dreht die Werte um (Ausgabe „Shelly misst Entladen als negativ“). Spalte `vorzeichen`: „ja“ = Vorzeichen vom Shelly, „ergaenzt“ = der Shelly liefert beim Laden kein Minus, die Richtung kommt aus dem Befehl (bis zum Tiefpunkt nach t0 die alte, danach die neue).

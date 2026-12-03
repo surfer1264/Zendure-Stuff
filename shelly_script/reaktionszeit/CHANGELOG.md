@@ -1,5 +1,16 @@
 # Changelog Reaktionszeit-Messung
 
+## 1.2.0
+
+**Ziel:** Hänger des Solarflows beim Richtungswechsel erkennen statt mitzuzählen, und den nächsten Schritt davon nicht ausbremsen lassen.
+
+- **Strengere Prüfung des Endwerts:** Ein Schritt gilt nur, wenn der Endwert in der Richtung des Befehls liegt und mindestens `ENDWERT_MIN_ANTEIL` (Standard 0,5) davon erreicht. Bisher zählte ein Richtungswechsel 600 → −600 W als gültig, wenn der Solarflow bei 0 W stehen blieb (600 W Sprung ≥ 30 % von 1200 W); Totzeit und t90 wurden dann bis 0 W gerechnet. Neuer Hinweis: „Endwert 0 W statt -600 W (nicht umgesetzt)“.
+- **Nachschieben:** Steht der Solarflow `NACHSCHIEBEN_S` (Standard 30 s) nach dem Schreiben des Ausgangszustands noch im Standby, schreibt das Programm einmal Standby und nach 3 s den Ausgangszustand erneut. Anlass: SF 800 Pro hat nach einem Wechsel auf Laden den Befehl angenommen, aber über 2 Minuten nicht geladen; der nächste Schritt schrieb dieselben Werte noch einmal, was nichts auslöste. `0` = aus.
+- **Neue Spalten** in `schritte.csv`: `anlauf` (Sekunden, bis der Ausgangszustand anlag) und `nachgeschoben` (ja/nein); in `zusammenfassung.csv` und der Ausgabe die Anzahl nachgeschobener Schritte je Fall.
+- Geprüft gegen einen nachgebildeten Solarflow, der jeden zweiten Wechsel auf Laden bis zu einem geänderten Schreibbefehl verschluckt: Hänger als ungültig erkannt, folgender Schritt nach dem Nachschieben gültig.
+
+Fehlen die Einträge in einer bestehenden `config_local.py`, gelten die Standardwerte (30 s, 0,5) – nichts anzupassen.
+
 ## 1.1.0
 
 **Ziel:** Auch mit einem Shelly ohne Schaltausgang messen, z. B. Shelly PM Mini Gen3 am Ausgang des Solarflows.

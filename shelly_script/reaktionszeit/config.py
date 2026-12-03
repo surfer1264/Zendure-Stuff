@@ -31,6 +31,7 @@ FAELLE = [
     {"name": "Anlauf aus Standby", "von": 0,   "nach": 600,  "vorlauf": 30, "fenster": 30},
     {"name": "Richtungswechsel1",   "von": 600, "nach": -600, "vorlauf": 10, "fenster": 30},
     {"name": "Richtungswechsel2",   "von": -600, "nach": 600, "vorlauf": 10, "fenster": 30},
+    {"name": "Laden nach Standby", "von": 0, "nach": -600, "vorlauf": 15, "fenster": 30},
 ]
 WIEDERHOLUNGEN = 5            # je Fall; die Faelle wechseln sich ab (1,2,3,4,1,2,...)
 PAUSE_S = 5                   # Pause nach jedem Schritt
@@ -39,6 +40,14 @@ PAUSE_S = 5                   # Pause nach jedem Schritt
 SHELLY_TAKT_S = 0.25          # so oft wird der Shelly gelesen (nicht der Solarflow)
 RUHE_TIMEOUT_S = 90           # so lange hoechstens auf eine ruhige Leistung warten
 NULL_W = 15                   # darunter gilt die Leistung als 0 W
+# Haengt der Solarflow nach dem Schreiben des Ausgangszustands so viele Sekunden
+# noch im Standby (z. B. Laden angenommen, aber nicht gestartet), einmal Standby
+# und danach den Ausgangszustand erneut schreiben. 0 = aus.
+# Muss mindestens 13 s unter RUHE_TIMEOUT_S liegen.
+NACHSCHIEBEN_S = 30
+# Ein Schritt gilt nur, wenn der Endwert in der Richtung des Befehls liegt und
+# mindestens diesen Anteil davon erreicht (0,5 = halbe Zielleistung)
+ENDWERT_MIN_ANTEIL = 0.5
 
 # ----------------------------- Ausgabe -----------------------------------
 # Ergebnisordner "ergebnis-<Datum>-<Uhrzeit>" neben diesem Script
