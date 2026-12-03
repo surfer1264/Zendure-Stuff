@@ -353,6 +353,12 @@ In short: add the repository `https://github.com/surfer1264/ha-zendure-apps` in 
 
 > **Note:** always install updates via **Update**. After uninstalling and reinstalling, the setup has to be repeated.
 
+### Continuous operation on an Android phone
+
+A retired phone without a SIM card can run the proxy around the clock with **Termux**, with access from outside through the Fritz!Box VPN.
+
+👉 **[Guide: proxy on an old Android phone (Termux)](termux_EN.md)** – by [@romualdcz](https://github.com/romualdcz), from [GitHub discussion #170](https://github.com/surfer1264/Zendure-Stuff/discussions/170)
+
 ### Start options
 
 For the Python script and the program (started from a console):

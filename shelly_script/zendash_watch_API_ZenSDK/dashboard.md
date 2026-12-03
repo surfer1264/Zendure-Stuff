@@ -370,6 +370,12 @@ Kurz: Repository `https://github.com/surfer1264/ha-zendure-apps` im App Store hi
 
 > **Achtung:** Updates immer per **Aktualisieren** einspielen. Nach Deinstallieren und Neuinstallieren ist die Einrichtung zu wiederholen.
 
+### Dauerbetrieb auf einem Android-Handy
+
+Ein ausgedientes Handy ohne SIM-Karte kann den Proxy mit **Termux** rund um die Uhr betreiben, Zugriff von unterwegs über das VPN der Fritz!Box.
+
+👉 **[Anleitung: Proxy auf einem alten Android-Handy (Termux)](termux.md)** – von [@romualdcz](https://github.com/romualdcz), aus der [GitHub-Diskussion #170](https://github.com/surfer1264/Zendure-Stuff/discussions/170)
+
 ### Startoptionen
 
 Für Python-Script und Programm (aus einer Konsole gestartet):

@@ -61,6 +61,7 @@ nav:
       - Tech Details:
         - Home-Assistant-App: zendash_watch_API_ZenSDK/HA_zendure_proxy/INSTALLATION.md
         - API-Referenz: zendash_watch_API_ZenSDK/API.md
+        - Proxy auf Android-Handy (Termux): zendash_watch_API_ZenSDK/termux.md
       - Änderungen Shelly-Script: zendash_watch_API_ZenSDK/CHANGELOG.md
       - Änderungen Dashboard und Proxy: zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md
   - Statistik & Auswertung:
