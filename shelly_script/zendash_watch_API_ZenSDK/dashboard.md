@@ -421,6 +421,8 @@ Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an di
 | `/` | Dashboard (`/klassisch` und `/neu` leiten hierher) |
 | `/setup` | Einrichtung: IP und Script-Nummer |
 | `/zeitplan` | [Zeitplan](#zeitplan), braucht `zeitplan.py` |
+| `/diagnose` | [Diagnose](#wenn-es-nicht-klappt): Selbstcheck und Diagnosepaket für den Support (ab 7.0.0) |
+| `/diag_api` | Selbstcheck und Diagnosepaket als JSON (`?namen=1`: Gerätenamen behalten) |
 | `/thingspeak`, `/thingsboard` | Cloud-Upload einrichten ([ThingSpeak](thingspeak.md), [ThingsBoard](thingsboard.md)), braucht `ts_bridge.py` |
 | `/bericht_zendure` | [Bericht der Log-Auswertung](#bericht-der-log-auswertung) |
 | `/proxy_fehler` | Fehlerzähler als JSON |
@@ -439,6 +441,12 @@ Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an di
 ---
 
 ## Wenn es nicht klappt
+
+**Erster Schritt: Diagnose** (ab 7.0.0) – in der Fußzeile des Dashboards neben „Hilfe“, oder direkt `http://<Proxy>:8000/diagnose`.
+
+- **Selbstcheck:** prüft Versionen, Erreichbarkeit des Shellys und der KVS, Geräte offline, Watchdog, Zeitplan, gesperrtes Entladen samt Grund, Zellen unter der Warnschwelle und Fehler beim Zugriff. Rot = Fehler, gelb = Warnung, blau = Hinweis.
+- **Diagnose für den Support:** fasst Versionen, Befunde, Gerätewerte, Zeitplan, `config_api`, `status_api` und die letzten 300 Zeilen des Proxy-Protokolls in einer Textdatei zusammen. Adressen, Seriennummern, Schlüssel, Mailadressen und Benutzernamen in Pfaden werden ersetzt, Gerätenamen wahlweise auch. Vor dem Weitergeben lesen – die Seite zeigt den ganzen Text.
+- **Frage stellen:** öffnet eine neue Frage in den [GitHub-Diskussionen](https://github.com/surfer1264/Zendure-Stuff/discussions) mit Vorlage. Die Diagnosedatei dort anhängen.
 
 | Symptom | Lösung |
 | --- | --- |

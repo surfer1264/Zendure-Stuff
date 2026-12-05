@@ -404,6 +404,8 @@ All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant 
 | `/` | dashboard (`/klassisch` and `/neu` redirect here) |
 | `/setup` | setup: IP and script number |
 | `/zeitplan` | [schedule](#schedule), needs `zeitplan.py` |
+| `/diagnose` | [diagnostics](#if-it-does-not-work): self-check and diagnostics for support (from 7.0.0) |
+| `/diag_api` | self-check and diagnostics as JSON (`?namen=1`: keep device names) |
 | `/thingspeak`, `/thingsboard` | set up cloud upload ([ThingSpeak](thingspeak.md), [ThingsBoard](thingsboard.md)), needs `ts_bridge.py` |
 | `/bericht_zendure` | [log analysis report](#log-analysis-report) |
 | `/proxy_fehler` | error counter as JSON |
@@ -422,6 +424,12 @@ All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant 
 ---
 
 ## If it does not work
+
+**First step: diagnostics** (from 7.0.0) – in the dashboard footer next to "Help", or directly `http://<proxy>:8000/diagnose`.
+
+- **Self-check:** checks versions, reachability of the Shelly and the KVS, devices offline, watchdog, schedule, disabled discharging with its reason, cells below the warning threshold and access errors. Red = error, amber = warning, blue = note.
+- **Diagnostics for support:** collects versions, findings, device values, schedule, `config_api`, `status_api` and the last 300 lines of the proxy log in one text file. Addresses, serial numbers, keys, e-mail addresses and user names in paths are replaced, device names optionally too. Read it before passing it on – the page shows the full text.
+- **Ask a question:** opens a new question in the [GitHub discussions](https://github.com/surfer1264/Zendure-Stuff/discussions) with a template. Attach the diagnostics file there.
 
 | Symptom | Solution |
 | --- | --- |

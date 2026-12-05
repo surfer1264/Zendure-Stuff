@@ -62,6 +62,7 @@ Einrichtungsseite unter /setup.
 """
 
 import base64
+import collections
 import http.server
 import json
 import os
@@ -95,7 +96,7 @@ except ImportError:
 # ts_bridge.py und zeitplan.py tragen dieselbe Nummer als VERSION (ab
 # 6.2.2) - bei jeder neuen Version alle drei mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "6.8.0"
+APP_VERSION = "7.0.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -947,6 +948,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.serve_setup()
             return
 
+        if path == "/diagnose":
+            self._html(DIAG_PAGE)
+            return
+
+        if path == "/diag_api":
+            # Selbstcheck und Diagnosepaket (ab 7.0.0); namen=1: Geraetenamen behalten
+            try:
+                self._json(200, diag_sammeln("namen=1" in query.split("&")))
+            except Exception as e:
+                self._json(500, {"checks": [{"level": "err", "code": "shellyDown", "p": {"e": str(e)[:120]}}],
+                                 "report": "Diagnose fehlgeschlagen: {}".format(e)})
+            return
+
         if path in ("/thingspeak", "/thingsboard"):
             if ts_bridge is None:
                 self.send_error(404, "Cloud-Upload nicht verfuegbar: ts_bridge.py fehlt neben dem Proxy")
@@ -1473,8 +1487,521 @@ def say_always(msg):
         print(msg, flush=True)
 
 
+# ---------------------------------------------------------------
+# Diagnose (ab 7.0.0): Selbstcheck und Diagnosepaket fuer den Support
+# ---------------------------------------------------------------
+# Das Protokoll des Proxys (letzte LOGBUF_MAX Zeilen) wird nur im Speicher
+# mitgeschrieben - die Ausgabe auf der Konsole bleibt unveraendert.
+LOGBUF_MAX = 300
+LOGBUF = collections.deque(maxlen=LOGBUF_MAX)
+DIAG_ZENDASH_DABY = "4.7.0"     # ab dieser Version meldet zendash den Grund einer Sperre
+DIAG_DISCUSSION_URL = "https://github.com/surfer1264/Zendure-Stuff/discussions/new?category=q-a"
+
+
+class LogMitschnitt:
+    """Reicht jede Ausgabe unveraendert weiter und merkt sich die letzten
+    Zeilen mit Uhrzeit fuer das Diagnosepaket."""
+
+    def __init__(self, stream):
+        self._s = stream
+        self._teil = ""
+        self._lock = threading.Lock()
+
+    def write(self, text):
+        self._s.write(text)
+        if text:
+            with self._lock:
+                zeilen = (self._teil + text).split("\n")
+                self._teil = zeilen.pop()
+                stempel = time.strftime("%Y-%m-%d %H:%M:%S ")
+                for z in zeilen:
+                    if z.strip():
+                        LOGBUF.append(stempel + z)
+        return len(text) if text else 0
+
+    def flush(self):
+        self._s.flush()
+
+    def __getattr__(self, name):
+        return getattr(self._s, name)
+
+
+def _ver_tuple(v):
+    try:
+        return tuple(int(x) for x in str(v).split(".")[:3])
+    except (TypeError, ValueError):
+        return None
+
+
+def _laufumgebung():
+    if getattr(sys, "frozen", False):
+        return "Programm (EXE/macOS)"
+    if os.environ.get("ZENDURE_DATA_DIR") == "/data":
+        return "Home-Assistant-App"
+    return "Python-Script"
+
+
+RE_DIAG_IP = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+RE_DIAG_MAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+# Benutzerordner in Pfaden (Windows, macOS, Linux) - enthalten den Anmeldenamen
+RE_DIAG_HOME = re.compile(r"(?i)\b([a-z]:[\\/](?:users|benutzer)[\\/]|/users/|/home/)[^\\/\s]+")
+RE_DIAG_LANG = re.compile(r"(?<![\w-])[A-Za-z0-9]{12,}(?![\w-])")
+
+
+def diag_anonym(text, namen):
+    """Adressen, Mailadressen und lange Schluessel/Seriennummern ersetzen,
+    Geraetenamen (namen: {name: ersatz}) ebenso, wenn uebergeben."""
+    ips = {}
+
+    def ip(m):
+        if m.group(0) not in ips:
+            ips[m.group(0)] = "<IP-{}>".format(len(ips) + 1)
+        return ips[m.group(0)]
+
+    host = CONFIG.get("shelly_ip")
+    if host and not RE_DIAG_IP.fullmatch(str(host)):
+        text = text.replace(str(host), "<Shelly-Adresse>")
+    text = RE_DIAG_IP.sub(ip, text)
+    text = RE_DIAG_MAIL.sub("<Mail>", text)
+    text = RE_DIAG_HOME.sub(lambda m: m.group(1) + "<Benutzer>", text)
+
+    def lang(m):
+        s = m.group(0)
+        # Schluessel, Tokens, Seriennummern: Ziffern UND Buchstaben
+        if any(c.isdigit() for c in s) and any(c.isalpha() for c in s):
+            return "<SCHLUESSEL>"
+        return s
+
+    text = RE_DIAG_LANG.sub(lang, text)
+    for name in sorted(namen, key=len, reverse=True):
+        if name and len(name) >= 3:
+            text = text.replace(name, namen[name])
+    return text
+
+
+# Texte der Befunde fuer das Diagnosepaket (die Seite uebersetzt selbst)
+DIAG_TEXTE = {
+    "setup": "Proxy noch nicht eingerichtet (Dashboard-Shelly fehlt)",
+    "proxyFiles": "Proxy-Dateien aus verschiedenen Versionen: {d}",
+    "shellyDown": "Dashboard-Shelly nicht erreichbar: {e}",
+    "kvsBad": "zendash kann die KVS nicht lesen - Netz zum Regel-Shelly gestoert?",
+    "zendashUpdate": "zendash {v} - neuere Version {n} verfuegbar",
+    "zendashOldDaBy": "zendash {v}: Grund einer Entladesperre erst ab {n}",
+    "devOffline": "{d}: nicht erreichbar",
+    "wdOff": "Watchdog im zendash-Script ist aus - der Zeitplan schaltet nicht",
+    "noWatch": "{d}: vom Watchdog nicht ueberwacht (watch: false) - der Zeitplan schaltet dieses Geraet nicht",
+    "planErr": "Zeitplan: {e}",
+    "planStale": "Zeitplan: letzter Durchlauf vor {m} min",
+    "daLocked": "{d}: Entladen gesperrt{g}",
+    "cellLow": "{d}: schwaechste Zelle {v} V unter der Warnschwelle {w} V",
+    "empty": "{d}: leer (socLimit 2), Entladen vom Geraet gesperrt",
+    "socSetCalib": "{d}: Ladegrenze am Geraet {v} % - Auto-Kalibrierung nicht moeglich",
+    "calibRun": "{d}: Auto-Kalibrierung laeuft",
+    "errorsToday": "Heute {n} Fehler beim Zugriff auf den Shelly, zuletzt {z} ({a})",
+    "allOk": "Keine Auffaelligkeiten gefunden",
+}
+DIAG_GRUND = {"volt": "Spannungssperre", "plan": "Zeitplan", "dash": "von Hand", "ext": "extern (z. B. Home Assistant)"}
+
+
+def diag_sammeln(namen_behalten=False):
+    """Selbstcheck + Diagnosepaket. Gibt {"checks": [...], "report": text}."""
+    checks = []
+
+    def befund(stufe, code, **p):
+        checks.append({"level": stufe, "code": code, "p": p})
+
+    if not is_configured():
+        befund("err", "setup")
+        return {"checks": checks, "report": "Proxy noch nicht eingerichtet.", "created": time.strftime("%Y-%m-%d %H:%M:%S")}
+
+    # Versionen der Proxy-Dateien
+    falsch = [z.strip() for z in modul_versionen() if "WARNUNG" in z]
+    if falsch:
+        befund("err", "proxyFiles", d="; ".join(falsch))
+
+    cfg = st = None
+    try:
+        cfg = json.loads(shelly_get("config_api", "", CONFIG_TIMEOUT).decode("utf-8"))
+    except Exception as e:
+        befund("err", "shellyDown", e=str(e)[:120])
+    try:
+        st = json.loads(shelly_get("status_api", "bg=read").decode("utf-8"))
+    except Exception as e:
+        if cfg is not None:
+            befund("err", "shellyDown", e=str(e)[:120])
+    cfg = cfg if isinstance(cfg, dict) else {}
+    st = st if isinstance(st, dict) else {}
+    if cfg.get("kvs") is False:
+        befund("err", "kvsBad")
+
+    # zendash-Version
+    zv = cfg.get("version")
+    with VERSIONS_LOCK:
+        m = VERSIONS["manifest"] or {}
+    scripts = m.get("scripts") or {}
+    neu_z = (scripts.get("zdmc-zendash-watch") or {}).get("version")
+    neu_c = (scripts.get("zdmc-controller") or {}).get("version")
+    if zv and neu_z and _ver_tuple(neu_z) and _ver_tuple(zv) and _ver_tuple(neu_z) > _ver_tuple(zv):
+        befund("info", "zendashUpdate", v=zv, n=neu_z)
+    if zv and _ver_tuple(zv) and _ver_tuple(zv) < _ver_tuple(DIAG_ZENDASH_DABY):
+        befund("info", "zendashOldDaBy", v=zv, n=DIAG_ZENDASH_DABY)
+
+    # Geraete
+    devs = [d for d in cfg.get("devices") or [] if isinstance(d, dict)]
+    hubs = {h.get("id"): h for h in st.get("hubs") or [] if isinstance(h, dict)}
+    wd = cfg.get("watchdog") or {}
+    namen = {}
+    for k, d in enumerate(devs):
+        if d.get("label"):
+            namen[str(d.get("label"))] = "Geraet {}".format(k + 1)
+
+    def nm(d):
+        lbl = d.get("label") or "dev{}".format(d.get("id"))
+        return lbl if namen_behalten else namen.get(str(lbl), lbl)
+
+    plan = zs = None
+    plan_an = False
+    if zeitplan is not None:
+        try:
+            zs = zeitplan.state()
+            plan = zs.get("plan") or {}
+            plan_an = bool(zs.get("active"))
+        except Exception as e:
+            befund("err", "planErr", e=str(e)[:120])
+    if plan_an and wd and not wd.get("enabled"):
+        befund("warn", "wdOff")
+    calib_on = {}
+    for x in ((plan or {}).get("calib") or {}).get("devices") or []:
+        if (plan or {}).get("calib", {}).get("enabled") and x.get("on"):
+            calib_on[x.get("id")] = True
+    calib_run = set(d.get("id") for d in ((zs or {}).get("calib") or {}).get("devices") or [] if d.get("running"))
+
+    for d in devs:
+        i = d.get("id")
+        h = hubs.get(i) or {}
+        if h.get("online") is False:
+            befund("warn", "devOffline", d=nm(d))
+            continue
+        if plan_an and not d.get("watch") and i not in (plan or {}).get("excluded", []):
+            befund("info", "noWatch", d=nm(d))
+        if i in calib_run:
+            befund("info", "calibRun", d=nm(d))
+        if not d.get("dischargeAllowed") and not (not d.get("reverse") and float(d.get("inputLimit") or 0) > 0):
+            befund("info", "daLocked", d=nm(d), g=d.get("daBy") or "")
+        if h.get("socLimit") == 2:
+            befund("info", "empty", d=nm(d))
+        mv = h.get("minVol")
+        warn = wd.get("minVoltWarn")
+        if d.get("watch") and isinstance(mv, (int, float)) and mv > 0 and isinstance(warn, (int, float)) and mv / 100.0 < warn:
+            befund("err", "cellLow", d=nm(d), v="%.2f" % (mv / 100.0), w="%.2f" % warn)
+        ss = h.get("socSet")
+        if calib_on.get(i) and isinstance(ss, (int, float)) and ss < 100:
+            befund("warn", "socSetCalib", d=nm(d), v="%g" % ss)
+
+    if zs is not None and plan_an:
+        if zs.get("error"):
+            befund("err", "planErr", e=str(zs.get("error"))[:160])
+        last = (getattr(zeitplan, "_rt", {}) or {}).get("last_run")
+        if isinstance(last, (int, float)) and time.time() - last > 300:
+            befund("warn", "planStale", m=int((time.time() - last) // 60))
+
+    fs = fehler_stand()
+    if fs.get("gesamt"):
+        lz = fs.get("letzter") or {}
+        befund("warn", "errorsToday", n=fs["gesamt"], z=lz.get("zeit", "?"), a=lz.get("art", "?"))
+    if not any(c["level"] in ("warn", "err") for c in checks):
+        befund("ok", "allOk")
+
+    # ---- Diagnosepaket (Text fuer den Support, deutsch) ----
+    L = []
+    L.append("Zendure-Diagnose - erstellt {} (Uhrzeit des Proxys)".format(time.strftime("%Y-%m-%d %H:%M:%S")))
+    L.append("Geraetenamen: " + ("im Original" if namen_behalten else "ersetzt (Geraet 1, 2, ...)") +
+             " - Adressen, Seriennummern und Schluessel sind ersetzt.")
+    L.append("")
+    L.append("== Umgebung ==")
+    L.append("Proxy {} ({}), Python {}, {}".format(APP_VERSION, _laufumgebung(), sys.version.split()[0], sys.platform))
+    for z in modul_versionen():
+        L.append("  " + z.strip())
+    L.append("zendash {}{}".format(zv or "?", " (neueste {})".format(neu_z) if neu_z else ""))
+    L.append("Controller: Version nicht abfragbar{}".format(" (neueste {})".format(neu_c) if neu_c else ""))
+    L.append("Watchdog: {}{}".format("an" if wd.get("enabled") else "aus",
+                                    ", Warnschwelle {} V, Freigabe {} V".format(wd.get("minVoltWarn"), wd.get("minVoltReset"))
+                                    if wd.get("enabled") else ""))
+    if ts_bridge is not None:
+        try:
+            L.append("Cloud-Upload: ThingSpeak {}, ThingsBoard {}".format(
+                "an" if ts_bridge._ts_active() else "aus", "an" if ts_bridge._tb_active() else "aus"))
+        except Exception:
+            pass
+    L.append("")
+    L.append("== Befunde ==")
+    for c in checks:
+        p = dict(c["p"])
+        if c["code"] == "daLocked":
+            p["g"] = " (Grund: {})".format(DIAG_GRUND.get(p.get("g"), p.get("g"))) if p.get("g") else " (Grund unbekannt)"
+        L.append("[{}] {}".format(c["level"].upper(), DIAG_TEXTE.get(c["code"], c["code"]).format(**p)))
+    L.append("")
+    L.append("== Geraete ==")
+    for d in devs:
+        h = hubs.get(d.get("id")) or {}
+        L.append("{}: {}, SoC {} %, Leistung {} W, acMode {}, socLimit {}, socSet {}, minSoc {} (am Geraet {}), "
+                 "Entladen {}{}, Laden vom Netz {}, inputLimit {}, schwaechste Zelle {}, watch {}".format(
+                     nm(d), "online" if h.get("online") else "offline", h.get("soc"), h.get("power"), h.get("acMode"),
+                     h.get("socLimit"), h.get("socSet"), d.get("minSoc"), h.get("minSocHw"),
+                     "erlaubt" if d.get("dischargeAllowed") else "gesperrt",
+                     "" if d.get("dischargeAllowed") or not d.get("daBy") else " ({})".format(DIAG_GRUND.get(d.get("daBy"), d.get("daBy"))),
+                     "erlaubt" if d.get("reverse") else "gesperrt", d.get("inputLimit"),
+                     "%.2f V" % (h["minVol"] / 100.0) if isinstance(h.get("minVol"), (int, float)) and h.get("minVol") else "?",
+                     "ja" if d.get("watch") else "nein"))
+    if zs is not None:
+        L.append("")
+        L.append("== Zeitplan ==")
+        try:
+            L.append("Plan: " + zeitplan.describe())
+            tage = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
+            wd_nr, nx = zs.get("weekday"), zs.get("next") or {}
+            L.append("Jetzt: {} {}, Modus {}, naechster Wechsel {}".format(
+                tage[wd_nr - 1] if isinstance(wd_nr, int) and 1 <= wd_nr <= 7 else "?", zs.get("now"),
+                zs.get("mode") or "-",
+                "{} (in {} Tagen)".format(nx.get("time"), nx.get("days")) if nx.get("time") else "-"))
+            for d in zs.get("devices") or []:
+                L.append("  {}: {}".format(nm(d), d.get("state")))
+            L.append("minSoc-Reserve: " + zeitplan.minsoc_describe())
+            if hasattr(zeitplan, "calib_describe"):
+                L.append("Auto-Kalibrierung: " + zeitplan.calib_describe())
+        except Exception as e:
+            L.append("nicht lesbar: {}".format(e))
+    L.append("")
+    L.append("== Fehler heute ==")
+    L.append(json.dumps(fs, ensure_ascii=False))
+    L.append("")
+    L.append("== config_api ==")
+    L.append(json.dumps(cfg, ensure_ascii=False, indent=1))
+    L.append("")
+    L.append("== status_api ==")
+    L.append(json.dumps(st, ensure_ascii=False, indent=1))
+    L.append("")
+    L.append("== Proxy-Protokoll (letzte {} Zeilen) ==".format(len(LOGBUF)))
+    L.extend(list(LOGBUF))
+
+    report = diag_anonym("\n".join(L), {} if namen_behalten else namen)
+    return {"checks": [dict(c, p=json.loads(diag_anonym(json.dumps(c["p"], ensure_ascii=False),
+                                                        {} if namen_behalten else namen))) for c in checks],
+            "report": report, "created": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "discussionUrl": DIAG_DISCUSSION_URL}
+
+DIAG_PAGE = r"""<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<script>(function(){var d=document.documentElement,s=null,f=null;
+  try{s=localStorage.getItem('zendash_b_theme');f=localStorage.getItem('zendash_b_fontsize');}catch(e){}
+  try{if(s!=='dark'&&s!=='light')s=(window.matchMedia&&!window.matchMedia('(prefers-color-scheme: dark)').matches)?'light':'dark';
+    d.setAttribute('data-theme',s);}catch(e){}
+  f=f||'large';if(f!=='normal')d.setAttribute('data-fontsize',f);})();</script>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1220">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<title>Zendure Grid · Diagnose</title>
+<style>
+  :root{ --teal:#4FD1C5; --teal-deep:#1FA394; --radius-lg:1.25rem; --radius-sm:.625rem; --tap:2.75rem; }
+  html[data-theme="dark"]{ color-scheme:dark; --bg:#0B1220; --surface:#141E33; --surface-2:#1B2740; --border:rgba(255,255,255,0.08);
+    --text:#EAF0F6; --text-muted:#8B9BB4; --shadow:0 10px 30px rgba(0,0,0,0.35);
+    --ok:#4FD1C5; --warn:#F2A93B; --err:#F0776B; --info:#8CC8FF; }
+  html[data-theme="light"]{ color-scheme:light; --bg:#EEF3F1; --surface:#FFFFFF; --surface-2:#F3F7F6; --border:rgba(15,23,32,0.08);
+    --text:#10192B; --text-muted:#536379; --shadow:0 10px 24px rgba(20,30,45,0.10);
+    --ok:#1B6F68; --warn:#8A5608; --err:#CF2E22; --info:#24589E; }
+  *{box-sizing:border-box;} html,body{margin:0;padding:0;}
+  html{ font-size:100%; background:var(--bg); }
+  html[data-fontsize="large"]{ font-size:115%; } html[data-fontsize="xlarge"]{ font-size:130%; } html[data-fontsize="xxlarge"]{ font-size:150%; }
+  body{ font-family:'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color:var(--text); background:var(--bg); }
+  .app{ min-height:100vh; padding:calc(1.25rem + env(safe-area-inset-top, 0px)) 16px 3.75rem; }
+  .shell{ max-width:44rem; margin:0 auto; }
+  :focus-visible{ outline:2px solid var(--teal); outline-offset:3px; }
+  h1,h2{ margin:0; font:inherit; }
+  header{ display:flex; align-items:center; gap:.75rem; padding:.25rem .25rem 1.25rem; }
+  .back{ display:inline-flex; align-items:center; justify-content:center; min-width:var(--tap); height:var(--tap); border-radius:999px;
+    background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow); color:var(--text); text-decoration:none; font-size:1.1rem; }
+  .word{ font-family:'IBM Plex Mono', monospace; font-weight:600; letter-spacing:.14em; text-transform:uppercase; font-size:1.1rem; }
+  .word span{ color:var(--teal); }
+  .sub{ font-size:.82rem; color:var(--text-muted); }
+  .section-title{ font-size:.8rem; color:var(--text-muted); letter-spacing:.08em; text-transform:uppercase; margin:1.75rem .25rem .75rem; }
+  .card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow); padding:1rem 1.125rem; }
+  .chk{ display:flex; gap:.625rem; align-items:flex-start; padding:.5rem 0; font-size:.9rem; line-height:1.45; }
+  .chk + .chk{ border-top:1px solid var(--border); }
+  .dot{ flex:0 0 .75rem; height:.75rem; border-radius:50%; margin-top:.3rem; }
+  .dot.ok{ background:var(--ok); } .dot.warn{ background:var(--warn); } .dot.err{ background:var(--err); } .dot.info{ background:var(--info); }
+  .note{ font-size:.8rem; color:var(--text-muted); margin-top:.625rem; line-height:1.45; }
+  .btns{ display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.875rem; }
+  .btn{ font:inherit; font-size:.88rem; font-weight:600; color:var(--text); background:var(--surface-2); border:1px solid var(--border);
+    border-radius:var(--radius-sm); min-height:var(--tap); padding:.5rem .875rem; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; }
+  .btn.ok{ background:var(--teal-deep); color:#06201D; border-color:transparent; }
+  .btn[disabled]{ opacity:.5; cursor:default; }
+  .btns[hidden]{ display:none; }
+  .opt{ display:flex; align-items:center; gap:.5rem; font-size:.88rem; margin-top:.75rem; }
+  textarea{ width:100%; min-height:18rem; margin-top:.875rem; font-family:'IBM Plex Mono', ui-monospace, monospace; font-size:.75rem;
+    color:var(--text); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:.625rem; }
+  textarea[hidden]{ display:none; }
+  ol{ margin:.5rem 0 0; padding-left:1.25rem; font-size:.86rem; line-height:1.55; color:var(--text-muted); }
+  .toast{ position:fixed; left:50%; bottom:calc(1rem + env(safe-area-inset-bottom, 0px)); transform:translate(-50%, .75rem); max-width:calc(100vw - 32px);
+    background:var(--text); color:var(--bg); border-radius:var(--radius-sm); padding:.625rem 1rem; font-size:.86rem; opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease; }
+  .toast.show{ opacity:1; transform:translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="app"><div class="shell">
+  <header>
+    <a class="back" href="./" id="back">←</a>
+    <div><h1 class="word">Diag<span>nose</span></h1><div class="sub" data-t="sub"></div></div>
+  </header>
+
+  <h2 class="section-title" data-t="checkTitle"></h2>
+  <div class="card">
+    <div id="checks" aria-live="polite"></div>
+    <div class="btns"><button type="button" class="btn" id="again" data-t="again"></button></div>
+  </div>
+
+  <h2 class="section-title" data-t="packTitle"></h2>
+  <div class="card">
+    <div class="note" style="margin-top:0" data-t="packHint"></div>
+    <label class="opt"><input type="checkbox" id="names"> <span data-t="keepNames"></span></label>
+    <div class="btns"><button type="button" class="btn ok" id="make" data-t="make"></button></div>
+    <textarea id="report" readonly hidden spellcheck="false" aria-label="Diagnose"></textarea>
+    <div class="btns" id="packBtns" hidden>
+      <button type="button" class="btn" id="copy" data-t="copy"></button>
+      <button type="button" class="btn" id="dl" data-t="download"></button>
+    </div>
+  </div>
+
+  <h2 class="section-title" data-t="askTitle"></h2>
+  <div class="card">
+    <ol id="askSteps"></ol>
+    <div class="btns"><a class="btn ok" id="ask" target="_blank" rel="noopener" data-t="ask"></a></div>
+  </div>
+</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  'use strict';
+  var T = {
+    de: { sub:'Selbstcheck und Hilfe bei Problemen', back:'Zurück zum Dashboard', checkTitle:'Selbstcheck', again:'Erneut prüfen', checking:'Prüfe …',
+      packTitle:'Diagnose für den Support', make:'Diagnose erstellen', copy:'Kopieren', download:'Herunterladen', copied:'In die Zwischenablage kopiert',
+      packHint:'Fasst Versionen, Befunde, Gerätewerte, Zeitplan und die letzten Zeilen des Proxy-Protokolls zusammen. Adressen, Seriennummern, Schlüssel und Mailadressen werden ersetzt. Bitte vor dem Weitergeben lesen – du siehst genau, was drinsteht.',
+      keepNames:'Gerätenamen behalten (sonst „Gerät 1“, „Gerät 2“ …)', askTitle:'Frage stellen', ask:'Frage auf GitHub stellen',
+      steps:['Diagnose oben erstellen und herunterladen.','Auf „Frage auf GitHub stellen“ tippen (GitHub-Konto nötig).','Beschreiben: Was ist passiert, wann, was hast du erwartet?','Die Diagnosedatei per Ziehen in das Textfeld anhängen.'],
+      askBody:'**Was ist passiert?**\n\n**Wann (Datum, Uhrzeit)?**\n\n**Was hätte passieren sollen?**\n\n**Diagnose:** Datei aus dem Dashboard (Diagnose → Herunterladen) hier anhängen.\n',
+      loadFail:'Proxy nicht erreichbar: {e}',
+      c:{ setup:'Proxy noch nicht eingerichtet – Dashboard-Shelly fehlt', proxyFiles:'Proxy-Dateien aus verschiedenen Versionen: {d}', shellyDown:'Dashboard-Shelly nicht erreichbar: {e}',
+        kvsBad:'zendash kann die KVS nicht lesen – Netz zum Regel-Shelly gestört?', zendashUpdate:'zendash {v} – neuere Version {n} verfügbar (Configurator)',
+        zendashOldDaBy:'zendash {v}: den Grund einer Entladesperre zeigt das Dashboard erst ab {n}', devOffline:'{d}: nicht erreichbar',
+        wdOff:'Watchdog im zendash-Script ist aus – der Zeitplan schaltet nicht', noWatch:'{d}: vom Watchdog nicht überwacht (watch: false) – der Zeitplan schaltet dieses Gerät nicht',
+        planErr:'Zeitplan: {e}', planStale:'Zeitplan: letzter Durchlauf vor {m} min – läuft der Proxy durchgehend?', daLocked:'{d}: Entladen gesperrt{g}',
+        cellLow:'{d}: schwächste Zelle {v} V unter der Warnschwelle {w} V', empty:'{d}: leer – das Gerät sperrt das Entladen (socLimit 2)',
+        socSetCalib:'{d}: Ladegrenze am Gerät {v} % – Auto-Kalibrierung nicht möglich', calibRun:'{d}: Auto-Kalibrierung läuft',
+        errorsToday:'Heute {n} Fehler beim Zugriff auf den Shelly, zuletzt {z} ({a})', allOk:'Keine Auffälligkeiten gefunden' },
+      g:{ volt:' – Spannungssperre', plan:' – Zeitplan', dash:' – von Hand', ext:' – extern (z. B. Home Assistant)' } },
+    en: { sub:'Self-check and help with problems', back:'Back to the dashboard', checkTitle:'Self-check', again:'Check again', checking:'Checking …',
+      packTitle:'Diagnostics for support', make:'Create diagnostics', copy:'Copy', download:'Download', copied:'Copied to the clipboard',
+      packHint:'Collects versions, findings, device values, schedule and the latest lines of the proxy log. Addresses, serial numbers, keys and e-mail addresses are replaced. Please read it before passing it on – you see exactly what it contains.',
+      keepNames:'Keep device names (otherwise "Gerät 1", "Gerät 2" …)', askTitle:'Ask a question', ask:'Ask on GitHub',
+      steps:['Create and download the diagnostics above.','Tap "Ask on GitHub" (GitHub account needed).','Describe what happened, when, and what you expected.','Attach the diagnostics file by dragging it into the text box.'],
+      askBody:'**What happened?**\n\n**When (date, time)?**\n\n**What should have happened?**\n\n**Diagnostics:** attach the file from the dashboard (Diagnostics → Download) here.\n',
+      loadFail:'Proxy not reachable: {e}',
+      c:{ setup:'Proxy not set up yet – dashboard Shelly missing', proxyFiles:'Proxy files from different versions: {d}', shellyDown:'Dashboard Shelly not reachable: {e}',
+        kvsBad:'zendash cannot read the KVS – network to the control Shelly disturbed?', zendashUpdate:'zendash {v} – newer version {n} available (Configurator)',
+        zendashOldDaBy:'zendash {v}: the dashboard shows the reason for a discharge lock from {n}', devOffline:'{d}: not reachable',
+        wdOff:'Watchdog in the zendash script is off – the schedule doesn’t switch', noWatch:'{d}: not monitored by the watchdog (watch: false) – the schedule doesn’t switch this device',
+        planErr:'Schedule: {e}', planStale:'Schedule: last run {m} min ago – is the proxy running continuously?', daLocked:'{d}: discharge disabled{g}',
+        cellLow:'{d}: weakest cell {v} V below the warning threshold {w} V', empty:'{d}: empty – the device blocks discharging (socLimit 2)',
+        socSetCalib:'{d}: charge limit on the device {v} % – auto calibration not possible', calibRun:'{d}: auto calibration running',
+        errorsToday:'{n} errors accessing the Shelly today, last at {z} ({a})', allOk:'No issues found' },
+      g:{ volt:' – voltage lock', plan:' – schedule', dash:' – by hand', ext:' – external (e.g. Home Assistant)' } },
+    fr: { sub:'Autocontrôle et aide en cas de problème', back:'Retour au tableau de bord', checkTitle:'Autocontrôle', again:'Vérifier à nouveau', checking:'Vérification …',
+      packTitle:'Diagnostic pour le support', make:'Créer le diagnostic', copy:'Copier', download:'Télécharger', copied:'Copié dans le presse-papiers',
+      packHint:'Rassemble les versions, constats, valeurs des appareils, le planning et les dernières lignes du journal du proxy. Les adresses, numéros de série, clés et adresses e-mail sont remplacés. Merci de le lire avant de le transmettre – tu vois exactement ce qu’il contient.',
+      keepNames:'Garder les noms des appareils (sinon « Gerät 1 », « Gerät 2 » …)', askTitle:'Poser une question', ask:'Poser la question sur GitHub',
+      steps:['Créer et télécharger le diagnostic ci-dessus.','Toucher « Poser la question sur GitHub » (compte GitHub nécessaire).','Décrire ce qui s’est passé, quand, et ce que tu attendais.','Joindre le fichier de diagnostic en le glissant dans la zone de texte.'],
+      askBody:'**Que s’est-il passé ?**\n\n**Quand (date, heure) ?**\n\n**Qu’aurait-il dû se passer ?**\n\n**Diagnostic :** joindre ici le fichier du tableau de bord (Diagnostic → Télécharger).\n',
+      loadFail:'Proxy injoignable : {e}',
+      c:{ setup:'Proxy pas encore configuré – Shelly du tableau de bord manquant', proxyFiles:'Fichiers du proxy de versions différentes : {d}', shellyDown:'Shelly du tableau de bord injoignable : {e}',
+        kvsBad:'zendash ne peut pas lire le KVS – réseau vers le Shelly de régulation perturbé ?', zendashUpdate:'zendash {v} – version plus récente {n} disponible (Configurator)',
+        zendashOldDaBy:'zendash {v} : le tableau de bord affiche la raison d’un blocage de décharge à partir de {n}', devOffline:'{d} : injoignable',
+        wdOff:'Le watchdog du script zendash est arrêté – le planning ne commute pas', noWatch:'{d} : non surveillé par le watchdog (watch: false) – le planning ne commute pas cet appareil',
+        planErr:'Planning : {e}', planStale:'Planning : dernier passage il y a {m} min – le proxy tourne-t-il en permanence ?', daLocked:'{d} : décharge désactivée{g}',
+        cellLow:'{d} : cellule la plus faible {v} V sous le seuil d’alerte {w} V', empty:'{d} : vide – l’appareil bloque la décharge (socLimit 2)',
+        socSetCalib:'{d} : limite de charge de l’appareil {v} % – calibrage automatique impossible', calibRun:'{d} : calibrage automatique en cours',
+        errorsToday:'Aujourd’hui {n} erreurs d’accès au Shelly, dernière à {z} ({a})', allOk:'Aucune anomalie trouvée' },
+      g:{ volt:' – blocage tension', plan:' – planning', dash:' – à la main', ext:' – externe (p. ex. Home Assistant)' } }
+  };
+  var lang = 'en';
+  try { var sv = localStorage.getItem('zendash_lang'); if (T[sv]) lang = sv; else throw 0; }
+  catch (e) { var nl = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+    for (var li = 0; li < nl.length; li++) { var b = String(nl[li] || '').slice(0, 2).toLowerCase(); if (T[b]) { lang = b; break; } } }
+  document.documentElement.setAttribute('lang', lang);
+  var L = T[lang];
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function fill(s, p){ return String(s).replace(/\{(\w+)\}/g, function(m, k){ return p && p[k] !== undefined ? p[k] : m; }); }
+  var toastTimer = null;
+  function toast(msg){ var e = $('toast'); e.textContent = msg; e.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function(){ e.classList.remove('show'); }, 2600); }
+  document.querySelectorAll('[data-t]').forEach(function(el){ el.textContent = L[el.getAttribute('data-t')] || ''; });
+  $('back').setAttribute('aria-label', L.back);
+  $('askSteps').innerHTML = L.steps.map(function(s){ return '<li>' + esc(s) + '</li>'; }).join('');
+  var ORDER = { err:0, warn:1, info:2, ok:3 };
+
+  function load(withNames){
+    return fetch('diag_api?namen=' + (withNames ? '1' : '0'), { cache:'no-store' }).then(function(r){
+      if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  function showChecks(){
+    $('checks').innerHTML = '<div class="chk"><span class="note" style="margin:0">' + esc(L.checking) + '</span></div>';
+    load(true).then(function(j){
+      var list = (j.checks || []).slice().sort(function(a, b){ return ORDER[a.level] - ORDER[b.level]; });
+      $('checks').innerHTML = list.map(function(c){
+        var p = Object.assign({}, c.p || {});
+        if (c.code === 'daLocked') p.g = L.g[p.g] || '';
+        if (lang !== 'en') ['v', 'w'].forEach(function(k){ if (typeof p[k] === 'string' && /^\d+\.\d+$/.test(p[k])) p[k] = p[k].replace('.', ','); });
+        return '<div class="chk"><span class="dot ' + esc(c.level) + '" aria-hidden="true"></span><span>' + esc(fill(L.c[c.code] || c.code, p)) + '</span></div>';
+      }).join('');
+    }).catch(function(e){ $('checks').innerHTML = '<div class="chk"><span class="dot err"></span><span>' + esc(fill(L.loadFail, { e:e.message })) + '</span></div>'; });
+  }
+  var created = '';
+  $('again').addEventListener('click', showChecks);
+  $('make').addEventListener('click', function(){
+    var btn = $('make'); btn.disabled = true;
+    load($('names').checked).then(function(j){
+      created = (j.created || '').replace(/[^0-9]/g, '').slice(0, 12);
+      $('report').value = j.report || ''; $('report').hidden = false; $('packBtns').hidden = false;
+    }).catch(function(e){ toast(fill(L.loadFail, { e:e.message })); }).then(function(){ btn.disabled = false; });
+  });
+  $('copy').addEventListener('click', function(){
+    var t = $('report');
+    (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function(){ toast(L.copied); },
+      function(){ t.focus(); t.select(); try { document.execCommand('copy'); toast(L.copied); } catch (e) {} });
+  });
+  $('dl').addEventListener('click', function(){
+    var blob = new Blob([$('report').value], { type:'text/plain;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'zendure-diagnose-' + (created || 'jetzt') + '.txt';
+    document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  });
+  $('ask').href = 'https://github.com/surfer1264/Zendure-Stuff/discussions/new?category=q-a&body=' + encodeURIComponent(L.askBody);
+  showChecks();
+})();
+</script>
+</body>
+</html>
+"""
+
+
 def main():
     parse_args()
+    # Diagnose (ab 7.0.0): letzte Zeilen der Ausgabe mitschreiben, Konsole unveraendert
+    if sys.stdout is not None:
+        sys.stdout = LogMitschnitt(sys.stdout)
+    if sys.stderr is not None:
+        sys.stderr = LogMitschnitt(sys.stderr)
     load_config()
     einspeisung_laden()
 

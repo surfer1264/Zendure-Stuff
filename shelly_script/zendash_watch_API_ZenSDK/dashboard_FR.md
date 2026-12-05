@@ -404,6 +404,8 @@ Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Ho
 | `/` | tableau de bord (`/klassisch` et `/neu` y redirigent) |
 | `/setup` | configuration : IP et numéro de script |
 | `/zeitplan` | [planning](#planning), nécessite `zeitplan.py` |
+| `/diagnose` | [diagnostic](#en-cas-de-problème) : autocontrôle et diagnostic pour le support (à partir de 7.0.0) |
+| `/diag_api` | autocontrôle et diagnostic en JSON (`?namen=1` : garder les noms des appareils) |
 | `/thingspeak`, `/thingsboard` | configurer l'envoi vers le cloud ([ThingSpeak](thingspeak.md), [ThingsBoard](thingsboard.md)), nécessite `ts_bridge.py` |
 | `/bericht_zendure` | [rapport de l'analyse des journaux](#rapport-de-lanalyse-des-journaux) |
 | `/proxy_fehler` | compteur d'erreurs en JSON |
@@ -422,6 +424,12 @@ Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Ho
 ---
 
 ## En cas de problème
+
+**Première étape : diagnostic** (à partir de 7.0.0) – dans le pied de page du tableau de bord à côté de « Aide », ou directement `http://<proxy>:8000/diagnose`.
+
+- **Autocontrôle :** vérifie les versions, l'accès au Shelly et au KVS, les appareils hors ligne, le watchdog, le planning, la décharge désactivée avec sa raison, les cellules sous le seuil d'alerte et les erreurs d'accès. Rouge = erreur, orange = avertissement, bleu = remarque.
+- **Diagnostic pour le support :** rassemble versions, constats, valeurs des appareils, planning, `config_api`, `status_api` et les 300 dernières lignes du journal du proxy dans un fichier texte. Adresses, numéros de série, clés, adresses e-mail et noms d'utilisateur dans les chemins sont remplacés, les noms des appareils au choix aussi. À lire avant de le transmettre – la page affiche le texte complet.
+- **Poser une question :** ouvre une nouvelle question dans les [discussions GitHub](https://github.com/surfer1264/Zendure-Stuff/discussions) avec un modèle. Y joindre le fichier de diagnostic.
 
 | Symptôme | Solution |
 | --- | --- |

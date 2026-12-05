@@ -1182,6 +1182,7 @@
         <span id="versionLine">v–</span>
         <span id="fehlerLine" hidden></span>
         <a id="helpLink" href="https://surfer1264.github.io/Zendure-Stuff/zendash_watch_API_ZenSDK/dashboard/" target="_blank" rel="noopener" data-i18n="helpLink" data-i18n-href="helpUrl" data-i18n-title="helpTitle" title="Anleitung zum Dashboard">Hilfe</a>
+        <a id="diagLink" href="diagnose" data-i18n="diagLink" data-i18n-title="diagTitle" title="Selbstcheck und Diagnose für den Support">Diagnose</a>
         <button type="button" class="foot-more" id="footMoreBtn" aria-expanded="false" aria-controls="footMore"><span data-i18n="footMore">Mehr</span> <span class="caret" aria-hidden="true">▾</span></button>
       </div>
       <div class="meta-line foot-api">
@@ -1233,7 +1234,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "6.8.0";
+  const APP_VERSION = "7.0.0";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -1714,6 +1715,7 @@
     ogOff: 'Aus', ogOn: 'Ein', ogEco: 'Öko', ogOffDesc: 'Steckdose stromlos', ogOnDesc: 'Dauerhaft eingeschaltet', ogEcoDesc: 'Soll sich bei Leerlauf selbst abschalten',
     ogHw: 'Am Gerät: {m}', ogNoKvs: 'noch nicht in der KVS – das Regel-Script ändert am Gerät nichts',
     plainOg: 'Offgrid am Gerät {m}', flagOgDiff: 'abweichend, KVS {kvs}', techOg: 'Offgrid KVS / Gerät', techPackLow: 'Kühlstes Pack', heatOn: 'Heizung an', heatOff: 'Heizung aus',
+    diagLink: 'Diagnose', diagTitle: 'Selbstcheck und Diagnose für den Support',
     flagDischargeOff: 'Entladen gesperrt', byVolt: 'Spannungssperre', byPlan: 'Zeitplan', byDash: 'von Hand', byExt: 'extern (z. B. Home Assistant)',
     flagCellLow: 'Zelle unter Warnschwelle ({v} V < {w} V)', planVoltLock: 'Plan · Spannungssperre',
     helpDaBy: 'Wer das Entladen gesperrt hat (zendash ab 4.7.0): Spannungssperre = Watchdog wegen zu niedriger Zellspannung, Zeitplan = Proxy nach Plan, von Hand = Schalter im Dashboard, extern = ein anderes Programm über die API, z. B. Home Assistant. Nach einem Neustart von zendash ist der Grund bis zum nächsten Schreiben unbekannt.', flagChargeOff: 'Laden aus dem Netz gesperrt', flagManualOn: 'manuelles Laden aktiv · Regelung pausiert',
@@ -1753,6 +1755,7 @@
     ogOff: 'Off', ogOn: 'On', ogEco: 'Eco', ogOffDesc: 'Socket without power', ogOnDesc: 'Always on', ogEcoDesc: 'Should switch itself off when idle',
     ogHw: 'On device: {m}', ogNoKvs: 'not in the KVS yet – the control script leaves the device unchanged',
     plainOg: 'Off-grid on device {m}', flagOgDiff: 'differs, KVS {kvs}', techOg: 'Off-grid KVS / device', techPackLow: 'Coolest pack', heatOn: 'heater on', heatOff: 'heater off',
+    diagLink: 'Diagnostics', diagTitle: 'Self-check and diagnostics for support',
     flagDischargeOff: 'discharge disabled', byVolt: 'voltage lock', byPlan: 'schedule', byDash: 'by hand', byExt: 'external (e.g. Home Assistant)',
     flagCellLow: 'cell below warning threshold ({v} V < {w} V)', planVoltLock: 'Schedule · voltage lock',
     helpDaBy: 'Who disabled discharging (zendash 4.7.0 or later): voltage lock = watchdog because of low cell voltage, schedule = proxy following the plan, by hand = switch in the dashboard, external = another program via the API, e.g. Home Assistant. After a zendash restart the reason is unknown until the next write.', flagChargeOff: 'grid charging disabled', flagManualOn: 'manual charging active · control paused',
@@ -1792,6 +1795,7 @@
     ogOff: 'Arrêt', ogOn: 'Marche', ogEco: 'Éco', ogOffDesc: 'Prise hors tension', ogOnDesc: 'Toujours allumée', ogEcoDesc: 'Devrait s’éteindre d’elle-même en l’absence de charge',
     ogHw: 'Sur l’appareil\u00a0: {m}', ogNoKvs: 'pas encore dans la KVS – le script de régulation ne modifie pas l’appareil',
     plainOg: 'Hors réseau sur l’appareil {m}', flagOgDiff: 'différent, KVS {kvs}', techOg: 'Hors réseau KVS / appareil', techPackLow: 'Pack le plus frais', heatOn: 'chauffage activé', heatOff: 'chauffage désactivé',
+    diagLink: 'Diagnostic', diagTitle: 'Autocontrôle et diagnostic pour le support',
     flagDischargeOff: 'décharge désactivée', byVolt: 'blocage tension', byPlan: 'planning', byDash: 'à la main', byExt: 'externe (p. ex. Home Assistant)',
     flagCellLow: 'cellule sous le seuil d’alerte ({v}\u00a0V < {w}\u00a0V)', planVoltLock: 'Planning · blocage tension',
     helpDaBy: 'Qui a désactivé la décharge (zendash 4.7.0 ou plus récent)\u00a0: blocage tension = watchdog pour tension de cellule trop basse, planning = proxy selon le planning, à la main = interrupteur du tableau de bord, externe = un autre programme via l’API, p. ex. Home Assistant. Après un redémarrage de zendash, la raison est inconnue jusqu’à la prochaine écriture.', flagChargeOff: 'charge réseau désactivée', flagManualOn: 'charge manuelle active · régulation en pause',

@@ -8,6 +8,21 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 7.0.0
+
+**Ziel:** Bei einem Problem schnell sehen, was los ist, und dem Support alles Nötige geben können – ohne persönliche Daten.
+
+- **Neue Seite `/diagnose`**, im Dashboard über „Diagnose“ in der Fußzeile neben „Hilfe“.
+- **Selbstcheck:** prüft Versionen (auch ob alle Proxy-Dateien zusammenpassen und ob ein neueres zendash bereitsteht), Erreichbarkeit von Shelly und KVS, Geräte offline, Watchdog, Zeitplan (Fehler, letzter Durchlauf), gesperrtes Entladen samt Grund, Zellen unter der Warnschwelle, leere Geräte, Ladegrenze bei Auto-Kalibrierung und Fehler beim Zugriff heute. Rot, gelb oder blau, in DE/EN/FR.
+- **Diagnose für den Support:** eine Textdatei mit Umgebung, Befunden, Gerätewerten, Zeitplan, `config_api`, `status_api` und den letzten 300 Zeilen des Proxy-Protokolls. Zum Kopieren oder Herunterladen, vorher vollständig sichtbar.
+- **Datenschutz:** Adressen werden zu `<IP-1>`, `<IP-2>` …, Schlüssel, Tokens, Seriennummern und MAC-Adressen zu `<SCHLUESSEL>`, Mailadressen und Benutzernamen in Dateipfaden werden ersetzt, Gerätenamen wahlweise zu „Geraet 1“, „Geraet 2“ …. Cloud-Schlüssel und Proxy-Konfiguration sind nie enthalten.
+- **Frage stellen:** öffnet eine neue Frage in den GitHub-Diskussionen (Kategorie Q&A) mit Vorlage; die Diagnosedatei dort anhängen.
+- Das Protokoll wird dafür nur im Speicher mitgeschrieben, die Ausgabe auf der Konsole bzw. im Log der Home-Assistant-App bleibt unverändert. Neue Adresse `/diag_api` (JSON).
+- Getestet mit dem echten Proxy gegen einen nachgebildeten Shelly: Befunde vollständig, kein Klartext von Adressen, Namen, Token oder Benutzernamen im Paket. Alle Zeitplan-Tests bestanden.
+- Home-Assistant-App 7.0.0.0.
+
+Keine Änderung am CONFIG-Block nötig. Kein Script-Update nötig.
+
 ## Changelog 6.8.0
 
 **Ziel:** Das Dashboard zeigt, warum das Entladen gesperrt ist, und eine Spannungssperre des Watchdogs gilt im Zeitplan nicht mehr als Eingriff von Hand.
