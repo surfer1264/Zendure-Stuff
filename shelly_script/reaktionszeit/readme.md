@@ -2,163 +2,97 @@
 
 # Reaktionszeit-Messung
 
-Misst, wie schnell ein Solarflow einen Stellbefehl umsetzt: vom Absenden des Befehls bis die Leistung am Ausgang anliegt. Der Befehl geht per zenSDK an den Solarflow, gemessen wird an einem Shelly direkt am Ausgang. Der Solarflow wird während der Messung nicht abgefragt, nur der Shelly.
+Misst, wie schnell ein Solarflow einen Stellbefehl umsetzt: vom Absenden des Befehls bis die Leistung am Ausgang anliegt. Der Befehl geht per zenSDK an den Solarflow, gemessen wird mit einem Shelly direkt am Ausgang.
 
 ## Was du brauchst
 
-- Python 3 auf einem Rechner im selben Netz
+- Python 3 auf einem Rechner im selben Netz (keine weiteren Pakete nötig)
 - einen Solarflow mit zenSDK (ab SolarFlow 800)
-- einen Shelly mit Leistungsmessung direkt am Ausgang des Solarflows, gelesen wird `apower`:
-  - mit Schaltausgang (z. B. Shelly Pro 1PM Gen4, Plus 1PM) über `Switch.GetStatus`; der Ausgang muss an sein
-  - ohne Schaltausgang (Shelly PM Mini Gen3) über `PM1.GetStatus` (ab 1.1.0)
-  - Welche Abfrage passt, erkennt das Programm selbst (`SHELLY_KOMPONENTE = "auto"`). Fest einstellen mit `"Switch"` oder `"PM1"`
+- einen Shelly mit Leistungsmessung direkt am Ausgang des Solarflows, mit Schaltausgang (z. B. Pro 1PM, Plus 1PM – der Ausgang muss an sein) oder ohne (PM Mini Gen3). Welcher es ist, erkennt das Programm selbst.
 
-## Einrichten
+## Download
 
-1. `config.py` als `config_local.py` in denselben Ordner kopieren.
-2. In `config_local.py` die Adressen eintragen: `SOLARFLOW` und `SHELLY`.
-3. Optional den Messplan anpassen (`FAELLE`, `WIEDERHOLUNGEN`).
+Alle Dateien in **einen** Ordner legen. **Ansehen** öffnet die Datei auf GitHub, **Download** liefert die reine Datei. Öffnet der Browser sie nur als Text: Rechtsklick → „Link speichern unter …“.
 
-`config_local.py` steht in `.gitignore` und landet nicht im Repo. In `config.py` bleiben die Platzhalter.
+| Datei | Wofür | Links |
+|---|---|---|
+| `reaktionszeit.py` | das Programm | [Ansehen](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/reaktionszeit/reaktionszeit.py) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/reaktionszeit/reaktionszeit.py) |
+| `config.py` | Vorlage für die Einstellungen | [Ansehen](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/reaktionszeit/config.py) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/reaktionszeit/config.py) |
+| `reaktionszeit.cmd` | Start unter Windows (optional) | [Ansehen](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/reaktionszeit/reaktionszeit.cmd) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/reaktionszeit/reaktionszeit.cmd) |
 
-## Vor dem Start
+## Installieren und starten
 
-- **Controller anhalten** (Regel-Script auf dem Controller-Shelly stoppen). Sonst schreiben zwei gleichzeitig. Das Programm prüft das und bricht ab, wenn sich die Stellwerte ohne sein Zutun ändern.
-- **SoC im mittleren Bereich:** mindestens 5 % über der Reserve (`minSoc`) und 5 % unter der Ladegrenze (`socSet`).
-- Nach der Messung das Regel-Script wieder starten.
+1. Die Dateien aus [Download](#download) in einen Ordner laden.
+2. `config.py` als `config_local.py` kopieren und dort die Adressen von `SOLARFLOW` und `SHELLY` eintragen. `config_local.py` bleibt lokal (steht in `.gitignore`).
+3. **Regel-Script auf dem Controller-Shelly anhalten**, sonst schreiben zwei gleichzeitig. Das Programm erkennt das und bricht ab.
+4. **Ladestand prüfen:** mindestens 5 % über der Reserve (`minSoc`) und 5 % unter der Ladegrenze (`socSet`).
+5. `reaktionszeit.cmd` doppelklicken oder `python3 reaktionszeit.py`. Das Programm zeigt Plan und geschätzte Dauer und fragt vor dem Start nach (`--ja` ohne Rückfrage, `--config datei.py` andere Konfiguration).
+6. Danach das Regel-Script wieder starten.
 
-## Starten
+Strg+C bricht ab. Die Einstellungen von vorher schreibt das Programm in jedem Fall zurück.
 
-`reaktionszeit.cmd` doppelklicken oder `python3 reaktionszeit.py`. Das Programm zeigt den Plan und die geschätzte Dauer und fragt vor dem Start nach. Mit `--ja` startet es ohne Rückfrage, mit `--config datei.py` nimmt es eine andere Konfiguration. Strg+C bricht ab; der Zustand von vorher wird trotzdem zurückgeschrieben.
+## Messplan
 
-Standardplan, jeder Fall fünfmal, die Fälle wechseln sich ab (1, 2, 3, 4, 1, 2, …), zusammen etwa 17 Minuten:
+Standard aus `config.py`: jeder Fall fünfmal, die Fälle wechseln sich ab (1, 2, 3 … 6, 1, 2 …), zusammen rund 25 Minuten.
 
-| Fall | von → nach | Vorlauf | Fenster | prüft |
-| --- | --- | --- | --- | --- |
-| Entladen hoch | 100 → 300 W | 10 s | 20 s | Regelschritt nach oben |
-| Entladen runter | 300 → 100 W | 10 s | 20 s | Regelschritt nach unten |
-| Anlauf aus Standby | 0 → 300 W | 30 s | 30 s | Start aus dem Standby |
-| Richtungswechsel | 300 W Entladen → 300 W Laden | 10 s | 30 s | Wechsel über Standby |
+| Fall | von → nach | Vorlauf | Fenster |
+| --- | --- | --- | --- |
+| Entladen hoch | 100 → 600 W | 10 s | 20 s |
+| Entladen runter | 600 → 100 W | 10 s | 20 s |
+| Anlauf aus Standby | 0 → 600 W | 30 s | 30 s |
+| Richtungswechsel 1 | 600 → −600 W | 10 s | 30 s |
+| Richtungswechsel 2 | −600 → 600 W | 10 s | 30 s |
+| Laden nach Standby | 0 → −600 W | 15 s | 30 s |
 
-Leistungen: positiv = Entladen, negativ = Laden aus dem Netz, 0 = Standby.
+Positiv = Entladen, negativ = Laden aus dem Netz, 0 = Standby. **Vorlauf** = so lange mindestens im Ausgangszustand warten, **Fenster** = so lange nach dem Sprung aufzeichnen.
 
-## Was genau passiert
+**Anpassen** in `config_local.py`: Fälle in `FAELLE` ändern, löschen oder ergänzen, Anzahl mit `WIEDERHOLUNGEN`. Der erste Fall sollte mit Entladen beginnen, daran erkennt das Programm die Richtung des Shellys. Die Leistungen dürfen `inverseMaxPower` (Entladen) und `chargeMaxLimit` (Laden) des Geräts nicht überschreiten, sonst bricht das Programm vor dem Start ab. Die übrigen Werte in `config.py` sind kommentiert und müssen normalerweise nicht geändert werden.
 
-### Beim Start
+## So läuft ein Messschritt
 
-1. **Shelly lesen:** einmal `Switch.GetStatus`, bei „auto“ und ohne Antwort danach `PM1.GetStatus`. Die erste Abfrage mit `apower` gilt für die ganze Messung und steht in der Ausgabe („Shelly: PM1.GetStatus (ID 0)“). Abbruch, wenn keine Abfrage `apower` liefert oder – nur bei `Switch` – der Ausgang aus ist.
-2. **Solarflow lesen:** einmal `/properties/report`. Abbruch, wenn ein Fall über `inverseMaxPower` (Entladen) oder `chargeMaxLimit` (Laden) liegt oder der SoC zu nah an Reserve oder Ladegrenze ist. Die Werte `acMode`, `outputLimit`, `inputLimit` und `smartMode` merkt sich das Programm für das Zurückschreiben.
-3. **Rückfrage**, dann 10 s warten und den Report ein zweites Mal lesen. Haben sich `acMode`, `outputLimit` oder `inputLimit` geändert, schreibt noch jemand anderes: Abbruch.
-4. **Shelly-Abfrage starten** (siehe unten) und 10 s lang den **Takt des Shellys** schätzen: Abstand zwischen zwei Änderungen von `apower`, Ergebnis in der Startzeile. Steht der Solarflow dabei still (z. B. 0 W), ändert sich nichts, und dort steht „?“. Für das Ergebnis wird der Takt am Ende genauer aus allen Messwerten des Laufs bestimmt (Median der Abstände zwischen zwei Änderungen, Abschnitte ohne Änderung über 5 s zählen nicht).
+1. Ausgangszustand schreiben (z. B. 100 W Entladen).
+2. Warten, bis die Leistung ruhig beim Ausgangswert liegt – mindestens den Vorlauf, höchstens 90 s.
+3. Zufällig 0–1 s warten. So fällt der Befehl mal früh, mal spät in den Messtakt des Shellys, und der Median wird genauer.
+4. **Sprung schreiben (z. B. 600 W). Ab hier läuft die Zeit (t0).**
+5. Das Fenster lang nur den Shelly lesen, viermal pro Sekunde. Der Solarflow wird dabei nicht gefragt.
+6. Den Report des Solarflows lesen: Stimmen die Stellwerte noch, und ist keine Sperre durch Reserve oder Ladegrenze aktiv? Sonst ist der Schritt ungültig. Hat jemand anderes geschrieben oder ist der Ladestand zu nah an den Grenzen, endet die Messung.
+7. 5 s Pause, dann der nächste Schritt.
 
-### Je Messschritt
+Bleibt der Solarflow nach dem Ausgangszustand 30 s im Standby hängen (kam beim SF 800 Pro vor), schreibt das Programm einmal Standby und danach den Ausgangszustand erneut („nachgeschoben“).
 
-| # | Schritt | Anfragen an den Solarflow |
-| --- | --- | --- |
-| 1 | Ausgangszustand („von“) schreiben | 1 × `/properties/write` |
-| 2 | „Vorlauf“ s warten, dann prüfen, ob die Leistung ruhig ist (alle 0,5 s, höchstens `RUHE_TIMEOUT_S` = 90 s ab Schritt 1) | – |
-| 3 | zufällig 0–1 s warten | – |
-| 4 | Sprung („nach“) schreiben – **Zeitpunkt t0** | 1 × `/properties/write` |
-| 5 | bis t0 + „Fenster“ warten, nur der Shelly wird gelesen | – |
-| 6 | Report lesen und Schritt prüfen | 1 × `/properties/report` |
-| 7 | `PAUSE_S` = 5 s Pause | – |
+## Was gemessen wird
 
-Geschrieben werden immer `acMode`, `outputLimit`, `inputLimit` und `smartMode` 1, wie im Controller: Entladen = `acMode` 2 mit `outputLimit`, Laden = `acMode` 1 mit `inputLimit`, Standby = `acMode` 1 mit beiden 0.
+Alle Zeiten in Sekunden ab t0. **Sprung** = Endwert minus Ausgangswert, wobei der tatsächlich erreichte Endwert zählt, nicht der befohlene.
 
-**Ruhig** heißt: In den letzten 3 s gibt es mindestens 3 Messwerte, alle liegen innerhalb ±5 % (mindestens ±10 W) um ihren Median, **und** der Median liegt beim befohlenen Ausgangswert: höchstens 20 % (mindestens 25 W) daneben, bei Standby unter 15 W. Verglichen wird der Betrag, weil die Richtung des Shellys vor dem ersten Entladen noch nicht bekannt ist. Wird es bis `RUHE_TIMEOUT_S` nicht ruhig – z. B. weil der Solarflow nach dem Laden noch im Standby steht –, misst das Programm trotzdem, der Schritt gilt aber als ungültig.
-
-**Nachschieben (ab 1.2.0):** Steht der Solarflow `NACHSCHIEBEN_S` (Standard 30 s) nach dem Schreiben des Ausgangszustands noch im Standby (die letzten 3 s alle Werte unter `NULL_W`), schreibt das Programm einmal Standby, wartet 3 s und schreibt den Ausgangszustand erneut. Hintergrund: Beim SF 800 Pro kam es vor, dass er nach einem Wechsel auf Laden den Befehl annahm, aber über 2 Minuten nicht lud. Derselbe Befehl noch einmal geschrieben änderte nichts, weil sich für das Gerät kein Wert änderte. Ausgabe „nach 30 s noch Standby – schreibe Standby und dann … W erneut“, in `schritte.csv` Spalte `nachgeschoben`. Gilt nicht für Standby als Ausgangszustand. `NACHSCHIEBEN_S = 0` schaltet es ab.
-
-**Zufällige Wartezeit:** Der Befehl geht zu einem zufälligen Zeitpunkt innerhalb einer Sekunde ab. So fällt er mal früh, mal spät in den Takt des Shellys, und der Median über die Wiederholungen streut weniger.
-
-**Prüfung nach dem Schritt (Report):**
-
-- `acMode`, `outputLimit` und `inputLimit` müssen dem Befehl entsprechen. Sonst schreibt jemand anderes: Schritt ungültig, Messung bricht ab.
-- `socLimit` muss 0 sein (keine Sperre durch Reserve oder Ladegrenze), sonst ist der Schritt ungültig.
-- Liegt der SoC nicht mehr mindestens 5 % von Reserve und Ladegrenze entfernt, bricht die Messung nach diesem Schritt ab.
-
-### Am Ende
-
-Ein `/properties/write` mit den gemerkten Werten von vorher (`acMode`, `outputLimit`, `inputLimit`, `smartMode`) – auch nach Strg+C, Abbruch oder Fehler. Klappt das nicht, steht eine Warnung mit den Werten in der Ausgabe.
-
-### Wie oft gefragt wird
-
-| Gerät | Wie oft | Zeitlimit je Anfrage |
-| --- | --- | --- |
-| Shelly (`Switch.GetStatus` bzw. `PM1.GetStatus`) | alle `SHELLY_TAKT_S` = 0,25 s, ohne Pause vom Start der Abfrage bis zum Ende der Messung, in einem eigenen Ablauf | 1,5 s |
-| Solarflow | 2 Reports beim Start, je Schritt 2 Schreibbefehle und 1 Report (beim Nachschieben 2 Schreibbefehle mehr), am Ende 1 Schreibbefehl | 5 s |
-
-Beim Standardplan (20 Schritte) sind das 63 Anfragen an den Solarflow in etwa 17 Minuten, im Mittel eine alle 16 s. Während des Fensters wird der Solarflow nie gefragt.
-
-`SHELLY_TAKT_S` lässt sich in der Config ändern. Schneller als der Takt des Shellys selbst (Startzeile) bringt nichts, langsamer macht alle Zeiten im Mittel um die Hälfte der Verlängerung später.
-
-## Die Zeiten genau
-
-### Zeitbasis
-
-Alle Zeiten kommen von der Uhr des Rechners (monoton, unabhängig von Uhrzeitänderungen). Eine Synchronisation mit Shelly oder Solarflow ist nicht nötig.
-
-- **t0** = unmittelbar bevor der Schreibbefehl für den Sprung abgeschickt wird. Alle Zeiten im Ergebnis sind Sekunden ab t0.
-- **Zeitpunkt eines Messwerts** = Mitte zwischen Absenden der Anfrage an den Shelly und Eingang der Antwort.
-
-### Ausgangs- und Endwert
-
-- **Ausgangswert (`p0`)** = Median aller Messwerte der letzten 3 s vor t0.
-- **Endwert (`p1`)** = Median aller Messwerte der letzten 5 s des Fensters.
-- Liegt der Ausgangswert nicht beim befohlenen (gleiche Grenze wie bei „ruhig“), ist der Schritt ungültig („Ausgangswert 0 W statt 100 W“). Sonst würde z. B. ein Anlauf aus dem Standby als Regelschritt gezählt.
-- **Endwert in Zielrichtung (ab 1.2.0):** Liegt der Endwert nicht in der Richtung des Befehls oder erreicht er nicht `ENDWERT_MIN_ANTEIL` (Standard 50 %) davon, ist der Schritt ungültig („Endwert 0 W statt -600 W (nicht umgesetzt)“). Vorher zählte z. B. ein Richtungswechsel 600 → −600 W, bei dem der Solarflow bei 0 W stehen blieb, als gültig, weil 600 → 0 W schon die Hälfte des befohlenen Sprungs ist. Gilt nicht für Sprünge auf Standby.
-- **Sprung** = Endwert − Ausgangswert. Ist er kleiner als 20 W oder als 30 % des befohlenen Sprungs, ist der Schritt ungültig („kein Sprung“).
-
-Gerechnet wird mit dem tatsächlich erreichten Endwert, nicht mit dem befohlenen. Wie weit beide auseinanderliegen, zeigt `p1` in `schritte.csv`.
-
-### Messgrößen
-
-| Größe | Genau definiert als |
+| Größe | Bedeutung |
 | --- | --- |
-| `ack` | Zeit von t0, bis die Antwort des Solarflows auf den Schreibbefehl da ist. Enthält Netzwerk und Verarbeitung im Solarflow, sagt aber nichts darüber, wann er die Leistung ändert |
-| `totzeit` | erster Messwert nach t0, der um mehr als 10 % des Sprungs (mindestens 10 W) vom Ausgangswert abweicht |
-| `t90` | erster Messwert nach t0, der 90 % des Sprungs erreicht hat |
-| `stabil` | erster Messwert nach dem letzten, der außerhalb ±5 % des Sprungs (mindestens ±10 W) um den Endwert lag. Gilt nur, wenn danach noch mindestens 3 s Fenster folgen |
-| `rampe` | 80 % des Sprungs geteilt durch die Zeit zwischen dem ersten Messwert über 10 % und dem ersten über 90 % des Sprungs, in W/s. Leer, wenn beide im selben Messwert liegen (Sprung schneller als ein Shelly-Takt) |
-| `anlauf` | Zeit vom Schreiben des Ausgangszustands bis zum ersten Messwert, ab dem die Leistung bis zum Ende des Vorlaufs durchgehend beim Ausgangswert liegt (ab 1.2.0). Zeigt, wie lange der Solarflow vor dem Messschritt gebraucht hat, z. B. nach einem Richtungswechsel |
-| `null` | nur beim Richtungswechsel: erster Messwert unter 15 W; liegt keiner darunter, der Nulldurchgang linear interpoliert zwischen dem letzten Wert der alten und dem ersten der neuen Richtung |
+| `ack` | bis der Solarflow den Schreibbefehl beantwortet hat. Sagt nichts darüber, wann er die Leistung ändert |
+| `totzeit` | bis sich die Leistung erkennbar ändert (mehr als 10 % des Sprungs) |
+| `t90` | bis 90 % des Sprungs erreicht sind |
+| `stabil` | ab wann die Leistung dauerhaft nahe am Endwert bleibt (±5 %) |
+| `rampe` | wie schnell sich die Leistung ändert, in W/s (zwischen 10 % und 90 % des Sprungs) |
+| `null` | nur beim Richtungswechsel: wann die Leistung durch null geht |
 
-Ein Schritt ist **gültig**, wenn der Ausgangswert stimmt, `totzeit`, `t90` und `stabil` erreicht wurden, beide Schreibbefehle angekommen sind, der Ausgangszustand ruhig war und die Prüfung des Reports bestanden ist. Die Zusammenfassung zählt nur gültige Schritte.
-
-### Was in jeder Zeit steckt
-
-Jede Zeit außer `ack` ist der Zeitpunkt, an dem der **Shelly** die Änderung zum ersten Mal **gezeigt** hat. Darin stecken nacheinander:
-
-1. Netzwerk bis zum Solarflow und Verarbeitung dort
-2. die eigentliche Reaktion des Solarflows (Verzögerung und Rampe des Wechselrichters) – das, was gemessen werden soll
-3. **Takt des Shellys:** Der Shelly berechnet `apower` nur in seinem eigenen Takt neu. Eine Änderung wird erst bei der nächsten Neuberechnung sichtbar, also 0 bis 1 Takt später, im Mittel ein halber Takt
-4. **Abfragetakt:** 0 bis `SHELLY_TAKT_S` (0,25 s), bis das Programm den neuen Wert abholt, im Mittel die Hälfte
-5. halbe Laufzeit der Anfrage an den Shelly (im Heimnetz wenige Millisekunden)
-
-Punkt 1 lässt sich über `ack` abschätzen. Punkt 3 und 4 rechnet das Programm nicht heraus.
+Ein Schritt ist **gültig**, wenn Ausgangswert und Endwert zum Befehl passen und alle Zeiten erreicht wurden. Die Zusammenfassung zählt nur gültige Schritte.
 
 ### Genauigkeit
 
-- **Eine einzelne Messung** ist so genau wie der Takt des Shellys aus der Startzeile (bei vielen Shellys etwa 1 s), plus bis zu 0,25 s Abfragetakt.
-- **Der Median** über die Wiederholungen streut weniger, weil der Befehl zufällig im Shelly-Takt liegt. Er liegt aber im Mittel um etwa einen halben Shelly-Takt plus 0,125 s zu spät (Punkt 3 und 4).
-- **Die Rampe ist eine Untergrenze.** Liegt der Sprung innerhalb von ein bis zwei Shelly-Takten, liegen zwischen 10 % und 90 % nur ein oder zwei Messwerte, und die Zeit dazwischen wird überschätzt. Größere Sprünge geben genauere Rampen.
+Der Shelly rechnet seine Leistung nur etwa einmal pro Sekunde neu (die Startzeile zeigt seinen Takt). Eine einzelne Messung ist daher nur auf etwa 1 s genau. Der Median über die Wiederholungen ist genauer, liegt aber im Mittel um einen halben Shelly-Takt plus 0,125 s zu spät, bei 1 s Takt also etwa 0,65 s. Das Programm rechnet das nicht heraus. Die Rampe ist eine Untergrenze: Bei schnellen Sprüngen liegen nur ein oder zwei Messwerte darin.
 
-**Beispiel aus dem Test** gegen einen nachgebauten Solarflow (Shelly-Takt dort auf 1 s eingestellt, also nicht am echten Gerät gemessen): Eingestellt waren 1,4 s bis zur Reaktion und eine Rampe von 350 W/s. Gemessen wurden als Median 2,0–2,1 s Totzeit und 241 W/s Rampe.
+## Ergebnisdateien
 
-## Ergebnis
-
-Ordner `ergebnis-<Datum>-<Uhrzeit>` neben dem Programm (in `.gitignore`):
+Ordner `ergebnis-<Datum>-<Uhrzeit>` neben dem Programm:
 
 | Datei | Inhalt |
 | --- | --- |
-| `grafik.html` | je Fall alle Wiederholungen als Kurve über der Zeit ab t0, im Browser öffnen |
-| `zusammenfassung.csv` | je Fall Median, kleinster und größter Wert jeder Messgröße (nur gültige Schritte) und wie oft nachgeschoben wurde |
-| `schritte.csv` | eine Zeile je Messschritt mit allen Messgrößen, `p0`, `p1`, `anlauf`, `nachgeschoben`, gültig ja/nein und Grund |
-| `rohdaten.csv` | alle Messwerte des Shellys je Schritt: Zeit ab t0 und Leistung |
+| `grafik.html` | je Fall alle Wiederholungen als Kurve, im Browser öffnen |
+| `zusammenfassung.csv` | je Fall Median, kleinster und größter Wert jeder Größe |
+| `schritte.csv` | eine Zeile je Schritt mit allen Größen, gültig ja/nein und Grund |
+| `rohdaten.csv` | alle Messwerte des Shellys |
 
-CSV mit Semikolon und Dezimalkomma (für Excel). Leistungen immer mit Entladen positiv: Misst der Shelly Entladen als negativ, erkennt das Programm das am ersten Entladen und dreht die Werte um (Ausgabe „Shelly misst Entladen als negativ“). Spalte `vorzeichen`: „ja“ = Vorzeichen vom Shelly, „ergaenzt“ = der Shelly liefert beim Laden kein Minus, die Richtung kommt aus dem Befehl (bis zum Tiefpunkt nach t0 die alte, danach die neue).
+CSV mit Semikolon und Dezimalkomma (für Excel). Leistungen immer mit Entladen positiv, auch wenn der Shelly anders herum misst.
 
-Die Werte lassen sich mit den Annahmen der Test-Umgebung vergleichen (`WRITE_LAG_S`, `DEVICE_RATE_WPS`, `START_DELAY_S` in `testController/14hlauf0600_rauschen.cmd`). Die Test-Umgebung nutzt seit 30.11.2026 die mit diesem Programm gemessenen Werte: 1,25 s Totzeit, 700 W/s Rampe, 4,75 s zusätzlich beim Anlauf aus Standby (Herleitung in `Controller/Damping_Kompromiss.md`, Abschnitt Gerätemodell).
+Die Test-Umgebung des Controllers nutzt gemessene Werte als Gerätemodell (`WRITE_LAG_S`, `DEVICE_RATE_WPS`, `START_DELAY_S`, Herleitung in `Controller/Damping_Kompromiss.md`, Abschnitt Gerätemodell).
 
 ## Messungen
 
