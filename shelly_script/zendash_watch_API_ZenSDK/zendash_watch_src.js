@@ -48,7 +48,7 @@
 // Aenderungen je Version: CHANGELOG.md in diesem Ordner.
 // =====================================================================
 let SCRIPT_TYPE = "zdmc-zendash-watch";
-let VERSION = "4.6.2";
+let VERSION = "4.6.3";
 let CONFIG_SCHEMA = 1;
 let CONFIG = {
   // ------------------------------------------------------------------
@@ -1385,9 +1385,19 @@ function isOwnSchedule(job, scriptId) {
 
 function setupAstroSchedules(done) {
   let scriptId = Shelly.getCurrentScriptId();
+  // Ab 4.6.3 im Format der Shelly-App: "@sunrise+0h05m * * SUN,...,SAT".
+  // Die Kurzform "@sunrise+5" lehnen neuere Firmwares ab, und die App kann
+  // den Zeitplan damit nicht laden. Offset in Minuten, auch negativ.
+  let astro = function (base, off) {
+    let r = Math.round(off) || 0;          // fehlt der Wert: 0
+    let a = Math.abs(r);
+    let m = a % 60;
+    return base + (r < 0 ? "-" : "+") + Math.floor(a / 60) + "h" + (m < 10 ? "0" : "") + m +
+      "m * * SUN,MON,TUE,WED,THU,FRI,SAT";
+  };
   let specs = [
-    ["@sunrise" + (W.sunriseOffset >= 0 ? "+" : "") + W.sunriseOffset, "sunrise"],
-    ["@sunset" + (W.sunsetOffset >= 0 ? "+" : "") + W.sunsetOffset, "sunset"]
+    [astro("@sunrise", W.sunriseOffset), "sunrise"],
+    [astro("@sunset", W.sunsetOffset), "sunset"]
   ];
 
   let createNext = function (n) {

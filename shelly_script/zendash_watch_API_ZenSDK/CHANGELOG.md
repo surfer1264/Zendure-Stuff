@@ -8,6 +8,17 @@ Es gibt drei Changelogs:
 
 Ab Dashboard/Proxy 5.0.0 zählt das Script unabhängig von Dashboard und Proxy. Welche Script-Version das Dashboard mindestens braucht, steht in dessen Changelog. Bis 3.5.12 stand alles gemeinsam hier.
 
+## Changelog 4.6.3
+
+**Ziel:** Morgen- und Abend-Update kommen wieder zuverlässig, und die Shelly-App kann den Zeitplan des Watchdog-Shellys wieder laden.
+
+- **Zeitangabe der beiden Astro-Zeitpläne im Format der Shelly-App:** `@sunrise+0h05m * * SUN,MON,TUE,WED,THU,FRI,SAT` statt der Kurzform `@sunrise+5`. Neuere Firmwares legen die Kurzform nicht mehr an, dann fehlten Morgen- und Abend-Update. Die App konnte den Zeitplan mit der Kurzform nicht laden.
+- Negative Offsets werden zu z. B. `@sunset-1h15m …`, ein fehlender Offset gilt als 0.
+- Bestehende Zeitpläne stellen sich beim nächsten Scriptstart selbst um. Das Script löscht nur seine eigenen Einträge (erkennbar an `sendAstroStatus`) und legt sie neu an. Eigene Zeitpläne aus der App bleiben unberührt.
+- Prüfen nach dem Update: `http://<IP-des-Watchdog-Shellys>/rpc/Schedule.List` zeigt zwei Einträge mit `sendAstroStatus`, im Script-Log steht keine Zeile `Fehler Schedule`.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 4.6.2
 
 **Ziel:** Der Zeitplan im Proxy erkennt, wenn `config_api` nur die CONFIG-Vorgaben liefert, statt sie für den echten Stand zu halten.
