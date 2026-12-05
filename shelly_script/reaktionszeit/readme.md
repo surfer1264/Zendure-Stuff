@@ -1,3 +1,5 @@
+<a href="https://ko-fi.com/surfer1264"><img width="143" alt="Buy me a coffee at ko-fi.com" src="../img/kofi2.png" /></a>
+
 # Reaktionszeit-Messung
 
 Misst, wie schnell ein Solarflow einen Stellbefehl umsetzt: vom Absenden des Befehls bis die Leistung am Ausgang anliegt. Der Befehl geht per zenSDK an den Solarflow, gemessen wird an einem Shelly direkt am Ausgang. Der Solarflow wird während der Messung nicht abgefragt, nur der Shelly.
@@ -157,3 +159,37 @@ Ordner `ergebnis-<Datum>-<Uhrzeit>` neben dem Programm (in `.gitignore`):
 CSV mit Semikolon und Dezimalkomma (für Excel). Leistungen immer mit Entladen positiv: Misst der Shelly Entladen als negativ, erkennt das Programm das am ersten Entladen und dreht die Werte um (Ausgabe „Shelly misst Entladen als negativ“). Spalte `vorzeichen`: „ja“ = Vorzeichen vom Shelly, „ergaenzt“ = der Shelly liefert beim Laden kein Minus, die Richtung kommt aus dem Befehl (bis zum Tiefpunkt nach t0 die alte, danach die neue).
 
 Die Werte lassen sich mit den Annahmen der Test-Umgebung vergleichen (`WRITE_LAG_S`, `DEVICE_RATE_WPS`, `START_DELAY_S` in `testController/14hlauf0600_rauschen.cmd`). Die Test-Umgebung nutzt seit 30.11.2026 die mit diesem Programm gemessenen Werte: 1,25 s Totzeit, 700 W/s Rampe, 4,75 s zusätzlich beim Anlauf aus Standby (Herleitung in `Controller/Damping_Kompromiss.md`, Abschnitt Gerätemodell).
+
+## Messungen
+
+Gemessen am 30.11.2026, je Gerät und Fall 5 Wiederholungen, alle Schritte gültig. Angegeben ist der Median, in Klammern kleinster und größter Wert. Zeiten in Sekunden ab dem Befehl. Die Zeiten enthalten den Takt des Shellys und den Abfragetakt, im Mittel etwa 0,65 s (siehe [Genauigkeit](#genauigkeit)).
+
+**Im Vergleich:** Im laufenden Betrieb reagieren beide nach rund 2 s und sind nach rund 3–3,5 s am Ziel. Aus dem Standby beginnt die Reaktion 4–5 s später als im Betrieb (Totzeit 6–7 s). Den großen Unterschied macht der Richtungswechsel: Der SolarFlow 2400 Pro ist nach 3,5 s am Ziel, der SolarFlow 800 erst nach 10 s.
+
+### SolarFlow 800
+
+Der Shelly am Ausgang aktualisierte etwa alle 1,02 s. Kurven aller Wiederholungen: [Grafik der Messung](messungen/sf800-20261130.html).
+
+| Fall | Sprung | Totzeit | t90 | stabil | Rampe |
+| --- | --- | --- | --- | --- | --- |
+| Entladen hoch | 100 → 600 W | 2,17 (1,57–2,62) | 3,59 (2,49–3,86) | 3,59 (3,18–3,86) | 290 W/s (179–417) |
+| Entladen runter | 600 → 100 W | 2,07 (1,86–2,30) | 3,29 (3,06–4,11) | 3,29 (3,06–4,11) | 376 W/s (179–400) |
+| Anlauf aus Standby | 0 → 400 W | 6,08 (5,09–7,28) | 7,10 (6,14–8,23) | 7,10 (6,14–9,25) | 294 W/s (174–345) |
+| Richtungswechsel | 400 → −600 W | 1,72 (1,35–2,51) | 10,01 (9,85–10,95) | 11,79 (11,08–12,31) | 99 W/s (86–111) |
+
+- **Antwort auf den Schreibbefehl (`ack`):** 0,08–0,13 s in allen Fällen.
+- **Richtungswechsel:** Die Leistung beginnt nach 1,7 s zu fallen und geht nach 2,68 s (2,41–3,01) durch null. Danach baut sich das Laden nur mit rund 100 W/s auf.
+
+### SolarFlow 2400 Pro
+
+Der Shelly am Ausgang aktualisierte etwa alle 1,06 s. Kurven aller Wiederholungen: [Grafik der Messung](messungen/sf2400pro-20261130.html).
+
+| Fall | Sprung | Totzeit | t90 | stabil | Rampe |
+| --- | --- | --- | --- | --- | --- |
+| Entladen hoch | 100 → 600 W | 1,84 (1,22–2,71) | 2,86 (2,23–3,60) | 2,89 (2,42–3,60) | 397 W/s (374–451) |
+| Entladen runter | 600 → 100 W | 2,39 (1,88–2,58) | 3,41 (2,05–3,59) | 3,41 (2,93–3,59) | 392 W/s (335–402) |
+| Anlauf aus Standby | 0 → 400 W | 7,14 (6,37–7,42) | 8,10 (7,38–8,43) | 8,10 (7,38–8,97) | 304 W/s (264–326) |
+| Richtungswechsel | 400 → −600 W | 2,36 (1,24–3,08) | 3,54 (2,76–3,60) | 3,54 (2,76–3,60) | 700 W/s (347–835) |
+
+- **Antwort auf den Schreibbefehl (`ack`):** 0,08–0,16 s in allen Fällen.
+- **Richtungswechsel:** Nulldurchgang nach 2,34 s (1,72–2,91).

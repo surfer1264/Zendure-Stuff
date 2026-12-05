@@ -22,7 +22,6 @@ exclude_docs: |
   /perf/
   /testController/
   /simplemon/
-  /reaktionszeit/
   /zendash_watch_API_ZenSDK/zeitplan_tests/
   
 
@@ -72,6 +71,7 @@ nav:
       - ThingsBoard: zendash_watch_API_ZenSDK/thingsboard.md
   - Werkzeuge:
       - Script-Monitor: Script_poller/readme.md
+      - Reaktionszeit messen: reaktionszeit/readme.md
   - Hintergrund:
       - Vergleich mit anderen Lösungen: Einordnung.md
 
