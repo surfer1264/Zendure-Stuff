@@ -10,16 +10,12 @@ This page gets you to the **first working run**. How to check and change it in e
 
 > 🤖 This English version was translated from the [German original](readme.md) by Claude (Anthropic's AI). If anything is unclear or contradictory, the German version applies. Log messages of the script are in German and are quoted here as they appear.
 
----
-
 ## Checklist before you start
 
 - [ ] **Two Shellys** Gen2 or newer with script support ([compatible devices](../kompatible_geraete_EN.md)) – one for the Controller, one for zenDash API + Watchdog. The Controller always runs **alone** on its Shelly.
 - [ ] **Batteries with zenSDK** (from SolarFlow 800 onwards) in the same network, ideally with a fixed IP address (set in your router).
 - [ ] **Important:** Remove the batteries from **HEMS** (Home Energy Management System) in the Zendure app – otherwise the cloud sends its own control commands in parallel. Exception Zendure Smart Meter D0: its local interface is enabled once via HEMS. This only concerns the meter, the batteries still stay out of HEMS.
 - [ ] A **smart meter** for the grid draw. Simplest option: the Controller runs directly on a Shelly Pro 3EM.
-
----
 
 ## Setting up with the Configurator (recommended)
 
@@ -29,8 +25,6 @@ This page gets you to the **first working run**. How to check and change it in e
 4. Continue with [Start & check](#start--check).
 
 The complete guide – including updates, replacing a Shelly and error messages – is with the [Configurator](../Multiconfigurator/readme_EN.md).
-
----
 
 ## Without the Configurator (by hand)
 
@@ -108,8 +102,6 @@ The [Deploy](Deploy) folder contains tools (Windows, Python 3 required) that ins
 
 > **Important:** `deploy.cmd` always takes the CONFIG block from **your** file. It writes the minified version with your configuration to `Deploy\upload_mini.js`. This file is listed in `.gitignore` and never goes into the repository; the `zerooutput_multi_kvs_mini.js` from the repository stays unchanged. `minify.cmd` only creates the minified version without your own configuration.
 
----
-
 ## Start & check
 
 1. Click **Start** for the script and enable **"Run on startup"** (with direct upload this happens automatically). On the first start the Controller syncs `minSoc`/`maxSoc` with the devices once and then controls every 4 seconds.
@@ -128,16 +120,12 @@ The [Deploy](Deploy) folder contains tools (Windows, Python 3 required) that ins
 
 If the grid draw stays calm for a longer time, the Controller reports "Sparmodus" (power-saving mode) and polls the batteries less often. This is normal.
 
----
-
 ## Going further (optional)
 
 - Live settings via KVS, e.g. from the [dashboard](../zendash_watch_API_ZenSDK/dashboard_EN.md) or Home Assistant – [chapter 13](gesamtdoku.md#13-live-override-der-regelparameter-per-kvs-z-b-home-assistant) (German)
 - Signal/WhatsApp notification – [chapter 8.5](gesamtdoku.md#85-signal-benachrichtigung-callmebot--inkl-whatsapp) (German)
 - Test mode `dryRun` – [chapter 4c](gesamtdoku.md#4c-testmodus-dryrun) (German)
 - Messages and dashboard: [zenDash API + Watchdog](../zendash_watch_API_ZenSDK/readme_EN.md) on the second Shelly
-
----
 
 ## How is the Shelly doing?
 
@@ -151,8 +139,6 @@ Open in your browser, replacing `<IP>` with the Shelly's address:
 
 More convenient with the helper: "🔍 Check memory" and "Recording a log" in the [Configurator](../Multiconfigurator/readme_EN.md#7-how-tos).
 
----
-
 ## What else is in the folder
 
 | File / folder | Purpose |
@@ -162,8 +148,6 @@ More convenient with the helper: "🔍 Check memory" and "Recording a log" in th
 | [`CHANGELOG.md`](CHANGELOG.md) | changes per version |
 | [`Deploy`](Deploy) | your own deploy pipeline, see [above](#for-advanced-users-with-deploycmd) |
 | [`yaml`](yaml) | Example for Home Assistant: reads the Controller's KVS values via REST (`rest.yaml`), writes them back via `rest_command` (`rest_commands.yaml`) and provides them as sliders (`template/kvs.yaml`). Replace the IP `192.168.178.117` with that of your Controller Shelly. `configuration.yaml` includes the `templates/` folder in Home Assistant (`!include_dir_merge_list templates/`) – that's where the file `kvs.yaml` from the repository folder `template` belongs. Background: [chapter 13.6](gesamtdoku.md#136-nutzung-über-home-assistant) (German) |
-
----
 
 ## Download
 

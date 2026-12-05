@@ -2,6 +2,8 @@
 
 # Zendure Multi-Device Controller – Gesamtdokumentation
 
+[← zurück zum Controller](readme.md)
+
 **Controller** zur lokalen, **cloud-unabhängigen** Regelung der Lade-/Entladeleistung
 von **einem oder mehreren** Zendure-SolarFlow-Systemen. Das Script unterstützt alle Zendure-Geräte mit
 zenSDK-Schnittstelle (SF800 und neuer).
@@ -20,71 +22,6 @@ Zendure-Geräten im lokalen Netz.
 
 > **Achtung:** Ihr betreibt den Controller auf eigene Gefahr ⚠️ und Verantwortung.
 > Der Betrieb entbindet Euch nicht von der Einhaltung regulatorischer Regeln
-
-## Inhaltsverzeichnis
-
-- [Zendure Multi-Device Controller – Gesamtdokumentation](#zendure-multi-device-controller--gesamtdokumentation)
-    - [Inhaltsverzeichnis](#inhaltsverzeichnis)
-    - [1) Zweck](#1-zweck)
-    - [2) Möglichkeiten und Flexibilität, Features](#2-möglichkeiten-und-flexibilität-features)
-    - [3) Voraussetzungen](#3-voraussetzungen)
-        - [3.1 Shelly](#31-shelly)
-    - [4) Konfiguration](#4-konfiguration)
-        - [4a) Plausibilitätsprüfungen (CONFIG-Validierung beim Start)](#4a-plausibilitätsprüfungen-config-validierung-beim-start)
-        - [4b) Mehrere Solarflow-Geräte einpflegen](#4b-mehrere-solarflow-geräte-einpflegen)
-        - [4c) Testmodus: `dryRun`](#4c-testmodus-dryrun)
-    - [5) Smartmeter Anbindung - Die drei Grid-Quellen im Überblick](#5-smartmeter-anbindung---die-drei-grid-quellen-im-überblick)
-        - [5.1) Eigene/weitere Smart Meter einbinden “http\_json”](#51-eigeneweitere-smart-meter-einbinden-http_json)
-        - [5.2) Vorzeichen bei `"http_json"` prüfen](#52-vorzeichen-bei-http_json-prüfen)
-    - [6) Regelverhalten](#6-regelverhalten)
-        - [6a) Entladen](#6a-entladen)
-        - [6b) Laden (vom Netz)](#6b-laden-vom-netz)
-        - [6c) Sanfter Ausgleich (Rebalance)](#6c-sanfter-ausgleich-rebalance)
-        - [6d) Bypass-Verhalten](#6d-bypass-verhalten)
-        - [6e) Bypass-Überschuss-Korrektur (`socLimit = 1`)](#6e-bypass-überschuss-korrektur-soclimit--1)
-    - [7) Lastaufteilung / Wie wirken `concentrateBelow` und `spreadAbove`](#7-lastaufteilung--wie-wirken-concentratebelow-und-spreadabove)
-        - [7a) Mindestlast ist richtungsabhängig](#7a-mindestlast-ist-richtungsabhängig)
-        - [7b) Empfehlung für Ersteinstellung](#7b-empfehlung-für-ersteinstellung)
-    - [8) Detailfunktionalität](#8-detailfunktionalität)
-        - [8.1) Ablauf eines Regelzyklus](#81-ablauf-eines-regelzyklus)
-        - [8.2) Dämpfung der Lade-/Entladesignale](#82-dämpfung-der-lade-entladesignale)
-            - [Empfehlung für `dampingFactor`](#empfehlung-für-dampingfactor)
-        - [8.3) Watchdog / Timer](#83-watchdog--timer)
-        - [8.4) Fehlerzähler \& Benachrichtigung](#84-fehlerzähler--benachrichtigung)
-        - [8.5) Signal-Benachrichtigung (CallMeBot) – inkl. WhatsApp](#85-signal-benachrichtigung-callmebot--inkl-whatsapp)
-        - [8.6) SoC-Grenzwerte: Start-Synchronisierung \& Laufzeit-Meldung (`socLimit`)](#86-soc-grenzwerte-start-synchronisierung--laufzeit-meldung-soclimit)
-        - [8.7) Startprotokoll (Banner)](#87-startprotokoll-banner)
-        - [8.8) Zeitlich gekoppelte Hysterese (spread → single)](#88-zeitlich-gekoppelte-hysterese-spread--single)
-        - [8.9) Start/Stop-Hysterese (Laden \& Entladen)](#89-startstop-hysterese-laden--entladen)
-        - [8.10) Richtungswechsel-Bremse (Beispiel)](#810-richtungswechsel-bremse-beispiel)
-        - [8.11) Bedeutung von `smartMode` (0 vs. 1)](#811-bedeutung-von-smartmode-0-vs-1)
-        - [8.12) Adaptives Polling / Sparmodus (`idleSkip`)](#812-adaptives-polling--sparmodus-idleskip)
-    - [9) Ablauf der Regelung (Diagramm)](#9-ablauf-der-regelung-diagramm)
-    - [10) Hinweis: Performance, Grenzen und Status-Prüfung des Shelly](#10-hinweis-performance-grenzen-und-status-prüfung-des-shelly)
-    - [11) Bekannte Einschränkungen](#11-bekannte-einschränkungen)
-    - [12) Logging](#12-logging)
-        - [12.1) Start-Banner (einmalig beim Start)](#121-start-banner-einmalig-beim-start)
-        - [12.2) Zyklus-Kopfzeile ("Netzsaldo"-Zeile)](#122-zyklus-kopfzeile-netzsaldo-zeile)
-        - [12.3) Pro-Geräte-Statuszeile](#123-pro-geräte-statuszeile)
-        - [12.4) Aktionszeilen (nur bei tatsächlicher Änderung)](#124-aktionszeilen-nur-bei-tatsächlicher-änderung)
-        - [12.5) Ereigniszeilen (Zustandsänderungen)](#125-ereigniszeilen-zustandsänderungen)
-        - [12.6) Fehlermeldungen](#126-fehlermeldungen)
-        - [12.7) Sonstige Meldungen](#127-sonstige-meldungen)
-        - [12.8) Wertetabellen (Kurzreferenz)](#128-wertetabellen-kurzreferenz)
-        - [12.9) Debug](#129-debug)
-    - [13) Live-Override der Regelparameter per KVS (z. B. Home Assistant)](#13-live-override-der-regelparameter-per-kvs-z-b-home-assistant)
-        - [13.1) Wofür ist KVS gut?](#131-wofür-ist-kvs-gut)
-        - [13.2) Gefahr: Flash-Verschleiß](#132-gefahr-flash-verschleiß)
-        - [13.3) Wie hält die Implementierung Zugriffe gering?](#133-wie-hält-die-implementierung-zugriffe-gering)
-            - [13.3.1) Wann schreibt das Script welche KVS-Werte?](#1331-wann-schreibt-das-script-welche-kvs-werte)
-            - [13.3.2) Wann liest das Script?](#1332-wann-liest-das-script)
-        - [13.4) Live-überschreibbare Werte](#134-live-überschreibbare-werte)
-        - [13.5) Nutzung per Kommandozeile (curl)](#135-nutzung-per-kommandozeile-curl)
-        - [13.6) Nutzung über Home Assistant](#136-nutzung-über-home-assistant)
-        - [13.7) KVS Store im Shelly](#137-kvs-store-im-shelly)
-    - [14) Auswertungen aus dem Betrieb](#14-auswertungen-aus-dem-betrieb)
-
----
 
 ## 1) Zweck
 
@@ -137,8 +74,6 @@ manche Geräte laden und andere entladen. Das ist gewollt und im Sinne der Effiz
   Call-Pool, siehe Kapitel 10) und vermeidet unnötige Schreibzugriffe und
   Richtungswechsel an den Zendure-Geräten (Hysterese, Richtungswechsel-Bremse,
   Sparmodus).
-
----
 
 ## 2) Möglichkeiten und Flexibilität, Features
 
@@ -235,8 +170,6 @@ Robustheit auf dem Shelly:
 - **Sparsamer Speicher:** HTTP-Antworten werden direkt nach dem Parsen
   freigegeben, Banner- und Start-Code nach dem Start. Siehe Kapitel 8.7 und 10.
 
----
-
 ## 3) Voraussetzungen
 
 Welche Shellys getestet sind, welche Smartmeter unterstützt werden und was für Netzwerk, HEMS und Benachrichtigungen nötig ist, steht gesammelt unter **[Kompatible Geräte](../kompatible_geraete.md)**. Kurz:
@@ -263,8 +196,6 @@ mit knappem Script-Speicher bitte die **minifizierte Fassung**
 (`zerooutput_multi_kvs_mini.js`, Link in Kapitel 4) verwenden – beim Laden
 liegen Quelltext und Bytecode kurzzeitig gleichzeitig im Heap, was den
 Speicher-Peak bestimmt. Siehe auch Kapitel 10.
-
----
 
 ## 4) Konfiguration
 
@@ -481,8 +412,6 @@ nicht-reverse-fähigen Gerät:**
 `[DRYRUN - wird nicht geschrieben]` an der `Soll`-Zeile des Geräts, gefolgt
 von `[DRYRUN] wuerde schreiben: X W (Export)` bzw. `(Laden vom Netz)`.
 
----
-
 ## 5) Smartmeter Anbindung - Die drei Grid-Quellen im Überblick
 
 > **Kurz gesagt:** `"local"` ist am schnellsten und zuverlässigsten, läuft
@@ -586,8 +515,6 @@ geprüft werden:
 4. Wird der Wert **positiver** → Vorzeichen passt, nichts weiter zu tun.
 5. Wird der Wert **negativer** → `gridSourceInvert: true` setzen und erneut
    testen.
-
----
 
 ## 6) Regelverhalten
 
@@ -1022,8 +949,6 @@ Beispiel: SF800
 `concentrateBelow` = 0) ist nicht möglich – die Werte werden beim Start auf
 mindestens 50 W bzw. 35 W angehoben. Sehr kleine Werte führen dazu, dass
 praktisch immer alle Geräte laufen (ineffizient).
-
----
 
 ## 8) Detailfunktionalität
 
@@ -1610,8 +1535,6 @@ fällt danach wieder auf 1800 W zurück: Der Zähler zählt ab hier weiter bei 3
 Wäre das Ziel stattdessen kurz auf 2500 W gestiegen (über `spreadAbove`),
 hätte der Zähler auf 0 zurückgesetzt und wäre komplett neu gestartet.
 
----
-
 ### 8.9) Start/Stop-Hysterese (Laden & Entladen)
 
 Sowohl Laden als auch Entladen kennen je **zwei globale Schwellen** – eine
@@ -1688,8 +1611,6 @@ auch wenn die Summe aller Anteile noch über der Start-Schwelle läge. Das ist
 bewusst so (identisch zum bestehenden Verhalten von `waterFillCharge()`):
 kein Sonderfall zwingt ein einzelnes Gerät zu einer Mindestleistung, wenn
 sein fairer Anteil eigentlich zu klein wäre.
-
----
 
 ### 8.10) Richtungswechsel-Bremse (Beispiel)
 
@@ -1969,8 +1890,6 @@ DEBUG Sparmodus: Geraete-Poll ausgesetzt (7 Zyklen verbleibend, Netzmessung aktu
 - Die Wirkung wurde an realen Mehrstunden-Logs verifiziert: Skip-Zyklen
   reduzieren die CPU-Last des Scripts statistisch messbar.
 
----
-
 ## 9) Ablauf der Regelung (Diagramm)
 
 ```mermaid
@@ -2118,8 +2037,6 @@ flowchart TD
   Geräte-Neustart verloren und beginnt bei null – keine Persistenz über einen
   Neustart hinweg.
 
----
-
 ## 11) Bekannte Einschränkungen
 
 **Race Condition zwischen Watchdog und HTTP-Callback**
@@ -2170,8 +2087,6 @@ Jede Zeile im Log beginnt mit einem Zeitstempel-Präfix, das vom Shelly-System s
 
 Dieses Präfix wird im Folgenden weggelassen und nur die eigentliche Nachricht erläutert.
 
----
-
 ### 12.1) Start-Banner (einmalig beim Start)
 
 Wird beim Skriptstart einmal komplett ausgegeben:
@@ -2220,8 +2135,6 @@ KVS-Force-Reseed  : aus (Standard, empfohlen)
 ℹ️ Ein **HTTP-Timeout** wird im Banner **nicht** ausgegeben (der Wert ist fest
 verdrahtet, siehe Kapitel 8.3).
 
----
-
 ### 12.2) Zyklus-Kopfzeile ("Netzsaldo"-Zeile)
 
 Wird **einmal pro Regelzyklus** ausgegeben (Standardintervall: 4000 ms) und definiert den Beginn eines neuen Zyklus im Log.
@@ -2243,8 +2156,6 @@ Netzsaldo: -4 W | Ist-Summe: 387 W | Regelsignal: 384 W | Ladekorrektur: 0 W
 Bypass-Überschusses ladegesperrter Geräte (Kapitel 6e) taucht **nicht** in
 dieser Zeile auf, sondern als eigene Meldung `Bypass-Korrektur: X W ...`
 (siehe Kapitel 12.5). Frühere Doku-Stände haben beides vermischt.
-
----
 
 ### 12.3) Pro-Geräte-Statuszeile
 
@@ -2284,8 +2195,6 @@ Netzmesswert läuft. Ob ein Zyklus ein Skip-Zyklus war, ist im Normal-Log
 nicht markiert — mit `debug: true` zeigt die Zeile
 `DEBUG Sparmodus: Geraete-Poll ausgesetzt (...)` es an.
 
----
-
 ### 12.4) Aktionszeilen (nur bei tatsächlicher Änderung)
 
 Diese Zeilen erscheinen **nur**, wenn tatsächlich ein Schreibvorgang an ein Gerät ausgelöst wird (nicht in jedem Zyklus):
@@ -2302,8 +2211,6 @@ Bestätigt einen erfolgreichen Schreibvorgang der Zielleistung. `smartMode 0` er
 ```
 
 Umschaltung der `gridReverse`-Eigenschaft (Netzexport-Freigabe des Geräts: `1` = Export erlaubt, `2` = Export verboten). Wird nur bei `gridReverseMode: "dynamic"` und Kapazitätsänderung ausgelöst, zentral geprüft über `updateGridReverseLock()` (siehe Kapitel 6d).
-
----
 
 ### 12.5) Ereigniszeilen (Zustandsänderungen)
 
@@ -2336,8 +2243,6 @@ Gerätelabel und **ausschließlich bei `debug: true`**. Im Normalbetrieb ist
 eine aktive Bremse nur am Zusatz `[Cooldown haelt Standby]` in der
 Pro-Geräte-Statuszeile erkennbar (Kapitel 12.3).
 
----
-
 ### 12.6) Fehlermeldungen
 
 Einheitliches Format für alle wiederkehrenden technischen Fehler:
@@ -2366,8 +2271,6 @@ Shelly.call abgewiesen (HTTP.GET): ...
 
 Der Call-Pool des Shelly war voll, der Aufruf wurde verworfen (Kapitel 10).
 Ein daraus folgender Fehler (z. B. `connect`) wird zusätzlich regulär gezählt.
-
----
 
 ### 12.7) Sonstige Meldungen
 
@@ -2468,8 +2371,6 @@ fehlt dann für die angefangene Stunde.
 
 - Zeilen mit vorangestelltem `DEBUG` erscheinen ausschließlich bei `debug: true` in der Konfiguration und sind nicht Teil des regulären Betriebs-Logs.
 
----
-
 ### 12.8) Wertetabellen (Kurzreferenz)
 
 | Feld | Wert | Bedeutung |
@@ -2489,8 +2390,6 @@ fehlt dann für die angefangene Stunde.
 > ⚠️ `reverse` (Script-Konfiguration: darf **geladen** werden) und
 > `gridReverse` (Geräteeinstellung: darf **exportiert** werden) sind zwei
 > voneinander unabhängige Dinge – siehe Kapitel 6d.
-
----
 
 ### 12.9) Debug
 
@@ -2911,8 +2810,6 @@ statt `set_value` und Werten `1`/`0`.
 ### 13.7) KVS Store im Shelly
 
 ![KVS Store im Shelly](gesamtdoku_kvs_store.png)
-
----
 
 ## 14) Auswertungen aus dem Betrieb
 

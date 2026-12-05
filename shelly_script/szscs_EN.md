@@ -16,8 +16,6 @@ _Principle_: **Install** – **Run** – **Forget**
 
 🎉 HERE YOU ARE 🎉
 
----
-
 ## Three functions on two Shellys – without the cloud
 
 The **Controller Shelly** runs the control, the **Dashboard Shelly** runs the zenDash API and watchdog – both functions there can be switched off individually. Which script goes where and how the parts interact: [How the parts work together](architektur_EN.md).
@@ -54,21 +52,15 @@ The dashboard is a web page that runs through a small **proxy** – as a ready-m
 
 📖 [zenDash API + watchdog](zendash_watch_API_ZenSDK/readme_EN.md)
 
----
-
 ## 👉 How to get started
 
 Download the helper, answer the questions, upload – after 10 minutes your control is running. The three steps are on the **[start page](readme_EN.md#-start-here)**, the detailed instructions with the **[Configurator](Multiconfigurator/readme_EN.md)**.
-
----
 
 ## What you need
 
 Two Shellys (ideally one of them a **Shelly Pro 3EM**, which measures the grid power as well), a smart meter and zenSDK-capable SolarFlows in the same network. Which devices work and what else is needed is listed under **[Compatible devices](kompatible_geraete_EN.md)**.
 
 **Important:** Remove your SolarFlows from **HEMS** in the Zendure app, otherwise the cloud sends its own control commands in parallel.
-
----
 
 ## Downloads
 
@@ -77,8 +69,6 @@ All programs are on the **[releases page](https://github.com/surfer1264/Zendure-
 - **Helper with configurator** – sets everything up, uploads the scripts to the Shellys, runs updates: [Configurator → download](Multiconfigurator/readme_EN.md#local-helper-recommended)
 - **Dashboard proxy** – opens the dashboard in your browser, no Python installation needed: [Dashboard → as a program](zendash_watch_API_ZenSDK/dashboard_EN.md#as-a-program-on-windows-or-macos)
 - **Without the helper:** the [web configurator](Multiconfigurator/readme_EN.md#web-configurator) in your browser – you then upload the script yourself.
-
----
 
 ## Update
 

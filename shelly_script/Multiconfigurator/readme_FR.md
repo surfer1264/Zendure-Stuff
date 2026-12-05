@@ -8,41 +8,7 @@ Configuration, mise à jour et chargement des scripts pour le pilotage local de 
 
 > 🤖 Cette version française a été traduite de l'[original allemand](readme.md) par Claude (l'IA d'Anthropic). En cas de doute ou de contradiction, la version allemande fait foi. Les captures d'écran montrent l'interface en allemand.
 
-**Sommaire**
-
-- [Le configurateur](#le-configurateur)
-  - [1. Fonctionnalités](#1-fonctionnalités)
-  - [2. Lancer le configurateur](#2-lancer-le-configurateur)
-    - [Assistant local (recommandé)](#assistant-local-recommandé)
-    - [App Home Assistant](#app-home-assistant)
-    - [Configurateur web](#configurateur-web)
-    - [Script Python](#script-python)
-  - [3. Première configuration](#3-première-configuration)
-    - [Déroulement](#déroulement)
-    - [Étape Résultat](#étape-résultat)
-  - [4. Mise à jour](#4-mise-à-jour)
-    - [Déroulement de la mise à jour](#déroulement-de-la-mise-à-jour)
-    - [Reprise des réglages](#reprise-des-réglages)
-    - [Mise à jour sans assistant local](#mise-à-jour-sans-assistant-local)
-  - [5. Remplacer un Shelly](#5-remplacer-un-shelly)
-  - [6. Messages d'erreur](#6-messages-derreur)
-    - [Plusieurs scripts sur un Shelly](#plusieurs-scripts-sur-un-shelly)
-    - [Messages](#messages)
-    - [Problèmes avec l'assistant local](#problèmes-avec-lassistant-local)
-  - [7. Guides pratiques](#7-guides-pratiques)
-    - [Importer une configuration](#importer-une-configuration)
-    - [Charger un script manuellement](#charger-un-script-manuellement)
-    - [Vérifier la mémoire d'un Shelly](#vérifier-la-mémoire-dun-shelly)
-    - [Activer et désactiver un script](#activer-et-désactiver-un-script)
-    - [Sauvegarder la configuration](#sauvegarder-la-configuration)
-    - [Enregistrer le journal](#enregistrer-le-journal)
-    - [Réinitialiser les IP mémorisées](#réinitialiser-les-ip-mémorisées)
-    - [Vérifier l'intégrité du téléchargement](#vérifier-lintégrité-du-téléchargement)
-  - [8. Téléchargement](#8-téléchargement)
-
 Modifications par version : [Changelog](CHANGELOG.md) (en allemand).
-
----
 
 ## 1. Fonctionnalités
 
@@ -62,8 +28,6 @@ Les fonctions se combinent librement et peuvent être ajoutées plus tard. Les i
 <img width="907" height="1022" alt="image" src="https://github.com/user-attachments/assets/ba6ca290-07b9-4ab0-a26d-c24dddfad992" />
 
 Langues : allemand, anglais, français.
-
----
 
 ## 2. Lancer le configurateur
 
@@ -122,8 +86,6 @@ python3 zendure_local_helper.py
 ```
 
 Sous Windows, éventuellement `python` ou `py`. Laisser la fenêtre ouverte, quitter avec `Ctrl+C`. Sur un ordinateur avec écran, le navigateur s'ouvre automatiquement.
-
----
 
 ## 3. Première configuration
 
@@ -184,8 +146,6 @@ Case à cocher par script sous « Avant le chargement ». Modifiable aussi via l
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/49d74a5d-cfd2-4541-932f-54c40b60ff5b" />
 
----
-
 ## 4. Mise à jour
 
 Met les scripts à la dernière version ; les réglages sont conservés. Uniquement avec l'[assistant local](#assistant-local-recommandé).
@@ -224,8 +184,6 @@ Met les scripts à la dernière version ; les réglages sont conservés. Uniquem
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/e23c3b85-03a4-4502-9868-81c742d8e7c5" />
 
----
-
 ## 5. Remplacer un Shelly
 
 Pour un nouveau Shelly ou une nouvelle adresse IP :
@@ -243,8 +201,6 @@ Pour un nouveau Shelly ou une nouvelle adresse IP :
 - **Nouvelle IP du Shelly Controller :** recharger aussi le script du Shelly Dashboard ; la zenDash-API lit sur le Shelly Controller.
 - **Nouvelle IP d'une batterie :** « Nouvelle configuration ou mise à jour manuelle », importer la configuration, modifier l'IP à l'étape « Appareils », recharger les deux scripts.
 - Des adresses IP fixes dans le routeur pour les Shelly et les batteries évitent le problème.
-
----
 
 ## 6. Messages d'erreur
 
@@ -291,8 +247,6 @@ Avec plusieurs scripts **du même type** (par ex. deux Controller), « garder »
 | Le navigateur ne s'ouvre pas | ouvrir `http://127.0.0.1:8787` |
 | Windows/macOS bloque le lancement | voir [Assistant local](#assistant-local-recommandé) |
 | Mauvaises IP de Shelly proposées | écraser l'IP ou [réinitialiser](#réinitialiser-les-ip-mémorisées) |
-
----
 
 ## 7. Guides pratiques
 
@@ -382,8 +336,6 @@ shasum -a 256 -c zendure_local_helper-macos.sha256
 ```
 
 `OK` = en ordre. `FAILED` = ne **pas** exécuter le fichier, le télécharger à nouveau.
-
----
 
 ## 8. Téléchargement
 

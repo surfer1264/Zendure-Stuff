@@ -10,33 +10,6 @@ Der Upload ist optional und läuft **unabhängig vom [ThingSpeak-Upload](thingsp
 
 > **Hinweis zum Datenschutz:** Mit dem Upload an die ThingsBoard Cloud verlassen die Messwerte dein Heimnetz. Deine Zendure-Geräte und der Shelly brauchen dafür keinen Internetzugang, nur der Rechner, auf dem der Proxy läuft. Mit einem [eigenen Server](#eigener-thingsboard-server) bleibt alles bei dir. Mehr dazu unter [Betreiber und Datenschutz](#betreiber-und-datenschutz).
 
-## Inhalt
-
-- [ThingsBoard-Upload](#thingsboard-upload)
-  - [Inhalt](#inhalt)
-  - [Was du brauchst](#was-du-brauchst)
-  - [ThingsBoard vorbereiten](#thingsboard-vorbereiten)
-  - [Proxy einrichten](#proxy-einrichten)
-  - [So arbeitet der Upload](#so-arbeitet-der-upload)
-  - [Geräte und Werte](#geräte-und-werte)
-  - [Vorlagen: Regelgüte](#vorlagen-regelgüte)
-  - [Kontingent im Free-Tarif](#kontingent-im-free-tarif)
-    - [Aufbewahrung: nur 30 Tage](#aufbewahrung-nur-30-tage)
-    - [Laufzeit](#laufzeit)
-  - [Wie stelle ich sicher, im Free-Plan zu bleiben?](#wie-stelle-ich-sicher-im-free-plan-zu-bleiben)
-    - [Das Prinzip: Speichertage](#das-prinzip-speichertage)
-    - [Was passiert, wenn das Limit erreicht ist](#was-passiert-wenn-das-limit-erreicht-ist)
-    - [Checkliste: diese Einstellungen prüfen](#checkliste-diese-einstellungen-prüfen)
-    - [Richtwerte zum Vergleichen](#richtwerte-zum-vergleichen)
-    - [Wenn es doch passiert ist](#wenn-es-doch-passiert-ist)
-  - [Eigener ThingsBoard-Server](#eigener-thingsboard-server)
-  - [Betreiber und Datenschutz](#betreiber-und-datenschutz)
-  - [Meldungen im Log](#meldungen-im-log)
-  - [Fehlersuche](#fehlersuche)
-  - [Downloads](#downloads)
-
----
-
 ## Was du brauchst
 
 - **zendash_watch ab 3.5.0** auf dem Dashboard-Shelly. Ältere Versionen funktionieren auch, liefern aber nur Ladestand, PV, Zellspannung und Netzsaldo. Die übrigen Leistungswerte fehlen dann.

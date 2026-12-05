@@ -12,35 +12,6 @@ Das Dashboard zeigt live Netzbezug, Ladestand und Leistung der Speicher. Darübe
 
 🎬 **Video:** [Das Dashboard in Aktion](../videos/suite_dashboard.mp4) (1¼ Min.) · [alle Videos](../videos.md)
 
-**Inhalt**
-
-- [Dashboard einrichten und bedienen](#dashboard-einrichten-und-bedienen)
-  - [Wie das zusammenhängt](#wie-das-zusammenhängt)
-  - [Bedienung](#bedienung)
-    - [Aufbau der Seite](#aufbau-der-seite)
-    - [Sperren und Entsperren](#sperren-und-entsperren)
-    - [Menü „Ansicht“](#menü-ansicht)
-    - [Tastenkürzel](#tastenkürzel)
-    - [Gerätekarte](#gerätekarte)
-    - [Energiefluss](#energiefluss)
-      - [Einspeisung im Energiefluss](#einspeisung-im-energiefluss)
-    - [Zeitplan](#zeitplan)
-    - [Was du einstellen kannst](#was-du-einstellen-kannst)
-    - [Was die Anzeige zeigt](#was-die-anzeige-zeigt)
-  - [Installation](#installation)
-    - [Voraussetzungen](#voraussetzungen)
-    - [Als Python-Prozess starten](#als-python-prozess-starten)
-    - [Als Programm unter Windows oder macOS](#als-programm-unter-windows-oder-macos)
-    - [Dauerbetrieb auf einer Synology](#dauerbetrieb-auf-einer-synology)
-    - [Als App in Home Assistant](#als-app-in-home-assistant)
-    - [Startoptionen](#startoptionen)
-    - [Bericht der Log-Auswertung](#bericht-der-log-auswertung)
-  - [Adressen des Proxys](#adressen-des-proxys)
-  - [Gut zu wissen](#gut-zu-wissen)
-  - [Wenn es nicht klappt](#wenn-es-nicht-klappt)
-
----
-
 ## Wie das zusammenhängt
 
 Die Shelly-Firmware lehnt Abfragen aus einer fremden Webseite ab. Deshalb läuft im Heimnetz ein **Proxy**: Er liefert die Dashboard-Seite aus und fragt den Shelly stellvertretend ab.
@@ -55,8 +26,6 @@ Browser  ──►  Proxy (PC/NAS/HA/Raspi)  ──►  Dashboard-Shelly (zenDas
     **Ist der Proxy aus, schaltet der Zeitplan nicht mehr.** Der zuletzt geschriebene Zustand bleibt einfach stehen – z. B. „Entladen gesperrt“ oder ein Laden aus dem Netz, das dann erst bei 100 % endet. Hochgeladen wird in der Zeit nichts.
 
     Dafür den Proxy dauerhaft betreiben: als [Home-Assistant-App](#als-app-in-home-assistant), auf einer [Synology](#dauerbetrieb-auf-einer-synology), einem Raspberry Pi oder einem [alten Android-Handy](termux.md). Nur für das Dashboard reicht es, ihn bei Bedarf zu starten – Regeln (Controller) und Meldungen (Watchdog) laufen auch ohne Proxy auf den Shellys.
-
----
 
 ## Bedienung
 
@@ -290,8 +259,6 @@ Der Controller überträgt den Modus nur bei einer Änderung in der KVS, nicht b
 
 Abfragetakt, Schnittstelle und Wertebereiche: [API-Beschreibung](API.md).
 
----
-
 ## Installation
 
 Es gibt **einen** Proxy (`zendure_proxy.py`). Nur der Start unterscheidet sich:
@@ -410,8 +377,6 @@ Unter `http://<Proxy-Adresse>:8000/bericht_zendure` zeigt der Proxy den Bericht 
 
 Home-Assistant-App: `/share/zendure/bericht.html`. Mit Bericht zeigt die Fußzeile den Link **„Auswertung: Log-Bericht“**.
 
----
-
 ## Adressen des Proxys
 
 Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an die Adresse der App.
@@ -437,8 +402,6 @@ Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an di
 - **Kein Passwortschutz:** Jeder im Heimnetz kann das Dashboard öffnen und Einstellungen ändern, auch unter `/setup`. Den Proxy **nie** per Portweiterleitung ins Internet stellen.
 - **Script-Nummer:** Beim Update über den Configurator bleibt sie gleich. Wird das Script neu angelegt, ändert sie sich – dann unter `/setup` eintragen, ohne Neustart.
 - **Neue Dashboard-Version:** Python-Script und Synology: `zendure-dashboard-neu.html` austauschen und die Seite neu laden. Programm: neu herunterladen. Home Assistant: App aktualisieren.
-
----
 
 ## Wenn es nicht klappt
 

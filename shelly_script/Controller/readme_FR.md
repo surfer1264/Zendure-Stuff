@@ -10,16 +10,12 @@ Cette page t'amène jusqu'au **premier fonctionnement**. Comment le contrôler e
 
 > 🤖 Cette version française a été traduite de l'[original allemand](readme.md) par Claude (l'IA d'Anthropic). En cas de doute ou de contradiction, la version allemande fait foi. Les messages du journal du script sont en allemand et sont cités ici tels quels.
 
----
-
 ## Liste de contrôle avant de commencer
 
 - [ ] **Deux Shelly** Gen2 ou plus récents avec fonction script ([appareils compatibles](../kompatible_geraete_FR.md)) – un pour le Controller, un pour l'API zenDash + Watchdog. Le Controller tourne toujours **seul** sur son Shelly.
 - [ ] **Batteries avec zenSDK** (à partir du SolarFlow 800) dans le même réseau, idéalement avec une adresse IP fixe (à régler dans le routeur).
 - [ ] **Important :** retirer les batteries du **HEMS** (Home Energy Management System) dans l'application Zendure – sinon le cloud envoie en parallèle ses propres commandes. Exception Zendure Smart Meter D0 : son interface locale est activée une seule fois via le HEMS. Cela ne concerne que le compteur, les batteries restent malgré tout hors du HEMS.
 - [ ] Un **compteur intelligent** pour la consommation réseau. Le plus simple : le Controller tourne directement sur un Shelly Pro 3EM.
-
----
 
 ## Configuration avec le configurateur (recommandé)
 
@@ -29,8 +25,6 @@ Cette page t'amène jusqu'au **premier fonctionnement**. Comment le contrôler e
 4. Continuer avec [Démarrer & vérifier](#démarrer--vérifier).
 
 Le guide complet – y compris mise à jour, remplacement d'un Shelly et messages d'erreur – se trouve chez le [configurateur](../Multiconfigurator/readme_FR.md).
-
----
 
 ## Sans le configurateur (à la main)
 
@@ -108,8 +102,6 @@ Le dossier [Deploy](Deploy) contient des outils (Windows, Python 3 nécessaire) 
 
 > **Important :** `deploy.cmd` prend toujours le bloc CONFIG de **ton** fichier. Il écrit la version minifiée avec ta configuration dans `Deploy\upload_mini.js`. Ce fichier figure dans `.gitignore` et n'arrive jamais dans le dépôt ; le `zerooutput_multi_kvs_mini.js` du dépôt reste inchangé. `minify.cmd` crée uniquement la version minifiée sans configuration propre.
 
----
-
 ## Démarrer & vérifier
 
 1. **Démarrer** le script et activer **« Run on startup »** (avec le chargement direct, cela se fait automatiquement). Au premier démarrage, le Controller synchronise une fois `minSoc`/`maxSoc` avec les appareils, puis régule toutes les 4 secondes.
@@ -128,16 +120,12 @@ Le dossier [Deploy](Deploy) contient des outils (Windows, Python 3 nécessaire) 
 
 Si la consommation réseau reste stable assez longtemps, le Controller signale « Sparmodus » (mode économie) et interroge les batteries moins souvent. C'est normal.
 
----
-
 ## Pour aller plus loin (optionnel)
 
 - Réglages en direct via KVS, par ex. depuis le [tableau de bord](../zendash_watch_API_ZenSDK/dashboard_FR.md) ou Home Assistant – [chapitre 13](gesamtdoku.md#13-live-override-der-regelparameter-per-kvs-z-b-home-assistant) (en allemand)
 - Notification Signal/WhatsApp – [chapitre 8.5](gesamtdoku.md#85-signal-benachrichtigung-callmebot--inkl-whatsapp) (en allemand)
 - Mode test `dryRun` – [chapitre 4c](gesamtdoku.md#4c-testmodus-dryrun) (en allemand)
 - Messages et tableau de bord : [API zenDash + Watchdog](../zendash_watch_API_ZenSDK/readme_FR.md) sur le second Shelly
-
----
 
 ## Comment va le Shelly ?
 
@@ -151,8 +139,6 @@ Si la consommation réseau reste stable assez longtemps, le Controller signale �
 
 Plus pratique avec l'assistant local : « 🔍 Vérifier la mémoire » et « Enregistrer le journal » dans le [configurateur](../Multiconfigurator/readme_FR.md#7-guides-pratiques).
 
----
-
 ## Ce que contient encore le dossier
 
 | Fichier / dossier | Objet |
@@ -162,8 +148,6 @@ Plus pratique avec l'assistant local : « 🔍 Vérifier la mémoire » et « En
 | [`CHANGELOG.md`](CHANGELOG.md) | modifications par version |
 | [`Deploy`](Deploy) | pipeline de déploiement personnelle, voir [plus haut](#pour-utilisateurs-avancés--avec-deploycmd) |
 | [`yaml`](yaml) | Exemple pour Home Assistant : lit les valeurs KVS du Controller via REST (`rest.yaml`), les réécrit via `rest_command` (`rest_commands.yaml`) et les met à disposition sous forme de curseurs (`template/kvs.yaml`). Remplacer l'IP `192.168.178.117` par celle de ton Shelly contrôleur. `configuration.yaml` inclut dans Home Assistant le dossier `templates/` (`!include_dir_merge_list templates/`) – c'est là que va le fichier `kvs.yaml` du dossier `template` du dépôt. Contexte : [chapitre 13.6](gesamtdoku.md#136-nutzung-über-home-assistant) (en allemand) |
-
----
 
 ## Téléchargement
 

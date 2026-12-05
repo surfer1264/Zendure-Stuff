@@ -8,41 +8,7 @@ Einrichtung, Update und Upload der Scripte für die lokale Steuerung deiner Zend
 
 🎬 **Video:** [Die Installation Schritt für Schritt](../videos/suite_installation.mp4) (1¼ Min.) · [alle Videos](../videos.md)
 
-**Inhalt**
-
-- [Der Configurator](#der-configurator)
-  - [1. Funktionsumfang](#1-funktionsumfang)
-  - [2. Start des Configurators](#2-start-des-configurators)
-    - [Lokaler Helfer (empfohlen)](#lokaler-helfer-empfohlen)
-    - [Home-Assistant-App](#home-assistant-app)
-    - [Web-Configurator](#web-configurator)
-    - [Python-Script](#python-script)
-  - [3. Ersteinrichtung](#3-ersteinrichtung)
-    - [Ablauf](#ablauf)
-    - [Ergebnis-Schritt](#ergebnis-schritt)
-  - [4. Update](#4-update)
-    - [Ablauf beim Update](#ablauf-beim-update)
-    - [Übernahme der Einstellungen](#übernahme-der-einstellungen)
-    - [Update ohne Helfer](#update-ohne-helfer)
-  - [5. Wechsel eines Shelly](#5-wechsel-eines-shelly)
-  - [6. Fehlermeldungen](#6-fehlermeldungen)
-    - [Mehrere Scripte auf einem Shelly](#mehrere-scripte-auf-einem-shelly)
-    - [Meldungen](#meldungen)
-    - [Probleme mit dem Helfer](#probleme-mit-dem-helfer)
-  - [7. How-Tos](#7-how-tos)
-    - [Konfiguration einlesen](#konfiguration-einlesen)
-    - [Script von Hand hochladen](#script-von-hand-hochladen)
-    - [Speicher eines Shelly prüfen](#speicher-eines-shelly-prüfen)
-    - [Script ein- und ausschalten](#script-ein--und-ausschalten)
-    - [Konfiguration sichern](#konfiguration-sichern)
-    - [Log aufzeichnen](#log-aufzeichnen)
-    - [Gemerkte IPs zurücksetzen](#gemerkte-ips-zurücksetzen)
-    - [Integrität des Downloads prüfen](#integrität-des-downloads-prüfen)
-  - [8. Download](#8-download)
-
 Änderungen je Version: [Changelog](CHANGELOG.md).
-
----
 
 ## 1. Funktionsumfang
 
@@ -62,8 +28,6 @@ Die Funktionen sind frei kombinierbar und auch nachträglich einrichtbar. Gemein
 <img width="886" height="1010" alt="image" src="https://github.com/user-attachments/assets/31852329-c7b9-41fd-9217-4a42eca938d9" />
 
 Sprachen: Deutsch, Englisch, Französisch.
-
----
 
 ## 2. Start des Configurators
 
@@ -122,8 +86,6 @@ python3 zendure_local_helper.py
 ```
 
 Unter Windows ggf. `python` oder `py`. Das Fenster offen lassen, beenden mit `Strg+C`. Auf einem Rechner mit Bildschirm öffnet sich der Browser automatisch.
-
----
 
 ## 3. Ersteinrichtung
 
@@ -186,8 +148,6 @@ Häkchen je Script unter „Vor dem Hochladen“. Auch per [Update](#4-update) u
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/49d74a5d-cfd2-4541-932f-54c40b60ff5b" />
 
----
-
 ## 4. Update
 
 Bringt die Scripte auf die neueste Version, die Einstellungen bleiben erhalten. Nur mit dem [lokalen Helfer](#lokaler-helfer-empfohlen).
@@ -226,8 +186,6 @@ Bringt die Scripte auf die neueste Version, die Einstellungen bleiben erhalten. 
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/e23c3b85-03a4-4502-9868-81c742d8e7c5" />
 
----
-
 ## 5. Wechsel eines Shelly
 
 Bei neuem Shelly oder neuer IP-Adresse:
@@ -245,8 +203,6 @@ Zusätzlich beachten:
 - **Neue IP des Controller-Shelly:** auch das Script auf dem Dashboard-Shelly neu hochladen, die zenDash-API liest vom Controller-Shelly.
 - **Neue IP eines Speichers:** „Neu konfigurieren oder manuell updaten“, Konfiguration einlesen, im Schritt „Geräte“ IP ändern, beide Scripte neu hochladen.
 - Feste IP-Adressen im Router für Shellys und Speicher vermeiden das Problem.
-
----
 
 ## 6. Fehlermeldungen
 
@@ -293,8 +249,6 @@ Bei mehreren Scripten **desselben Typs** (z. B. zwei Controller) ist „Behalten
 | Browser öffnet sich nicht | `http://127.0.0.1:8787` aufrufen |
 | Windows/macOS blockiert den Start | siehe [Lokaler Helfer](#lokaler-helfer-empfohlen) |
 | Falsche Shelly-IPs vorgeschlagen | IP überschreiben oder [zurücksetzen](#gemerkte-ips-zurücksetzen) |
-
----
 
 ## 7. How-Tos
 
@@ -384,8 +338,6 @@ shasum -a 256 -c zendure_local_helper-macos.sha256
 ```
 
 `OK` = in Ordnung. `FAILED` = Datei **nicht** ausführen, neu herunterladen.
-
----
 
 ## 8. Download
 

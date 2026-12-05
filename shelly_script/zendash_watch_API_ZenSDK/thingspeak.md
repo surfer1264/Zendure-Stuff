@@ -10,20 +10,6 @@ Der Upload ist optional und steckt in einer eigenen Datei, `ts_bridge.py`. Ohne 
 
 > **Hinweis zum Datenschutz:** Mit dem Upload verlassen die Messwerte dein Heimnetz. Deine Zendure-Geräte und der Shelly brauchen dafür keinen Internetzugang, nur der Rechner, auf dem der Proxy läuft. Mehr dazu unter [Betreiber und Datenschutz](#betreiber-und-datenschutz).
 
-## Inhalt
-
-- [Was du brauchst](#was-du-brauchst)
-- [ThingSpeak vorbereiten](#thingspeak-vorbereiten)
-- [Proxy einrichten](#proxy-einrichten)
-- [So arbeitet der Upload](#so-arbeitet-der-upload)
-- [Feldbelegung](#feldbelegung)
-- [Kontingent im Free-Tarif](#kontingent-im-free-tarif)
-- [Betreiber und Datenschutz](#betreiber-und-datenschutz)
-- [Meldungen im Log](#meldungen-im-log)
-- [Fehlersuche](#fehlersuche)
-
----
-
 ## Was du brauchst
 
 - **zendash_watch ab 3.5.0** auf dem Dashboard-Shelly. Ältere Versionen funktionieren auch, liefern aber nur Ladestand, PV und Netzsaldo. Die übrigen Leistungsfelder bleiben dann leer.

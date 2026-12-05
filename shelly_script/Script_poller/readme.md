@@ -98,8 +98,6 @@ python3 Shelly_Script_Status_poller.py --config config_status_poller.json --once
 
 Geht von einem offenen, unauthentifizierten lokalen Netz aus – kein Basic/Digest-Auth-Support.
 
----
-
 ## 2) Shelly WebSocket Log Grabber
 
 So schneidest du den Live-Log eines Shelly (Gen2 oder neuer) per WebSocket mit und speicherst ihn in einer Datei.
@@ -214,8 +212,6 @@ Schau dir die geschriebenen Log-Dateien unbedingt einmal an – jede Shelly-Firm
 ### Bekannte Einschränkung
 
 Geht von einem offenen, unauthentifizierten lokalen Netz aus – kein Auth-Support.
-
----
 
 ## Download
 

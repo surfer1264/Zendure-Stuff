@@ -31,8 +31,6 @@ http://<proxy-host>:8000/<endpunkt>
 Alle Endpunkte antworten mit `Content-Type: application/json` und
 `Access-Control-Allow-Origin: *` und beantworten `OPTIONS`-Preflights.
 
----
-
 ## `status_api`
 
 Messwerte. Ändert sich laufend, wird vom Dashboard alle 4 s geholt.
@@ -125,8 +123,6 @@ fragt nichts ab und ist entsprechend billig.
 Stand; frische Werte gibt es erst nach dem nächsten Durchlauf. Ein Altersfeld gibt
 es nicht.
 
----
-
 ## `config_api`
 
 Einstellungen und Stammdaten. Wird vom Dashboard beim Laden der Seite und danach alle 32 s geholt, nach einer
@@ -186,8 +182,6 @@ Mehrere gleichzeitige Anfragen (mehrere offene Dashboards, Reload-Sturm) werden 
 **einem** `KVS.GetMany` zusammengefasst. Ist gerade eine Abfrage oder ein
 Schreibvorgang aktiv, wartet der Endpunkt bis zu 2 s (10 × 200 ms) auf einen freien
 Slot und antwortet danach auf jeden Fall.
-
----
 
 ## `kvs_set_api`
 
@@ -266,8 +260,6 @@ Aufruf mit mehreren Schlüsseln übernimmt das API-Script die Schreibreihenfolge
 selbst — die Schlüssel innerhalb eines `data`-Objekts müssen dafür nicht in einer
 bestimmten Reihenfolge stehen.
 
----
-
 ## Manuelles Laden
 
 „Manueller Lademodus“ ist kein eigener Schalter, sondern die Kombination
@@ -341,8 +333,6 @@ Damit das funktioniert:
   diese Ausnahme würde die Abfrage (und damit die Kenntnis von `socLimit`) genau
   dann einschlafen, wenn niemand mehr zuschaut.
 
----
-
 ## Betriebsverhalten
 
 **Hintergrundabfrage.** Ein Timer fragt alle `pollIntervalSec` Netzzähler und Hubs ab —
@@ -377,8 +367,6 @@ nicht vorgesehen, weil Controller und dieses Script nie auf demselben Shelly lau
 
 Unter **Shelly-Firmware 2.2** räumt die Firmware den Speicher eines Scripts erst auf, wenn sein Variablenpool voll ist (jedes Script hat dort einen eigenen Pool). Solange das Dashboard abfragt, steigt `mem_used` deshalb stetig an, gemessen etwa 1,3 kB pro Minute, bis der Pool voll ist. Dann springt `mem_peak` auf 25.200 und `mem_used` fällt auf den tatsächlichen Bedarf zurück, gemessen 15,6 kB bei 2 Geräten. Das ist kein Speicherüberlauf, das Script läuft normal weiter. Unter 2.2 zeigen `mem_peak` und ein hohes `mem_used` daher nicht den echten Bedarf; aussagekräftig ist `mem_used` direkt nach dem Abfall. Unter Firmware 1.x und 2.1 räumt die Firmware laufend auf, dort pendelt `mem_used` (gemessen 15,0 bis 15,7 kB) und `mem_peak` zeigt die echte Spitze.
 
----
-
 ## Die Dashboard-Seite
 
 Ergänzend zur [Bedienung](dashboard.md#bedienung) – wie die Seite mit der Schnittstelle umgeht.
@@ -396,8 +384,6 @@ Ergänzend zur [Bedienung](dashboard.md#bedienung) – wie die Seite mit der Sch
 **Verlauf.** Die Kurven werden in der Seite geführt (`MAX_POINTS`, 30 Werte à 4 s = 2 Minuten). Ein Ringpuffer im Script würde einen Reload überleben, sprengte aber den Speicher des Shelly.
 
 **Anzeigewerte.** Die Zellspannung ist `minVol` aus `status_api`. Ist `pv` `null` (z. B. bei reinen AC-Ladern), entfällt die PV-Angabe, statt „0 W“ zu zeigen. Geräteliste, Sollwert und Reglerstände kommen ausschließlich aus `config_api` – in der HTML-Datei steht keine Geräte-Konfiguration.
-
----
 
 ## ThingSpeak- und ThingsBoard-Upload
 

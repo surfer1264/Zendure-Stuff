@@ -2,6 +2,8 @@
 
 # Simulation - Einfluss Damping auf Energiebilanz
 
+[← zurück zum Controller](readme.md)
+
 Stand: 07.11.2026 · Controller-Version im Test: 5.3.9 (5.3.10 bis 5.3.12 ändern das Regelverhalten nicht)
 
 Diese Testumgebung lässt das echte Controller-Skript (`zdmc_test.js`) gegen einen simulierten Stromzähler und zwei simulierte Zendure-Geräte laufen. Die Simulation reagiert auf das, was der Controller schreibt (geschlossener Regelkreis). Ein Testtag von 14 Stunden läuft in etwa 6–12 Minuten durch.
@@ -9,8 +11,6 @@ Diese Testumgebung lässt das echte Controller-Skript (`zdmc_test.js`) gegen ein
 Anbei ein vollständiges Tagesprofil eines Testlaufes: [doku/beispiel_report.html](doku/beispiel_report.html) (im Browser öffnen).
 
 **Achtung:** Die Simulation spiegelt das Verhalten dieses Controllers in diesem Szenario wider. Sie ist nicht auf andere Regelsysteme übertragbar und hat darüber hinaus keine grundsätzliche Aussagekraft. Sie gibt eine Orientierungshilfe für **Optimierer**.
-
----
 
 ## Fazit: Regelung 5.3.9 im Simulator
 
@@ -98,8 +98,6 @@ Bei einem Sprung in Richtung „weniger Export“ nutzt der Controller statt des
 - **Lastverteilung und Ausgleich funktionieren.** Ein Gerät deckt kleine Lasten allein, bei großen Lasten liefern beide. Die SoC-Werte gleichen sich über den Tag an.
 - **Volle Akkus:** Ist ein Gerät voll, nimmt das andere den PV-Überschuss über AC auf. Das Netz bleibt bei 0 W.
 
----
-
 ## 1. Überblick
 
 ```text
@@ -117,8 +115,6 @@ matrix_damping.cmd ──► matrix.js ──┬─► run_test.js (Lauf 1) ─�
 
 - **Einzellauf:** ein Testtag mit festen Einstellungen. Start über `14hlauf0600.cmd` (ohne Rauschen) oder `14hlauf0600_rauschen.cmd` (mit Rauschen).
 - **Matrix:** mehrere Testtage mit verschiedenen `dampingFactor`-Werten und Seeds. Start über `matrix_damping.cmd`. Ergebnis ist eine Vergleichstabelle. `matrix_jump.cmd` macht dasselbe für den `jumpFactor`.
-
----
 
 ## 2. Benötigte Dateien
 
@@ -148,8 +144,6 @@ Voraussetzungen:
 
 - **Node.js** für Mock, Runner, Matrix und Report. Dafür werden keine npm-Pakete gebraucht.
 - **Python 3** und **npx/Terser** nur zum Bauen von `zdmc_test.js` (siehe 4.1). Terser wird über `npx terser` aufgerufen und beim ersten Mal von npm geladen, falls er nicht installiert ist.
-
----
 
 ## 3. Was in den Dateien steht
 
@@ -204,8 +198,6 @@ Startet für jede Kombination aus `DAMPINGS` × `SEEDS` einen eigenen Lauf (eige
 ### szenario_werktag.json
 
 Beschreibt Rauschen und Ereignisse des Testtags (Aufbau siehe Abschnitt 5).
-
----
 
 ## 4. Was man anpassen muss
 
@@ -371,8 +363,6 @@ Ohne `SCENARIO` und ohne `NOISE_SEED` rechnet der Mock ohne Rauschen. Das Ergebn
 
 `matrix.js` setzt `NOISE_SEED`, `DAMPING`, `MOCK_PORT` und `OUT_DIR` je Lauf selbst. Alle anderen Variablen reicht es an die Läufe durch.
 
----
-
 ## 5. Szenario-Datei
 
 ```json
@@ -455,8 +445,6 @@ Der Seed ist eine Startzahl für den Zufall. **Gleicher Seed = exakt gleicher Te
 
 Technisch rechnet der Mock jede Zufallszahl mit `rnd(seed, index, kanal)`. Der Index ist die Simulationszeit (Zyklus, Sekunde, Minute oder ein Zähler im Ereignis), der Kanal ein fester Name je Zweck (z. B. `"meter"`, `"zittern"`, `"f1d0:trommel"`). Es gibt keine fortlaufende Zufallsfolge. Deshalb kann der Controller die Last nicht beeinflussen, auch wenn er öfter liest oder schreibt.
 
----
-
 ## 6. Test starten
 
 ### 6.1 Einzellauf ohne Rauschen
@@ -505,8 +493,6 @@ Start über `matrix_jump.cmd`. Sie nutzt dieselben Werte wie `matrix_damping.cmd
 | Ende | keine FEHLER | `findstr /S /C:"FEHLER" Matrix-…\*.log` (keine Ausgabe = gut) |
 | Ende | Lauf vollständig | Log: `[runner] fertig (Zielzahl erreicht)` bzw. `Exit 0` |
 
----
-
 ## 7. Abgedeckte Testfälle
 
 | Testfall | Wie im Test erzeugt | Woran erkennbar |
@@ -540,8 +526,6 @@ Start über `matrix_jump.cmd`. Sie nutzt dieselben Werte wie `matrix_damping.cmd
 - **Sparmodus (idleSkip), KVS, Nachrichten:** im Test-CONFIG ausgeschaltet.
 - **Wolken / PV-Schwankungen:** Die PV-Kurven sind glatt.
 - **Mehrtägige Läufe:** möglich (Ereignisse wiederholen sich täglich), aber bisher nicht genutzt.
-
----
 
 ## 8. Was der Report zeigt
 
@@ -672,8 +656,6 @@ Diese Abweichungen kann kein Regler beheben. Deshalb werden die Bänder ohne sie
 | `acMode_*`, `out_*`, `in_*` | zuletzt geschriebene Vorgabe je Gerät |
 | `pv_*`, `ueberschuss_*`, `bypass_*`, `verworfen_*` | PV, Überschuss, durchgereichter und verworfener Überschuss |
 | `seed` | Seed des Laufs (leer ohne Rauschen) |
-
----
 
 ## 9. Hinweise und bekannte Stolpersteine
 

@@ -14,8 +14,6 @@ _Prinzip_: **Install** – **Run** – **Forget**
 
 🎉 HERE YOU ARE 🎉
 
----
-
 ## Drei Funktionen auf zwei Shellys – ohne Cloud
 
 Auf dem **Controller-Shelly** läuft die Regelung, auf dem **Dashboard-Shelly** zenDash-API und Watchdog – beide Funktionen dort einzeln abschaltbar. Welches Script wohin gehört und wie die Teile zusammenspielen: [So arbeiten die Teile zusammen](architektur.md).
@@ -52,8 +50,6 @@ Das Dashboard ist eine Webseite, die über einen kleinen **Proxy** läuft – al
 
 📖 [zenDash-API + Watchdog](zendash_watch_API_ZenSDK/readme.md)
 
----
-
 ## 👉 So startest du
 
 Helfer herunterladen, Fragen beantworten, hochladen – nach 10 Minuten läuft deine Regelung. Die drei Schritte stehen auf der **[Startseite](readme.md#-hier-starten)**, die ausführliche Anleitung beim **[Configurator](Multiconfigurator/readme.md)**.
@@ -68,15 +64,11 @@ und wie ich Qualität sicherstelle
 
 [Insight Development](https://github.com/surfer1264/Zendure-Stuff/wiki/Multi-Controller-Development-%E2%80%90-Inside-%E2%80%90)
 
----
-
 ## Was du brauchst
 
 Zwei Shellys (idealerweise einer davon ein **Shelly Pro 3EM**, der gleich den Netzbezug misst), ein Smartmeter und zenSDK-fähige SolarFlow im selben Netz. Welche Geräte passen und was sonst noch nötig ist, steht unter **[Kompatible Geräte](kompatible_geraete.md)**.
 
 **Wichtig:** Die SolarFlow in der Zendure-App aus dem **HEMS** entfernen, sonst schickt die Cloud parallel eigene Steuerbefehle.
-
----
 
 ## Downloads
 
@@ -85,8 +77,6 @@ Alle Programme liegen auf der **[Releases-Seite](https://github.com/surfer1264/Z
 - **Helfer mit Configurator** – richtet alles ein, lädt die Scripte auf die Shellys, macht Updates: [Configurator → Download](Multiconfigurator/readme.md#lokaler-helfer-empfohlen)
 - **Dashboard-Proxy** – öffnet das Dashboard im Browser, ohne Python-Installation: [Dashboard → Als Programm](zendash_watch_API_ZenSDK/dashboard.md#als-programm-unter-windows-oder-macos)
 - **Ohne Helfer:** der [Web-Configurator](Multiconfigurator/readme.md#web-configurator) im Browser – hochladen musst du das Script dann selbst.
-
----
 
 ## Update
 

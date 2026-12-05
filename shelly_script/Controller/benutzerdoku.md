@@ -2,9 +2,9 @@
 
 # Controller im Alltag
 
-> Diese Seite erklärt in einfachen Worten, was der Controller tut, woran du siehst, dass alles läuft, und wie du später etwas änderst. Eingerichtet wird er mit dem [Configurator](../Multiconfigurator/readme.md), siehe [Getting Started](readme.md). Alle technischen Details stehen in der [Gesamtdokumentation](gesamtdoku.md).
+[← zurück zum Controller](readme.md)
 
----
+> Diese Seite erklärt in einfachen Worten, was der Controller tut, woran du siehst, dass alles läuft, und wie du später etwas änderst. Eingerichtet wird er mit dem [Configurator](../Multiconfigurator/readme.md), siehe [Getting Started](readme.md). Alle technischen Details stehen in der [Gesamtdokumentation](gesamtdoku.md).
 
 ## 1) Was der Controller macht
 
@@ -23,8 +23,6 @@ Der Controller läuft auf einem Shelly und schaut alle 4 Sekunden, wie viel Stro
 
 ⚠️ Betrieb auf eigene Gefahr und Verantwortung. Der Controller entbindet dich nicht davon, geltende Regeln (z. B. zum Netzexport) einzuhalten.
 
----
-
 ## 2) Läuft alles?
 
 - **Im [Dashboard](../zendash_watch_API_ZenSDK/dashboard.md):** Alle Speicher haben einen grünen Statuspunkt, der Netzwert liegt nahe am Sollwert.
@@ -37,8 +35,6 @@ Der Controller läuft auf einem Shelly und schaut alle 4 Sekunden, wie viel Stro
     *Netzsaldo* ist dein Netzbezug (negativ = du speist ein).
 
 **Einmal nach der Einrichtung prüfen:** Schalte einen großen Verbraucher ein. Der Netzwert muss kurz **steigen**. Sinkt er stattdessen, ist das Vorzeichen deines Messgeräts andersherum: im Configurator unter „Netzquelle“ das Häkchen „Vorzeichen ist invertiert“ setzen und neu hochladen.
-
----
 
 ## 3) Deine Einstellungen in einfachen Worten
 
@@ -54,8 +50,6 @@ Diese Fragen stellt dir der Configurator. Alles andere ist sinnvoll voreingestel
 | **Netzquelle** | Woher der Controller den Netzwert bekommt, z. B. Shelly Pro 3EM oder Zendure Smart Meter. Für viele Messgeräte gibt es fertige Vorlagen. |
 | **Benachrichtigungen** | Nachricht per Webhook, Signal oder WhatsApp, wenn etwas mehrmals hintereinander schiefgeht (z. B. ein Speicher nicht erreichbar ist), und noch einmal, sobald es wieder läuft. |
 | **Live-Einstellungen (KVS)** | Erlaubt Änderungen im laufenden Betrieb, z. B. aus dem Dashboard. Ohne sie kann das Dashboard nur anzeigen. |
-
----
 
 ## 4) Etwas ändern
 
@@ -83,8 +77,6 @@ Das geht nur mit eingeschalteten Live-Einstellungen (KVS). Ändere solche Werte 
 
 Helfer starten → **„Updaten“**. Deine Einstellungen bleiben erhalten. Ablauf: [Update](../Multiconfigurator/readme.md#4-update).
 
----
-
 ## 5) Wenn etwas nicht klappt
 
 | Was passiert | Was du tun kannst |
@@ -95,8 +87,6 @@ Helfer starten → **„Updaten“**. Deine Einstellungen bleiben erhalten. Abla
 | Netzwert läuft falsch herum | siehe [Läuft alles?](#2-läuft-alles) – Vorzeichen umdrehen |
 | Ein Speicher tut gerade nichts | Im Dashboard steht der Grund in Klartext, z. B. „voll, Laden gesperrt“ oder „leer, Entladen gesperrt“. Meist ist das gewollt. |
 | Du brauchst Hilfe | Mit dem Helfer ein [Log aufzeichnen](../Multiconfigurator/readme.md#log-aufzeichnen) und in den [Discussions](https://github.com/surfer1264/Zendure-Stuff/discussions) fragen. Für mehr Details vorher die Debug-Ausgaben einschalten (Häkchen im Ergebnis-Schritt), danach wieder aus. |
-
----
 
 ## 6) Weiter lesen
 

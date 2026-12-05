@@ -15,18 +15,6 @@ Ein Script fragt die Speicher ab und teilt die Daten zwischen beiden Funktionen.
 
 Versionen und Änderungen: [Changelog Shelly-Script](CHANGELOG.md) · [Changelog Dashboard und Proxy](CHANGELOG_dashboard.md)
 
----
-
-## Inhalt
-
-- [Voraussetzungen](#voraussetzungen) · [Abfragetakt](#abfragetakt) · [Installation](#installation) · [Konfiguration](#konfiguration)
-- [Dashboard](#dashboard) · [Nachrichten](#nachrichten) · [Manuelles Laden und Auto-Stop](#manuelles-laden-und-auto-stop)
-- [Entladesperre bei Unterspannung](#entladesperre-bei-unterspannung) · [Letzte Vollladung](#letzte-vollladung)
-- [Umstieg von den alten Scripten](#umstieg-von-den-alten-scripten) · [Script auf einen anderen Shelly umziehen](#script-auf-einen-anderen-shelly-umziehen)
-- [Speicherbedarf](#speicherbedarf) · [Fehlersuche](#fehlersuche) · [Download](#download)
-
----
-
 ## Voraussetzungen
 
 - **Eigener Shelly** mit Script-Funktion (Generation 2 oder neuer: Plus, Pro, Gen3 …). Controller und dieses Script passen nicht gemeinsam auf einen Shelly.
@@ -35,8 +23,6 @@ Versionen und Änderungen: [Changelog Shelly-Script](CHANGELOG.md) · [Changelog
 - **Nachrichten** (optional): kostenloser API-Key von [CallMeBot](https://www.callmebot.com) für Signal/WhatsApp, oder ein Webhook (z. B. Home Assistant).
 
 > **Hinweis:** Auf dem Controller-Shelly darf **kein Passwortschutz** aktiv sein, sonst kann das Script dessen Einstellungen nicht lesen und schreiben.
-
----
 
 ## Abfragetakt
 
@@ -48,8 +34,6 @@ Versionen und Änderungen: [Changelog Shelly-Script](CHANGELOG.md) · [Changelog
 | **Sonst** | nur der Watchdog, alle 120 s, nur überwachte Speicher. Die Netzmessung ruht |
 
 Abfragen, Schreibvorgänge und Nachrichten laufen nacheinander, nie gleichzeitig.
-
----
 
 ## Installation
 
@@ -90,8 +74,6 @@ Nachrichten: SIGNAL -> callmebot | Debug: AUS
 ```
 
 `[W]` = vom Watchdog überwacht. Bei eingeschalteten Nachrichten kommt zusätzlich **„✅ zenDash/Watchdog v… gestartet“** – damit ist der Nachrichtenweg geprüft.
-
----
 
 ## Konfiguration
 
@@ -182,8 +164,6 @@ Im Controller heißt der Block `signal`; `enabled`, `typ`, `phone`, `apiKey` und
 | `httpTimeout` | maximale Wartezeit auf eine Antwort in s (mindestens 3) | `5` |
 | `debug` | ausführliches Log ([Fehlersuche](#fehlersuche)) | `false` |
 
----
-
 ## Dashboard
 
 Das Dashboard ist eine Webseite, die ihre Daten von diesem Script holt. Sie läuft über einen Proxy auf PC, NAS, Home Assistant oder Raspberry Pi; für Windows und Mac gibt es ihn als fertiges Programm. Über den Proxy lässt sich zusätzlich ein [Zeitplan](dashboard.md#zeitplan) für das Entladen festlegen (braucht den Watchdog).
@@ -195,8 +175,6 @@ Das Dashboard ist eine Webseite, die ihre Daten von diesem Script holt. Sie läu
 Der Proxy sendet die Messwerte optional jede Minute an ThingSpeak und/oder ThingsBoard (Zusatzdatei `ts_bridge.py`). Bei offenem Dashboard liest er dessen Abfragen mit. Ohne Dashboard stößt er einen Durchlauf pro Minute an (`status_api?bg=wake`) und holt das Ergebnis ab (`?bg=read`). Ist der Upload aus, fragt er das Script nicht ab.
 
 👉 **[ThingSpeak einrichten](thingspeak.md)** · **[ThingsBoard einrichten](thingsboard.md)**
-
----
 
 ## Nachrichten
 
@@ -220,8 +198,6 @@ Der Proxy sendet die Messwerte optional jede Minute an ThingSpeak und/oder Thing
 - Versand nacheinander; höchstens 5 warten, sonst fällt die älteste weg (Log: „Nachrichten-Warteschlange voll“).
 - Das Morgen-/Abend-Update dient auch als Lebenszeichen: Bleibt es aus, läuft das Script vermutlich nicht.
 
----
-
 ## Manuelles Laden und Auto-Stop
 
 Im Dashboard lässt sich ein Speicher manuell aus dem Netz laden. Das Script schaltet dafür im Controller Entladen und Laden vom Netz für dieses Gerät ab und setzt eine feste Ladeleistung.
@@ -230,8 +206,6 @@ Im Dashboard lässt sich ein Speicher manuell aus dem Netz laden. Das Script sch
 
 - Der vorherige Zustand liegt nur im Arbeitsspeicher. Nach einem Neustart des Shellys während des Ladens werden Entladen und Laden vom Netz beim Beenden **eingeschaltet**.
 - Beenden von Hand im Dashboard ist jederzeit möglich.
-
----
 
 ## Entladesperre bei Unterspannung
 
@@ -243,8 +217,6 @@ Fällt bei einem überwachten Speicher (`watch: true`) die schwächste Zelle unt
 - Läuft manuelles Laden, bleibt Entladen nach dessen Ende gesperrt.
 - Das Dashboard zeigt bei überwachten Speichern die Sperrschwelle, z. B. „min 3,31 V (Sperre < 2,90 V)“.
 
----
-
 ## Letzte Vollladung
 
 Lithium-Akkus sollten gelegentlich ganz voll werden, damit der Ladestand richtig geschätzt wird. Das Script merkt sich je Speicher das Datum der letzten **echten 100 %**:
@@ -254,8 +226,6 @@ Lithium-Akkus sollten gelegentlich ganz voll werden, damit der Ladestand richtig
 - erfasst nur bei Abfrage: überwachte Speicher immer, `watch: false` nur bei geöffnetem Dashboard
 - **Watchdog:** einmalige Meldung nach 20 Tagen ohne Vollladung; ohne gespeichertes Datum keine Meldung
 
----
-
 ## Umstieg von den alten Scripten
 
 Von zenDash-API 2.x und AkkuVolt-Watchdog 1.x:
@@ -263,8 +233,6 @@ Von zenDash-API 2.x und AkkuVolt-Watchdog 1.x:
 1. Umstieg mit dem Configurator: [Meldungen](../Multiconfigurator/readme.md#meldungen) („Config im alten Format“).
 2. Alte Scripte **stoppen und „Run on startup“ ausschalten** (oder löschen), sonst kommen Meldungen doppelt.
 3. Dashboard: neue Script-Nummer im Proxy unter `/setup` eintragen.
-
----
 
 ## Script auf einen anderen Shelly umziehen
 
@@ -279,8 +247,6 @@ Auf dem **alten** Shelly:
 
 Auf dem neuen Shelly legt das Script seine Zeitpläne selbst an.
 
----
-
 ## Speicherbedarf
 
 Ein Shelly-Script hat etwa **25 kB** Arbeitsspeicher. Gemessen mit zwei Speichern (Version 3.1):
@@ -291,8 +257,6 @@ Ein Shelly-Script hat etwa **25 kB** Arbeitsspeicher. Gemessen mit zwei Speicher
 | Dashboard geöffnet | ca. 13,5 kB | ca. 17,7–18,0 kB |
 
 Seit Version 3.4 liegt die Grundlast etwa 0,9 kB niedriger; in der Spitze bleiben gut **7 kB** frei. Nachmessen: „🔍 Speicher prüfen“ im [Configurator](../Multiconfigurator/readme.md#speicher-eines-shelly-prüfen).
-
----
 
 ## Fehlersuche
 
@@ -324,8 +288,6 @@ Danach wieder ausschalten. Mitschneiden: „Log aufzeichnen“ im [Configurator]
 | „Report unlesbar“ | Antwort des Speichers unvollständig; verschwindet meist von selbst. Dauerhaft: evtl. neues Datenformat nach Firmware-Update – [Issue](https://github.com/surfer1264/Zendure-Stuff/issues) mit der Antwort von `http://<IP-Speicher>/properties/report` anlegen (Seriennummern entfernen) |
 | Morgen-/Abend-Update zur falschen Zeit oder gar nicht | Standort und Zeitzone am Shelly prüfen |
 | Controller oder anderes Script stoppt morgens/abends mit `ReferenceError: "sendAstroStatus" is not defined` | alte Zeitpläne eines früheren Watchdogs, siehe [Script auf einen anderen Shelly umziehen](#script-auf-einen-anderen-shelly-umziehen) |
-
----
 
 ## Download
 

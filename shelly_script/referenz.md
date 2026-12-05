@@ -1,8 +1,8 @@
 <a href="https://ko-fi.com/surfer1264"><img width="143" alt="Buy me a coffee at ko-fi.com" src="img/kofi2.png" /></a>
 
-Dieser Report ist generiert aus den Tageslogfiles des Shelly Controllers und vergleicht zwei 24h Profile
-
 # Analyse Multi-Device-Controller – 20.10.2026 im Vergleich zum 07.10.2026
+
+Dieser Report ist generiert aus den Tageslogfiles des Shelly Controllers und vergleicht zwei 24h Profile
 
 Analysierte Logs: `…20.10.2026_00-00`, `…08-00`, `…16-00` (Rohdaten Controller, zusammen 84.899 Zeilen) und `…16-00_ereignisse.txt`.
 Zeitraum: 20.10.2026, 00:00:10 bis 23:59:58 (24 h). Regelzyklen: **19.116** (07.10.: 19.054).
@@ -19,8 +19,6 @@ Geräte (wie am 07.10.): **ZSF800P1**, **ZSF800P2** (SF800 Pro), **ZSF2400P1** (
 - **Verbindungsfehler:** 18 (07.10.: 2), jeweils höchstens 2 in Folge. Übersprungene Takte: 66 (07.10.: 122).
 - **Neue Version 5.2.0** (07.10.: 5.1.5) mit zusätzlicher Dämpfung 0,9 bei Sprüngen über 36 W in Richtung „weniger Export".
 - **gridReverse dynamic:** eine Umschaltung, 02:35 Uhr von 2 auf 1 (ZSF800P1 bei 89 %).
-
----
 
 ## 1) Grundinformationen und Konfiguration
 
@@ -43,8 +41,6 @@ Geräte (wie am 07.10.): **ZSF800P1**, **ZSF800P2** (SF800 Pro), **ZSF2400P1** (
 | Skript-Starts | 00:00, 08:00, 16:00 | 00:00, 08:00, 16:00, 18:05 |
 
 Gerätewerte (CONFIG) unverändert: ZSF800P1/P2 je 800 W Ausgang, 1.000 W Eingang; ZSF2400P1 2.400 W Ausgang, 3.200 W Eingang; maxSoc 100 %.
-
----
 
 ## 2.1) Regelgüte-Reporting
 
@@ -100,8 +96,6 @@ Berechnet aus Netzsaldo je Zyklus mal Zeit bis zum nächsten Zyklus (Lücken üb
 
 Am 20.10. gab es keine längeren Abschnitte mit großer Abweichung. Die längsten dauerten unter 1 min (z. B. 10:24–10:25 bei allen Geräten).
 
----
-
 ## 3) Regelgröße je Gerät
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/68c5fedd-cbef-401a-97d7-9591bd5e9b25" />
@@ -115,8 +109,6 @@ Am 20.10. gab es keine längeren Abschnitte mit großer Abweichung. Die längste
 
 Laden: am 20.10. **kein Gerät** (Ist nie negativ). Am 07.10. luden ZSF800P1 (695 Zyklen) und ZSF2400P1 (1.036 Zyklen).
 Das bevorzugte Gerät wechselte am 20.10. 11-mal durch den SoC-Ausgleich (07.10.: 8-mal).
-
----
 
 ## 4) SoC-Verlauf je Gerät
 
@@ -141,8 +133,6 @@ Das bevorzugte Gerät wechselte am 20.10. 11-mal durch den SoC-Ausgleich (07.10.
 
 Kein socLimit 3 am 20.10. (07.10.: ZSF800P1 14:41–16:12).
 
----
-
 ## 7) Skips in den Intervallen
 
 | Abstand zwischen zwei Zyklen | 20.10. | 07.10. |
@@ -162,8 +152,6 @@ Kein socLimit 3 am 20.10. (07.10.: ZSF800P1 14:41–16:12).
 | Zyklen mit Geräte-Poll | 11.299 (59,1 %) | 9.019 (47,3 %) |
 | Schreibvorgänge (Leistung gesetzt) | 5.758 | 3.731 |
 
----
-
 ## 9) Fehler im Log
 
 | Fehler | 20.10. | 07.10. |
@@ -177,8 +165,6 @@ Kein socLimit 3 am 20.10. (07.10.: ZSF800P1 14:41–16:12).
 | Schreibvorgang fehlgeschlagen | 0 | 0 |
 
 Die Regelung lief nach jedem Fehler selbständig weiter. Die Ereignisdatei meldet ein Ende per SIGTERM um 00:00:03 (21.10.), das ist das Ende des Aufzeichnungsfensters.
-
----
 
 ## 14) gridReverseMode
 

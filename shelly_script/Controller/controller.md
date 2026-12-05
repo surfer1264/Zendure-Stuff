@@ -2,11 +2,11 @@
 
 # Controller – Kernfunktionen
 
+[← zurück zum Controller](readme.md)
+
 Der Controller ist ein Shelly-Script (JavaScript) für **Shelly Gen2/3/4-Geräte**. Er regelt den Netzbezug auf nahe 0 W (Nulleinspeisung) und verteilt die Lade- und Entladeleistung auf **einen oder mehrere Zendure-Speicher** mit zenSDK-Schnittstelle (SF800 und neuer, siehe [Kompatible Geräte](../kompatible_geraete.md)).
 
 Diese Seite gibt einen Überblick. Alle Details stehen in der [Gesamtdokumentation](gesamtdoku.md).
-
----
 
 ## 1. Hauptzweck und Funktionsweise
 
@@ -16,8 +16,6 @@ Das Script bildet eine geschlossene Regelschleife:
 2. **Ziel berechnen:** Es ermittelt getrennt für Entladen und Laden, wie viel Leistung nötig ist, um den Netzpunkt auf den Sollwert `setpoint` (meist 0 W) zu bringen ([Kapitel 8.1](gesamtdoku.md#81-ablauf-eines-regelzyklus)).
 3. **Auf Geräte verteilen:** Nach Ladestand (SOC), Gerätegrenzen (`maxOutput`/`maxInputPower`, `minSoc`/`maxSoc`) und den Schwellen `concentrateBelow`/`spreadAbove` verteilt es die Leistung auf die Zendure-Geräte. Feste Prioritäten gibt es nicht.
 4. **Per HTTP-API steuern:** Die Sollwerte (`acMode`, `outputLimit`, `inputLimit`, `smartMode`) gehen per lokalem HTTP-POST direkt an die Geräte – ohne Cloud.
-
----
 
 ## 2. Kernfunktionen
 
@@ -62,8 +60,6 @@ Das Script bildet eine geschlossene Regelschleife:
   - Das Script reagiert ereignisgesteuert auf Änderungen von `kvs_rev`, statt den KVS zyklisch abzufragen.
 - **Benachrichtigungen** (`signal`, [Kapitel 8.5](gesamtdoku.md#85-signal-benachrichtigung-callmebot--inkl-whatsapp)): per Signal oder WhatsApp (über CallMeBot) oder per Webhook (z. B. Home Assistant).
 
----
-
 ## 3. Weitere Funktionen
 
 | Funktion | Umsetzung im Script | Wirkung |
@@ -71,8 +67,6 @@ Das Script bildet eine geschlossene Regelschleife:
 | **Bypass-Korrektur** | `applyBypassExcessCorrection()` | Liefert ein ladegesperrtes Gerät (`socLimit = 1`, PV-Durchleitung) mehr Leistung als zugeteilt, wird der Überschuss von den übrigen Geräten abgezogen ([Kapitel 6e](gesamtdoku.md#6e-bypass-überschuss-korrektur-soclimit--1)). |
 | **Manuelles AC-Laden** | `syncInputLimitDevice()` | Ein per KVS gesetztes `inputLimit` erzwingt Laden aus dem Netz mit fester Leistung. Für dieses Gerät pausiert die Regelung so lange ([Kapitel 13.4](gesamtdoku.md#134-live-überschreibbare-werte)). |
 | **Testmodus** | `dryRun: true` pro Gerät | Das Script liest und rechnet mit echten Daten, schreibt aber nichts an das Gerät ([Kapitel 4c](gesamtdoku.md#4c-testmodus-dryrun)). |
-
----
 
 ## Fazit
 

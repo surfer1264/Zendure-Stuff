@@ -8,41 +8,7 @@ Setup, update and upload of the scripts for local control of your Zendure batter
 
 > 🤖 This English version was translated from the [German original](readme.md) by Claude (Anthropic's AI). If anything is unclear or contradictory, the German version applies. The screenshots show the German interface.
 
-**Contents**
-
-- [The Configurator](#the-configurator)
-  - [1. Features](#1-features)
-  - [2. Starting the configurator](#2-starting-the-configurator)
-    - [Local helper (recommended)](#local-helper-recommended)
-    - [Home Assistant app](#home-assistant-app)
-    - [Web configurator](#web-configurator)
-    - [Python script](#python-script)
-  - [3. Initial setup](#3-initial-setup)
-    - [Steps](#steps)
-    - [Result step](#result-step)
-  - [4. Update](#4-update)
-    - [Update steps](#update-steps)
-    - [Settings carried over](#settings-carried-over)
-    - [Update without the helper](#update-without-the-helper)
-  - [5. Replacing a Shelly](#5-replacing-a-shelly)
-  - [6. Error messages](#6-error-messages)
-    - [Several scripts on one Shelly](#several-scripts-on-one-shelly)
-    - [Messages](#messages)
-    - [Problems with the helper](#problems-with-the-helper)
-  - [7. How-tos](#7-how-tos)
-    - [Importing a configuration](#importing-a-configuration)
-    - [Uploading a script manually](#uploading-a-script-manually)
-    - [Checking a Shelly's memory](#checking-a-shellys-memory)
-    - [Switching a script on and off](#switching-a-script-on-and-off)
-    - [Backing up the configuration](#backing-up-the-configuration)
-    - [Recording a log](#recording-a-log)
-    - [Resetting remembered IPs](#resetting-remembered-ips)
-    - [Verifying the download](#verifying-the-download)
-  - [8. Download](#8-download)
-
 Changes per version: [Changelog](CHANGELOG.md) (German).
-
----
 
 ## 1. Features
 
@@ -62,8 +28,6 @@ The functions can be combined freely and added later. Shared input (device list,
 <img width="892" height="978" alt="image" src="https://github.com/user-attachments/assets/86350077-8c76-42a8-8348-90ed8662dd67" />
 
 Languages: German, English, French.
-
----
 
 ## 2. Starting the configurator
 
@@ -122,8 +86,6 @@ python3 zendure_local_helper.py
 ```
 
 On Windows possibly `python` or `py`. Keep the window open, quit with `Ctrl+C`. On a computer with a screen the browser opens automatically.
-
----
 
 ## 3. Initial setup
 
@@ -184,8 +146,6 @@ Checkbox per script under "Before uploading". Can also be toggled via [Update](#
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/49d74a5d-cfd2-4541-932f-54c40b60ff5b" />
 
----
-
 ## 4. Update
 
 Brings the scripts to the latest version; settings are kept. Only with the [local helper](#local-helper-recommended).
@@ -224,8 +184,6 @@ Brings the scripts to the latest version; settings are kept. Only with the [loca
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/e23c3b85-03a4-4502-9868-81c742d8e7c5" />
 
----
-
 ## 5. Replacing a Shelly
 
 For a new Shelly or a new IP address:
@@ -243,8 +201,6 @@ Also note:
 - **New IP of the Controller Shelly:** re-upload the script on the Dashboard Shelly too; the zenDash-API reads from the Controller Shelly.
 - **New IP of a battery:** "Configure from scratch or update manually", import the configuration, change the IP in the "Devices" step, re-upload both scripts.
 - Fixed IP addresses in the router for Shellys and batteries avoid the problem.
-
----
 
 ## 6. Error messages
 
@@ -291,8 +247,6 @@ With several scripts **of the same type** (e.g. two Controllers), "keep" is not 
 | Browser does not open | open `http://127.0.0.1:8787` |
 | Windows/macOS blocks the start | see [Local helper](#local-helper-recommended) |
 | Wrong Shelly IPs suggested | overwrite the IP or [reset](#resetting-remembered-ips) |
-
----
 
 ## 7. How-tos
 
@@ -382,8 +336,6 @@ shasum -a 256 -c zendure_local_helper-macos.sha256
 ```
 
 `OK` = fine. `FAILED` = do **not** run the file, download it again.
-
----
 
 ## 8. Download
 

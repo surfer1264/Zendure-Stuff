@@ -15,18 +15,6 @@ One script queries the batteries and shares the data between both functions. Thi
 
 Versions and changes: [Shelly script changelog](CHANGELOG.md) · [Dashboard and proxy changelog](CHANGELOG_dashboard.md) (German)
 
----
-
-## Contents
-
-- [Requirements](#requirements) · [Request rate](#request-rate) · [Installation](#installation) · [Configuration](#configuration)
-- [Dashboard](#dashboard) · [Messages](#messages) · [Manual charging and auto-stop](#manual-charging-and-auto-stop)
-- [Discharge lock on undervoltage](#discharge-lock-on-undervoltage) · [Last full charge](#last-full-charge)
-- [Switching from the old scripts](#switching-from-the-old-scripts) · [Moving the script to another Shelly](#moving-the-script-to-another-shelly)
-- [Memory usage](#memory-usage) · [Troubleshooting](#troubleshooting) · [Download](#download)
-
----
-
 ## Requirements
 
 - **A separate Shelly** with script support (generation 2 or newer: Plus, Pro, Gen3 …). The Controller and this script do not fit on one Shelly together.
@@ -35,8 +23,6 @@ Versions and changes: [Shelly script changelog](CHANGELOG.md) · [Dashboard and 
 - **Messages** (optional): free API key from [CallMeBot](https://www.callmebot.com) for Signal/WhatsApp, or a webhook (e.g. Home Assistant).
 
 > **Note:** the Controller Shelly must **not have password protection**, otherwise the script cannot read and write its settings.
-
----
 
 ## Request rate
 
@@ -48,8 +34,6 @@ Versions and changes: [Shelly script changelog](CHANGELOG.md) · [Dashboard and 
 | **Otherwise** | watchdog only, every 120 s, monitored batteries only. The grid meter is not queried |
 
 Requests, writes and messages always run one after another, never in parallel.
-
----
 
 ## Installation
 
@@ -90,8 +74,6 @@ Nachrichten: SIGNAL -> callmebot | Debug: AUS
 ```
 
 `[W]` = monitored by the watchdog. With messages enabled, **"✅ zenDash/Watchdog v… gestartet"** is also sent – this confirms the message path works.
-
----
 
 ## Configuration
 
@@ -182,8 +164,6 @@ In the Controller the block is called `signal`; `enabled`, `typ`, `phone`, `apiK
 | `httpTimeout` | maximum wait for a response in s (at least 3) | `5` |
 | `debug` | detailed log ([Troubleshooting](#troubleshooting)) | `false` |
 
----
-
 ## Dashboard
 
 The dashboard is a web page that gets its data from this script. It runs via a proxy on a PC, NAS, Home Assistant or Raspberry Pi; for Windows and Mac it is available as a ready-made program. The proxy can also set a [schedule](dashboard_EN.md#schedule) for discharging (needs the watchdog).
@@ -195,8 +175,6 @@ The dashboard is a web page that gets its data from this script. It runs via a p
 The proxy optionally sends the readings to ThingSpeak and/or ThingsBoard every minute (extra file `ts_bridge.py`). With a dashboard open, it reuses the dashboard's requests. Without a dashboard it triggers one run per minute (`status_api?bg=wake`) and collects the result (`?bg=read`). With the upload off, it does not query the script.
 
 👉 **[Set up ThingSpeak](thingspeak.md)** · **[Set up ThingsBoard](thingsboard.md)**
-
----
 
 ## Messages
 
@@ -222,8 +200,6 @@ The script sends messages in German.
 - Sent one after another; at most 5 wait, otherwise the oldest is dropped (log: "Nachrichten-Warteschlange voll").
 - The morning/evening update also serves as a sign of life: if it does not arrive, the script is probably not running.
 
----
-
 ## Manual charging and auto-stop
 
 In the dashboard a battery can be charged manually from the grid. The script switches off discharging and grid charging for this device in the Controller and sets a fixed charging power.
@@ -232,8 +208,6 @@ In the dashboard a battery can be charged manually from the grid. The script swi
 
 - The previous state is kept in RAM only. If the Shelly restarts during charging, discharging and grid charging are switched **on** when stopping.
 - Stopping by hand in the dashboard is possible at any time.
-
----
 
 ## Discharge lock on undervoltage
 
@@ -245,8 +219,6 @@ If the weakest cell of a monitored battery (`watch: true`) drops below `minVoltW
 - If manual charging is running, discharging stays blocked after it ends.
 - For monitored batteries the dashboard shows the lock threshold, e.g. "min 3.31 V (lock < 2.90 V)".
 
----
-
 ## Last full charge
 
 Lithium batteries should occasionally be fully charged so that the state of charge is estimated correctly. The script stores the date of the last **real 100 %** per battery:
@@ -256,8 +228,6 @@ Lithium batteries should occasionally be fully charged so that the state of char
 - recorded only while queried: monitored batteries always, `watch: false` only with the dashboard open
 - **watchdog:** one message after 20 days without a full charge; no message without a stored date
 
----
-
 ## Switching from the old scripts
 
 From zenDash API 2.x and AkkuVolt Watchdog 1.x:
@@ -265,8 +235,6 @@ From zenDash API 2.x and AkkuVolt Watchdog 1.x:
 1. Switch with the Configurator: [Messages](../Multiconfigurator/readme_EN.md#messages) ("config in the old format").
 2. **Stop the old scripts and switch off "Run on startup"** (or delete them), otherwise messages arrive twice.
 3. Dashboard: enter the new script number in the proxy under `/setup`.
-
----
 
 ## Moving the script to another Shelly
 
@@ -281,8 +249,6 @@ On the **old** Shelly:
 
 On the new Shelly the script creates its schedules itself.
 
----
-
 ## Memory usage
 
 A Shelly script has about **25 kB** of RAM. Measured with two batteries (version 3.1):
@@ -293,8 +259,6 @@ A Shelly script has about **25 kB** of RAM. Measured with two batteries (version
 | Dashboard open | approx. 13.5 kB | approx. 17.7–18.0 kB |
 
 Since version 3.4 the base load is about 0.9 kB lower; at the peak a good **7 kB** remain free. Measure yourself: "🔍 Check memory" in the [Configurator](../Multiconfigurator/readme_EN.md#checking-a-shellys-memory).
-
----
 
 ## Troubleshooting
 
@@ -326,8 +290,6 @@ Switch it off again afterwards. To record: "Record log" in the [Configurator](..
 | "Report unlesbar" | battery response incomplete; usually disappears by itself. Permanent: possibly a new data format after a firmware update – open an [issue](https://github.com/surfer1264/Zendure-Stuff/issues) with the response of `http://<IP-battery>/properties/report` (remove serial numbers) |
 | Morning/evening update at the wrong time or not at all | check location and time zone on the Shelly |
 | Controller or another script stops in the morning/evening with `ReferenceError: "sendAstroStatus" is not defined` | old schedules of a former watchdog, see [Moving the script to another Shelly](#moving-the-script-to-another-shelly) |
-
----
 
 ## Download
 

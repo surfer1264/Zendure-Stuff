@@ -15,18 +15,6 @@ Un seul script interroge les batteries et partage les données entre les deux fo
 
 Versions et modifications : [changelog du script Shelly](CHANGELOG.md) · [changelog tableau de bord et proxy](CHANGELOG_dashboard.md) (en allemand)
 
----
-
-## Sommaire
-
-- [Prérequis](#prérequis) · [Cadence des requêtes](#cadence-des-requêtes) · [Installation](#installation) · [Configuration](#configuration)
-- [Tableau de bord](#tableau-de-bord) · [Messages](#messages) · [Charge manuelle et arrêt automatique](#charge-manuelle-et-arrêt-automatique)
-- [Blocage de la décharge en cas de sous-tension](#blocage-de-la-décharge-en-cas-de-sous-tension) · [Dernière charge complète](#dernière-charge-complète)
-- [Passer des anciens scripts](#passer-des-anciens-scripts) · [Déplacer le script vers un autre Shelly](#déplacer-le-script-vers-un-autre-shelly)
-- [Mémoire utilisée](#mémoire-utilisée) · [Dépannage](#dépannage) · [Téléchargement](#téléchargement)
-
----
-
 ## Prérequis
 
 - **Un Shelly dédié** avec fonction script (génération 2 ou plus récente : Plus, Pro, Gen3 …). Le Controller et ce script ne tiennent pas ensemble sur un même Shelly.
@@ -35,8 +23,6 @@ Versions et modifications : [changelog du script Shelly](CHANGELOG.md) · [chang
 - **Messages** (facultatif) : clé API gratuite de [CallMeBot](https://www.callmebot.com) pour Signal/WhatsApp, ou un webhook (p. ex. Home Assistant).
 
 > **Remarque :** le Shelly Controller ne doit **pas être protégé par mot de passe**, sinon le script ne peut ni lire ni écrire ses réglages.
-
----
 
 ## Cadence des requêtes
 
@@ -48,8 +34,6 @@ Versions et modifications : [changelog du script Shelly](CHANGELOG.md) · [chang
 | **Sinon** | seulement le watchdog, toutes les 120 s, seulement les batteries surveillées. Le compteur réseau n'est pas interrogé |
 
 Requêtes, écritures et messages s'enchaînent toujours l'un après l'autre, jamais en parallèle.
-
----
 
 ## Installation
 
@@ -90,8 +74,6 @@ Nachrichten: SIGNAL -> callmebot | Debug: AUS
 ```
 
 `[W]` = surveillé par le watchdog. Avec les messages activés, **« ✅ zenDash/Watchdog v… gestartet »** est aussi envoyé – le canal de messages est ainsi vérifié.
-
----
 
 ## Configuration
 
@@ -182,8 +164,6 @@ Dans le Controller, le bloc s'appelle `signal` ; `enabled`, `typ`, `phone`, `api
 | `httpTimeout` | attente maximale d'une réponse, en s (au moins 3) | `5` |
 | `debug` | journal détaillé ([Dépannage](#dépannage)) | `false` |
 
----
-
 ## Tableau de bord
 
 Le tableau de bord est une page web qui reçoit ses données de ce script. Il passe par un proxy sur PC, NAS, Home Assistant ou Raspberry Pi ; pour Windows et Mac, il existe en programme prêt à l'emploi. Le proxy permet aussi de définir un [planning](dashboard_FR.md#planning) de décharge (nécessite le watchdog).
@@ -195,8 +175,6 @@ Le tableau de bord est une page web qui reçoit ses données de ce script. Il pa
 Le proxy envoie en option les mesures chaque minute vers ThingSpeak et/ou ThingsBoard (fichier supplémentaire `ts_bridge.py`). Tableau de bord ouvert, il réutilise ses requêtes. Sans tableau de bord, il déclenche un passage par minute (`status_api?bg=wake`) et récupère le résultat (`?bg=read`). Envoi désactivé, il n'interroge pas le script.
 
 👉 **[Configurer ThingSpeak](thingspeak.md)** · **[Configurer ThingsBoard](thingsboard.md)**
-
----
 
 ## Messages
 
@@ -222,8 +200,6 @@ Le script envoie les messages en allemand.
 - Envoi l'un après l'autre ; 5 au plus en attente, sinon le plus ancien est abandonné (journal : « Nachrichten-Warteschlange voll »).
 - Le récapitulatif du matin/soir sert aussi de signe de vie : s'il n'arrive pas, le script ne tourne probablement plus.
 
----
-
 ## Charge manuelle et arrêt automatique
 
 Dans le tableau de bord, une batterie peut être chargée manuellement depuis le réseau. Le script coupe pour cet appareil la décharge et la charge réseau dans le Controller et fixe une puissance de charge.
@@ -232,8 +208,6 @@ Dans le tableau de bord, une batterie peut être chargée manuellement depuis le
 
 - L'état précédent n'est gardé qu'en mémoire vive. Si le Shelly redémarre pendant la charge, décharge et charge réseau sont **réactivées** à l'arrêt.
 - L'arrêt à la main dans le tableau de bord est possible à tout moment.
-
----
 
 ## Blocage de la décharge en cas de sous-tension
 
@@ -245,8 +219,6 @@ Si la cellule la plus faible d'une batterie surveillée (`watch: true`) passe so
 - Si une charge manuelle est en cours, la décharge reste bloquée après la fin de celle-ci.
 - Pour les batteries surveillées, le tableau de bord affiche le seuil de blocage, p. ex. « min 3,31 V (blocage < 2,90 V) ».
 
----
-
 ## Dernière charge complète
 
 Les batteries lithium devraient de temps en temps être chargées à fond pour que l'état de charge soit estimé correctement. Le script mémorise par batterie la date des derniers **vrais 100 %** :
@@ -256,8 +228,6 @@ Les batteries lithium devraient de temps en temps être chargées à fond pour q
 - relevée seulement lors des requêtes : batteries surveillées toujours, `watch: false` seulement tableau de bord ouvert
 - **watchdog :** un seul message après 20 jours sans charge complète ; pas de message sans date enregistrée
 
----
-
 ## Passer des anciens scripts
 
 Depuis zenDash API 2.x et AkkuVolt Watchdog 1.x :
@@ -265,8 +235,6 @@ Depuis zenDash API 2.x et AkkuVolt Watchdog 1.x :
 1. Passer par le Configurator : [Messages](../Multiconfigurator/readme_FR.md#messages) (« configuration dans l'ancien format »).
 2. **Arrêter les anciens scripts et désactiver « Run on startup »** (ou les supprimer), sinon les messages arrivent en double.
 3. Tableau de bord : saisir le nouveau numéro de script dans le proxy sous `/setup`.
-
----
 
 ## Déplacer le script vers un autre Shelly
 
@@ -281,8 +249,6 @@ Sur l'**ancien** Shelly :
 
 Sur le nouveau Shelly, le script crée lui-même ses planifications.
 
----
-
 ## Mémoire utilisée
 
 Un script Shelly dispose d'environ **25 kB** de mémoire vive. Mesuré avec deux batteries (version 3.1) :
@@ -293,8 +259,6 @@ Un script Shelly dispose d'environ **25 kB** de mémoire vive. Mesuré avec deux
 | Tableau de bord ouvert | env. 13,5 kB | env. 17,7–18,0 kB |
 
 Depuis la version 3.4, la charge de base est inférieure d'environ 0,9 kB ; au pic, il reste un peu plus de **7 kB** libres. Mesurer soi-même : « 🔍 Vérifier la mémoire » dans le [Configurator](../Multiconfigurator/readme_FR.md#vérifier-la-mémoire-dun-shelly).
-
----
 
 ## Dépannage
 
@@ -326,8 +290,6 @@ La désactiver ensuite. Pour enregistrer : « Enregistrer le journal » dans le 
 | « Report unlesbar » | réponse de la batterie incomplète ; disparaît en général d'elle-même. Durable : peut-être un nouveau format après une mise à jour du firmware – ouvrir une [issue](https://github.com/surfer1264/Zendure-Stuff/issues) avec la réponse de `http://<IP-batterie>/properties/report` (retirer les numéros de série) |
 | Récapitulatif du matin/soir à la mauvaise heure ou absent | vérifier position et fuseau horaire sur le Shelly |
 | Le Controller ou un autre script s'arrête le matin/soir avec `ReferenceError: "sendAstroStatus" is not defined` | anciennes planifications d'un précédent watchdog, voir [Déplacer le script vers un autre Shelly](#déplacer-le-script-vers-un-autre-shelly) |
-
----
 
 ## Téléchargement
 

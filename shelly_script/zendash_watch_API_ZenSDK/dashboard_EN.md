@@ -12,20 +12,6 @@ The dashboard shows live grid import, state of charge and power of the batteries
 
 🎬 **Video:** [The dashboard in action](../videos/suite_dashboard.mp4) (1¼ min, German) · [all videos](../videos.md)
 
-**Contents**
-
-- [How it fits together](#how-it-fits-together)
-- [Operation](#operation)
-  - [Page layout](#page-layout) · [Locking and unlocking](#locking-and-unlocking) · ["View" menu](#view-menu) · [Keyboard shortcuts](#keyboard-shortcuts)
-  - [Device card](#device-card) · [Energy flow](#energy-flow) · [Schedule](#schedule)
-  - [What you can set](#what-you-can-set) · [What the display shows](#what-the-display-shows)
-- [Installation](#installation)
-  - [Requirements](#requirements) · [Start as a Python process](#start-as-a-python-process) · [As a program on Windows or macOS](#as-a-program-on-windows-or-macos)
-  - [Continuous operation on a Synology](#continuous-operation-on-a-synology) · [As an app in Home Assistant](#as-an-app-in-home-assistant) · [Start options](#start-options)
-- [Proxy addresses](#proxy-addresses) · [Good to know](#good-to-know) · [If it does not work](#if-it-does-not-work)
-
----
-
 ## How it fits together
 
 The Shelly firmware rejects requests from a foreign web page. A **proxy** therefore runs in the home network: it serves the dashboard page and queries the Shelly on its behalf.
@@ -40,8 +26,6 @@ Browser  ──►  Proxy (PC/NAS/HA/Raspi)  ──►  Dashboard Shelly (zenDas
     **If the proxy is off, the schedule no longer switches.** The last state written simply stays – e.g. "discharging blocked" or charging from the grid that then only ends at 100 %. Nothing is uploaded in that time.
 
     For this, run the proxy permanently: as a [Home Assistant app](#as-an-app-in-home-assistant), on a [Synology](#continuous-operation-on-a-synology), a Raspberry Pi or an [old Android phone](termux_EN.md). For the dashboard alone it's enough to start it when needed – control (controller) and notifications (watchdog) run on the Shellys without the proxy.
-
----
 
 ## Operation
 
@@ -273,8 +257,6 @@ The Controller only transfers the mode when it changes in the KVS, not at start 
 
 Request rate, interface and value ranges: [API description](API.md).
 
----
-
 ## Installation
 
 There is **one** proxy (`zendure_proxy.py`). Only the way of starting it differs:
@@ -393,8 +375,6 @@ At `http://<proxy-address>:8000/bericht_zendure` the proxy shows the report of t
 
 Home Assistant app: `/share/zendure/bericht.html`. With a report, the footer shows the link **"Analysis: log report"**.
 
----
-
 ## Proxy addresses
 
 All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant to the app's address.
@@ -420,8 +400,6 @@ All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant 
 - **No password protection:** anyone in the home network can open the dashboard and change settings, also under `/setup`. **Never** expose the proxy to the internet via port forwarding.
 - **Script number:** stays the same when updating via the Configurator. If the script is created anew, it changes – then enter it under `/setup`, no restart needed.
 - **New dashboard version:** Python script and Synology: replace `zendure-dashboard-neu.html` and reload the page. Program: download again. Home Assistant: update the app.
-
----
 
 ## If it does not work
 

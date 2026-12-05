@@ -16,8 +16,6 @@ _Principe_ : **Installer** – **Lancer** – **Oublier**
 
 🎉 TU Y ES 🎉
 
----
-
 ## Trois fonctions sur deux Shelly – sans cloud
 
 Le **Shelly Controller** assure la régulation, le **Shelly Dashboard** l'API zenDash et le watchdog – chaque fonction pouvant y être désactivée séparément. Quel script va où et comment les éléments interagissent : [Comment les éléments fonctionnent ensemble](architektur_FR.md).
@@ -54,21 +52,15 @@ Le tableau de bord est une page web qui passe par un petit **proxy** – sous fo
 
 📖 [API zenDash + watchdog](zendash_watch_API_ZenSDK/readme_FR.md)
 
----
-
 ## 👉 Pour commencer
 
 Télécharger l'assistant, répondre aux questions, charger – en 10 minutes ta régulation tourne. Les trois étapes sont sur la **[page d'accueil](readme_FR.md#-commencer-ici)**, les instructions détaillées dans le **[configurateur](Multiconfigurator/readme_FR.md)**.
-
----
 
 ## Ce qu'il te faut
 
 Deux Shelly (idéalement l'un d'eux est un **Shelly Pro 3EM**, qui mesure aussi la puissance réseau), un compteur intelligent et des SolarFlow compatibles zenSDK dans le même réseau. Les appareils qui conviennent et ce qu'il faut d'autre : **[Appareils compatibles](kompatible_geraete_FR.md)**.
 
 **Important :** retire tes SolarFlow du **HEMS** dans l'application Zendure, sinon le cloud envoie en parallèle ses propres commandes.
-
----
 
 ## Téléchargements
 
@@ -77,8 +69,6 @@ Tous les programmes se trouvent sur la **[page des versions](https://github.com/
 - **Assistant local avec configurateur** – configure tout, charge les scripts sur les Shelly, fait les mises à jour : [Configurateur → téléchargement](Multiconfigurator/readme_FR.md#assistant-local-recommandé)
 - **Proxy du tableau de bord** – ouvre le tableau de bord dans le navigateur, sans installer Python : [Tableau de bord → en tant que programme](zendash_watch_API_ZenSDK/dashboard_FR.md#en-tant-que-programme-sous-windows-ou-macos)
 - **Sans l'assistant :** le [configurateur web](Multiconfigurator/readme_FR.md#configurateur-web) dans le navigateur – tu charges alors le script toi-même.
-
----
 
 ## Mise à jour
 

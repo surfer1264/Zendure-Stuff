@@ -12,20 +12,6 @@ Le tableau de bord affiche en direct le soutirage réseau, l'état de charge et 
 
 🎬 **Vidéo :** [Le tableau de bord en action](../videos/suite_dashboard.mp4) (1¼ min, en allemand) · [toutes les vidéos](../videos.md)
 
-**Sommaire**
-
-- [Comment tout cela s'articule](#comment-tout-cela-sarticule)
-- [Utilisation](#utilisation)
-  - [Organisation de la page](#organisation-de-la-page) · [Verrouiller et déverrouiller](#verrouiller-et-déverrouiller) · [Menu « Affichage »](#menu--affichage-) · [Raccourcis clavier](#raccourcis-clavier)
-  - [Carte d'appareil](#carte-dappareil) · [Flux d'énergie](#flux-dénergie) · [Planning](#planning)
-  - [Ce que vous pouvez régler](#ce-que-vous-pouvez-régler) · [Ce qu'affiche l'écran](#ce-quaffiche-lécran)
-- [Installation](#installation)
-  - [Prérequis](#prérequis) · [Lancer comme processus Python](#lancer-comme-processus-python) · [En tant que programme sous Windows ou macOS](#en-tant-que-programme-sous-windows-ou-macos)
-  - [Fonctionnement permanent sur un Synology](#fonctionnement-permanent-sur-un-synology) · [En tant qu'app dans Home Assistant](#en-tant-quapp-dans-home-assistant) · [Options de démarrage](#options-de-démarrage)
-- [Adresses du proxy](#adresses-du-proxy) · [Bon à savoir](#bon-à-savoir) · [En cas de problème](#en-cas-de-problème)
-
----
-
 ## Comment tout cela s'articule
 
 Le firmware du Shelly refuse les requêtes venant d'une page web étrangère. Un **proxy** tourne donc dans le réseau domestique : il fournit la page du tableau de bord et interroge le Shelly à sa place.
@@ -40,8 +26,6 @@ Navigateur  ──►  Proxy (PC/NAS/HA/Raspi)  ──►  Shelly tableau de bor
     **Si le proxy est arrêté, le planning ne commute plus.** Le dernier état écrit reste simplement en place – p. ex. « décharge bloquée » ou une charge sur le réseau qui ne s'arrête alors qu'à 100 %. Rien n'est envoyé pendant ce temps.
 
     Pour cela, faire tourner le proxy en permanence : comme [app Home Assistant](#en-tant-quapp-dans-home-assistant), sur un [Synology](#fonctionnement-permanent-sur-un-synology), un Raspberry Pi ou un [vieux téléphone Android](termux_FR.md). Pour le tableau de bord seul, il suffit de le lancer au besoin – la régulation (Controller) et les notifications (watchdog) tournent sur les Shelly sans le proxy.
-
----
 
 ## Utilisation
 
@@ -273,8 +257,6 @@ Le Controller ne transmet le mode que lorsqu'il change dans le KVS, ni au démar
 
 Cadence des requêtes, interface et plages de valeurs : [description de l'API](API.md).
 
----
-
 ## Installation
 
 Il n'existe **qu'un** proxy (`zendure_proxy.py`). Seule la façon de le lancer diffère :
@@ -393,8 +375,6 @@ La sortie n'apparaît que dans la fenêtre de console, il n'y a pas de fichier j
 
 App Home Assistant : `/share/zendure/bericht.html`. Avec un rapport, le pied de page affiche le lien **« Analyse : rapport des journaux »**.
 
----
-
 ## Adresses du proxy
 
 Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Home Assistant à l'adresse de l'app.
@@ -420,8 +400,6 @@ Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Ho
 - **Pas de mot de passe :** toute personne du réseau domestique peut ouvrir le tableau de bord et modifier les réglages, y compris sous `/setup`. **Ne jamais** exposer le proxy à Internet par redirection de port.
 - **Numéro de script :** il reste le même lors d'une mise à jour via le Configurator. Si le script est recréé, il change – le saisir alors sous `/setup`, sans redémarrage.
 - **Nouvelle version du tableau de bord :** script Python et Synology : remplacer `zendure-dashboard-neu.html` et recharger la page. Programme : télécharger à nouveau. Home Assistant : mettre l'app à jour.
-
----
 
 ## En cas de problème
 
