@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-02T21:58:23Z",
+  "generated": "2026-12-05T13:06:53Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -179,12 +179,12 @@
       ]
     },
     "zdmc-zendash-watch": {
-      "version": "4.6.2",
+      "version": "4.6.3",
       "schema": 1,
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/6c4a12d84acbdfd7f25e083f55fd078a735b34b5/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
-      "size": 38645,
-      "codeHash": "sha256:588720b225ad30c0086f7f36907028ddc06e65ab5f0a988523e2fc9ca1909c89",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/78f9bb8ec64273b01b3080280ed24bd4ed6ffc3c/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
+      "size": 38765,
+      "codeHash": "sha256:13d35b812533e838b1d18c50db3f9f4eb42fde22ab484ca764617b8d3f15905e",
       "configKeys": [
         "api",
         "apiEvents",
@@ -231,14 +231,25 @@
         "webhookUrl"
       ],
       "changes": [
-        "**Neues Feld `kvs` in `config_api`:** `true`, wenn die KVS gelesen wurde, `false`, wenn nicht. Bisher lieferte das Script dann still die CONFIG-Vorgaben („Entladen erlaubt, `inputLimit` 0“). Das passiert vor allem, wenn das Script die KVS über das Netz vom Regel-Shelly liest und das Netz kurz gestört ist.",
-        "Anlass: Bei einem kurzen Netzausfall hielt der Zeitplan (Proxy 6.6.0) eine solche Antwort für „Laden von Hand beendet“ und gab ein Ladefenster ab – das Laden lief dann bis 100 % weiter. Proxy 6.6.1 lässt Antworten mit `kvs: false` aus.",
-        "Sonst keine Änderung. Die Antwort wird 11 Byte länger; Speicherbedarf praktisch unverändert (nicht auf dem Gerät gemessen)."
+        "**Zeitangabe der beiden Astro-Zeitpläne im Format der Shelly-App:** `@sunrise+0h05m * * SUN,MON,TUE,WED,THU,FRI,SAT` statt der Kurzform `@sunrise+5`. Neuere Firmwares legen die Kurzform nicht mehr an, dann fehlten Morgen- und Abend-Update. Die App konnte den Zeitplan mit der Kurzform nicht laden.",
+        "Negative Offsets werden zu z. B. `@sunset-1h15m …`, ein fehlender Offset gilt als 0.",
+        "Bestehende Zeitpläne stellen sich beim nächsten Scriptstart selbst um. Das Script löscht nur seine eigenen Einträge (erkennbar an `sendAstroStatus`) und legt sie neu an. Eigene Zeitpläne aus der App bleiben unberührt."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "4.6.2",
+          "schema": 1,
+          "codeHash": "sha256:588720b225ad30c0086f7f36907028ddc06e65ab5f0a988523e2fc9ca1909c89",
+          "changes": [
+            "**Neues Feld `kvs` in `config_api`:** `true`, wenn die KVS gelesen wurde, `false`, wenn nicht. Bisher lieferte das Script dann still die CONFIG-Vorgaben („Entladen erlaubt, `inputLimit` 0“). Das passiert vor allem, wenn das Script die KVS über das Netz vom Regel-Shelly liest und das Netz kurz gestört ist.",
+            "Anlass: Bei einem kurzen Netzausfall hielt der Zeitplan (Proxy 6.6.0) eine solche Antwort für „Laden von Hand beendet“ und gab ein Ladefenster ab – das Laden lief dann bis 100 % weiter. Proxy 6.6.1 lässt Antworten mit `kvs: false` aus.",
+            "Sonst keine Änderung. Die Antwort wird 11 Byte länger; Speicherbedarf praktisch unverändert (nicht auf dem Gerät gemessen)."
+          ],
+          "notice": null
+        },
         {
           "version": "4.6.1",
           "schema": 1,
@@ -334,17 +345,6 @@
           "changes": [
             "**status_api:** Je Hub gibt es das neue Feld `heatState` aus dem Report des Geräts (`1` = Heizung an, `0` = aus). Der gleichnamige Wert der Akkupacks wird nicht verwendet. Fehlt das Feld oder ist der Hub offline, steht dort `null`.",
             "Keine zusätzliche Abfrage: Der Wert kommt aus dem ohnehin geholten Report. Der Speicherbedarf auf dem Shelly ist noch nicht gemessen."
-          ],
-          "notice": null
-        },
-        {
-          "version": "4.1.0",
-          "schema": 1,
-          "codeHash": "sha256:28e0446d10fda60cea8e3a81b4243b693c0aadd99b62be23054359c1091516d3",
-          "changes": [
-            "**status_api:** Je Hub gibt es das neue Feld `gridOffModeHw`, den am Gerät eingestellten Modus aus dem Report (`0` = EIN, `1` = Öko, `2` = AUS). Fehlt das Feld oder ist der Hub offline, steht dort `null`. Darüber wird auch eine Änderung in der App sichtbar, denn das Regel-Script gleicht sie nicht ab.",
-            "**config_api:** Je Gerät gibt es das neue Feld `gridOffMode` mit dem Wert aus `zdmc_devN_gridOffMode`. Es gibt keinen CONFIG-Default. Fehlt der Key, steht dort `null`.",
-            "**kvs_set_api:** `zdmc_devN_gridOffMode` wird nur mit `0`, `1` oder `2` angenommen. Bei anderen Werten antwortet die API mit `400` und schreibt keinen Key, denn das Regel-Script würde solche Werte stillschweigend verwerfen."
           ],
           "notice": null
         }
