@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-05T13:06:53Z",
+  "generated": "2026-12-05T18:34:51Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -179,12 +179,12 @@
       ]
     },
     "zdmc-zendash-watch": {
-      "version": "4.6.3",
+      "version": "4.7.0",
       "schema": 1,
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/78f9bb8ec64273b01b3080280ed24bd4ed6ffc3c/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
-      "size": 38765,
-      "codeHash": "sha256:13d35b812533e838b1d18c50db3f9f4eb42fde22ab484ca764617b8d3f15905e",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/6d0d4b483e42ba1f2ad4ad8edd441bd1fca5a965/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
+      "size": 39175,
+      "codeHash": "sha256:a69b12b1c5fb53aec6410e06ca32f89cf030ce13f34903ddf368f411edbd3f71",
       "configKeys": [
         "api",
         "apiEvents",
@@ -231,14 +231,25 @@
         "webhookUrl"
       ],
       "changes": [
-        "**Zeitangabe der beiden Astro-Zeitpläne im Format der Shelly-App:** `@sunrise+0h05m * * SUN,MON,TUE,WED,THU,FRI,SAT` statt der Kurzform `@sunrise+5`. Neuere Firmwares legen die Kurzform nicht mehr an, dann fehlten Morgen- und Abend-Update. Die App konnte den Zeitplan mit der Kurzform nicht laden.",
-        "Negative Offsets werden zu z. B. `@sunset-1h15m …`, ein fehlender Offset gilt als 0.",
-        "Bestehende Zeitpläne stellen sich beim nächsten Scriptstart selbst um. Das Script löscht nur seine eigenen Einträge (erkennbar an `sendAstroStatus`) und legt sie neu an. Eigene Zeitpläne aus der App bleiben unberührt."
+        "**Wer hat gesperrt?** Das Script merkt sich je Gerät, wer `dischargeAllowed` zuletzt auf 0 gestellt hat, und liefert es in `config_api` als `daBy`: `volt` (Spannungssperre des Watchdogs), `plan` (Zeitplan des Proxys), `dash` (Dashboard), `ext` (anderer Aufrufer, z. B. Home Assistant, oder direkt in die KVS geschrieben).",
+        "**Neuer Parameter `by` für `kvs_set_api`:** Dashboard und Proxy (ab 6.8.0) geben sich damit zu erkennen. Ohne `by` gilt ein Aufruf als `ext`.",
+        "Manuelles Laden ändert den Grund nicht: Endet es und wird der Vorzustand „gesperrt“ wiederhergestellt, gilt wieder der Grund von vorher. Das gilt auch beim Auto-Stop."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "4.6.3",
+          "schema": 1,
+          "codeHash": "sha256:13d35b812533e838b1d18c50db3f9f4eb42fde22ab484ca764617b8d3f15905e",
+          "changes": [
+            "**Zeitangabe der beiden Astro-Zeitpläne im Format der Shelly-App:** `@sunrise+0h05m * * SUN,MON,TUE,WED,THU,FRI,SAT` statt der Kurzform `@sunrise+5`. Neuere Firmwares legen die Kurzform nicht mehr an, dann fehlten Morgen- und Abend-Update. Die App konnte den Zeitplan mit der Kurzform nicht laden.",
+            "Negative Offsets werden zu z. B. `@sunset-1h15m …`, ein fehlender Offset gilt als 0.",
+            "Bestehende Zeitpläne stellen sich beim nächsten Scriptstart selbst um. Das Script löscht nur seine eigenen Einträge (erkennbar an `sendAstroStatus`) und legt sie neu an. Eigene Zeitpläne aus der App bleiben unberührt."
+          ],
+          "notice": null
+        },
         {
           "version": "4.6.2",
           "schema": 1,
@@ -335,16 +346,6 @@
             "**status_api:** Je Hub gibt es das neue Feld `packTempLow`, das kühlste Pack in ganzen °C. Das ist der kleinste `maxTemp`-Wert aller Packs. Packs, die als Rohwert 0 melden (keine gültige Messung), zählen nicht; eine Temperatur von 0 °C wird normal gewertet. Fehlt ein Wert oder ist der Hub offline, steht dort `null`.",
             "**Näherung:** Die Packs melden nur ihren wärmsten Wert, die kälteste Zelle kann also darunter liegen. Als Kälteschutz ist der Wert nicht geeignet.",
             "Keine zusätzliche Abfrage: Der Wert kommt aus dem ohnehin geholten Report. Gemessen mit zwei Geräten: Peak 19.418 Bytes, etwa 5,8 kB Reserve beim Peak (kurzer Messlauf)."
-          ],
-          "notice": null
-        },
-        {
-          "version": "4.2.0",
-          "schema": 1,
-          "codeHash": "sha256:aff1bda653b5c01a5c74ca6dc896cd370a2d8e6a6c0498111d21c6fe8b26647d",
-          "changes": [
-            "**status_api:** Je Hub gibt es das neue Feld `heatState` aus dem Report des Geräts (`1` = Heizung an, `0` = aus). Der gleichnamige Wert der Akkupacks wird nicht verwendet. Fehlt das Feld oder ist der Hub offline, steht dort `null`.",
-            "Keine zusätzliche Abfrage: Der Wert kommt aus dem ohnehin geholten Report. Der Speicherbedarf auf dem Shelly ist noch nicht gemessen."
           ],
           "notice": null
         }
@@ -455,13 +456,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "6.7.0",
+      "version": "6.8.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/bcab62d97341708e1a8ee4aa130a1104dc82f53d/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/6d0d4b483e42ba1f2ad4ad8edd441bd1fca5a965/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Auto-Kalibrierung** auf `/zeitplan`: Schalter, Startzeit, „gleichzeitig“ oder „nacheinander“, je Gerät ein Schalter und der Abstand 5 bis 29 Tage.",
-        "**Fällig** nach dem Abstand seit der letzten echten Vollladung (`lastFull` aus zendash, Solar zählt mit). Ohne erfasste Vollladung ab dem Einschalten gezählt.",
-        "**Laden** ab der Startzeit mit voller Leistung (`maxInputPower`), bis zendash bei 100 % stoppt."
+        "**Grund der Sperre in den Hinweisen** (mit zendash 4.7.0): „Entladen gesperrt · Spannungssperre“ (rot), „· Zeitplan“, „· von Hand“ oder „· extern (z. B. Home Assistant)“. Mit älterem zendash wie bisher nur „Entladen gesperrt“.",
+        "**Neuer Hinweis „Zelle unter Warnschwelle (2,85 V < 2,90 V)“** in Rot, sobald die schwächste Zelle eines überwachten Geräts unter `minVoltWarn` liegt – auch wenn Entladen erlaubt ist, z. B. nach einer Freigabe von Hand. Braucht kein neues Script.",
+        "**Zeitplan: „Plan · Spannungssperre“ statt „von Hand“.** Meldet zendash, dass der Watchdog gesperrt hat, bleibt der Plan zuständig. Er gibt im laufenden Fenster nicht frei – wie beim Watchdog nur von Hand oder am nächsten Wechsel, dort wie immer erst über `minVoltReset`. Protokoll: `SF800: Spannungssperre des Watchdogs - kein Eingriff von Hand, …`."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -470,6 +471,15 @@
       },
       "history": [
         {
+          "version": "6.7.0",
+          "changes": [
+            "**Auto-Kalibrierung** auf `/zeitplan`: Schalter, Startzeit, „gleichzeitig“ oder „nacheinander“, je Gerät ein Schalter und der Abstand 5 bis 29 Tage.",
+            "**Fällig** nach dem Abstand seit der letzten echten Vollladung (`lastFull` aus zendash, Solar zählt mit). Ohne erfasste Vollladung ab dem Einschalten gezählt.",
+            "**Laden** ab der Startzeit mit voller Leistung (`maxInputPower`), bis zendash bei 100 % stoppt."
+          ],
+          "notice": null
+        },
+        {
           "version": "6.6.1",
           "changes": [
             "**Fehler behoben:** Lieferte `config_api` einmal falsche Werte – etwa weil zendash die KVS bei einer Netzstörung nicht lesen konnte und still die CONFIG-Vorgaben meldete –, hielt der Zeitplan das für „Laden von Hand beendet“ und gab das Gerät ab. Das Laden lief dann bis 100 % weiter, Ziel-SoC und Fensterende wurden nicht mehr beachtet.",
@@ -547,15 +557,6 @@
             "**Fehler behoben – Laden lief bis voll:** Kam der Start auf dem Shelly an, aber die Antwort nicht beim Proxy (z. B. Zeitüberschreitung), hielt der Plan das Laden für ein manuelles und ließ es in Ruhe. Ziel „bis %“ und Fensterende griffen dann nicht. Jetzt gilt ein Gerät, das nach einem Startversuch des Plans lädt, als vom Plan gestartet.",
             "**Ein Aufruf je Gerät:** Laden starten und beenden schickt der Proxy je Gerät in einem eigenen `kvs_set_api`-Aufruf, nacheinander mit 1,5 s Pause – wie das Dashboard, das immer nur ein Gerät schreibt. Sperre und Fix-Leistung des Entladeplans gehen vorher in einem eigenen Aufruf raus. Bisher steckte alles in einem Aufruf; bei zwei Geräten bis zu 8 Keys, was mit eigenem Controller-Shelly (`kvsHost`) an die 25 s Zeitlimit kommen konnte.",
             "**Abgebrochener Start wird zurückgesetzt:** Kommt ein Start nur teilweise an (z. B. „Laden vom Netz“ schon aus, Ladeleistung noch nicht gesetzt) und wird er nicht mehr nachgeholt – Ziel erreicht, Fensterende oder Plan aus –, stellt der Proxy „Laden vom Netz“ und die Ladeleistung wieder auf den Stand vor dem Versuch. „Entladen erlaubt“ schaltet wie bisher der Entladeplan, bei ausgeschaltetem Plan kommt auch dieser Schalter zurück. Log: „Ladestart kam nur teilweise an – Schalter zurückgesetzt“."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.2.0",
-          "changes": [
-            "**Neue Betriebsart „Laden“** für Fenster auf `/zeitplan`, mit optionalem Ziel **bis %** (1–99). Lade- und Entladefenster dürfen sich nicht überschneiden, aber direkt aneinander anschließen. Außerhalb der Entladefenster bleibt Entladen gesperrt, also auch im Ladefenster.",
-            "**Start am Fensterbeginn** für jedes Gerät, das dem Plan folgt: ein `kvs_set_api`-Aufruf mit `dischargeAllowed` 0, `reverse` 0 und `inputLimit` = `maxInputPower` (wie „Max“ im Dashboard). `zendash_watch` merkt sich dabei wie beim Dashboard den Zustand vor dem Laden.",
-            "**Nicht gestartet** wird, wenn das Gerät schon das Ziel erreicht hat, voll ist (`socLimit` 1) oder schon manuell lädt. Ist es offline, startet das Laden, sobald es im Fenster wieder erreichbar ist."
           ],
           "notice": null
         }
@@ -563,18 +564,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "6.7.0",
+      "version": "6.8.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/bcab62d97341708e1a8ee4aa130a1104dc82f53d/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/6d0d4b483e42ba1f2ad4ad8edd441bd1fca5a965/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Auto-Kalibrierung** auf `/zeitplan`: Schalter, Startzeit, „gleichzeitig“ oder „nacheinander“, je Gerät ein Schalter und der Abstand 5 bis 29 Tage.",
-        "**Fällig** nach dem Abstand seit der letzten echten Vollladung (`lastFull` aus zendash, Solar zählt mit). Ohne erfasste Vollladung ab dem Einschalten gezählt.",
-        "**Laden** ab der Startzeit mit voller Leistung (`maxInputPower`), bis zendash bei 100 % stoppt."
+        "**Grund der Sperre in den Hinweisen** (mit zendash 4.7.0): „Entladen gesperrt · Spannungssperre“ (rot), „· Zeitplan“, „· von Hand“ oder „· extern (z. B. Home Assistant)“. Mit älterem zendash wie bisher nur „Entladen gesperrt“.",
+        "**Neuer Hinweis „Zelle unter Warnschwelle (2,85 V < 2,90 V)“** in Rot, sobald die schwächste Zelle eines überwachten Geräts unter `minVoltWarn` liegt – auch wenn Entladen erlaubt ist, z. B. nach einer Freigabe von Hand. Braucht kein neues Script.",
+        "**Zeitplan: „Plan · Spannungssperre“ statt „von Hand“.** Meldet zendash, dass der Watchdog gesperrt hat, bleibt der Plan zuständig. Er gibt im laufenden Fenster nicht frei – wie beim Watchdog nur von Hand oder am nächsten Wechsel, dort wie immer erst über `minVoltReset`. Protokoll: `SF800: Spannungssperre des Watchdogs - kein Eingriff von Hand, …`."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "6.7.0",
+          "changes": [
+            "**Auto-Kalibrierung** auf `/zeitplan`: Schalter, Startzeit, „gleichzeitig“ oder „nacheinander“, je Gerät ein Schalter und der Abstand 5 bis 29 Tage.",
+            "**Fällig** nach dem Abstand seit der letzten echten Vollladung (`lastFull` aus zendash, Solar zählt mit). Ohne erfasste Vollladung ab dem Einschalten gezählt.",
+            "**Laden** ab der Startzeit mit voller Leistung (`maxInputPower`), bis zendash bei 100 % stoppt."
+          ],
+          "notice": null
+        },
         {
           "version": "6.6.1",
           "changes": [
@@ -653,15 +663,6 @@
             "**Fehler behoben – Laden lief bis voll:** Kam der Start auf dem Shelly an, aber die Antwort nicht beim Proxy (z. B. Zeitüberschreitung), hielt der Plan das Laden für ein manuelles und ließ es in Ruhe. Ziel „bis %“ und Fensterende griffen dann nicht. Jetzt gilt ein Gerät, das nach einem Startversuch des Plans lädt, als vom Plan gestartet.",
             "**Ein Aufruf je Gerät:** Laden starten und beenden schickt der Proxy je Gerät in einem eigenen `kvs_set_api`-Aufruf, nacheinander mit 1,5 s Pause – wie das Dashboard, das immer nur ein Gerät schreibt. Sperre und Fix-Leistung des Entladeplans gehen vorher in einem eigenen Aufruf raus. Bisher steckte alles in einem Aufruf; bei zwei Geräten bis zu 8 Keys, was mit eigenem Controller-Shelly (`kvsHost`) an die 25 s Zeitlimit kommen konnte.",
             "**Abgebrochener Start wird zurückgesetzt:** Kommt ein Start nur teilweise an (z. B. „Laden vom Netz“ schon aus, Ladeleistung noch nicht gesetzt) und wird er nicht mehr nachgeholt – Ziel erreicht, Fensterende oder Plan aus –, stellt der Proxy „Laden vom Netz“ und die Ladeleistung wieder auf den Stand vor dem Versuch. „Entladen erlaubt“ schaltet wie bisher der Entladeplan, bei ausgeschaltetem Plan kommt auch dieser Schalter zurück. Log: „Ladestart kam nur teilweise an – Schalter zurückgesetzt“."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.2.0",
-          "changes": [
-            "**Neue Betriebsart „Laden“** für Fenster auf `/zeitplan`, mit optionalem Ziel **bis %** (1–99). Lade- und Entladefenster dürfen sich nicht überschneiden, aber direkt aneinander anschließen. Außerhalb der Entladefenster bleibt Entladen gesperrt, also auch im Ladefenster.",
-            "**Start am Fensterbeginn** für jedes Gerät, das dem Plan folgt: ein `kvs_set_api`-Aufruf mit `dischargeAllowed` 0, `reverse` 0 und `inputLimit` = `maxInputPower` (wie „Max“ im Dashboard). `zendash_watch` merkt sich dabei wie beim Dashboard den Zustand vor dem Laden.",
-            "**Nicht gestartet** wird, wenn das Gerät schon das Ziel erreicht hat, voll ist (`socLimit` 1) oder schon manuell lädt. Ist es offline, startet das Laden, sobald es im Fenster wieder erreichbar ist."
           ],
           "notice": null
         }
