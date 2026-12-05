@@ -48,7 +48,7 @@
 // Aenderungen je Version: CHANGELOG.md in diesem Ordner.
 // =====================================================================
 let SCRIPT_TYPE = "zdmc-zendash-watch";
-let VERSION = "4.6.3";
+let VERSION = "4.7.0";
 let CONFIG_SCHEMA = 1;
 let CONFIG = {
   // ------------------------------------------------------------------
@@ -714,6 +714,14 @@ for (let dsi = 0; dsi < CONFIG.devices.length; dsi++) {
 }
 let preManual = [];
 
+// Ab 4.7.0: wer hat dischargeAllowed zuletzt auf 0 gestellt? Nur im RAM,
+// nach einem Neustart unbekannt. "dash" Dashboard, "plan" Zeitplan des
+// Proxys, "volt" Spannungssperre (unten), "ext" anderer Aufrufer von
+// kvs_set_api (z. B. Home Assistant). Manuelles Laden aendert den Grund
+// nicht: Beim Beenden gilt wieder der Grund von vorher.
+let DABY = [];
+let manualTx = [];   // Index -> true, solange ein Schreibvorgang manuelles Laden startet/beendet
+
 // Entladesperre bei Unterschreitung von minVoltWarn: im Poll nur vormerken
 // (Spannung), nach dem Poll zdmc_dev{i}_dischargeAllowed = 0 in die KVS
 // schreiben. Freigabe NUR von Hand (Dashboard-Schalter).
@@ -727,7 +735,7 @@ function handleDischargeLocks() {
     let lbl = CONFIG.devices[i].label;
     // Laeuft manuelles Laden, ist Entladen schon aus - beim Beenden aber
     // gesperrt bleiben statt den Vorzustand wiederherzustellen.
-    if (preManual[i]) preManual[i].dischargeAllowed = false;
+    if (preManual[i]) { preManual[i].dischargeAllowed = false; DABY[i] = "volt"; }
     if (!deviceState[i].dischargeAllowed) { lockPending[i] = undefined; continue; }
     busyEnter();
     kvsSetOne("zdmc_dev" + i + "_dischargeAllowed", 0, function (ok) {
@@ -735,6 +743,7 @@ function handleDischargeLocks() {
       if (!ok) { print(lbl + ": Entladesperre konnte nicht geschrieben werden - neuer Versuch nach dem naechsten Poll."); return; }
       lockPending[i] = undefined;
       deviceState[i].dischargeAllowed = false;
+      DABY[i] = "volt";
       notify("⛔ " + lbl + ": Entladen gesperrt wegen Unterschreitung minVol (" + volt + "V)");
     });
     return;                                  // ein Schreibvorgang je Durchlauf
@@ -775,6 +784,7 @@ function parseDeviceKey(key) {
 // deviceState vor diesem Request (siehe Ausfuehrung in zendash_api v2.7).
 function captureManualTransitions(data, keys) {
   let touched = [];
+  manualTx = [];
   for (let i = 0; i < keys.length; i++) {
     let pk = parseDeviceKey(keys[i]);
     if (!pk || !deviceState[pk.index]) continue;
@@ -795,6 +805,7 @@ function captureManualTransitions(data, keys) {
     if (!touched[idx]) continue;
     let wasActive = isManualActive(deviceState[idx]);
     let willBeActive = isManualActive(touched[idx]);
+    if (wasActive !== willBeActive) manualTx[idx] = true;
     if (willBeActive && !wasActive) {
       preManual[idx] = {
         dischargeAllowed: deviceState[idx].dischargeAllowed,
@@ -810,15 +821,22 @@ function captureManualTransitions(data, keys) {
   }
 }
 
-function applyDeviceKeysToState(data, keys) {
+function applyDeviceKeysToState(data, keys, by) {
   for (let i = 0; i < keys.length; i++) {
     let pk = parseDeviceKey(keys[i]);
     if (!pk || !deviceState[pk.index]) continue;
     let v = Number(data[keys[i]]);
-    if (pk.field === "dischargeAllowed") deviceState[pk.index].dischargeAllowed = (v !== 0);
+    if (pk.field === "dischargeAllowed") {
+      deviceState[pk.index].dischargeAllowed = (v !== 0);
+      // Frei: kein Grund. Gesperrt: Aufrufer - ausser beim Starten/Beenden
+      // des manuellen Ladens, dort bleibt der Grund von vorher.
+      if (v !== 0) DABY[pk.index] = undefined;
+      else if (!manualTx[pk.index]) DABY[pk.index] = by;
+    }
     else if (pk.field === "reverse") deviceState[pk.index].reverse = (v !== 0);
     else deviceState[pk.index].inputLimit = v;
   }
+  manualTx = [];
 }
 
 // Nach jedem Poll: ist ein manuell ladendes Geraet laut Hub fertig
@@ -866,6 +884,7 @@ function autoStopDevice(idx) {
       kvsSetOne("zdmc_dev" + idx + "_dischargeAllowed", restore.dischargeAllowed ? 1 : 0, function (ok2) {
         if (!ok2) { autoStopFailed(idx, "dischargeAllowed"); return; }
         deviceState[idx].dischargeAllowed = !!restore.dischargeAllowed;
+        if (restore.dischargeAllowed) DABY[idx] = undefined;   // gesperrt: Grund von vorher bleibt
 
         Timer.set(KVS_STEP_PAUSE_MS, false, function () {
           kvsSetOne("zdmc_dev" + idx + "_reverse", restore.reverse ? 1 : 0, function (ok3) {
@@ -1659,6 +1678,9 @@ function configRespond(res, kv, kvsOk) {
   for (let i = 0; i < devices.length; i++) {
     let k = 3 + i * 5;
     if (kv[k] !== null) devices[i].dischargeAllowed = (kv[k] !== 0);
+    // Grund der Sperre (ab 4.7.0). Sperrt die KVS, obwohl zendash "frei"
+    // kennt, hat jemand an der API vorbei geschrieben -> "ext".
+    if (kv[k] === 0) devices[i].daBy = deviceState[i].dischargeAllowed ? "ext" : (DABY[i] || null);
     if (kv[k + 1] !== null) devices[i].reverse = (kv[k + 1] !== 0);
     // KVS-Reserve auf den Bereich begrenzen, den das Regel-Script annimmt
     if (kv[k + 2] !== null) {
@@ -1737,9 +1759,10 @@ function fillManualStopDefaults(data, keys) {
 }
 
 // Nacheinander schreiben, mit Pause zwischen den Schritten.
-function writeKeys(res, data, keys, index, allOk) {
+function writeKeys(res, data, keys, index, allOk, by) {
   if (index >= keys.length) {
-    if (allOk) applyDeviceKeysToState(data, keys);
+    if (allOk) applyDeviceKeysToState(data, keys, by);
+    else manualTx = [];
     busyLeave();
     if (DBG) logDebug("kvs_set_api: " + (allOk ? "OK" : "FEHLER") + ", " + keys.length + " Key(s) geschrieben" +
       (anyManualActive() ? " - manuelles Laden aktiv" : ""));
@@ -1750,14 +1773,17 @@ function writeKeys(res, data, keys, index, allOk) {
   kvsSetOne(k, data[k], function (ok) {
     let nextOk = allOk && ok;
     let nextIndex = index + 1;
-    if (nextIndex >= keys.length) { writeKeys(res, data, keys, nextIndex, nextOk); return; }
-    Timer.set(KVS_STEP_PAUSE_MS, false, function () { writeKeys(res, data, keys, nextIndex, nextOk); });
+    if (nextIndex >= keys.length) { writeKeys(res, data, keys, nextIndex, nextOk, by); return; }
+    Timer.set(KVS_STEP_PAUSE_MS, false, function () { writeKeys(res, data, keys, nextIndex, nextOk, by); });
   });
 }
 
 function handleKvsSet(req, res) {
   let dataParam = getQueryParam(req.query, "data");
-  if (DBG) logDebug("kvs_set_api: Aufruf data=" + dataParam);
+  // Absender (ab 4.7.0): "dash" bzw. "plan", alles andere gilt als "ext"
+  let by = getQueryParam(req.query, "by");
+  by = (by === "dash" || by === "plan") ? by : "ext";
+  if (DBG) logDebug("kvs_set_api: Aufruf data=" + dataParam + " by=" + by);
   if (dataParam === undefined) {
     sendJson(res, 400, JSON.stringify({ success: false, error: "missing data param" }));
     return;
@@ -1823,7 +1849,7 @@ function handleKvsSet(req, res) {
     return;
   }
 
-  writeWhenFree(res, data, allowedKeys, 0);
+  writeWhenFree(res, data, allowedKeys, 0, by);
 }
 
 // Wie config_api: kurz auf einen freien Slot warten (hoechstens
@@ -1831,9 +1857,9 @@ function handleKvsSet(req, res) {
 // Dashboard-Klick darf nicht verloren gehen. Der Zustandsvergleich
 // (fill/capture) laeuft erst jetzt, damit er einen eventuell in der
 // Wartezeit gelaufenen Auto-Stop schon sieht.
-function writeWhenFree(res, data, keys, attempt) {
+function writeWhenFree(res, data, keys, attempt, by) {
   if (busyNow() && attempt < CONFIG_WAIT_MAX) {
-    Timer.set(CONFIG_WAIT_MS, false, function () { writeWhenFree(res, data, keys, attempt + 1); });
+    Timer.set(CONFIG_WAIT_MS, false, function () { writeWhenFree(res, data, keys, attempt + 1, by); });
     return;
   }
   if (DBG && attempt > 0) logDebug("kvs_set_api: schreibe nach " + (attempt * CONFIG_WAIT_MS) + " ms Wartezeit" + (busyNow() ? " (Slot weiter belegt - trotzdem)" : ""));
@@ -1842,7 +1868,7 @@ function writeWhenFree(res, data, keys, attempt) {
   // Schreibvorgang belegt den Schutz: kein Poll und kein Nachrichtenversand
   // parallel, und checkAutoStop() kollidiert nicht mit einem Dashboard-Klick.
   busyEnter();
-  writeKeys(res, data, keys, 0, true);
+  writeKeys(res, data, keys, 0, true, by);
 }
 
 function registerEndpoints() {

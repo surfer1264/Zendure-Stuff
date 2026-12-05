@@ -1233,7 +1233,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "6.7.0";
+  const APP_VERSION = "6.8.0";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -1714,7 +1714,9 @@
     ogOff: 'Aus', ogOn: 'Ein', ogEco: 'Öko', ogOffDesc: 'Steckdose stromlos', ogOnDesc: 'Dauerhaft eingeschaltet', ogEcoDesc: 'Soll sich bei Leerlauf selbst abschalten',
     ogHw: 'Am Gerät: {m}', ogNoKvs: 'noch nicht in der KVS – das Regel-Script ändert am Gerät nichts',
     plainOg: 'Offgrid am Gerät {m}', flagOgDiff: 'abweichend, KVS {kvs}', techOg: 'Offgrid KVS / Gerät', techPackLow: 'Kühlstes Pack', heatOn: 'Heizung an', heatOff: 'Heizung aus',
-    flagDischargeOff: 'Entladen gesperrt', flagChargeOff: 'Laden aus dem Netz gesperrt', flagManualOn: 'manuelles Laden aktiv · Regelung pausiert',
+    flagDischargeOff: 'Entladen gesperrt', byVolt: 'Spannungssperre', byPlan: 'Zeitplan', byDash: 'von Hand', byExt: 'extern (z. B. Home Assistant)',
+    flagCellLow: 'Zelle unter Warnschwelle ({v} V < {w} V)', planVoltLock: 'Plan · Spannungssperre',
+    helpDaBy: 'Wer das Entladen gesperrt hat (zendash ab 4.7.0): Spannungssperre = Watchdog wegen zu niedriger Zellspannung, Zeitplan = Proxy nach Plan, von Hand = Schalter im Dashboard, extern = ein anderes Programm über die API, z. B. Home Assistant. Nach einem Neustart von zendash ist der Grund bis zum nächsten Schreiben unbekannt.', flagChargeOff: 'Laden aus dem Netz gesperrt', flagManualOn: 'manuelles Laden aktiv · Regelung pausiert',
     techMinSoc: 'minSoc KVS / Gerät', techLock: 'Entladen / Netzladen', techKvs: 'KVS-Schlüssel', techIp: 'IP',
     techCellLock: 'Sperrschwelle Zelle', yes: 'ja', no: 'nein'
   });
@@ -1751,7 +1753,9 @@
     ogOff: 'Off', ogOn: 'On', ogEco: 'Eco', ogOffDesc: 'Socket without power', ogOnDesc: 'Always on', ogEcoDesc: 'Should switch itself off when idle',
     ogHw: 'On device: {m}', ogNoKvs: 'not in the KVS yet – the control script leaves the device unchanged',
     plainOg: 'Off-grid on device {m}', flagOgDiff: 'differs, KVS {kvs}', techOg: 'Off-grid KVS / device', techPackLow: 'Coolest pack', heatOn: 'heater on', heatOff: 'heater off',
-    flagDischargeOff: 'discharge disabled', flagChargeOff: 'grid charging disabled', flagManualOn: 'manual charging active · control paused',
+    flagDischargeOff: 'discharge disabled', byVolt: 'voltage lock', byPlan: 'schedule', byDash: 'by hand', byExt: 'external (e.g. Home Assistant)',
+    flagCellLow: 'cell below warning threshold ({v} V < {w} V)', planVoltLock: 'Schedule · voltage lock',
+    helpDaBy: 'Who disabled discharging (zendash 4.7.0 or later): voltage lock = watchdog because of low cell voltage, schedule = proxy following the plan, by hand = switch in the dashboard, external = another program via the API, e.g. Home Assistant. After a zendash restart the reason is unknown until the next write.', flagChargeOff: 'grid charging disabled', flagManualOn: 'manual charging active · control paused',
     techMinSoc: 'minSoc KVS / device', techLock: 'Discharge / grid charging', techKvs: 'KVS keys', techIp: 'IP',
     techCellLock: 'Cell lock threshold', yes: 'yes', no: 'no'
   });
@@ -1788,7 +1792,9 @@
     ogOff: 'Arrêt', ogOn: 'Marche', ogEco: 'Éco', ogOffDesc: 'Prise hors tension', ogOnDesc: 'Toujours allumée', ogEcoDesc: 'Devrait s’éteindre d’elle-même en l’absence de charge',
     ogHw: 'Sur l’appareil\u00a0: {m}', ogNoKvs: 'pas encore dans la KVS – le script de régulation ne modifie pas l’appareil',
     plainOg: 'Hors réseau sur l’appareil {m}', flagOgDiff: 'différent, KVS {kvs}', techOg: 'Hors réseau KVS / appareil', techPackLow: 'Pack le plus frais', heatOn: 'chauffage activé', heatOff: 'chauffage désactivé',
-    flagDischargeOff: 'décharge désactivée', flagChargeOff: 'charge réseau désactivée', flagManualOn: 'charge manuelle active · régulation en pause',
+    flagDischargeOff: 'décharge désactivée', byVolt: 'blocage tension', byPlan: 'planning', byDash: 'à la main', byExt: 'externe (p. ex. Home Assistant)',
+    flagCellLow: 'cellule sous le seuil d’alerte ({v}\u00a0V < {w}\u00a0V)', planVoltLock: 'Planning · blocage tension',
+    helpDaBy: 'Qui a désactivé la décharge (zendash 4.7.0 ou plus récent)\u00a0: blocage tension = watchdog pour tension de cellule trop basse, planning = proxy selon le planning, à la main = interrupteur du tableau de bord, externe = un autre programme via l’API, p. ex. Home Assistant. Après un redémarrage de zendash, la raison est inconnue jusqu’à la prochaine écriture.', flagChargeOff: 'charge réseau désactivée', flagManualOn: 'charge manuelle active · régulation en pause',
     techMinSoc: 'minSoc KVS / appareil', techLock: 'Décharge / charge réseau', techKvs: 'Clés KVS', techIp: 'IP',
     techCellLock: 'Seuil de blocage cellule', yes: 'oui', no: 'non'
   });
@@ -2463,7 +2469,7 @@
     const obj = {};
     obj[key] = value;
     try {
-      const r = await fetchJ('kvs_set_api?data=' + encodeURIComponent(JSON.stringify(obj)));
+      const r = await fetchJ('kvs_set_api?data=' + encodeURIComponent(JSON.stringify(obj)) + '&by=dash');
       if (!r.success) throw new Error(t('shellyErr'));
       if (!quiet) showToast(t('kvsSet') + ' ' + friendlyKey(key) + ' = ' + friendlyVal(key, value));
       return true;
@@ -2475,7 +2481,7 @@
 
   async function kvsSetMulti(obj, quiet){
     try {
-      const r = await fetchJ('kvs_set_api?data=' + encodeURIComponent(JSON.stringify(obj)));
+      const r = await fetchJ('kvs_set_api?data=' + encodeURIComponent(JSON.stringify(obj)) + '&by=dash');
       if (!r.success) throw new Error(t('shellyErr'));
       if (!quiet) showToast(t('kvsSet') + ' ' + Object.keys(obj).map(function(k){ return friendlyKey(k); }).join(', '));
       return true;
@@ -3272,6 +3278,8 @@
           // Zeitplan-Zeile sofort anpassen ("von Hand"), nicht erst nach der
           // naechsten Pruefung im Proxy
           d.dischargeAllowed = next;
+          d.daBy = next ? null : 'dash';
+          renderFlags(d);
           renderPlanLines();
         });
       });
@@ -3648,7 +3656,7 @@
         minSoc: d.minSoc, maxSoc: d.maxSoc,
         maxOutput: d.maxOutput, maxInputPower: d.maxInputPower,
         inputLimit: Number(d.inputLimit || 0),
-        dischargeAllowed: !!d.dischargeAllowed, reverse: !!d.reverse,
+        dischargeAllowed: !!d.dischargeAllowed, reverse: !!d.reverse, daBy: d.daBy || null,
         soc: null, power: 0, online: false,
         acMode: null, socLimit: null, gridReverse: null,
         pv: null, minVol: null, socSet: null, temp: null, offGrid: null,
@@ -3728,7 +3736,7 @@
       // Weicht der Schalter hier schon vom Plan ab, gleich so anzeigen.
       // Und umgekehrt: wieder auf den Planstand gestellt -> gleich wieder "Plan".
       if ((dv.state === 'free' || dv.state === 'locked') && !!d.dischargeAllowed !== (dv.state === 'free')) {
-        dv = { state: 'hand' };
+        dv = { state: (d.daBy === 'volt' && !d.dischargeAllowed) ? 'voltlock' : 'hand' };
       } else if (dv.state === 'hand' && typeof s.allowed === 'boolean' && !!d.dischargeAllowed === s.allowed) {
         dv = { state: s.allowed ? 'free' : 'locked' };
       } else if (dv.state === 'manual' && typeof s.allowed === 'boolean' && !isManualActive(d)) {
@@ -3744,7 +3752,7 @@
           ? (s.soc ? t('planChargeSocW', { s: s.soc, w: w, p: s.chargePower }) : t('planChargeW', { w: w, p: s.chargePower }))
           : (s.soc ? t('planChargeSoc', { s: s.soc, w: w }) : t('planCharge', { w: w }))],
         manual: ['pl-pause', t('planManual', { w: w })], full: ['pl-pause', t('planFull', { w: w })],
-        volt: ['pl-warn', t('planVolt')], hand: ['pl-pause', t('planHand', { w: w })],
+        volt: ['pl-warn', t('planVolt')], voltlock: ['pl-warn', t('planVoltLock')], hand: ['pl-pause', t('planHand', { w: w })],
         nowd: ['pl-warn', t('planNoWd')], offline: ['pl-warn', t('planOffline')]
       };
       const st = map[dv.state] || ['pl-lock', t('planUnknown', { t: s.next ? s.next.time : '' })];
@@ -3893,6 +3901,7 @@
           // Gerade geklickter Modus bleibt, bis seine Sperre abgelaufen ist
           if (!isTempLocked(document.getElementById('og-on-' + d.id))) d.gridOffMode = ogNum(c.gridOffMode);
           d.dischargeAllowed = !!c.dischargeAllowed;
+          d.daBy = c.daBy || null;   // ab zendash 4.7.0: wer hat gesperrt
           d.reverse = !!c.reverse;
           if (c.lastFull !== undefined) d.lastFull = Number(c.lastFull || 0);
           d.watch = c.watch === true;
@@ -4054,6 +4063,7 @@
     return (Date.now() - d.ogDiffSince) >= MINSOC_DIFF_MS;
   }
 
+  const DABY_TXT = { volt: 'byVolt', plan: 'byPlan', dash: 'byDash', ext: 'byExt' };
   function renderFlags(d){
     const box = document.getElementById('flags-' + d.id);
     if (!box) return;
@@ -4083,11 +4093,18 @@
     if (ogDiffPersists(d)) {
       flags.push(['warn', t('plainOg', { m: ogName(d.gridOffModeHw) }) + ' · ' + t('flagOgDiff', { kvs: ogName(d.gridOffMode) }), 'helpOg']);
     }
+    // Schwaechste Zelle unter der Warnschwelle des Watchdogs - auch wenn
+    // Entladen erlaubt ist (z. B. von Hand wieder freigegeben)
+    if (wdVolt && d.watch && d.minVol > 0 && d.minVol / 100 < wdVolt.warn) {
+      flags.push(['block', t('flagCellLow', { v: fmtVolt(d.minVol / 100), w: fmtVolt(wdVolt.warn) }), 'helpCellLock']);
+    }
     if (d.gridReverse === 2) flags.push(['block', t('flagExportBlocked'), 'helpGridReverse']);
     // Manuelles Laden schaltet beide Schalter ab: dann nur dieser eine Hinweis
     if (isManualActive(d)) flags.push(['info', t('flagManualOn'), 'helpManual']);
     else {
-      if (!d.dischargeAllowed) flags.push(['warn', t('flagDischargeOff'), '']);
+      // Grund der Sperre (zendash ab 4.7.0); ohne Angabe wie bisher nur "Entladen gesperrt"
+      if (!d.dischargeAllowed) flags.push([d.daBy === 'volt' ? 'block' : 'warn',
+        t('flagDischargeOff') + (DABY_TXT[d.daBy] ? ' · ' + t(DABY_TXT[d.daBy]) : ''), d.daBy ? 'helpDaBy' : '']);
       if (!d.reverse)          flags.push(['warn', t('flagChargeOff'), '']);
     }
 

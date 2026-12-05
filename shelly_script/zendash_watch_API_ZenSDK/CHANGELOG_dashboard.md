@@ -8,6 +8,19 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 6.8.0
+
+**Ziel:** Das Dashboard zeigt, warum das Entladen gesperrt ist, und eine Spannungssperre des Watchdogs gilt im Zeitplan nicht mehr als Eingriff von Hand.
+
+- **Grund der Sperre in den Hinweisen** (mit zendash 4.7.0): „Entladen gesperrt · Spannungssperre“ (rot), „· Zeitplan“, „· von Hand“ oder „· extern (z. B. Home Assistant)“. Mit älterem zendash wie bisher nur „Entladen gesperrt“.
+- **Neuer Hinweis „Zelle unter Warnschwelle (2,85 V < 2,90 V)“** in Rot, sobald die schwächste Zelle eines überwachten Geräts unter `minVoltWarn` liegt – auch wenn Entladen erlaubt ist, z. B. nach einer Freigabe von Hand. Braucht kein neues Script.
+- **Zeitplan: „Plan · Spannungssperre“ statt „von Hand“.** Meldet zendash, dass der Watchdog gesperrt hat, bleibt der Plan zuständig. Er gibt im laufenden Fenster nicht frei – wie beim Watchdog nur von Hand oder am nächsten Wechsel, dort wie immer erst über `minVoltReset`. Protokoll: `SF800: Spannungssperre des Watchdogs - kein Eingriff von Hand, …`.
+- Dashboard und Zeitplan schicken beim Schreiben `by=dash` bzw. `by=plan` mit. Ältere Scripte ignorieren das.
+- Tests: alle Zeitplan-Tests bestanden, neu `test_voltlock.py` mit 15 Prüfungen.
+- Home-Assistant-App 6.8.0.0.
+
+Keine Änderung am CONFIG-Block nötig. Für den Grund der Sperre und „Plan · Spannungssperre“ zendash 4.7.0 einspielen.
+
 ## Changelog 6.7.0
 
 **Ziel:** Jedes Gerät regelmäßig auf 100 % laden lassen (Kalibrierung), unabhängig vom Zeitplan und mit Vorrang vor ihm.

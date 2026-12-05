@@ -105,7 +105,7 @@ The **Devices | Energy flow** switch changes the view. The round **Details** but
 | **Power** | power at the AC connection |
 | **Charge bar** | state of charge (SOC). Hatched: below the reserve (`minSoc`) and above the charge limit. Below it the working range, e.g. `Range 15–100 %`, and the usable share. On the right "100 %: N days ago", tap shows the date ([Last full charge](readme_EN.md#last-full-charge)) |
 | **Values** | PV, battery (+ charging, − discharging) and off-grid. Below them temperature and weakest cell |
-| **Notices** | deviations only: full or empty blocked, `socSet`/`minSoc` differing, export blocked, discharge disabled, manual charging active. Otherwise "No notices" |
+| **Notices** | deviations only: full or empty blocked, `socSet`/`minSoc` differing, export blocked, discharge disabled (from 6.8.0 with zendash 4.7.0 with the reason: voltage lock / schedule / by hand / external, e.g. Home Assistant; a weakest cell below the watchdog warning threshold `minVoltWarn` shows in red as "cell below warning threshold", even if discharging is allowed), manual charging active. Otherwise "No notices" |
 | **Schedule** | only with an active [schedule](#schedule): state and next change, e.g. "Schedule · blocked until 17:00", below it a bar for today (teal = zero feed-in, orange = fixed discharge, blue = charge, red line = now). Tap opens the schedule |
 | **Settings** | tabs **Control · Off-grid · Charge**, only when unlocked. "Off-grid" only for devices with an off-grid output. After loading the page and after unlocking each card shows "Control"; drafts not applied are discarded |
 | **Technical details** | raw values, only with **Details** |

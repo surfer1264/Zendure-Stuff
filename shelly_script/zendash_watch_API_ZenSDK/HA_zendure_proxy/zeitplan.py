@@ -112,7 +112,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "6.7.0"
+VERSION = "6.8.0"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -806,6 +806,9 @@ def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=(), notes=None,
             rt_devices.pop(i, None)              # nicht im Plan, kalibriert bzw. vom Watchdog nicht ueberwacht
             continue
         r = rt_devices.setdefault(i, {"owned": True, "pending": False, "reason": None, "want": None})
+        # pending: False | True (Freigabe wartet auf Zellspannung) | "lock"
+        # (Spannungssperre des Watchdogs, ab 6.8.0: keine Freigabe bis zum
+        # naechsten Wechsel - wie beim Watchdog nur von Hand)
         da = bool(d.get("dischargeAllowed"))
         hub = hubs.get(i) or {}
         soc_limit = hub.get("socLimit")
@@ -857,9 +860,17 @@ def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=(), notes=None,
                 if r["pending"]:
                     if da:
                         r["pending"] = False     # schon frei (von Hand)
+                    elif r["pending"] == "lock":
+                        pass                     # Spannungssperre: Freigabe nur von Hand oder am naechsten Wechsel
                     elif _volt_ok(d, hub, wd):
                         r["pending"] = False
                         r["want"] = 1
+                elif not da and d.get("daBy") == "volt" and i not in hand:
+                    # zendash (ab 4.7.0) meldet: gesperrt vom Spannungs-
+                    # Watchdog - kein Eingriff von Hand
+                    r["pending"] = "lock"
+                    if notes is not None:
+                        notes.append((i, "voltlock", 0))
                 elif not da:
                     sus = True
                     ok, n = _confirm(r, hub, "susp", i in hand)
@@ -1172,7 +1183,8 @@ STEP_PAUSE_S = 1.5      # Pause zwischen zwei Aufrufen (wie SETTLE_MS im Dashboa
 def _send(data):
     """Ein kvs_set_api-Aufruf. Gibt (ok, abgelehnt) zurueck; abgelehnt ist
     der Fehlertext bei HTTP 400 (ein neuer Versuch aendert nichts)."""
-    query = "data=" + _quote(json.dumps(data, separators=(",", ":")))
+    # by=plan: zendash ab 4.7.0 merkt sich, wer gesperrt hat (aeltere ignorieren es)
+    query = "data=" + _quote(json.dumps(data, separators=(",", ":"))) + "&by=plan"
     with _lock:
         _rt["last_write_at"] = time.monotonic()
     rejected = None
@@ -1424,6 +1436,7 @@ def note_text(cfg, i, kind, n):
         "offline": "offline - Laden bleibt beim Plan",
         "back": "laedt wieder wie geplant - {n} Fehlmeldung(en) ignoriert",
         "hand?": "Entladen-Schalter weicht vom Plan ab ({n}/{N}) - pruefe erneut",
+        "voltlock": "Spannungssperre des Watchdogs - kein Eingriff von Hand, Entladen bleibt gesperrt bis zur Freigabe von Hand oder zum naechsten Wechsel",
         "hand1": "Entladen von Hand freigegeben{w} - Plan haelt still bis zum naechsten Wechsel",
         "hand0": "Entladen von Hand gesperrt{w} - Plan haelt still bis zum naechsten Wechsel",
     }.get(kind, kind)
@@ -2094,11 +2107,12 @@ def state():
             elif not r["owned"]:
                 st = r["reason"] or "hand"
             elif allowed and r["pending"]:
-                st = "volt"
+                st = "voltlock" if r["pending"] == "lock" else "volt"
             else:
                 st = "free" if allowed else "locked"
             devices.append({"id": i, "label": d.get("label"), "follows": follows, "state": st,
-                            "dischargeAllowed": bool(d.get("dischargeAllowed")), "manual": _manual(d)})
+                            "dischargeAllowed": bool(d.get("dischargeAllowed")), "manual": _manual(d),
+                            "daBy": d.get("daBy")})
         return {
             "version": 1,
             "plan": plan,
@@ -2392,7 +2406,7 @@ _PAGE = r"""<!DOCTYPE html>
       errTime:'Gib Start- und Endzeit ein.', errSame:'Start und Ende sind gleich. Wähle eine andere Endzeit.', errDays:'Wähle mindestens einen Wochentag.',
       stOff:'Zeitplan aus', stEmpty:'Kein Fenster angelegt', stExcluded:'Folgt dem Plan nicht', stUnknown:'Plan · greift ab {w}',
       stFree:'Plan · {m} {w}', stLocked:'Plan · gesperrt {w}', stManual:'Plan · pausiert {w} (manuelles Laden)', stFull:'Plan · pausiert {w} (Akku voll)',
-      stVolt:'Plan · wartet auf Zellspannung über {v} V', stHand:'von Hand · {w}',
+      stVolt:'Plan · wartet auf Zellspannung über {v} V', stHand:'von Hand · {w}', stVoltLock:'Plan · Spannungssperre',
       stOffline:'Plan · Gerät offline', stNoWd:'Plan · schaltet nicht (Watchdog aus)', stNoWatch:'Folgt dem Plan nicht (Watchdog überwacht das Gerät nicht)',
       noWd:'Der Zeitplan braucht den Watchdog im zendash-Script (watchdog.enabled: true). Solange er aus ist, schaltet der Plan nicht.',
       until:'bis {t}', untilTomorrow:'bis morgen {t}', untilDay:'bis {d} {t}', always:'dauerhaft', next:'nächster Wechsel',
@@ -2431,7 +2445,7 @@ _PAGE = r"""<!DOCTYPE html>
       errTime:'Enter a start and end time.', errSame:'Start and end are the same. Pick another end time.', errDays:'Pick at least one weekday.',
       stOff:'Schedule off', stEmpty:'No window yet', stExcluded:'Doesn’t follow the schedule', stUnknown:'Schedule · takes over {w}',
       stFree:'Schedule · {m} {w}', stLocked:'Schedule · blocked {w}', stManual:'Schedule · paused {w} (manual charging)', stFull:'Schedule · paused {w} (battery full)',
-      stVolt:'Schedule · waiting for cell voltage above {v} V', stHand:'manual change · {w}',
+      stVolt:'Schedule · waiting for cell voltage above {v} V', stHand:'manual change · {w}', stVoltLock:'Schedule · voltage lock',
       stOffline:'Schedule · device offline', stNoWd:'Schedule · not switching (watchdog off)', stNoWatch:'Doesn’t follow the schedule (not monitored by the watchdog)',
       noWd:'The schedule needs the watchdog in the zendash script (watchdog.enabled: true). While it is off, the schedule doesn’t switch.',
       until:'until {t}', untilTomorrow:'until tomorrow {t}', untilDay:'until {d} {t}', always:'permanently', next:'next change',
@@ -2470,7 +2484,7 @@ _PAGE = r"""<!DOCTYPE html>
       errTime:'Saisis une heure de début et de fin.', errSame:'Début et fin sont identiques. Choisis une autre heure de fin.', errDays:'Choisis au moins un jour.',
       stOff:'Planning arrêté', stEmpty:'Aucune plage', stExcluded:'Ne suit pas le planning', stUnknown:'Planning · actif {w}',
       stFree:'Planning · {m} {w}', stLocked:'Planning · bloqué {w}', stManual:'Planning · en pause {w} (charge manuelle)', stFull:'Planning · en pause {w} (batterie pleine)',
-      stVolt:'Planning · attend une tension de cellule > {v} V', stHand:'modifié à la main · {w}',
+      stVolt:'Planning · attend une tension de cellule > {v} V', stHand:'modifié à la main · {w}', stVoltLock:'Planning · blocage tension',
       stOffline:'Planning · appareil hors ligne', stNoWd:'Planning · ne commute pas (watchdog arrêté)', stNoWatch:'Ne suit pas le planning (non surveillé par le watchdog)',
       noWd:'Le planning a besoin du watchdog du script zendash (watchdog.enabled: true). Tant qu’il est arrêté, le planning ne commute pas.',
       until:'jusqu’à {t}', untilTomorrow:'jusqu’à demain {t}', untilDay:'jusqu’à {d} {t}', always:'en permanence', next:'prochain changement',
@@ -2626,7 +2640,7 @@ _PAGE = r"""<!DOCTYPE html>
     // weicht der Schalter schon ab, gleich so anzeigen
     var cur = S && S.mode === 'fixed' ? { mode:'fixed', power:S.power } : { mode:'zero' };
     if (typeof dv.dischargeAllowed === 'boolean' && S && typeof S.allowed === 'boolean') {
-      if ((st === 'free' || st === 'locked') && dv.dischargeAllowed !== (st === 'free')) st = 'hand';
+      if ((st === 'free' || st === 'locked') && dv.dischargeAllowed !== (st === 'free')) st = (dv.daBy === 'volt' && !dv.dischargeAllowed) ? 'voltlock' : 'hand';
       else if (st === 'hand' && dv.dischargeAllowed === S.allowed) st = S.allowed ? 'free' : 'locked';
       // Manuelles Laden schon beendet: Der Plan uebernimmt bei seiner naechsten Pruefung
       else if (st === 'manual' && dv.manual === false) st = dv.dischargeAllowed === S.allowed ? (S.allowed ? 'free' : 'locked') : 'hand';
@@ -2644,6 +2658,7 @@ _PAGE = r"""<!DOCTYPE html>
       case 'manual': return ['st-pause', t('stManual', { w:w })];
       case 'full': return ['st-pause', t('stFull', { w:w })];
       case 'volt': return ['st-warn', t('stVolt', { v: minVoltReset != null ? fmtV(minVoltReset) : '–' })];
+      case 'voltlock': return ['st-warn', t('stVoltLock')];
       case 'hand': return ['st-pause', t('stHand', { w:w })];
       case 'nowd': return ['st-warn', t('stNoWd')];
       case 'offline': return ['st-warn', t('stOffline')];
@@ -2666,7 +2681,7 @@ _PAGE = r"""<!DOCTYPE html>
     var devs = S.devices || [];
     devs.forEach(function(dv){
       var follows = plan.excluded.indexOf(dv.id) < 0;
-      var keep = dv.state === 'nowd' || dv.state === 'nowatch' || dv.state === 'offline' || dv.state === 'calib';
+      var keep = dv.state === 'nowd' || dv.state === 'nowatch' || dv.state === 'offline' || dv.state === 'calib' || dv.state === 'voltlock';
       var shown = dirty ? { state: dv.state === 'calib' ? 'calib' : !plan.enabled ? 'off' : (!plan.windows.length ? 'empty' : (!follows ? 'excluded' : (keep || dv.follows ? dv.state : 'unknown'))) } : dv;
       var st = stateLine(shown);
       html += '<div class="dev"><div class="dev-head"><div><div class="dev-name">' + esc(dv.label) + '</div>' +

@@ -27,6 +27,7 @@ TESTS = [
     "test_ausfall.py",    # Netzausfall, kvs:false, Bestaetigung (ab 6.6.1)
     "test_matrix.py",     # Ladefenster in 320 Kombinationen (ab 6.6.1)
     "test_calib.py",      # Auto-Kalibrierung (ab 6.7.0)
+    "test_voltlock.py",   # Spannungssperre des Watchdogs (ab 6.8.0)
 ]
 
 

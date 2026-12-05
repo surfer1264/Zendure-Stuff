@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 6.8.0.0
+
+- Dashboard zeigt den Grund für „Entladen gesperrt“ und warnt bei einer Zelle unter der Warnschwelle; Zeitplan: Spannungssperre statt „von Hand“ (siehe Changelog Dashboard und Proxy 6.8.0, braucht zendash 4.7.0)
+
 ## 6.7.0.0
 
 - Zeitplan: Auto-Kalibrierung – lädt ein Gerät nach 5 bis 29 Tagen ohne Vollladung ab einer Startzeit auf 100 %, mit Vorrang vor allen Plänen; neue Datei `zendure_calib_state.json` in `/data` (siehe Changelog Dashboard und Proxy 6.7.0)

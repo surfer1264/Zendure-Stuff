@@ -8,6 +8,17 @@ Es gibt drei Changelogs:
 
 Ab Dashboard/Proxy 5.0.0 zählt das Script unabhängig von Dashboard und Proxy. Welche Script-Version das Dashboard mindestens braucht, steht in dessen Changelog. Bis 3.5.12 stand alles gemeinsam hier.
 
+## Changelog 4.7.0
+
+**Ziel:** Das Dashboard kann zeigen, warum das Entladen gesperrt ist.
+
+- **Wer hat gesperrt?** Das Script merkt sich je Gerät, wer `dischargeAllowed` zuletzt auf 0 gestellt hat, und liefert es in `config_api` als `daBy`: `volt` (Spannungssperre des Watchdogs), `plan` (Zeitplan des Proxys), `dash` (Dashboard), `ext` (anderer Aufrufer, z. B. Home Assistant, oder direkt in die KVS geschrieben).
+- **Neuer Parameter `by` für `kvs_set_api`:** Dashboard und Proxy (ab 6.8.0) geben sich damit zu erkennen. Ohne `by` gilt ein Aufruf als `ext`.
+- Manuelles Laden ändert den Grund nicht: Endet es und wird der Vorzustand „gesperrt“ wiederhergestellt, gilt wieder der Grund von vorher. Das gilt auch beim Auto-Stop.
+- Nur im Speicher, keine zusätzlichen KVS-Schreibzugriffe. Nach einem Neustart ist der Grund bis zum nächsten Schreiben unbekannt. Das Script wird etwa 0,5 kB größer, auf dem Gerät nicht gemessen.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 4.6.3
 
 **Ziel:** Morgen- und Abend-Update kommen wieder zuverlässig, und die Shelly-App kann den Zeitplan des Watchdog-Shellys wieder laden.

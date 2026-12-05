@@ -28,6 +28,7 @@ Einzeln geht auch `python3 test_calib.py .. <Daten-Ordner>`: erstes Argument ist
 | `test_ausfall.py` | Netzausfall, `kvs: false`, dreifache Bestätigung, Akku voll und Dashboard sofort (ab 6.6.1) |
 | `test_matrix.py` | Ladefenster in 320 Kombinationen bei normalem Netz (ab 6.6.1) |
 | `test_calib.py` | Auto-Kalibrierung: Vorrang, Übergabe, Abbruch, Proxy-Neustart, gleichzeitig/nacheinander (ab 6.7.0) |
+| `test_voltlock.py` | Spannungssperre des Watchdogs (`daBy` aus zendash 4.7.0) ist kein Eingriff von Hand (ab 6.8.0) |
 
 ## Wann laufen lassen
 

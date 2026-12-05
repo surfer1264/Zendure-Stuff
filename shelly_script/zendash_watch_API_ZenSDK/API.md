@@ -177,6 +177,7 @@ eigenen Eingabe zusätzlich sofort.
 | `watch` | `CONFIG`, ob der Watchdog dieses Gerät überwacht |
 | `lastFull` | KVS (`zdmc_dev{id}_lastFull`), Datum der letzten echten 100 % als JJJJMMTT (lokales Datum des Shelly). `0` = noch nie erfasst |
 | `gridOffMode` | KVS (`zdmc_dev{id}_gridOffMode`), Offgrid-Modus `0` = EIN, `1` = Öko, `2` = AUS. Kein Rückfallwert aus `CONFIG`: fehlt der Key, `null` |
+| `daBy` | ab 4.7.0, nur bei `dischargeAllowed: false`: wer das Entladen gesperrt hat. `"volt"` Spannungssperre des Watchdogs (`minVoltWarn`), `"plan"` Zeitplan des Proxys, `"dash"` Dashboard, `"ext"` anderer Aufrufer von `kvs_set_api` oder direkter Schreibzugriff auf die KVS. `null` = unbekannt (nach einem Neustart des Scripts bis zum nächsten Schreiben). Manuelles Laden ändert den Grund nicht: Danach gilt wieder der Grund von vorher. Nur im Speicher des Scripts |
 
 Ist die KVS nicht erreichbar, antwortet der Endpunkt trotzdem — dann mit den
 Vorgabewerten aus `CONFIG`, statt die Anfrage hängen zu lassen.
@@ -195,6 +196,8 @@ Schreibt Werte in die KVS.
 ```link
 GET kvs_set_api?data={"zdmc_setpoint":-20}
 ```
+
+Optionaler Parameter `by` (ab 4.7.0): Absender, `dash` (Dashboard) oder `plan` (Zeitplan des Proxys). Ohne oder mit anderem Wert gilt der Aufruf als `ext`. Das Script merkt sich so, wer das Entladen gesperrt hat (`daBy` in `config_api`). Ältere Scripte ignorieren den Parameter.
 
 Der `data`-Parameter ist ein URL-kodiertes JSON-Objekt. Mehrere Schlüssel sind
 erlaubt und werden **nacheinander** geschrieben, nicht parallel — mit einer
