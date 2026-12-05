@@ -34,6 +34,13 @@ Le firmware du Shelly refuse les requêtes venant d'une page web étrangère. Un
 Navigateur  ──►  Proxy (PC/NAS/HA/Raspi)  ──►  Shelly tableau de bord (zenDash API)  ──►  Shelly Controller (KVS)
 ```
 
+!!! danger "❗ Pour le planning et ThingSpeak/ThingsBoard, le proxy doit TOUJOURS tourner"
+    Le **planning** (plages de charge et de décharge, calibrage automatique, réserve minSoc) et l'envoi vers **ThingSpeak/ThingsBoard** tournent dans le proxy, pas sur les Shelly.
+
+    **Si le proxy est arrêté, le planning ne commute plus.** Le dernier état écrit reste simplement en place – p. ex. « décharge bloquée » ou une charge sur le réseau qui ne s'arrête alors qu'à 100 %. Rien n'est envoyé pendant ce temps.
+
+    Pour cela, faire tourner le proxy en permanence : comme [app Home Assistant](#en-tant-quapp-dans-home-assistant), sur un [Synology](#fonctionnement-permanent-sur-un-synology), un Raspberry Pi ou un [vieux téléphone Android](termux_FR.md). Pour le tableau de bord seul, il suffit de le lancer au besoin – la régulation (Controller) et les notifications (watchdog) tournent sur les Shelly sans le proxy.
+
 ---
 
 ## Utilisation

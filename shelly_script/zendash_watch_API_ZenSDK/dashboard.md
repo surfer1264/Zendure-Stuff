@@ -49,6 +49,13 @@ Die Shelly-Firmware lehnt Abfragen aus einer fremden Webseite ab. Deshalb läuft
 Browser  ──►  Proxy (PC/NAS/HA/Raspi)  ──►  Dashboard-Shelly (zenDash-API)  ──►  Controller-Shelly (KVS)
 ```
 
+!!! danger "❗ Für Zeitplan und ThingSpeak/ThingsBoard muss der Proxy IMMER laufen"
+    **Zeitplan** (Lade- und Entladefenster, Auto-Kalibrierung, minSoc-Reserve) und der Upload zu **ThingSpeak/ThingsBoard** laufen im Proxy, nicht auf den Shellys.
+
+    **Ist der Proxy aus, schaltet der Zeitplan nicht mehr.** Der zuletzt geschriebene Zustand bleibt einfach stehen – z. B. „Entladen gesperrt“ oder ein Laden aus dem Netz, das dann erst bei 100 % endet. Hochgeladen wird in der Zeit nichts.
+
+    Dafür den Proxy dauerhaft betreiben: als [Home-Assistant-App](#als-app-in-home-assistant), auf einer [Synology](#dauerbetrieb-auf-einer-synology), einem Raspberry Pi oder einem [alten Android-Handy](termux.md). Nur für das Dashboard reicht es, ihn bei Bedarf zu starten – Regeln (Controller) und Meldungen (Watchdog) laufen auch ohne Proxy auf den Shellys.
+
 ---
 
 ## Bedienung

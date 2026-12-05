@@ -34,6 +34,13 @@ The Shelly firmware rejects requests from a foreign web page. A **proxy** theref
 Browser  ──►  Proxy (PC/NAS/HA/Raspi)  ──►  Dashboard Shelly (zenDash API)  ──►  Controller Shelly (KVS)
 ```
 
+!!! danger "❗ For the schedule and ThingSpeak/ThingsBoard the proxy must ALWAYS run"
+    The **schedule** (charge and discharge windows, auto calibration, minSoc reserve) and the upload to **ThingSpeak/ThingsBoard** run in the proxy, not on the Shellys.
+
+    **If the proxy is off, the schedule no longer switches.** The last state written simply stays – e.g. "discharging blocked" or charging from the grid that then only ends at 100 %. Nothing is uploaded in that time.
+
+    For this, run the proxy permanently: as a [Home Assistant app](#as-an-app-in-home-assistant), on a [Synology](#continuous-operation-on-a-synology), a Raspberry Pi or an [old Android phone](termux_EN.md). For the dashboard alone it's enough to start it when needed – control (controller) and notifications (watchdog) run on the Shellys without the proxy.
+
 ---
 
 ## Operation
