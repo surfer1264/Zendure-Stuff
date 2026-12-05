@@ -185,6 +185,11 @@ node compare_runs.js              # Stellbefehle zweier Läufe vergleichen
 - Technische Tiefe gehört in `Controller/gesamtdoku.md`, Bedienung in `benutzerdoku.md`.
 - Einfache Sprache, Begriffe wie in `readme.md` → „Begriffe“ (Speicher, Controller, Helfer, KVS).
 - Keine personenbezogenen Daten (Namen, echte IPs, Seriennummern, Mailadressen) in Doku, Logs oder Beispielen.
+- **Seitenaufbau einheitlich:**
+  - Seitenkopf in dieser Reihenfolge: Ko-fi-Knopf → Sprachzeile (nur bei übersetzten Seiten) → `# Titel` → `[← zurück zu …](…)` (nur Unterseiten; danach optional verwandte Seiten mit ` · `) → 1–3 Sätze, worum es geht.
+  - **Kein handgeschriebenes Inhaltsverzeichnis.** Die Doku-Seite und GitHub zeigen die Gliederung automatisch.
+  - **Kein `---` vor Überschriften.** Eine Trennlinie nur, wo ein Absatz ohne Überschrift abgetrennt wird.
+  - Ausnahme: `DOCS.md`/`README.md` der Home-Assistant-Apps (Anzeige im App-Store von Home Assistant).
 
 ## Arbeitsweise
 
