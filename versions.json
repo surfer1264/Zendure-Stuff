@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-05T18:34:51Z",
+  "generated": "2026-12-05T18:57:11Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -456,13 +456,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "6.8.0",
+      "version": "7.0.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/6d0d4b483e42ba1f2ad4ad8edd441bd1fca5a965/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/06a4dbfcaab4dade1289afa22ce630f1a978cd81/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Grund der Sperre in den Hinweisen** (mit zendash 4.7.0): „Entladen gesperrt · Spannungssperre“ (rot), „· Zeitplan“, „· von Hand“ oder „· extern (z. B. Home Assistant)“. Mit älterem zendash wie bisher nur „Entladen gesperrt“.",
-        "**Neuer Hinweis „Zelle unter Warnschwelle (2,85 V < 2,90 V)“** in Rot, sobald die schwächste Zelle eines überwachten Geräts unter `minVoltWarn` liegt – auch wenn Entladen erlaubt ist, z. B. nach einer Freigabe von Hand. Braucht kein neues Script.",
-        "**Zeitplan: „Plan · Spannungssperre“ statt „von Hand“.** Meldet zendash, dass der Watchdog gesperrt hat, bleibt der Plan zuständig. Er gibt im laufenden Fenster nicht frei – wie beim Watchdog nur von Hand oder am nächsten Wechsel, dort wie immer erst über `minVoltReset`. Protokoll: `SF800: Spannungssperre des Watchdogs - kein Eingriff von Hand, …`."
+        "**Neue Seite `/diagnose`**, im Dashboard über „Diagnose“ in der Fußzeile neben „Hilfe“.",
+        "**Selbstcheck:** prüft Versionen (auch ob alle Proxy-Dateien zusammenpassen und ob ein neueres zendash bereitsteht), Erreichbarkeit von Shelly und KVS, Geräte offline, Watchdog, Zeitplan (Fehler, letzter Durchlauf), gesperrtes Entladen samt Grund, Zellen unter der Warnschwelle, leere Geräte, Ladegrenze bei Auto-Kalibrierung und Fehler beim Zugriff heute. Rot, gelb oder blau, in DE/EN/FR.",
+        "**Diagnose für den Support:** eine Textdatei mit Umgebung, Befunden, Gerätewerten, Zeitplan, `config_api`, `status_api` und den letzten 300 Zeilen des Proxy-Protokolls. Zum Kopieren oder Herunterladen, vorher vollständig sichtbar."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -471,6 +471,15 @@
       },
       "history": [
         {
+          "version": "6.8.0",
+          "changes": [
+            "**Grund der Sperre in den Hinweisen** (mit zendash 4.7.0): „Entladen gesperrt · Spannungssperre“ (rot), „· Zeitplan“, „· von Hand“ oder „· extern (z. B. Home Assistant)“. Mit älterem zendash wie bisher nur „Entladen gesperrt“.",
+            "**Neuer Hinweis „Zelle unter Warnschwelle (2,85 V < 2,90 V)“** in Rot, sobald die schwächste Zelle eines überwachten Geräts unter `minVoltWarn` liegt – auch wenn Entladen erlaubt ist, z. B. nach einer Freigabe von Hand. Braucht kein neues Script.",
+            "**Zeitplan: „Plan · Spannungssperre“ statt „von Hand“.** Meldet zendash, dass der Watchdog gesperrt hat, bleibt der Plan zuständig. Er gibt im laufenden Fenster nicht frei – wie beim Watchdog nur von Hand oder am nächsten Wechsel, dort wie immer erst über `minVoltReset`. Protokoll: `SF800: Spannungssperre des Watchdogs - kein Eingriff von Hand, …`."
+          ],
+          "notice": null
+        },
+        {
           "version": "6.7.0",
           "changes": [
             "**Auto-Kalibrierung** auf `/zeitplan`: Schalter, Startzeit, „gleichzeitig“ oder „nacheinander“, je Gerät ein Schalter und der Abstand 5 bis 29 Tage.",
@@ -548,15 +557,6 @@
             "**Fehler behoben – manuelles Laden nach dem Ladefenster wurde beendet:** Am Fensterende wartete der Plan bis zu einer Minute auf die Bestätigung in `config_api`. Startete man in dieser Zeit im Dashboard das manuelle Laden, schickte der Plan das Ende noch einmal und brach es ab. Jetzt schickt er nach einem erfolgreich geschriebenen Ende keins mehr nach; ein Laden danach läuft bis zum Beenden von Hand oder bis `socLimit` 1.",
             "**Wechselminute zwischen Laden und Entladen:** Folgen Lade- und Entladefenster direkt aufeinander (in beide Richtungen), gilt die erste Minute als gesperrt. An der Planzeit schließt der Proxy das alte Fenster ab (Laden beenden mit „Entladen aus“ bzw. Entladen sperren, Fix-Leistung 0), eine Minute später beginnt er das neue. Beenden und Beginnen landen so nie im selben Durchlauf in der KVS, und das Gerät wechselt die Richtung über Standby – auch beim Wechsel Entladen → Laden, bei dem der Richtungswechsel-Schutz des Controllers nicht greift. Wechsel ohne Richtungsumkehr (Nulleinspeisung ↔ fix, Laden ↔ Laden, gesperrt ↔ …) bleiben ohne Pause. Die Anzeige „bis …“ berücksichtigt die Minute.",
             "**Versionsnummer in `zeitplan.py` und `ts_bridge.py`:** Beide tragen jetzt `VERSION`, immer gleich der Proxy-Version. Der Proxy schreibt sie beim Start ins Protokoll und warnt, wenn eine Datei nicht passt, z. B. „WARNUNG: zeitplan.py ist aelter als 6.2.2, Proxy 6.2.2 – bitte alle Proxy-Dateien aus demselben Release verwenden“. Betrifft vor allem das Python-Script und Synology, wo die Dateien einzeln getauscht werden."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.2.1",
-          "changes": [
-            "**Fehler behoben – Laden lief bis voll:** Kam der Start auf dem Shelly an, aber die Antwort nicht beim Proxy (z. B. Zeitüberschreitung), hielt der Plan das Laden für ein manuelles und ließ es in Ruhe. Ziel „bis %“ und Fensterende griffen dann nicht. Jetzt gilt ein Gerät, das nach einem Startversuch des Plans lädt, als vom Plan gestartet.",
-            "**Ein Aufruf je Gerät:** Laden starten und beenden schickt der Proxy je Gerät in einem eigenen `kvs_set_api`-Aufruf, nacheinander mit 1,5 s Pause – wie das Dashboard, das immer nur ein Gerät schreibt. Sperre und Fix-Leistung des Entladeplans gehen vorher in einem eigenen Aufruf raus. Bisher steckte alles in einem Aufruf; bei zwei Geräten bis zu 8 Keys, was mit eigenem Controller-Shelly (`kvsHost`) an die 25 s Zeitlimit kommen konnte.",
-            "**Abgebrochener Start wird zurückgesetzt:** Kommt ein Start nur teilweise an (z. B. „Laden vom Netz“ schon aus, Ladeleistung noch nicht gesetzt) und wird er nicht mehr nachgeholt – Ziel erreicht, Fensterende oder Plan aus –, stellt der Proxy „Laden vom Netz“ und die Ladeleistung wieder auf den Stand vor dem Versuch. „Entladen erlaubt“ schaltet wie bisher der Entladeplan, bei ausgeschaltetem Plan kommt auch dieser Schalter zurück. Log: „Ladestart kam nur teilweise an – Schalter zurückgesetzt“."
           ],
           "notice": null
         }
@@ -564,18 +564,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "6.8.0",
+      "version": "7.0.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/6d0d4b483e42ba1f2ad4ad8edd441bd1fca5a965/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/06a4dbfcaab4dade1289afa22ce630f1a978cd81/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Grund der Sperre in den Hinweisen** (mit zendash 4.7.0): „Entladen gesperrt · Spannungssperre“ (rot), „· Zeitplan“, „· von Hand“ oder „· extern (z. B. Home Assistant)“. Mit älterem zendash wie bisher nur „Entladen gesperrt“.",
-        "**Neuer Hinweis „Zelle unter Warnschwelle (2,85 V < 2,90 V)“** in Rot, sobald die schwächste Zelle eines überwachten Geräts unter `minVoltWarn` liegt – auch wenn Entladen erlaubt ist, z. B. nach einer Freigabe von Hand. Braucht kein neues Script.",
-        "**Zeitplan: „Plan · Spannungssperre“ statt „von Hand“.** Meldet zendash, dass der Watchdog gesperrt hat, bleibt der Plan zuständig. Er gibt im laufenden Fenster nicht frei – wie beim Watchdog nur von Hand oder am nächsten Wechsel, dort wie immer erst über `minVoltReset`. Protokoll: `SF800: Spannungssperre des Watchdogs - kein Eingriff von Hand, …`."
+        "**Neue Seite `/diagnose`**, im Dashboard über „Diagnose“ in der Fußzeile neben „Hilfe“.",
+        "**Selbstcheck:** prüft Versionen (auch ob alle Proxy-Dateien zusammenpassen und ob ein neueres zendash bereitsteht), Erreichbarkeit von Shelly und KVS, Geräte offline, Watchdog, Zeitplan (Fehler, letzter Durchlauf), gesperrtes Entladen samt Grund, Zellen unter der Warnschwelle, leere Geräte, Ladegrenze bei Auto-Kalibrierung und Fehler beim Zugriff heute. Rot, gelb oder blau, in DE/EN/FR.",
+        "**Diagnose für den Support:** eine Textdatei mit Umgebung, Befunden, Gerätewerten, Zeitplan, `config_api`, `status_api` und den letzten 300 Zeilen des Proxy-Protokolls. Zum Kopieren oder Herunterladen, vorher vollständig sichtbar."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "6.8.0",
+          "changes": [
+            "**Grund der Sperre in den Hinweisen** (mit zendash 4.7.0): „Entladen gesperrt · Spannungssperre“ (rot), „· Zeitplan“, „· von Hand“ oder „· extern (z. B. Home Assistant)“. Mit älterem zendash wie bisher nur „Entladen gesperrt“.",
+            "**Neuer Hinweis „Zelle unter Warnschwelle (2,85 V < 2,90 V)“** in Rot, sobald die schwächste Zelle eines überwachten Geräts unter `minVoltWarn` liegt – auch wenn Entladen erlaubt ist, z. B. nach einer Freigabe von Hand. Braucht kein neues Script.",
+            "**Zeitplan: „Plan · Spannungssperre“ statt „von Hand“.** Meldet zendash, dass der Watchdog gesperrt hat, bleibt der Plan zuständig. Er gibt im laufenden Fenster nicht frei – wie beim Watchdog nur von Hand oder am nächsten Wechsel, dort wie immer erst über `minVoltReset`. Protokoll: `SF800: Spannungssperre des Watchdogs - kein Eingriff von Hand, …`."
+          ],
+          "notice": null
+        },
         {
           "version": "6.7.0",
           "changes": [
@@ -654,15 +663,6 @@
             "**Fehler behoben – manuelles Laden nach dem Ladefenster wurde beendet:** Am Fensterende wartete der Plan bis zu einer Minute auf die Bestätigung in `config_api`. Startete man in dieser Zeit im Dashboard das manuelle Laden, schickte der Plan das Ende noch einmal und brach es ab. Jetzt schickt er nach einem erfolgreich geschriebenen Ende keins mehr nach; ein Laden danach läuft bis zum Beenden von Hand oder bis `socLimit` 1.",
             "**Wechselminute zwischen Laden und Entladen:** Folgen Lade- und Entladefenster direkt aufeinander (in beide Richtungen), gilt die erste Minute als gesperrt. An der Planzeit schließt der Proxy das alte Fenster ab (Laden beenden mit „Entladen aus“ bzw. Entladen sperren, Fix-Leistung 0), eine Minute später beginnt er das neue. Beenden und Beginnen landen so nie im selben Durchlauf in der KVS, und das Gerät wechselt die Richtung über Standby – auch beim Wechsel Entladen → Laden, bei dem der Richtungswechsel-Schutz des Controllers nicht greift. Wechsel ohne Richtungsumkehr (Nulleinspeisung ↔ fix, Laden ↔ Laden, gesperrt ↔ …) bleiben ohne Pause. Die Anzeige „bis …“ berücksichtigt die Minute.",
             "**Versionsnummer in `zeitplan.py` und `ts_bridge.py`:** Beide tragen jetzt `VERSION`, immer gleich der Proxy-Version. Der Proxy schreibt sie beim Start ins Protokoll und warnt, wenn eine Datei nicht passt, z. B. „WARNUNG: zeitplan.py ist aelter als 6.2.2, Proxy 6.2.2 – bitte alle Proxy-Dateien aus demselben Release verwenden“. Betrifft vor allem das Python-Script und Synology, wo die Dateien einzeln getauscht werden."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.2.1",
-          "changes": [
-            "**Fehler behoben – Laden lief bis voll:** Kam der Start auf dem Shelly an, aber die Antwort nicht beim Proxy (z. B. Zeitüberschreitung), hielt der Plan das Laden für ein manuelles und ließ es in Ruhe. Ziel „bis %“ und Fensterende griffen dann nicht. Jetzt gilt ein Gerät, das nach einem Startversuch des Plans lädt, als vom Plan gestartet.",
-            "**Ein Aufruf je Gerät:** Laden starten und beenden schickt der Proxy je Gerät in einem eigenen `kvs_set_api`-Aufruf, nacheinander mit 1,5 s Pause – wie das Dashboard, das immer nur ein Gerät schreibt. Sperre und Fix-Leistung des Entladeplans gehen vorher in einem eigenen Aufruf raus. Bisher steckte alles in einem Aufruf; bei zwei Geräten bis zu 8 Keys, was mit eigenem Controller-Shelly (`kvsHost`) an die 25 s Zeitlimit kommen konnte.",
-            "**Abgebrochener Start wird zurückgesetzt:** Kommt ein Start nur teilweise an (z. B. „Laden vom Netz“ schon aus, Ladeleistung noch nicht gesetzt) und wird er nicht mehr nachgeholt – Ziel erreicht, Fensterende oder Plan aus –, stellt der Proxy „Laden vom Netz“ und die Ladeleistung wieder auf den Stand vor dem Versuch. „Entladen erlaubt“ schaltet wie bisher der Entladeplan, bei ausgeschaltetem Plan kommt auch dieser Schalter zurück. Log: „Ladestart kam nur teilweise an – Schalter zurückgesetzt“."
           ],
           "notice": null
         }
