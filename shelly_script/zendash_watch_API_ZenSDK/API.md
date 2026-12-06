@@ -138,6 +138,7 @@ eigenen Eingabe zusätzlich sofort.
   "dischargeStartupPower": 40,
   "dischargeResetMargin": 3,
   "watchdog": { "enabled": true, "minVoltWarn": 2.9, "minVoltReset": 3.1 },
+  "kvsHost": "<IP-Controller-Shelly>",
   "devices": [
     {
       "id": 0,
@@ -168,6 +169,7 @@ eigenen Eingabe zusätzlich sofort.
 | `dischargeStartupPower` | `CONFIG`, **nicht** über die KVS änderbar. Untere Grenze für `dischargeFixed` — muss mit dem Wert im Regel-Script übereinstimmen |
 | `dischargeResetMargin` | KVS (`zdmc_dischargeResetMargin`), Entlade-Sperre in Prozentpunkten, auf 3 … 79 begrenzt. Fehlt der Key: `3` |
 | `watchdog` | `CONFIG` (`watchdog.enabled`, `watchdog.minVoltWarn`, `watchdog.minVoltReset`), nur zur Anzeige. `minVoltWarn` ist die Sperrschwelle: Fällt die schwächste Zelle eines überwachten Geräts darunter, meldet der Watchdog und setzt `dischargeAllowed` auf `0` |
+| `kvsHost` | ab 4.7.1, `CONFIG` (`api.kvsHost`): Adresse des Controller-Shellys, dessen KVS das Script liest. `null` bei lokaler KVS. Die Diagnose des Proxys liest dort Version und Zustand des Controller-Scripts. Ältere Scripte liefern das Feld nicht |
 | `ip`, `label`, `maxSoc`, `maxOutput`, `maxInputPower` | `CONFIG`, zur Laufzeit unveränderlich |
 | `minSoc`, `inputLimit`, `dischargeAllowed`, `reverse` | KVS, mit den Vorgaben aus `CONFIG` als Rückfallwert. `minSoc` ist auf 10 … `maxSoc − 5` begrenzt wie im Regel-Script |
 | `watch` | `CONFIG`, ob der Watchdog dieses Gerät überwacht |

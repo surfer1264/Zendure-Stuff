@@ -407,7 +407,7 @@ Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an di
 
 **Erster Schritt: Diagnose** (ab 7.0.0) – in der Fußzeile des Dashboards neben „Hilfe“, oder direkt `http://<Proxy>:8000/diagnose`.
 
-- **Selbstcheck:** prüft Versionen, Erreichbarkeit des Shellys und der KVS, Geräte offline, Watchdog, Zeitplan, gesperrtes Entladen samt Grund, Zellen unter der Warnschwelle und Fehler beim Zugriff. Rot = Fehler, gelb = Warnung, blau = Hinweis.
+- **Selbstcheck:** prüft Versionen (ab 7.1.0 mit zendash 4.7.1 auch die des Controllers und ob sein Script läuft), Erreichbarkeit des Shellys und der KVS, Geräte offline, Watchdog, Zeitplan, gesperrtes Entladen samt Grund, Zellen unter der Warn- und unter der Freigabeschwelle, Geräte und Akkupacks unter 5 °C und Fehler beim Zugriff. Rot = Fehler, gelb = Warnung, blau = Hinweis.
 - **Diagnose für den Support:** fasst Versionen, Befunde, Gerätewerte, Zeitplan, `config_api`, `status_api` und die letzten 300 Zeilen des Proxy-Protokolls in einer Textdatei zusammen. Adressen, Seriennummern, Schlüssel, Mailadressen und Benutzernamen in Pfaden werden ersetzt, Gerätenamen wahlweise auch. Vor dem Weitergeben lesen – die Seite zeigt den ganzen Text.
 - **Frage stellen:** öffnet eine neue Frage in den [GitHub-Diskussionen](https://github.com/surfer1264/Zendure-Stuff/discussions) mit Vorlage. Die Diagnosedatei dort anhängen.
 

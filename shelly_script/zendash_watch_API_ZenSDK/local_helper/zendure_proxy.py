@@ -96,7 +96,7 @@ except ImportError:
 # ts_bridge.py und zeitplan.py tragen dieselbe Nummer als VERSION (ab
 # 6.2.2) - bei jeder neuen Version alle drei mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "7.0.0"
+APP_VERSION = "7.1.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1495,6 +1495,11 @@ def say_always(msg):
 LOGBUF_MAX = 300
 LOGBUF = collections.deque(maxlen=LOGBUF_MAX)
 DIAG_ZENDASH_DABY = "4.7.0"     # ab dieser Version meldet zendash den Grund einer Sperre
+DIAG_KALT_C = 5                 # Geraet oder Akkupack darunter: Befund "kalt"
+DIAG_ZENDASH_KVSHOST = "4.7.1"  # ab dieser Version nennt zendash den Controller-Shelly
+DIAG_CTRL_TIMEOUT = 4
+RE_DIAG_CTRL_TYPE = re.compile(r'SCRIPT_TYPE\s*=\s*"zdmc-controller"')
+RE_DIAG_VERSION = re.compile(r'\bVERSION\s*=\s*"([^"]+)"')
 DIAG_DISCUSSION_URL = "https://github.com/surfer1264/Zendure-Stuff/discussions/new?category=q-a"
 
 
@@ -1586,6 +1591,10 @@ DIAG_TEXTE = {
     "shellyDown": "Dashboard-Shelly nicht erreichbar: {e}",
     "kvsBad": "zendash kann die KVS nicht lesen - Netz zum Regel-Shelly gestoert?",
     "zendashUpdate": "zendash {v} - neuere Version {n} verfuegbar",
+    "ctrlDown": "Controller-Shelly nicht erreichbar: {e}",
+    "ctrlNone": "Auf dem Controller-Shelly kein Controller-Script gefunden",
+    "ctrlStopped": "Controller-Script laeuft nicht (Script {i})",
+    "ctrlUpdate": "Controller {v} - neuere Version {n} verfuegbar",
     "zendashOldDaBy": "zendash {v}: Grund einer Entladesperre erst ab {n}",
     "devOffline": "{d}: nicht erreichbar",
     "wdOff": "Watchdog im zendash-Script ist aus - der Zeitplan schaltet nicht",
@@ -1594,6 +1603,9 @@ DIAG_TEXTE = {
     "planStale": "Zeitplan: letzter Durchlauf vor {m} min",
     "daLocked": "{d}: Entladen gesperrt{g}",
     "cellLow": "{d}: schwaechste Zelle {v} V unter der Warnschwelle {w} V",
+    "cellReset": "{d}: schwaechste Zelle {v} V unter der Freigabeschwelle {r} V",
+    "devCold": "{d}: Geraet kalt ({t} °C, unter {g} °C)",
+    "packCold": "{d}: kuehlstes Akkupack {t} °C (unter {g} °C)",
     "empty": "{d}: leer (socLimit 2), Entladen vom Geraet gesperrt",
     "socSetCalib": "{d}: Ladegrenze am Geraet {v} % - Auto-Kalibrierung nicht moeglich",
     "calibRun": "{d}: Auto-Kalibrierung laeuft",
@@ -1601,6 +1613,39 @@ DIAG_TEXTE = {
     "allOk": "Keine Auffaelligkeiten gefunden",
 }
 DIAG_GRUND = {"volt": "Spannungssperre", "plan": "Zeitplan", "dash": "von Hand", "ext": "extern (z. B. Home Assistant)"}
+
+
+def diag_controller(host):
+    """Version des Controller-Scripts auf dem Controller-Shelly (ab 7.1.0).
+    Liest Script.List und vom Anfang jedes Scripts SCRIPT_TYPE und VERSION -
+    nur wenn die Diagnose geoeffnet wird. Ergebnis: {"version", "id",
+    "running"} oder {"error"} bzw. {"none": True}."""
+    def rpc(pfad):
+        with urllib.request.urlopen("http://{}/rpc/{}".format(host, pfad), timeout=DIAG_CTRL_TIMEOUT) as r:
+            return json.loads(r.read().decode("utf-8", errors="replace"))
+    try:
+        liste = rpc("Script.List").get("scripts") or []
+    except Exception as e:
+        return {"error": str(e)[:120]}
+    for sc in liste[:10]:
+        try:
+            code = rpc("Script.GetCode?id={}&offset=0&len=600".format(int(sc.get("id")))).get("data") or ""
+        except Exception:
+            continue
+        if not RE_DIAG_CTRL_TYPE.search(code):
+            continue
+        m = RE_DIAG_VERSION.search(code)
+        return {"version": m.group(1) if m else None, "id": sc.get("id"), "running": sc.get("running")}
+    return {"none": True}
+
+
+def _diag_wann(zeit, tage):
+    """'heute 19:00', 'morgen 19:00' oder '19:00 (in 3 Tagen)'."""
+    if tage in (0, None):
+        return "heute " + str(zeit)
+    if tage == 1:
+        return "morgen " + str(zeit)
+    return "{} (in {} Tagen)".format(zeit, tage)
 
 
 def diag_sammeln(namen_behalten=False):
@@ -1645,6 +1690,21 @@ def diag_sammeln(namen_behalten=False):
         befund("info", "zendashUpdate", v=zv, n=neu_z)
     if zv and _ver_tuple(zv) and _ver_tuple(zv) < _ver_tuple(DIAG_ZENDASH_DABY):
         befund("info", "zendashOldDaBy", v=zv, n=DIAG_ZENDASH_DABY)
+
+    # Controller-Version (ab 7.1.0, braucht zendash ab 4.7.1 fuer die Adresse)
+    ctrl = None
+    if cfg.get("kvsHost"):
+        ctrl = diag_controller(cfg.get("kvsHost"))
+        if ctrl.get("error"):
+            befund("warn", "ctrlDown", e=ctrl["error"])
+        elif ctrl.get("none"):
+            befund("warn", "ctrlNone")
+        else:
+            if ctrl.get("running") is False:
+                befund("err", "ctrlStopped", i=ctrl.get("id"))
+            cv = ctrl.get("version")
+            if cv and neu_c and _ver_tuple(neu_c) and _ver_tuple(cv) and _ver_tuple(neu_c) > _ver_tuple(cv):
+                befund("info", "ctrlUpdate", v=cv, n=neu_c)
 
     # Geraete
     devs = [d for d in cfg.get("devices") or [] if isinstance(d, dict)]
@@ -1692,8 +1752,20 @@ def diag_sammeln(namen_behalten=False):
             befund("info", "empty", d=nm(d))
         mv = h.get("minVol")
         warn = wd.get("minVoltWarn")
+        reset = wd.get("minVoltReset")
         if d.get("watch") and isinstance(mv, (int, float)) and mv > 0 and isinstance(warn, (int, float)) and mv / 100.0 < warn:
             befund("err", "cellLow", d=nm(d), v="%.2f" % (mv / 100.0), w="%.2f" % warn)
+        elif (d.get("watch") and isinstance(mv, (int, float)) and mv > 0 and isinstance(reset, (int, float))
+              and mv / 100.0 < reset):
+            # zwischen Warn- und Freigabeschwelle: eine Spannungssperre wuerde nicht aufgehoben
+            befund("info", "cellReset", d=nm(d), v="%.2f" % (mv / 100.0), r="%.2f" % reset)
+        # Kaelte (ab 7.1.0): Geraet (hyperTmp) und kuehlstes Akkupack (kleinstes maxTemp)
+        t = h.get("temp")
+        if isinstance(t, (int, float)) and t < DIAG_KALT_C:
+            befund("info", "devCold", d=nm(d), t="%g" % t, g=DIAG_KALT_C)
+        t = h.get("packTempLow")
+        if isinstance(t, (int, float)) and t < DIAG_KALT_C:
+            befund("warn", "packCold", d=nm(d), t="%g" % t, g=DIAG_KALT_C)
         ss = h.get("socSet")
         if calib_on.get(i) and isinstance(ss, (int, float)) and ss < 100:
             befund("warn", "socSetCalib", d=nm(d), v="%g" % ss)
@@ -1723,7 +1795,16 @@ def diag_sammeln(namen_behalten=False):
     for z in modul_versionen():
         L.append("  " + z.strip())
     L.append("zendash {}{}".format(zv or "?", " (neueste {})".format(neu_z) if neu_z else ""))
-    L.append("Controller: Version nicht abfragbar{}".format(" (neueste {})".format(neu_c) if neu_c else ""))
+    neu_txt = " (neueste {})".format(neu_c) if neu_c else ""
+    if ctrl and ctrl.get("version"):
+        L.append("Controller {}{} - Script {}, {}".format(ctrl["version"], neu_txt, ctrl.get("id"),
+                                                         "laeuft" if ctrl.get("running") else "gestoppt"))
+    elif ctrl and ctrl.get("error"):
+        L.append("Controller: Shelly nicht erreichbar{}".format(neu_txt))
+    elif ctrl and ctrl.get("none"):
+        L.append("Controller: kein Controller-Script gefunden{}".format(neu_txt))
+    else:
+        L.append("Controller: Version nicht abfragbar (zendash ab {} noetig){}".format(DIAG_ZENDASH_KVSHOST, neu_txt))
     L.append("Watchdog: {}{}".format("an" if wd.get("enabled") else "aus",
                                     ", Warnschwelle {} V, Freigabe {} V".format(wd.get("minVoltWarn"), wd.get("minVoltReset"))
                                     if wd.get("enabled") else ""))
@@ -1763,7 +1844,7 @@ def diag_sammeln(namen_behalten=False):
             L.append("Jetzt: {} {}, Modus {}, naechster Wechsel {}".format(
                 tage[wd_nr - 1] if isinstance(wd_nr, int) and 1 <= wd_nr <= 7 else "?", zs.get("now"),
                 zs.get("mode") or "-",
-                "{} (in {} Tagen)".format(nx.get("time"), nx.get("days")) if nx.get("time") else "-"))
+                _diag_wann(nx.get("time"), nx.get("days")) if nx.get("time") else "-"))
             for d in zs.get("devices") or []:
                 L.append("  {}: {}".format(nm(d), d.get("state")))
             L.append("minSoc-Reserve: " + zeitplan.minsoc_describe())
@@ -1893,11 +1974,11 @@ DIAG_PAGE = r"""<!DOCTYPE html>
       askBody:'**Was ist passiert?**\n\n**Wann (Datum, Uhrzeit)?**\n\n**Was hätte passieren sollen?**\n\n**Diagnose:** Datei aus dem Dashboard (Diagnose → Herunterladen) hier anhängen.\n',
       loadFail:'Proxy nicht erreichbar: {e}',
       c:{ setup:'Proxy noch nicht eingerichtet – Dashboard-Shelly fehlt', proxyFiles:'Proxy-Dateien aus verschiedenen Versionen: {d}', shellyDown:'Dashboard-Shelly nicht erreichbar: {e}',
-        kvsBad:'zendash kann die KVS nicht lesen – Netz zum Regel-Shelly gestört?', zendashUpdate:'zendash {v} – neuere Version {n} verfügbar (Configurator)',
+        kvsBad:'zendash kann die KVS nicht lesen – Netz zum Regel-Shelly gestört?', zendashUpdate:'zendash {v} – neuere Version {n} verfügbar (Configurator)', ctrlDown:'Controller-Shelly nicht erreichbar: {e}', ctrlNone:'Auf dem Controller-Shelly kein Controller-Script gefunden', ctrlStopped:'Controller-Script läuft nicht (Script {i})', ctrlUpdate:'Controller {v} – neuere Version {n} verfügbar (Configurator)',
         zendashOldDaBy:'zendash {v}: den Grund einer Entladesperre zeigt das Dashboard erst ab {n}', devOffline:'{d}: nicht erreichbar',
         wdOff:'Watchdog im zendash-Script ist aus – der Zeitplan schaltet nicht', noWatch:'{d}: vom Watchdog nicht überwacht (watch: false) – der Zeitplan schaltet dieses Gerät nicht',
         planErr:'Zeitplan: {e}', planStale:'Zeitplan: letzter Durchlauf vor {m} min – läuft der Proxy durchgehend?', daLocked:'{d}: Entladen gesperrt{g}',
-        cellLow:'{d}: schwächste Zelle {v} V unter der Warnschwelle {w} V', empty:'{d}: leer – das Gerät sperrt das Entladen (socLimit 2)',
+        cellLow:'{d}: schwächste Zelle {v} V unter der Warnschwelle {w} V', cellReset:'{d}: schwächste Zelle {v} V unter der Freigabeschwelle {r} V – eine Spannungssperre würde noch nicht aufgehoben', devCold:'{d}: Gerät kalt ({t} °C, unter {g} °C)', packCold:'{d}: kühlstes Akkupack {t} °C (unter {g} °C) – das Gerät kann das Laden einschränken', empty:'{d}: leer – das Gerät sperrt das Entladen (socLimit 2)',
         socSetCalib:'{d}: Ladegrenze am Gerät {v} % – Auto-Kalibrierung nicht möglich', calibRun:'{d}: Auto-Kalibrierung läuft',
         errorsToday:'Heute {n} Fehler beim Zugriff auf den Shelly, zuletzt {z} ({a})', allOk:'Keine Auffälligkeiten gefunden' },
       g:{ volt:' – Spannungssperre', plan:' – Zeitplan', dash:' – von Hand', ext:' – extern (z. B. Home Assistant)' } },
@@ -1909,11 +1990,11 @@ DIAG_PAGE = r"""<!DOCTYPE html>
       askBody:'**What happened?**\n\n**When (date, time)?**\n\n**What should have happened?**\n\n**Diagnostics:** attach the file from the dashboard (Diagnostics → Download) here.\n',
       loadFail:'Proxy not reachable: {e}',
       c:{ setup:'Proxy not set up yet – dashboard Shelly missing', proxyFiles:'Proxy files from different versions: {d}', shellyDown:'Dashboard Shelly not reachable: {e}',
-        kvsBad:'zendash cannot read the KVS – network to the control Shelly disturbed?', zendashUpdate:'zendash {v} – newer version {n} available (Configurator)',
+        kvsBad:'zendash cannot read the KVS – network to the control Shelly disturbed?', zendashUpdate:'zendash {v} – newer version {n} available (Configurator)', ctrlDown:'Controller Shelly not reachable: {e}', ctrlNone:'No Controller script found on the Controller Shelly', ctrlStopped:'Controller script is not running (script {i})', ctrlUpdate:'Controller {v} – newer version {n} available (Configurator)',
         zendashOldDaBy:'zendash {v}: the dashboard shows the reason for a discharge lock from {n}', devOffline:'{d}: not reachable',
         wdOff:'Watchdog in the zendash script is off – the schedule doesn’t switch', noWatch:'{d}: not monitored by the watchdog (watch: false) – the schedule doesn’t switch this device',
         planErr:'Schedule: {e}', planStale:'Schedule: last run {m} min ago – is the proxy running continuously?', daLocked:'{d}: discharge disabled{g}',
-        cellLow:'{d}: weakest cell {v} V below the warning threshold {w} V', empty:'{d}: empty – the device blocks discharging (socLimit 2)',
+        cellLow:'{d}: weakest cell {v} V below the warning threshold {w} V', cellReset:'{d}: weakest cell {v} V below the release threshold {r} V – a voltage lock would not be lifted yet', devCold:'{d}: device cold ({t} °C, below {g} °C)', packCold:'{d}: coolest battery pack {t} °C (below {g} °C) – the device may limit charging', empty:'{d}: empty – the device blocks discharging (socLimit 2)',
         socSetCalib:'{d}: charge limit on the device {v} % – auto calibration not possible', calibRun:'{d}: auto calibration running',
         errorsToday:'{n} errors accessing the Shelly today, last at {z} ({a})', allOk:'No issues found' },
       g:{ volt:' – voltage lock', plan:' – schedule', dash:' – by hand', ext:' – external (e.g. Home Assistant)' } },
@@ -1925,11 +2006,11 @@ DIAG_PAGE = r"""<!DOCTYPE html>
       askBody:'**Que s’est-il passé ?**\n\n**Quand (date, heure) ?**\n\n**Qu’aurait-il dû se passer ?**\n\n**Diagnostic :** joindre ici le fichier du tableau de bord (Diagnostic → Télécharger).\n',
       loadFail:'Proxy injoignable : {e}',
       c:{ setup:'Proxy pas encore configuré – Shelly du tableau de bord manquant', proxyFiles:'Fichiers du proxy de versions différentes : {d}', shellyDown:'Shelly du tableau de bord injoignable : {e}',
-        kvsBad:'zendash ne peut pas lire le KVS – réseau vers le Shelly de régulation perturbé ?', zendashUpdate:'zendash {v} – version plus récente {n} disponible (Configurator)',
+        kvsBad:'zendash ne peut pas lire le KVS – réseau vers le Shelly de régulation perturbé ?', zendashUpdate:'zendash {v} – version plus récente {n} disponible (Configurator)', ctrlDown:'Shelly contrôleur injoignable : {e}', ctrlNone:'Aucun script Controller trouvé sur le Shelly contrôleur', ctrlStopped:'Le script Controller ne tourne pas (script {i})', ctrlUpdate:'Controller {v} – version plus récente {n} disponible (Configurator)',
         zendashOldDaBy:'zendash {v} : le tableau de bord affiche la raison d’un blocage de décharge à partir de {n}', devOffline:'{d} : injoignable',
         wdOff:'Le watchdog du script zendash est arrêté – le planning ne commute pas', noWatch:'{d} : non surveillé par le watchdog (watch: false) – le planning ne commute pas cet appareil',
         planErr:'Planning : {e}', planStale:'Planning : dernier passage il y a {m} min – le proxy tourne-t-il en permanence ?', daLocked:'{d} : décharge désactivée{g}',
-        cellLow:'{d} : cellule la plus faible {v} V sous le seuil d’alerte {w} V', empty:'{d} : vide – l’appareil bloque la décharge (socLimit 2)',
+        cellLow:'{d} : cellule la plus faible {v} V sous le seuil d’alerte {w} V', cellReset:'{d} : cellule la plus faible {v} V sous le seuil de libération {r} V – un blocage par tension ne serait pas encore levé', devCold:'{d} : appareil froid ({t} °C, sous {g} °C)', packCold:'{d} : pack de batterie le plus froid {t} °C (sous {g} °C) – l’appareil peut limiter la charge', empty:'{d} : vide – l’appareil bloque la décharge (socLimit 2)',
         socSetCalib:'{d} : limite de charge de l’appareil {v} % – calibrage automatique impossible', calibRun:'{d} : calibrage automatique en cours',
         errorsToday:'Aujourd’hui {n} erreurs d’accès au Shelly, dernière à {z} ({a})', allOk:'Aucune anomalie trouvée' },
       g:{ volt:' – blocage tension', plan:' – planning', dash:' – à la main', ext:' – externe (p. ex. Home Assistant)' } }

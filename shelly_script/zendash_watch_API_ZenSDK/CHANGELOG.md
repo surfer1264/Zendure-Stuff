@@ -8,6 +8,15 @@ Es gibt drei Changelogs:
 
 Ab Dashboard/Proxy 5.0.0 zählt das Script unabhängig von Dashboard und Proxy. Welche Script-Version das Dashboard mindestens braucht, steht in dessen Changelog. Bis 3.5.12 stand alles gemeinsam hier.
 
+## Changelog 4.7.1
+
+**Ziel:** Die Diagnose des Proxys kann die Version des Controllers lesen.
+
+- **`config_api` liefert `kvsHost`:** die Adresse des Controller-Shellys aus `CONFIG.api.kvsHost`, `null` bei lokaler KVS. Der Proxy (ab 7.1.0) fragt dort nur beim Öffnen der Diagnose Version und Zustand des Controller-Scripts ab.
+- Sonst keine Änderung, das Script wird nur um wenige Byte größer.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 4.7.0
 
 **Ziel:** Das Dashboard kann zeigen, warum das Entladen gesperrt ist.

@@ -8,6 +8,19 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 7.1.0
+
+**Ziel:** Die Diagnose zeigt die Version des Controllers und erkennt Kälte und niedrige Zellspannung früher.
+
+- **Controller-Version:** Die Diagnose liest auf dem Controller-Shelly Version und Zustand des Controller-Scripts (`Script.List`, Anfang des Scripts per `Script.GetCode`). Nur wenn die Seite `/diagnose` geöffnet wird, im Betrieb keine zusätzlichen Abfragen. Neue Befunde: Controller-Shelly nicht erreichbar, kein Controller-Script gefunden, Controller-Script läuft nicht (rot), neuere Controller-Version verfügbar. Braucht zendash 4.7.1, das die Adresse des Controller-Shellys liefert; mit älterem zendash steht „Version nicht abfragbar (zendash ab 4.7.1 nötig)“.
+- **Kälte:** Hinweis bei einer Gerätetemperatur unter 5 °C, Warnung, wenn das kühlste Akkupack unter 5 °C liegt (das Gerät kann dann das Laden einschränken).
+- **Zellspannung unter der Freigabeschwelle:** Hinweis, wenn die schwächste Zelle zwar über der Warnschwelle, aber unter `minVoltReset` liegt. Eine Spannungssperre würde dann noch nicht aufgehoben.
+- Im Diagnosepaket steht der nächste Wechsel des Zeitplans als „heute 19:00“ bzw. „morgen 19:00“ statt „in 0 Tagen“.
+- Getestet mit dem echten Proxy gegen einen nachgebildeten Dashboard- und Controller-Shelly: alle neuen Befunde, Controller laufend und gestoppt, Controller nicht erreichbar. Kein Klartext von Adressen, Namen oder Token im Paket. Alle Zeitplan-Tests bestanden.
+- Home-Assistant-App 7.1.0.0.
+
+Keine Änderung am CONFIG-Block nötig. Für die Controller-Version zendash 4.7.1 aufspielen, alles andere geht auch mit älteren Scripten.
+
 ## Changelog 7.0.0
 
 **Ziel:** Bei einem Problem schnell sehen, was los ist, und dem Support alles Nötige geben können – ohne persönliche Daten.

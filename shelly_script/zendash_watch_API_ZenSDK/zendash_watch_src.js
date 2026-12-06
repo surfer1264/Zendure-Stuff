@@ -48,7 +48,7 @@
 // Aenderungen je Version: CHANGELOG.md in diesem Ordner.
 // =====================================================================
 let SCRIPT_TYPE = "zdmc-zendash-watch";
-let VERSION = "4.7.0";
+let VERSION = "4.7.1";
 let CONFIG_SCHEMA = 1;
 let CONFIG = {
   // ------------------------------------------------------------------
@@ -1709,6 +1709,9 @@ function configRespond(res, kv, kvsOk) {
     // Schwellen der Zellspannungs-Ueberwachung - nur zur Anzeige im
     // Dashboard; sie gelten nur fuer Geraete mit watch: true
     watchdog: { enabled: WD_ON, minVoltWarn: W.minVoltWarn, minVoltReset: W.minVoltReset },
+    // Adresse des Controller-Shellys (ab 4.7.1), damit die Diagnose des
+    // Proxys dort die Version des Controllers lesen kann; null = KVS lokal
+    kvsHost: kvsIsRemote() ? CONFIG.api.kvsHost : null,
     devices: devices
   });
   if (DBG) memLog("config_api nach stringify (" + body.length + " B)");
