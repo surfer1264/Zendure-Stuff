@@ -28,31 +28,31 @@ Jede Ausgabe lässt sich einzeln ein- und ausschalten, eine muss an sein.
 1. **Python 3** installieren. Zusatzpakete braucht es nicht.
 2. **Dateien** in einen Ordner legen:
 
-   | Datei | Wofür | Links |
-   |---|---|---|
-   | `zendure_logger.py` | das Programm | [Ansehen](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/simplemon/zendure_logger.py) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/simplemon/zendure_logger.py) |
-   | `config.py` | Vorlage der Einstellungen | [Ansehen](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/simplemon/config.py) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/simplemon/config.py) |
-   | `simplemon.cmd` | Start unter Windows (optional) | [Ansehen](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/simplemon/simplemon.cmd) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/simplemon/simplemon.cmd) |
+    | Datei | Wofür | Links |
+    |---|---|---|
+    | `zendure_logger.py` | das Programm | [Ansehen](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/simplemon/zendure_logger.py) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/simplemon/zendure_logger.py) |
+    | `config.py` | Vorlage der Einstellungen | [Ansehen](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/simplemon/config.py) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/simplemon/config.py) |
+    | `simplemon.cmd` | Start unter Windows (optional) | [Ansehen](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/simplemon/simplemon.cmd) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/simplemon/simplemon.cmd) |
 
-   Öffnet der Browser eine Datei nur als Text: Rechtsklick → „Link speichern unter …“.
+    Öffnet der Browser eine Datei nur als Text: Rechtsklick → „Link speichern unter …“.
 3. **`config.py` kopieren** als `config_local.py` in denselben Ordner.
 4. In `config_local.py` bei `DEVICES` **Name und Adresse jedes Speichers** eintragen:
 
-   ```python
-   DEVICES = [
-       {"name": "SF800 Pro", "url": "http://192.168.x.x/properties/report"},
-       {"name": "SF800",     "url": "http://192.168.x.y/properties/report"},
-   ]
-   ```
+    ```python
+    DEVICES = [
+        {"name": "SF800 Pro", "url": "http://192.168.x.x/properties/report"},
+        {"name": "SF800",     "url": "http://192.168.x.y/properties/report"},
+    ]
+    ```
 
-   Akkupacks musst du nicht eintragen, simplemon findet sie im Report. Der Name muss eindeutig sein.
+    Akkupacks musst du nicht eintragen, simplemon findet sie im Report. Der Name muss eindeutig sein.
 5. **Starten:** `python3 zendure_logger.py`, unter Windows auch Doppelklick auf `simplemon.cmd`. Beenden mit Strg+C.
 
 Die Startmeldung nennt Version, Einstellungsdatei, Zahl der Speicher und die Ausgaben. Danach meldet die Konsole jede Runde, mit `QUIET = True` nur noch Fehler.
 
 ### Geht es mit den Standardeinstellungen?
 
-Ja. Nötig sind nur die Adressen in `DEVICES`. Mit allem anderen unverändert schreibt simplemon jede Minute (um hh:mm:50) in Datenbank und CSV und hält in der Datenbank die letzten 31 Tage. Smartmeter und ThingsBoard sind aus.
+Ja. Nötig sind nur die Adressen in `DEVICES`. Mit allem anderen unverändert schreibt simplemon jede Minute (jeweils bei Sekunde 50) in Datenbank und CSV und hält in der Datenbank die letzten 31 Tage. Smartmeter und ThingsBoard sind aus.
 
 Gibt es `config_local.py`, liest simplemon nur diese Datei, sonst `config.py`. Bei einem Update ersetzt du nur `zendure_logger.py`, deine Einstellungen bleiben.
 
@@ -101,7 +101,7 @@ Alle Einstellungen stehen in `config_local.py`. Echte Adressen und Tokens gehör
 |---|---|---|
 | `DEVICES` | Speicher, je Eintrag `name` und `url` | – |
 | `POLL_INTERVAL` | Sekunden zwischen zwei Abfragen | 60 |
-| `POLL_ALIGN` | Abfrage am Minutenraster ausrichten (bei 60: um hh:mm:50). `False` = fester Abstand ab Start | `True` |
+| `POLL_ALIGN` | Abfrage am Minutenraster ausrichten (bei 60: jeweils bei Sekunde 50, 10 s vor der vollen Minute). `False` = fester Abstand ab Start | `True` |
 | `POLL_LEAD` | so viele Sekunden vor dem Raster abfragen, höchstens das halbe Intervall | 10 |
 | `WRITE_DB`, `WRITE_CSV`, `WRITE_TB` | Ausgaben ein/aus | `True`, `True`, `False` |
 | `DB_FILE` | Name der Datenbank | `zendure_log.db` |

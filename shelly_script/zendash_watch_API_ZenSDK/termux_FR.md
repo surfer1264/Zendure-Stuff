@@ -186,8 +186,8 @@ chmod +x ~/update-zendure.sh
 2. **Appareils Wi-Fi entre eux :** Sous Wi-Fi → Sécurité → Autres paramètres de sécurité, cocher **« Les appareils Wi-Fi actifs affichés ci-dessous peuvent communiquer entre eux »**.
 3. **VPN WireGuard :** Sous Internet → Partages → VPN (WireGuard), créer une connexion pour un appareil et scanner le code QR avec l'appli WireGuard sur ton propre téléphone.
 4. **Ouvrir** – à la maison et via le VPN :
-   - **Tableau de bord :** `http://<IP-Handy>:8000/`. Dans le navigateur du téléphone, « Ajouter à l'écran d'accueil » pour le placer comme icône d'appli.
-   - **Rapport de statistiques :** en bas du tableau de bord via « Analyse : rapport des journaux » ou directement `http://<IP-Handy>:8000/bericht_zendure`.
+    - **Tableau de bord :** `http://<IP-Handy>:8000/`. Dans le navigateur du téléphone, « Ajouter à l'écran d'accueil » pour le placer comme icône d'appli.
+    - **Rapport de statistiques :** en bas du tableau de bord via « Analyse : rapport des journaux » ou directement `http://<IP-Handy>:8000/bericht_zendure`.
 
 > **Complément :** Ne pas ouvrir le port 8000 sur Internet par redirection de port. Le proxy n'a pas d'identification. Depuis l'extérieur, n'y accéder que par le VPN.
 

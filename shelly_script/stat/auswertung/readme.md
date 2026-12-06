@@ -129,17 +129,17 @@ Die Dateien `analyse.py`, `bericht.py` und `zendure_fonts.css` liegen gemeinsam 
 1. Logs des Multi-Device-Controllers in den Log-Ordner legen (Standard: der Ordner über `auswertung`).
 2. Auswertung starten – geht aus jedem Verzeichnis:
 
-   ```
-   python <Pfad zu>/auswertung/analyse.py
-   ```
+    ```
+    python <Pfad zu>/auswertung/analyse.py
+    ```
 
-   Liegen die Logs woanders, entweder `LOG_ORDNER` setzen oder den Ordner mitgeben:
+    Liegen die Logs woanders, entweder `LOG_ORDNER` setzen oder den Ordner mitgeben:
 
-   ```
-   python analyse.py <logordner>
-   ```
+    ```
+    python analyse.py <logordner>
+    ```
 
-   Unter Windows geht das auch per Doppelklick auf `analyse.cmd`.
+    Unter Windows geht das auch per Doppelklick auf `analyse.cmd`.
 3. `bericht.html` im Browser öffnen.
 
 Bei neuen Logs einfach erneut starten. Solange `ZEITRAUM_BIS = None` ist, muss nichts angepasst werden:

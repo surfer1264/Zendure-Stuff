@@ -186,8 +186,8 @@ chmod +x ~/update-zendure.sh
 2. **WLAN-Geräte untereinander:** Unter WLAN → Sicherheit → Weitere Sicherheitseinstellungen den Haken bei **„Die unten angezeigten aktiven WLAN-Geräte dürfen untereinander kommunizieren“** setzen.
 3. **WireGuard-VPN:** Unter Internet → Freigaben → VPN (WireGuard) eine Einzelgerät-Verbindung anlegen und den QR-Code mit der WireGuard-App auf dem eigenen Handy scannen.
 4. **Aufrufen** – zu Hause und über VPN:
-   - **Dashboard:** `http://<IP-Handy>:8000/`. Im Handy-Browser über „Zum Startbildschirm hinzufügen“ als App-Symbol ablegen.
-   - **Statistik-Bericht:** unten im Dashboard über „Auswertung: Log-Bericht“ oder direkt `http://<IP-Handy>:8000/bericht_zendure`.
+    - **Dashboard:** `http://<IP-Handy>:8000/`. Im Handy-Browser über „Zum Startbildschirm hinzufügen“ als App-Symbol ablegen.
+    - **Statistik-Bericht:** unten im Dashboard über „Auswertung: Log-Bericht“ oder direkt `http://<IP-Handy>:8000/bericht_zendure`.
 
 > **Ergänzung:** Den Port 8000 nicht per Portfreigabe ins Internet stellen. Der Proxy hat keine Anmeldung. Von unterwegs nur über das VPN zugreifen.
 
