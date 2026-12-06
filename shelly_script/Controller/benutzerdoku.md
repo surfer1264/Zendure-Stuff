@@ -62,7 +62,9 @@ Diese Fragen stellt dir der Configurator. Alles andere ist sinnvoll voreingestel
 
 Hast du Speicher hinzugefügt oder ihre Leistung geändert: Die Regelparameter passt der Configurator nicht von selbst an. Prüfe im Schritt „Regelparameter“ die Schwellen fürs Verteilen der Leistung, siehe [Empfehlung für die Ersteinstellung](gesamtdoku.md#7b-empfehlung-für-ersteinstellung).
 
-Hast du einen Speicher entfernt, gegen ein anderes Gerät getauscht oder die Reihenfolge geändert: Die Live-Einstellungen (Reserve, Entladen und Laden erlaubt) hängen an der Position in der Geräteliste, nicht am Speicher. Lösche sie für die betroffenen Positionen, sonst gelten sie für den falschen Speicher. Wie das geht: [Wann KVS-Keys gelöscht werden müssen](gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen).
+| ⚠️ **Achtung: Speicher entfernt, getauscht oder umsortiert?** |
+|---|
+| Die Live-Einstellungen (Reserve, Entladen und Laden erlaubt) hängen an der **Position in der Geräteliste, nicht am Speicher**. Lösche sie für die betroffenen Positionen, **sonst gelten sie für den falschen Speicher**. Wie das geht: [Wann KVS-Keys gelöscht werden müssen](gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen). |
 
 ### Sofort, ohne Neustart – im Dashboard
 
