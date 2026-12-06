@@ -17,6 +17,7 @@ SOLARFLOW = "http://<IP-Adresse>"
 ENTLADEN_W = 400        # Entladeleistung in W (ins Haus, Ueberschuss geht ins Netz)
 LADEN_W = 400           # Ladeleistung aus dem Netz in W
 DURCHLAEUFE = 2         # je Durchlauf: Entladen, Pause, Laden, Pause
+START_MIT = "entladen"  # "entladen" oder "laden": womit jeder Durchlauf beginnt
 TAKT_S = 30             # Abstand der Messpunkte in Sekunden
 PAUSE_S = 120           # Pause nach jedem Entladen und Laden (es wird weiter gemessen)
 MIN_SOC = 5             # Reserve (minSoc) in % waehrend der Messung, danach alter Wert

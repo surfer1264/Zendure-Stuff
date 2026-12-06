@@ -3,7 +3,10 @@
 Lade- und Entladekurve der Akkupacks eines Solarflows aufzeichnen.
 
 Ablauf: Reserve (minSoc) auf MIN_SOC setzen, dann je Durchlauf
-  Entladen -> Pause -> Laden -> Pause
+  Entladen -> Pause -> Laden -> Pause   (START_MIT = "entladen", Standard)
+  Laden -> Pause -> Entladen -> Pause   (START_MIT = "laden")
+Die Messung endet immer mit Laden: bei START_MIT = "laden" folgt nach dem
+letzten Durchlauf noch einmal Laden -> Pause (als eigener Durchlauf gezaehlt).
 mit einem Messpunkt alle TAKT_S Sekunden, auch in den Pausen. Entladen endet
 bei socLimit 2 oder wenn die schwaechste Zelle zweimal hintereinander unter
 ENDE_V liegt (unter HART_V sofort), Laden bei socLimit 1.
@@ -18,6 +21,11 @@ geschrieben), phasen.csv, start.txt und grafik.html mit
   a) minVol und maxVol ueber der Zeit
   b) minVol und maxVol ueber dem SoC (Entladen und Laden getrennt)
 Seriennummern werden nicht gespeichert.
+
+Aenderungen:
+  1.1.0  START_MIT: Durchlauf wahlweise mit Laden beginnen; Messung endet
+         immer mit Laden
+  1.0.0  erste Fassung
 
 Aufruf: python ladekurve.py [--config datei.py] [--ja]
         python ladekurve.py --grafik <Ergebnisordner>
@@ -34,7 +42,7 @@ import sys
 import time
 import urllib.request
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -81,6 +89,7 @@ SOLARFLOW = str(c("SOLARFLOW", "")).rstrip("/")
 ENTLADEN_W = c("ENTLADEN_W", 400)
 LADEN_W = c("LADEN_W", 400)
 DURCHLAEUFE = c("DURCHLAEUFE", 2)
+START_MIT = str(c("START_MIT", "entladen")).strip().lower()
 TAKT_S = c("TAKT_S", 30)
 PAUSE_S = c("PAUSE_S", 120)
 MIN_SOC = c("MIN_SOC", 5)
@@ -100,6 +109,8 @@ def fehler_konfig():
             return "{} muss groesser als 0 sein ({})".format(name, wert)
     if not isinstance(DURCHLAEUFE, int) or DURCHLAEUFE < 1:
         return "DURCHLAEUFE muss mindestens 1 sein ({})".format(DURCHLAEUFE)
+    if START_MIT not in ("entladen", "laden"):
+        return "START_MIT muss \"entladen\" oder \"laden\" sein ({})".format(START_MIT)
     if not 0 < TAKT_S <= 300:
         return "TAKT_S muss zwischen 0 und 300 liegen ({})".format(TAKT_S)
     if not 0 <= MIN_SOC <= 50:
@@ -314,9 +325,9 @@ def start_text(rep, ok_minsoc, gelesen, minsoc_vorher):
              zahl(grad(pr.get("hyperTmp"))), zahl(volt(pr.get("BatVolt"))), pr.get("solarInputPower")),
          "Grenzen: Entladen {} W, Laden {} W (Geraet: inverseMaxPower {} W, chargeMaxLimit {} W)".format(
              ENTLADEN_W, LADEN_W, pr.get("inverseMaxPower"), pr.get("chargeMaxLimit")),
-         "Plan: {} Durchlaeufe, Messpunkt alle {} s, Pause {} s, Ende Entladen bei socLimit 2 oder Zelle "
+         "Plan: {} Durchlaeufe, Beginn mit {}, Ende immer mit Laden, Messpunkt alle {} s, Pause {} s, Ende Entladen bei socLimit 2 oder Zelle "
          "zweimal unter {} V (sofort unter {} V), Ende Laden bei socLimit 1".format(
-             DURCHLAEUFE, TAKT_S, PAUSE_S, zahl(ENDE_V), zahl(HART_V)),
+             DURCHLAEUFE, START_MIT, TAKT_S, PAUSE_S, zahl(ENDE_V), zahl(HART_V)),
          ""]
     for i, p in enumerate(packs(rep)):
         z.append("Pack {}: Typ {}, SoC {} %, Zelle {}-{} V, Packspannung {} V, Temperatur {} Grad C, Firmware {}".format(
@@ -349,8 +360,12 @@ def main():
             zahl(pr["socSet"] / 10.0)))
     vorher = {k: pr.get(k) for k in ("acMode", "outputLimit", "inputLimit", "smartMode", "minSoc")}
     print("Solarflow: {}, {} Akkupack(s), SoC {} %".format(rep.get("product", "?"), len(packs(rep)), pr.get("electricLevel")))
-    print("Plan: {} Durchlaeufe (Entladen {} W, Pause, Laden {} W, Pause), Messpunkt alle {} s".format(
-        DURCHLAEUFE, ENTLADEN_W, LADEN_W, TAKT_S))
+    schritte = ["Entladen {} W".format(ENTLADEN_W), "Pause", "Laden {} W".format(LADEN_W), "Pause"]
+    if START_MIT == "laden":
+        schritte = schritte[2:] + schritte[:2]
+    print("Plan: {} Durchlaeufe ({}){}, Messpunkt alle {} s".format(
+        DURCHLAEUFE, ", ".join(schritte),
+        ", zum Schluss noch einmal Laden {} W, Pause".format(LADEN_W) if START_MIT == "laden" else "", TAKT_S))
     print("Das kann viele Stunden dauern. Der Controller (Regel-Script) muss fuer diesen Speicher ANGEHALTEN sein.")
     if "--ja" not in ARGV:
         if input("Starten? (j/n) ").strip().lower() not in ("j", "ja", "y", "yes"):
@@ -384,11 +399,15 @@ def main():
             fh.write(txt)
 
         lauf = Lauf(sn, ordner)
+        reihe = ("laden", "entladen") if START_MIT == "laden" else ("entladen", "laden")
         for d in range(1, DURCHLAEUFE + 1):
-            lauf.phase(d, "entladen")
-            lauf.phase(d, "pause")
-            lauf.phase(d, "laden")
-            lauf.phase(d, "pause")
+            for ph in reihe:
+                lauf.phase(d, ph)
+                lauf.phase(d, "pause")
+        if START_MIT == "laden":
+            # Messung endet immer mit Laden: Akku ist danach voll
+            lauf.phase(DURCHLAEUFE + 1, "laden")
+            lauf.phase(DURCHLAEUFE + 1, "pause")
     except Abbruch as e:
         abbruch = str(e)
         print("\nAbbruch: " + abbruch)

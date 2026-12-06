@@ -39,6 +39,10 @@ Strg+C bricht ab. Die Einstellungen von vorher (Stellwerte und Reserve) schreibt
 5. **2 Minuten Pause.**
 6. Schritte 2 bis 5 so oft, wie `DURCHLAEUFE` sagt (Standard 2).
 
+Mit `START_MIT = "laden"` beginnt jeder Durchlauf mit Laden (Schritte 4 und 5), danach folgt Entladen. Das passt, wenn der Akku zu Beginn eher leer ist.
+
+Die Messung endet immer mit Laden, der Akku ist danach voll. Bei `START_MIT = "laden"` hängt das Programm dafür nach dem letzten Durchlauf noch einmal Laden und Pause an. In `phasen.csv` und in der Grafik zählt das als eigener Durchlauf.
+
 Gemessen wird alle 30 Sekunden, auch in den Pausen. Mit jedem Messpunkt schickt das Programm den Befehl erneut, damit der Solarflow nicht von selbst in den Standby geht.
 
 **Abbruch:**
@@ -84,6 +88,7 @@ Nach einem Abbruch lässt sich die Grafik aus den bisherigen Messwerten neu erze
 | `ENTLADEN_W` | Entladeleistung in W | 400 |
 | `LADEN_W` | Ladeleistung aus dem Netz in W | 400 |
 | `DURCHLAEUFE` | Anzahl Durchläufe (Entladen, Pause, Laden, Pause) | 2 |
+| `START_MIT` | `"entladen"` oder `"laden"`: womit jeder Durchlauf beginnt | `"entladen"` |
 | `TAKT_S` | Abstand der Messpunkte in Sekunden | 30 |
 | `PAUSE_S` | Pause nach Entladen und Laden in Sekunden | 120 |
 | `MIN_SOC` | Reserve (`minSoc`) in % während der Messung | 5 |
