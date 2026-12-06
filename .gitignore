@@ -37,3 +37,5 @@ tb_test*.json
 
 # Reaktionszeit-Messung: Ergebnisordner
 shelly_script/reaktionszeit/ergebnis-*/
+# Ladekurve: Ergebnisordner
+shelly_script/ladekurve/ergebnis-*/
