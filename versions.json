@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-05T18:57:11Z",
+  "generated": "2026-12-06T08:50:02Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -179,12 +179,12 @@
       ]
     },
     "zdmc-zendash-watch": {
-      "version": "4.7.0",
+      "version": "4.7.1",
       "schema": 1,
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/6d0d4b483e42ba1f2ad4ad8edd441bd1fca5a965/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
-      "size": 39175,
-      "codeHash": "sha256:a69b12b1c5fb53aec6410e06ca32f89cf030ce13f34903ddf368f411edbd3f71",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/581f8fb44f0503c1db7fcbfb0a4c84dc87db0000/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
+      "size": 39221,
+      "codeHash": "sha256:caa3bcea7d14dcd6faca25c08cb3ebc6dfb25bc44345a755598e8eddd25f6e53",
       "configKeys": [
         "api",
         "apiEvents",
@@ -231,14 +231,24 @@
         "webhookUrl"
       ],
       "changes": [
-        "**Wer hat gesperrt?** Das Script merkt sich je Gerät, wer `dischargeAllowed` zuletzt auf 0 gestellt hat, und liefert es in `config_api` als `daBy`: `volt` (Spannungssperre des Watchdogs), `plan` (Zeitplan des Proxys), `dash` (Dashboard), `ext` (anderer Aufrufer, z. B. Home Assistant, oder direkt in die KVS geschrieben).",
-        "**Neuer Parameter `by` für `kvs_set_api`:** Dashboard und Proxy (ab 6.8.0) geben sich damit zu erkennen. Ohne `by` gilt ein Aufruf als `ext`.",
-        "Manuelles Laden ändert den Grund nicht: Endet es und wird der Vorzustand „gesperrt“ wiederhergestellt, gilt wieder der Grund von vorher. Das gilt auch beim Auto-Stop."
+        "**`config_api` liefert `kvsHost`:** die Adresse des Controller-Shellys aus `CONFIG.api.kvsHost`, `null` bei lokaler KVS. Der Proxy (ab 7.1.0) fragt dort nur beim Öffnen der Diagnose Version und Zustand des Controller-Scripts ab.",
+        "Sonst keine Änderung, das Script wird nur um wenige Byte größer."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "4.7.0",
+          "schema": 1,
+          "codeHash": "sha256:a69b12b1c5fb53aec6410e06ca32f89cf030ce13f34903ddf368f411edbd3f71",
+          "changes": [
+            "**Wer hat gesperrt?** Das Script merkt sich je Gerät, wer `dischargeAllowed` zuletzt auf 0 gestellt hat, und liefert es in `config_api` als `daBy`: `volt` (Spannungssperre des Watchdogs), `plan` (Zeitplan des Proxys), `dash` (Dashboard), `ext` (anderer Aufrufer, z. B. Home Assistant, oder direkt in die KVS geschrieben).",
+            "**Neuer Parameter `by` für `kvs_set_api`:** Dashboard und Proxy (ab 6.8.0) geben sich damit zu erkennen. Ohne `by` gilt ein Aufruf als `ext`.",
+            "Manuelles Laden ändert den Grund nicht: Endet es und wird der Vorzustand „gesperrt“ wiederhergestellt, gilt wieder der Grund von vorher. Das gilt auch beim Auto-Stop."
+          ],
+          "notice": null
+        },
         {
           "version": "4.6.3",
           "schema": 1,
@@ -335,17 +345,6 @@
             "**Neue Meldung:** „♨️ SF800: Heizung an“, sobald `heatState` auf 1 steht. Sie gilt für alle Geräte, die der Watchdog überwacht, und ist nicht abschaltbar, wie die übrigen Meldungen auch. Bei aktivierten Benachrichtigungen kommt sie also nach dem Update ohne weitere Einstellung.",
             "**Erneute Meldung:** erst, wenn die Heizung zwischendurch 30 Minuten durchgehend aus war. So löst ein Pendeln zwischen 0 und 1 keine Meldungsserie aus. Das Ausschalten wird nicht gemeldet.",
             "**Ausfall:** Ist das Gerät nicht erreichbar oder fehlt der Wert, beginnen die 30 Minuten danach neu."
-          ],
-          "notice": null
-        },
-        {
-          "version": "4.3.0",
-          "schema": 1,
-          "codeHash": "sha256:806ac8f5bcb50159c8f28c3a5245430e010d0f17a8adafffdbe07acfa5e2127c",
-          "changes": [
-            "**status_api:** Je Hub gibt es das neue Feld `packTempLow`, das kühlste Pack in ganzen °C. Das ist der kleinste `maxTemp`-Wert aller Packs. Packs, die als Rohwert 0 melden (keine gültige Messung), zählen nicht; eine Temperatur von 0 °C wird normal gewertet. Fehlt ein Wert oder ist der Hub offline, steht dort `null`.",
-            "**Näherung:** Die Packs melden nur ihren wärmsten Wert, die kälteste Zelle kann also darunter liegen. Als Kälteschutz ist der Wert nicht geeignet.",
-            "Keine zusätzliche Abfrage: Der Wert kommt aus dem ohnehin geholten Report. Gemessen mit zwei Geräten: Peak 19.418 Bytes, etwa 5,8 kB Reserve beim Peak (kurzer Messlauf)."
           ],
           "notice": null
         }
@@ -456,13 +455,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "7.0.0",
+      "version": "7.1.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/06a4dbfcaab4dade1289afa22ce630f1a978cd81/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/581f8fb44f0503c1db7fcbfb0a4c84dc87db0000/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Neue Seite `/diagnose`**, im Dashboard über „Diagnose“ in der Fußzeile neben „Hilfe“.",
-        "**Selbstcheck:** prüft Versionen (auch ob alle Proxy-Dateien zusammenpassen und ob ein neueres zendash bereitsteht), Erreichbarkeit von Shelly und KVS, Geräte offline, Watchdog, Zeitplan (Fehler, letzter Durchlauf), gesperrtes Entladen samt Grund, Zellen unter der Warnschwelle, leere Geräte, Ladegrenze bei Auto-Kalibrierung und Fehler beim Zugriff heute. Rot, gelb oder blau, in DE/EN/FR.",
-        "**Diagnose für den Support:** eine Textdatei mit Umgebung, Befunden, Gerätewerten, Zeitplan, `config_api`, `status_api` und den letzten 300 Zeilen des Proxy-Protokolls. Zum Kopieren oder Herunterladen, vorher vollständig sichtbar."
+        "**Controller-Version:** Die Diagnose liest auf dem Controller-Shelly Version und Zustand des Controller-Scripts (`Script.List`, Anfang des Scripts per `Script.GetCode`). Nur wenn die Seite `/diagnose` geöffnet wird, im Betrieb keine zusätzlichen Abfragen. Neue Befunde: Controller-Shelly nicht erreichbar, kein Controller-Script gefunden, Controller-Script läuft nicht (rot), neuere Controller-Version verfügbar. Braucht zendash 4.7.1, das die Adresse des Controller-Shellys liefert; mit älterem zendash steht „Version nicht abfragbar (zendash ab 4.7.1 nötig)“.",
+        "**Kälte:** Hinweis bei einer Gerätetemperatur unter 5 °C, Warnung, wenn das kühlste Akkupack unter 5 °C liegt (das Gerät kann dann das Laden einschränken).",
+        "**Zellspannung unter der Freigabeschwelle:** Hinweis, wenn die schwächste Zelle zwar über der Warnschwelle, aber unter `minVoltReset` liegt. Eine Spannungssperre würde dann noch nicht aufgehoben."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -471,6 +470,15 @@
       },
       "history": [
         {
+          "version": "7.0.0",
+          "changes": [
+            "**Neue Seite `/diagnose`**, im Dashboard über „Diagnose“ in der Fußzeile neben „Hilfe“.",
+            "**Selbstcheck:** prüft Versionen (auch ob alle Proxy-Dateien zusammenpassen und ob ein neueres zendash bereitsteht), Erreichbarkeit von Shelly und KVS, Geräte offline, Watchdog, Zeitplan (Fehler, letzter Durchlauf), gesperrtes Entladen samt Grund, Zellen unter der Warnschwelle, leere Geräte, Ladegrenze bei Auto-Kalibrierung und Fehler beim Zugriff heute. Rot, gelb oder blau, in DE/EN/FR.",
+            "**Diagnose für den Support:** eine Textdatei mit Umgebung, Befunden, Gerätewerten, Zeitplan, `config_api`, `status_api` und den letzten 300 Zeilen des Proxy-Protokolls. Zum Kopieren oder Herunterladen, vorher vollständig sichtbar."
+          ],
+          "notice": null
+        },
+        {
           "version": "6.8.0",
           "changes": [
             "**Grund der Sperre in den Hinweisen** (mit zendash 4.7.0): „Entladen gesperrt · Spannungssperre“ (rot), „· Zeitplan“, „· von Hand“ oder „· extern (z. B. Home Assistant)“. Mit älterem zendash wie bisher nur „Entladen gesperrt“.",
@@ -548,15 +556,6 @@
             "**Bedienungsprotokoll `[dashboard]`:** Jede Änderung, die über den Proxy läuft (`kvs_set_api`), erscheint als lesbare Zeile – auch mit `-q`, also im Protokoll der Home-Assistant-App. Beispiele: `[dashboard] SF800: Manuelles Laden gestartet (800 W)`, `[dashboard] SF800: Manuelles Laden beendet`, `[dashboard] Sollwert -10 W`, `[dashboard] SF2400: Reserve 25 %`, `[dashboard] SF2400: Entladen erlaubt aus`, `[dashboard] Fix-Entladung 300 W`, `[dashboard] Entlade-Sperre 5 %`, Offgrid EIN/Oeko/AUS.",
             "Nicht angekommene Änderungen mit Zusatz „nicht übernommen (HTTP …)“ bzw. „nicht vollständig übernommen“.",
             "Außerdem: Einrichtung gespeichert (nur Script-Nummer), ThingSpeak-/ThingsBoard-Einstellungen gespeichert, Einspeisung im Energiefluss gespeichert (an/aus). Zeitplan-Änderungen stehen wie bisher als `[zeitplan] Plan gespeichert …` drin."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.2.2",
-          "changes": [
-            "**Fehler behoben – manuelles Laden nach dem Ladefenster wurde beendet:** Am Fensterende wartete der Plan bis zu einer Minute auf die Bestätigung in `config_api`. Startete man in dieser Zeit im Dashboard das manuelle Laden, schickte der Plan das Ende noch einmal und brach es ab. Jetzt schickt er nach einem erfolgreich geschriebenen Ende keins mehr nach; ein Laden danach läuft bis zum Beenden von Hand oder bis `socLimit` 1.",
-            "**Wechselminute zwischen Laden und Entladen:** Folgen Lade- und Entladefenster direkt aufeinander (in beide Richtungen), gilt die erste Minute als gesperrt. An der Planzeit schließt der Proxy das alte Fenster ab (Laden beenden mit „Entladen aus“ bzw. Entladen sperren, Fix-Leistung 0), eine Minute später beginnt er das neue. Beenden und Beginnen landen so nie im selben Durchlauf in der KVS, und das Gerät wechselt die Richtung über Standby – auch beim Wechsel Entladen → Laden, bei dem der Richtungswechsel-Schutz des Controllers nicht greift. Wechsel ohne Richtungsumkehr (Nulleinspeisung ↔ fix, Laden ↔ Laden, gesperrt ↔ …) bleiben ohne Pause. Die Anzeige „bis …“ berücksichtigt die Minute.",
-            "**Versionsnummer in `zeitplan.py` und `ts_bridge.py`:** Beide tragen jetzt `VERSION`, immer gleich der Proxy-Version. Der Proxy schreibt sie beim Start ins Protokoll und warnt, wenn eine Datei nicht passt, z. B. „WARNUNG: zeitplan.py ist aelter als 6.2.2, Proxy 6.2.2 – bitte alle Proxy-Dateien aus demselben Release verwenden“. Betrifft vor allem das Python-Script und Synology, wo die Dateien einzeln getauscht werden."
           ],
           "notice": null
         }
@@ -564,18 +563,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "7.0.0",
+      "version": "7.1.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/06a4dbfcaab4dade1289afa22ce630f1a978cd81/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/581f8fb44f0503c1db7fcbfb0a4c84dc87db0000/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Neue Seite `/diagnose`**, im Dashboard über „Diagnose“ in der Fußzeile neben „Hilfe“.",
-        "**Selbstcheck:** prüft Versionen (auch ob alle Proxy-Dateien zusammenpassen und ob ein neueres zendash bereitsteht), Erreichbarkeit von Shelly und KVS, Geräte offline, Watchdog, Zeitplan (Fehler, letzter Durchlauf), gesperrtes Entladen samt Grund, Zellen unter der Warnschwelle, leere Geräte, Ladegrenze bei Auto-Kalibrierung und Fehler beim Zugriff heute. Rot, gelb oder blau, in DE/EN/FR.",
-        "**Diagnose für den Support:** eine Textdatei mit Umgebung, Befunden, Gerätewerten, Zeitplan, `config_api`, `status_api` und den letzten 300 Zeilen des Proxy-Protokolls. Zum Kopieren oder Herunterladen, vorher vollständig sichtbar."
+        "**Controller-Version:** Die Diagnose liest auf dem Controller-Shelly Version und Zustand des Controller-Scripts (`Script.List`, Anfang des Scripts per `Script.GetCode`). Nur wenn die Seite `/diagnose` geöffnet wird, im Betrieb keine zusätzlichen Abfragen. Neue Befunde: Controller-Shelly nicht erreichbar, kein Controller-Script gefunden, Controller-Script läuft nicht (rot), neuere Controller-Version verfügbar. Braucht zendash 4.7.1, das die Adresse des Controller-Shellys liefert; mit älterem zendash steht „Version nicht abfragbar (zendash ab 4.7.1 nötig)“.",
+        "**Kälte:** Hinweis bei einer Gerätetemperatur unter 5 °C, Warnung, wenn das kühlste Akkupack unter 5 °C liegt (das Gerät kann dann das Laden einschränken).",
+        "**Zellspannung unter der Freigabeschwelle:** Hinweis, wenn die schwächste Zelle zwar über der Warnschwelle, aber unter `minVoltReset` liegt. Eine Spannungssperre würde dann noch nicht aufgehoben."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "7.0.0",
+          "changes": [
+            "**Neue Seite `/diagnose`**, im Dashboard über „Diagnose“ in der Fußzeile neben „Hilfe“.",
+            "**Selbstcheck:** prüft Versionen (auch ob alle Proxy-Dateien zusammenpassen und ob ein neueres zendash bereitsteht), Erreichbarkeit von Shelly und KVS, Geräte offline, Watchdog, Zeitplan (Fehler, letzter Durchlauf), gesperrtes Entladen samt Grund, Zellen unter der Warnschwelle, leere Geräte, Ladegrenze bei Auto-Kalibrierung und Fehler beim Zugriff heute. Rot, gelb oder blau, in DE/EN/FR.",
+            "**Diagnose für den Support:** eine Textdatei mit Umgebung, Befunden, Gerätewerten, Zeitplan, `config_api`, `status_api` und den letzten 300 Zeilen des Proxy-Protokolls. Zum Kopieren oder Herunterladen, vorher vollständig sichtbar."
+          ],
+          "notice": null
+        },
         {
           "version": "6.8.0",
           "changes": [
@@ -654,15 +662,6 @@
             "**Bedienungsprotokoll `[dashboard]`:** Jede Änderung, die über den Proxy läuft (`kvs_set_api`), erscheint als lesbare Zeile – auch mit `-q`, also im Protokoll der Home-Assistant-App. Beispiele: `[dashboard] SF800: Manuelles Laden gestartet (800 W)`, `[dashboard] SF800: Manuelles Laden beendet`, `[dashboard] Sollwert -10 W`, `[dashboard] SF2400: Reserve 25 %`, `[dashboard] SF2400: Entladen erlaubt aus`, `[dashboard] Fix-Entladung 300 W`, `[dashboard] Entlade-Sperre 5 %`, Offgrid EIN/Oeko/AUS.",
             "Nicht angekommene Änderungen mit Zusatz „nicht übernommen (HTTP …)“ bzw. „nicht vollständig übernommen“.",
             "Außerdem: Einrichtung gespeichert (nur Script-Nummer), ThingSpeak-/ThingsBoard-Einstellungen gespeichert, Einspeisung im Energiefluss gespeichert (an/aus). Zeitplan-Änderungen stehen wie bisher als `[zeitplan] Plan gespeichert …` drin."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.2.2",
-          "changes": [
-            "**Fehler behoben – manuelles Laden nach dem Ladefenster wurde beendet:** Am Fensterende wartete der Plan bis zu einer Minute auf die Bestätigung in `config_api`. Startete man in dieser Zeit im Dashboard das manuelle Laden, schickte der Plan das Ende noch einmal und brach es ab. Jetzt schickt er nach einem erfolgreich geschriebenen Ende keins mehr nach; ein Laden danach läuft bis zum Beenden von Hand oder bis `socLimit` 1.",
-            "**Wechselminute zwischen Laden und Entladen:** Folgen Lade- und Entladefenster direkt aufeinander (in beide Richtungen), gilt die erste Minute als gesperrt. An der Planzeit schließt der Proxy das alte Fenster ab (Laden beenden mit „Entladen aus“ bzw. Entladen sperren, Fix-Leistung 0), eine Minute später beginnt er das neue. Beenden und Beginnen landen so nie im selben Durchlauf in der KVS, und das Gerät wechselt die Richtung über Standby – auch beim Wechsel Entladen → Laden, bei dem der Richtungswechsel-Schutz des Controllers nicht greift. Wechsel ohne Richtungsumkehr (Nulleinspeisung ↔ fix, Laden ↔ Laden, gesperrt ↔ …) bleiben ohne Pause. Die Anzeige „bis …“ berücksichtigt die Minute.",
-            "**Versionsnummer in `zeitplan.py` und `ts_bridge.py`:** Beide tragen jetzt `VERSION`, immer gleich der Proxy-Version. Der Proxy schreibt sie beim Start ins Protokoll und warnt, wenn eine Datei nicht passt, z. B. „WARNUNG: zeitplan.py ist aelter als 6.2.2, Proxy 6.2.2 – bitte alle Proxy-Dateien aus demselben Release verwenden“. Betrifft vor allem das Python-Script und Synology, wo die Dateien einzeln getauscht werden."
           ],
           "notice": null
         }
