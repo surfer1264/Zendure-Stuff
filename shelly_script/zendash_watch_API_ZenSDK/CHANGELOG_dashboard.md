@@ -8,6 +8,17 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 7.2.0
+
+**Ziel:** Das Diagnosepaket zeigt Speicher, Fehler und Laufzeit beider Scripte – zendash auf dem Dashboard-Shelly und Controller auf dem Controller-Shelly.
+
+- **Speicher und Fehler der Scripte:** Die Diagnose liest `Script.GetStatus` beider Scripte (belegt, Spitze, frei, gemeldete Fehler wie `out_of_memory` oder `crashed`) und `Sys.GetStatus` (Laufzeit des Shellys). Nur lesend und nur, wenn die Seite `/diagnose` geöffnet wird. Gleich auf allen Shellys mit Scripten (Plus, Pro, Mini, Gen3, Gen4).
+- Im Diagnosepaket je Script eine Zeile mit Zustand, Speicher, Fehlern und Laufzeit des Shellys. Der Selbstcheck bleibt unverändert, daraus entstehen keine Befunde.
+- Für den Controller braucht es wie bisher zendash 4.7.1 (Adresse des Controller-Shellys).
+- Home-Assistant-App 7.2.0.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 7.1.0
 
 **Ziel:** Die Diagnose zeigt die Version des Controllers und erkennt Kälte und niedrige Zellspannung früher.

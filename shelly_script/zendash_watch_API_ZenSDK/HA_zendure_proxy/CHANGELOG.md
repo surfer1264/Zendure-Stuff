@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 7.2.0.0
+
+- Diagnosepaket zeigt Speicher, Fehler und Laufzeit von zendash- und Controller-Script (siehe Changelog Dashboard und Proxy 7.2.0)
+
 ## 7.1.0.0
 
 - Diagnose zeigt die Version des Controllers (braucht zendash 4.7.1) und meldet Kälte sowie Zellen unter der Freigabeschwelle (siehe Changelog Dashboard und Proxy 7.1.0)

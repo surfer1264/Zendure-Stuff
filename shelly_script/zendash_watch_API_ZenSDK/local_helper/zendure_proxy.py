@@ -96,7 +96,7 @@ except ImportError:
 # ts_bridge.py und zeitplan.py tragen dieselbe Nummer als VERSION (ab
 # 6.2.2) - bei jeder neuen Version alle drei mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "7.1.0"
+APP_VERSION = "7.2.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1615,14 +1615,52 @@ DIAG_TEXTE = {
 DIAG_GRUND = {"volt": "Spannungssperre", "plan": "Zeitplan", "dash": "von Hand", "ext": "extern (z. B. Home Assistant)"}
 
 
+def _diag_rpc(host, pfad):
+    """Lesende RPC-Abfrage an einen Shelly (nur fuer die Diagnose)."""
+    with urllib.request.urlopen("http://{}/rpc/{}".format(host, pfad), timeout=DIAG_CTRL_TIMEOUT) as r:
+        return json.loads(r.read().decode("utf-8", errors="replace"))
+
+
+def diag_script(host, sid):
+    """Zustand eines Scripts (ab 7.2.0): Speicher und Fehler aus
+    Script.GetStatus, Laufzeit des Shellys aus Sys.GetStatus. Beides liest
+    nur, auf allen Shellys mit Scripten gleich (Plus, Pro, Mini, Gen3, Gen4)."""
+    try:
+        s = _diag_rpc(host, "Script.GetStatus?id={}".format(int(sid)))
+    except Exception as e:
+        return {"error": str(e)[:120]}
+    out = {k: s.get(k) for k in ("running", "mem_used", "mem_peak", "mem_free", "errors", "error_msg")}
+    try:
+        out["uptime"] = _diag_rpc(host, "Sys.GetStatus").get("uptime")
+    except Exception:
+        pass
+    return out
+
+
+def _diag_mem_prozent(s):
+    """Speicherspitze in % des Script-Speichers (belegt + frei), oder None."""
+    used, peak, free = s.get("mem_used"), s.get("mem_peak"), s.get("mem_free")
+    if not all(isinstance(x, (int, float)) for x in (used, peak, free)) or used + free <= 0:
+        return None
+    return int(round(100.0 * peak / (used + free)))
+
+
+def _diag_dauer(sek):
+    """Laufzeit lesbar: '3 T 04:12 h' bzw. '04:12 h'."""
+    if not isinstance(sek, (int, float)):
+        return "?"
+    sek = int(sek)
+    t, rest = divmod(sek, 86400)
+    return "{}{:02d}:{:02d} h".format("{} T ".format(t) if t else "", rest // 3600, (rest % 3600) // 60)
+
+
 def diag_controller(host):
     """Version des Controller-Scripts auf dem Controller-Shelly (ab 7.1.0).
     Liest Script.List und vom Anfang jedes Scripts SCRIPT_TYPE und VERSION -
     nur wenn die Diagnose geoeffnet wird. Ergebnis: {"version", "id",
     "running"} oder {"error"} bzw. {"none": True}."""
     def rpc(pfad):
-        with urllib.request.urlopen("http://{}/rpc/{}".format(host, pfad), timeout=DIAG_CTRL_TIMEOUT) as r:
-            return json.loads(r.read().decode("utf-8", errors="replace"))
+        return _diag_rpc(host, pfad)
     try:
         liste = rpc("Script.List").get("scripts") or []
     except Exception as e:
@@ -1705,6 +1743,15 @@ def diag_sammeln(namen_behalten=False):
             cv = ctrl.get("version")
             if cv and neu_c and _ver_tuple(neu_c) and _ver_tuple(cv) and _ver_tuple(neu_c) > _ver_tuple(cv):
                 befund("info", "ctrlUpdate", v=cv, n=neu_c)
+
+    # Speicher, Fehler und Laufzeit beider Scripte (ab 7.2.0) - nur im
+    # Diagnosepaket, nicht als Befund im Selbstcheck
+    sstat = []
+    if cfg:
+        sstat.append(("zendash", CONFIG.get("shelly_script_id"),
+                      diag_script(CONFIG.get("shelly_ip"), CONFIG.get("shelly_script_id"))))
+    if ctrl and ctrl.get("id") is not None and not ctrl.get("error"):
+        sstat.append(("Controller", ctrl.get("id"), diag_script(cfg.get("kvsHost"), ctrl.get("id"))))
 
     # Geraete
     devs = [d for d in cfg.get("devices") or [] if isinstance(d, dict)]
@@ -1805,6 +1852,17 @@ def diag_sammeln(namen_behalten=False):
         L.append("Controller: kein Controller-Script gefunden{}".format(neu_txt))
     else:
         L.append("Controller: Version nicht abfragbar (zendash ab {} noetig){}".format(DIAG_ZENDASH_KVSHOST, neu_txt))
+    for sname, sid, s in sstat:
+        if s.get("error"):
+            L.append("{}-Script {}: Zustand nicht abfragbar ({})".format(sname, sid, s["error"]))
+            continue
+        q = _diag_mem_prozent(s)
+        fehler = [str(x) for x in (s.get("errors") or [])] + ([str(s["error_msg"])[:120]] if s.get("error_msg") else [])
+        L.append("{}-Script {}: {}, Speicher belegt {}, Spitze {}, frei {} Byte{}, Fehler: {}; Shelly laeuft seit {}".format(
+            sname, sid, "laeuft" if s.get("running") else "gestoppt",
+            s.get("mem_used"), s.get("mem_peak"), s.get("mem_free"),
+            " (Spitze {} %)".format(q) if q is not None else "",
+            ", ".join(fehler) if fehler else "keine", _diag_dauer(s.get("uptime"))))
     L.append("Watchdog: {}{}".format("an" if wd.get("enabled") else "aus",
                                     ", Warnschwelle {} V, Freigabe {} V".format(wd.get("minVoltWarn"), wd.get("minVoltReset"))
                                     if wd.get("enabled") else ""))
