@@ -201,8 +201,12 @@ Pour un nouveau Shelly ou une nouvelle adresse IP :
 - **Nouvelle IP du Shelly Controller :** recharger aussi le script du Shelly Dashboard ; la zenDash-API lit sur le Shelly Controller.
 - **Nouvelle IP d'une batterie :** « Nouvelle configuration ou mise à jour manuelle », importer la configuration, modifier l'IP à l'étape « Appareils », recharger les deux scripts.
 - Des adresses IP fixes dans le routeur pour les Shelly et les batteries évitent le problème.
-- **Controller déplacé sur un autre Shelly :** les réglages en direct (KVS) restent sur l'ancien Shelly. Sur le nouveau, les valeurs du bloc CONFIG s'appliquent d'abord. Supprimer les clés `zdmc_*` sur l'ancien Shelly, voir [Quand supprimer les clés KVS](../Controller/gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen) (en allemand).
-- **Batteries réordonnées, remplacées par un autre appareil ou retirées :** les réglages en direct dépendent de la position dans la liste des appareils, pas de l'appareil. Sinon la réserve, les blocages et « dernière charge complète » s'appliquent à la mauvaise batterie. Supprimer les clés de ces positions, voir [Quand supprimer les clés KVS](../Controller/gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen) (en allemand).
+
+| ⚠️ **Attention : supprimer les réglages en direct (KVS)** |
+|---|
+| **Controller déplacé sur un autre Shelly :** les réglages en direct restent sur l'ancien Shelly. Sur le nouveau, les valeurs du bloc CONFIG s'appliquent d'abord. Supprimer les clés `zdmc_*` sur l'ancien Shelly. |
+| **Batteries réordonnées, remplacées par un autre appareil ou retirées :** les réglages en direct dépendent de la **position dans la liste des appareils, pas de l'appareil**. Supprimer les clés de ces positions, **sinon la réserve, les blocages et « dernière charge complète » s'appliquent à la mauvaise batterie**. |
+| Comment faire : [Quand supprimer les clés KVS](../Controller/gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen) (en allemand) |
 
 ## 6. Messages d'erreur
 
