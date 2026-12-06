@@ -21,8 +21,11 @@ exclude_docs: |
   __pycache__/
   /perf/
   /testController/
-  /simplemon/
   /zendash_watch_API_ZenSDK/zeitplan_tests/
+  /simplemon/config_local.py
+  /simplemon/*.db
+  /simplemon/*.csv
+  /simplemon/tb_test.json
   
 
 # ------------------------------------------------------------------
@@ -72,6 +75,7 @@ nav:
   - Werkzeuge:
       - Script-Monitor: Script_poller/readme.md
       - Reaktionszeit messen: reaktionszeit/readme.md
+      - simplemon (Logger ohne Shelly): simplemon/README.md
   - Hintergrund:
       - Vergleich mit anderen Lösungen: Einordnung.md
 
