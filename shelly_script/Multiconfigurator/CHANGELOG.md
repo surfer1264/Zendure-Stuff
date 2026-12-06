@@ -1,5 +1,14 @@
 # Changelog Multi-Configurator und lokaler Helfer
 
+## 3.3.1
+
+**Ziel:** Gerätenamen passen ungekürzt ins Morgen- und Abend-Update von zendash_watch.
+
+- **Label höchstens 12 Zeichen:** Das Eingabefeld „Label“ nimmt nicht mehr als 12 Zeichen an, die Beschriftung nennt die Grenze (DE/EN/FR). zendash_watch zeigt ab 4.7.2 im Update die ersten 12 Zeichen.
+- Längere Namen aus einer bestehenden Konfiguration bleiben erhalten, bis sie im Feld geändert werden.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## 3.3.0
 
 **Ziel:** Die Scripte auf beiden Shellys lassen sich direkt auf der Startseite ein- und ausschalten, ohne die Weboberfläche des Shellys zu öffnen.

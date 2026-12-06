@@ -3,6 +3,10 @@
 Ausführliche Historie inklusive EXE:
 https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md
 
+## 3.3.1.0
+
+- Multi-Configurator 3.3.1: Label eines Geräts höchstens 12 Zeichen
+
 ## 3.3.0.1
 
 - Basis der App auf Alpine 3.22 angehoben (bisher 3.19, ohne Updates seit 11/2025). Python 3.12 statt 3.11. Configurator und Helfer unverändert
