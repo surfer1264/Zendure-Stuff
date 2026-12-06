@@ -75,7 +75,7 @@ nav:
   - Werkzeuge:
       - Script-Monitor: Script_poller/readme.md
       - Reaktionszeit messen: reaktionszeit/readme.md
-      - simplemon (Logger ohne Shelly): simplemon/README.md
+      - simplemon (Logger ohne Shelly): simplemon/readme.md
   - Hintergrund:
       - Vergleich mit anderen Lösungen: Einordnung.md
 
