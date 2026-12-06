@@ -35,6 +35,7 @@ Jede Ausgabe lässt sich einzeln ein- und ausschalten, eine muss an sein.
     | `simplemon.cmd` | Start unter Windows (optional) | [Ansehen](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/simplemon/simplemon.cmd) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/simplemon/simplemon.cmd) |
 
     Öffnet der Browser eine Datei nur als Text: Rechtsklick → „Link speichern unter …“.
+
 3. **`config.py` kopieren** als `config_local.py` in denselben Ordner.
 4. In `config_local.py` bei `DEVICES` **Name und Adresse jedes Speichers** eintragen:
 
@@ -46,6 +47,7 @@ Jede Ausgabe lässt sich einzeln ein- und ausschalten, eine muss an sein.
     ```
 
     Akkupacks musst du nicht eintragen, simplemon findet sie im Report. Der Name muss eindeutig sein.
+
 5. **Starten:** `python3 zendure_logger.py`, unter Windows auch Doppelklick auf `simplemon.cmd`. Beenden mit Strg+C.
 
 Die Startmeldung nennt Version, Einstellungsdatei, Zahl der Speicher und die Ausgaben. Danach meldet die Konsole jede Runde, mit `QUIET = True` nur noch Fehler.

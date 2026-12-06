@@ -140,6 +140,7 @@ Die Dateien `analyse.py`, `bericht.py` und `zendure_fonts.css` liegen gemeinsam 
     ```
 
     Unter Windows geht das auch per Doppelklick auf `analyse.cmd`.
+
 3. `bericht.html` im Browser öffnen.
 
 Bei neuen Logs einfach erneut starten. Solange `ZEITRAUM_BIS = None` ist, muss nichts angepasst werden:
