@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-06T12:40:10Z",
+  "generated": "2026-12-06T19:38:45Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -179,12 +179,12 @@
       ]
     },
     "zdmc-zendash-watch": {
-      "version": "4.7.1",
+      "version": "4.7.2",
       "schema": 1,
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/581f8fb44f0503c1db7fcbfb0a4c84dc87db0000/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/90aa54abc8a28c8c16d1f3d009f769a454297296/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
       "size": 39221,
-      "codeHash": "sha256:caa3bcea7d14dcd6faca25c08cb3ebc6dfb25bc44345a755598e8eddd25f6e53",
+      "codeHash": "sha256:8dc0d79139ebcca797966fd898ddade5146c820ca1f0ad053907e6490e997f3a",
       "configKeys": [
         "api",
         "apiEvents",
@@ -231,13 +231,22 @@
         "webhookUrl"
       ],
       "changes": [
-        "**`config_api` liefert `kvsHost`:** die Adresse des Controller-Shellys aus `CONFIG.api.kvsHost`, `null` bei lokaler KVS. Der Proxy (ab 7.1.0) fragt dort nur beim Öffnen der Diagnose Version und Zustand des Controller-Scripts ab.",
-        "Sonst keine Änderung, das Script wird nur um wenige Byte größer."
+        "**Gerätename bis 12 Zeichen:** Das Update kürzt den Namen (`label`) erst nach 12 statt nach 10 Zeichen. Alle anderen Meldungen zeigen ihn wie bisher in voller Länge."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "4.7.1",
+          "schema": 1,
+          "codeHash": "sha256:caa3bcea7d14dcd6faca25c08cb3ebc6dfb25bc44345a755598e8eddd25f6e53",
+          "changes": [
+            "**`config_api` liefert `kvsHost`:** die Adresse des Controller-Shellys aus `CONFIG.api.kvsHost`, `null` bei lokaler KVS. Der Proxy (ab 7.1.0) fragt dort nur beim Öffnen der Diagnose Version und Zustand des Controller-Scripts ab.",
+            "Sonst keine Änderung, das Script wird nur um wenige Byte größer."
+          ],
+          "notice": null
+        },
         {
           "version": "4.7.0",
           "schema": 1,
@@ -334,17 +343,6 @@
             "**Absturz beim Start behoben:** Auf manchen Firmware-Ständen stoppte das Script direkt nach dem Einlesen der KVS-Werte mit `Expecting a function to call, got Number`. Ursache war nicht der Programmcode, sondern die Kurznamen in der minifizierten Datei (seit 02.11.): Der Minifier gab einem Schleifenzähler und dem Rückruf denselben Namen. Ältere Firmware wertet `let` für die ganze Funktion, dort überschrieb der Zähler den Rückruf.",
             "**Minifier angepasst:** `let`/`const` werden vor dem Kürzen zu `var`. So vergibt der Minifier keine doppelten Namen mehr, die Mini verhält sich auf jeder Firmware gleich. Die Prüfung meldet einen Fehler, falls doch noch `let` im gekürzten Teil steht.",
             "Programmcode und Verhalten unverändert. Die Mini ist 32 Bytes größer."
-          ],
-          "notice": null
-        },
-        {
-          "version": "4.4.0",
-          "schema": 1,
-          "codeHash": "sha256:b816af8e017f5cf96922d5757f5353e505afb73440c0f3441b2c92c8f40f2472",
-          "changes": [
-            "**Neue Meldung:** „♨️ SF800: Heizung an“, sobald `heatState` auf 1 steht. Sie gilt für alle Geräte, die der Watchdog überwacht, und ist nicht abschaltbar, wie die übrigen Meldungen auch. Bei aktivierten Benachrichtigungen kommt sie also nach dem Update ohne weitere Einstellung.",
-            "**Erneute Meldung:** erst, wenn die Heizung zwischendurch 30 Minuten durchgehend aus war. So löst ein Pendeln zwischen 0 und 1 keine Meldungsserie aus. Das Ausschalten wird nicht gemeldet.",
-            "**Ausfall:** Ist das Gerät nicht erreichbar oder fehlt der Wert, beginnen die 30 Minuten danach neu."
           ],
           "notice": null
         }
