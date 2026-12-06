@@ -8,6 +8,14 @@ Es gibt drei Changelogs:
 
 Ab Dashboard/Proxy 5.0.0 zählt das Script unabhängig von Dashboard und Proxy. Welche Script-Version das Dashboard mindestens braucht, steht in dessen Changelog. Bis 3.5.12 stand alles gemeinsam hier.
 
+## Changelog 4.7.2
+
+**Ziel:** Im Morgen- und Abend-Update erscheinen längere Gerätenamen vollständig.
+
+- **Gerätename bis 12 Zeichen:** Das Update kürzt den Namen (`label`) erst nach 12 statt nach 10 Zeichen. Alle anderen Meldungen zeigen ihn wie bisher in voller Länge.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 4.7.1
 
 **Ziel:** Die Diagnose des Proxys kann die Version des Controllers lesen.

@@ -104,7 +104,7 @@ devices: [
 | Einstellung | Bedeutung |
 | --- | --- |
 | `ip` | IP-Adresse des Speichers |
-| `label` | Name für Anzeige und Nachrichten; im Morgen-/Abend-Update die ersten 10 Zeichen |
+| `label` | Name für Anzeige und Nachrichten; im Morgen-/Abend-Update die ersten 12 Zeichen |
 | `minSoc`, `maxSoc`, `maxInputPower`, `maxOutput`, `dischargeAllowed`, `reverse` | wie im Controller; Startwerte und Grenzen im Dashboard |
 | `inputLimit` | Ladeleistung aus dem Netz beim Start, normalerweise `0` (im Controller nur über die KVS) |
 | `watch` | `true` (Standard): vom Watchdog überwacht. `false`: nur im Dashboard |

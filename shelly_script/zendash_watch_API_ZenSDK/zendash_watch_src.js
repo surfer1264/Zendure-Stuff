@@ -48,7 +48,7 @@
 // Aenderungen je Version: CHANGELOG.md in diesem Ordner.
 // =====================================================================
 let SCRIPT_TYPE = "zdmc-zendash-watch";
-let VERSION = "4.7.1";
+let VERSION = "4.7.2";
 let CONFIG_SCHEMA = 1;
 let CONFIG = {
   // ------------------------------------------------------------------
@@ -1374,7 +1374,7 @@ function sendDigest(headerText) {
   for (let i = 0; i < CONFIG.devices.length; i++) {
     let cfg = CONFIG.devices[i];
     if (!cfg.watch) continue;
-    let lbl = cfg.label ? cfg.label.substr(0, 10) : "??????";
+    let lbl = cfg.label ? cfg.label.substr(0, 12) : "??????";
     text += "\n" + lbl + ": " + deviceValues(i);
   }
   notify(text);

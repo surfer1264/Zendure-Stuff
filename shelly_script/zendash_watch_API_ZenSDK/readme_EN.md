@@ -104,7 +104,7 @@ devices: [
 | Setting | Meaning |
 | --- | --- |
 | `ip` | IP address of the battery |
-| `label` | name for display and messages; the morning/evening update uses the first 10 characters |
+| `label` | name for display and messages; the morning/evening update uses the first 12 characters |
 | `minSoc`, `maxSoc`, `maxInputPower`, `maxOutput`, `dischargeAllowed`, `reverse` | as in the Controller; start values and limits in the dashboard |
 | `inputLimit` | grid charging power at start, normally `0` (in the Controller only via the KVS) |
 | `watch` | `true` (default): monitored by the watchdog. `false`: dashboard only |

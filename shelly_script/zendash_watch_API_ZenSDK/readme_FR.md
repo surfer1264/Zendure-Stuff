@@ -104,7 +104,7 @@ devices: [
 | Réglage | Signification |
 | --- | --- |
 | `ip` | adresse IP de la batterie |
-| `label` | nom pour l'affichage et les messages ; le récapitulatif du matin/soir utilise les 10 premiers caractères |
+| `label` | nom pour l'affichage et les messages ; le récapitulatif du matin/soir utilise les 12 premiers caractères |
 | `minSoc`, `maxSoc`, `maxInputPower`, `maxOutput`, `dischargeAllowed`, `reverse` | comme dans le Controller ; valeurs de départ et limites du tableau de bord |
 | `inputLimit` | puissance de charge réseau au démarrage, normalement `0` (dans le Controller seulement via le KVS) |
 | `watch` | `true` (par défaut) : surveillé par le watchdog. `false` : seulement dans le tableau de bord |
