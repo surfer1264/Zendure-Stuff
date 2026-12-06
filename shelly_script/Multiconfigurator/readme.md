@@ -186,7 +186,7 @@ Bringt die Scripte auf die neueste Version, die Einstellungen bleiben erhalten. 
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/e23c3b85-03a4-4502-9868-81c742d8e7c5" />
 
-## 5. Wechsel eines Shelly
+## 5. Wechsel eines Shelly oder Speichers
 
 Bei neuem Shelly oder neuer IP-Adresse:
 
@@ -203,6 +203,8 @@ Zusätzlich beachten:
 - **Neue IP des Controller-Shelly:** auch das Script auf dem Dashboard-Shelly neu hochladen, die zenDash-API liest vom Controller-Shelly.
 - **Neue IP eines Speichers:** „Neu konfigurieren oder manuell updaten“, Konfiguration einlesen, im Schritt „Geräte“ IP ändern, beide Scripte neu hochladen.
 - Feste IP-Adressen im Router für Shellys und Speicher vermeiden das Problem.
+- **Controller auf einen anderen Shelly verlegt:** Die Live-Einstellungen (KVS) bleiben auf dem alten Shelly. Auf dem neuen gelten zunächst die Werte aus dem CONFIG-Block. Die `zdmc_*`-Keys auf dem alten Shelly löschen, siehe [Wann KVS-Keys gelöscht werden müssen](../Controller/gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen).
+- **Speicher umsortiert, gegen ein anderes Gerät getauscht oder entfernt:** Die Live-Einstellungen hängen an der Position in der Geräteliste, nicht am Gerät. Sonst gelten Reserve, Sperren und „zuletzt voll“ für den falschen Speicher. Die Keys dieser Positionen löschen, siehe [Wann KVS-Keys gelöscht werden müssen](../Controller/gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen).
 
 ## 6. Fehlermeldungen
 

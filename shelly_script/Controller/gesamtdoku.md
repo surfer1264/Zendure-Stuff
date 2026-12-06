@@ -2811,6 +2811,47 @@ statt `set_value` und Werten `1`/`0`.
 
 ![KVS Store im Shelly](gesamtdoku_kvs_store.png)
 
+### 13.8) Wann KVS-Keys gelöscht werden müssen
+
+Die Live-Einstellungen eines Speichers hängen an seiner **Position** in `CONFIG.devices` (`zdmc_dev0_…` = erster Eintrag), nicht an IP oder Seriennummer. Ändert sich, welcher Speicher an welcher Position steht, bleiben die Keys stehen und gelten für den falschen Speicher – ohne Fehlermeldung. Den ganzen KVS-Speicher muss man nie löschen, nur die `zdmc_*`-Keys der Suite. Keys anderer Anwendungen bleiben unberührt.
+
+**Welche Keys es gibt und was `kvsForceReseed` davon zurücksetzt:**
+
+| Key | Herkunft | von `kvsForceReseed` überschrieben |
+| --- | --- | --- |
+| `zdmc_setpoint`, `zdmc_dischargeResetMargin`, `zdmc_dischargeFixed` | CONFIG, Dashboard, Zeitplan, HA | ja |
+| `zdmc_devN_dischargeAllowed`, `_reverse`, `_minSoc`, `_inputLimit` | CONFIG, Dashboard, Zeitplan, HA | ja |
+| `zdmc_devN_gridOffMode` | nur Dashboard/KVS, kein CONFIG-Wert | **nein** |
+| `zdmc_devN_lastFull` | zendash_watch (Tag der letzten Vollladung) | **nein**, der Controller kennt den Key nicht |
+
+`kvsForceReseed` reicht deshalb nur, wenn sich Werte im CONFIG-Block geändert haben – nicht, wenn sich die Zuordnung der Speicher ändert.
+
+**Löschen nötig:**
+
+| Fall | Was löschen | Was sonst passiert |
+| --- | --- | --- |
+| Reihenfolge der Speicher geändert | alle `zdmc_devN_*` | Reserve, Sperren, `gridOffMode` und `lastFull` gelten für den jeweils anderen Speicher. `gridOffMode` gibt es nur bei Pro-Geräten; was ein anderes Gerät mit dem Wert macht, ist nicht geprüft. |
+| Speicher an einer Position gegen ein anderes Gerät getauscht | `zdmc_devN_*` dieser Position | Das neue Gerät erbt die Einstellungen des alten, z. B. eine Entladesperre. |
+| Speicher entfernt und später wieder einer hinzugefügt | `zdmc_devN_*` ab der neuen Geräteanzahl | Die Keys entfernter Geräte bleiben liegen. Der Controller liest sie nicht, solange die Position leer ist – ein neues Gerät dort erbt sie. Am besten gleich beim Entfernen löschen. |
+| Controller auf einen anderen Shelly verlegt | alle `zdmc_*` auf dem **alten** Shelly | Aufräumen. Zeigt `kvsHost` in zendash_watch versehentlich noch auf den alten Shelly, schreibt das Dashboard dorthin und der Controller sieht nichts davon. Auf dem neuen Shelly legt der Controller die Keys beim Start aus dem CONFIG-Block an; Live-Änderungen von vorher gehen dabei verloren. |
+
+**Nicht nötig:** Script-Update, neue IP eines Speichers an gleicher Position, Namensänderung, geänderte Werte im CONFIG-Block (dafür `kvsForceReseed: true` einmal setzen), ungültige Werte in der KVS (werden ignoriert, siehe 13.4).
+
+**Ablauf:**
+
+1. **Controller-Script stoppen.** Sonst schreiben Dashboard, zendash_watch oder der Zeitplan des Proxys zwischendurch wieder Keys.
+2. In der Weboberfläche des Controller-Shellys unter KVS (Bild in 13.7) die betroffenen `zdmc_*`-Keys löschen, oder per RPC je Key:
+
+    ```
+    curl "http://<IP-Controller-Shelly>/rpc/KVS.Delete?key=zdmc_dev1_minSoc"
+    ```
+
+3. **Controller-Script starten.** Fehlende Keys legt er aus dem CONFIG-Block neu an. `gridOffMode` und `lastFull` entstehen erst wieder, wenn jemand sie setzt.
+
+**Folgen:** Die Meldung „seit X Tagen nicht voll“ zählt neu. Live-Einstellungen gelten wieder so, wie sie im CONFIG-Block stehen.
+
+**Außerhalb der KVS** hängen ebenfalls am Index und müssen beim Umsortieren im Proxy von Hand neu zugeordnet werden: Zeitplan und Kalibrierplan je Gerät, ThingSpeak-Write-Keys und ThingsBoard-Tokens je Hub. Die Statistik vermischt ab dem Umsortieren beide Geräte.
+
 ## 14) Auswertungen aus dem Betrieb
 
 Erfahrungen von Nutzern mit echten Anlagen (Stand August 2026, Controller 4.x):

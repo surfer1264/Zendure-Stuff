@@ -184,7 +184,7 @@ Brings the scripts to the latest version; settings are kept. Only with the [loca
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/e23c3b85-03a4-4502-9868-81c742d8e7c5" />
 
-## 5. Replacing a Shelly
+## 5. Replacing a Shelly or battery
 
 For a new Shelly or a new IP address:
 
@@ -201,6 +201,8 @@ Also note:
 - **New IP of the Controller Shelly:** re-upload the script on the Dashboard Shelly too; the zenDash-API reads from the Controller Shelly.
 - **New IP of a battery:** "Configure from scratch or update manually", import the configuration, change the IP in the "Devices" step, re-upload both scripts.
 - Fixed IP addresses in the router for Shellys and batteries avoid the problem.
+- **Controller moved to another Shelly:** the live settings (KVS) stay on the old Shelly. On the new one, the values from the CONFIG block apply at first. Delete the `zdmc_*` keys on the old Shelly, see [When KVS keys must be deleted](../Controller/gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen) (German).
+- **Batteries reordered, replaced by another device or removed:** the live settings belong to the position in the device list, not to the device. Otherwise reserve, locks and "last full" apply to the wrong battery. Delete the keys of these positions, see [When KVS keys must be deleted](../Controller/gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen) (German).
 
 ## 6. Error messages
 
