@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 7.2.0.1
+
+- Basis der App auf Alpine 3.22 angehoben (bisher 3.19, ohne Updates seit 11/2025). Python 3.12 statt 3.11. Proxy unverändert
+
 ## 7.2.0.0
 
 - Diagnosepaket zeigt Speicher, Fehler und Laufzeit von zendash- und Controller-Script (siehe Changelog Dashboard und Proxy 7.2.0)
