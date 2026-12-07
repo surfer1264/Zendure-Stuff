@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-06T19:41:09Z",
+  "generated": "2026-12-07T18:24:55Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -350,17 +350,26 @@
     },
     "zdmc-configurator": {
       "kind": "app",
-      "version": "3.3.1",
+      "version": "3.3.2",
       "file": "shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/df01604d888d25f4e8cab172b0bd4519ba7af5fe/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/5dd9ef25a5169a757d43c0b98b278fdefd386d36/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
       "changes": [
-        "**Label höchstens 12 Zeichen:** Das Eingabefeld „Label“ nimmt nicht mehr als 12 Zeichen an, die Beschriftung nennt die Grenze (DE/EN/FR). zendash_watch zeigt ab 4.7.2 im Update die ersten 12 Zeichen.",
-        "Längere Namen aus einer bestehenden Konfiguration bleiben erhalten, bis sie im Feld geändert werden."
+        "**Helfer gilt erst nach drei Fehlversuchen in Folge als weg.** Bisher reichte eine einzige Antwort über 800 ms, z. B. während der Helfer mit einem Shelly sprach oder auf einem langsamen Rechner. Dann war „Updaten“ ausgegraut und kam nicht wieder.",
+        "**Längere Zeitlimits:** Die erste Suche nach dem Helfer wartet 1,5 s statt 0,8 s. Ist der Helfer schon erkannt, wartet sie 4 s. Das Laden der Helfer-Einstellungen wartet 3 s statt 0,8 s.",
+        "**Seite fängt sich von selbst:** Fehlt der Helfer oder gab es einen Aussetzer, fragt die Seite auf Startseite, Produktauswahl und Ergebnisseite nach 1 s (Aussetzer) bzw. 5 s (Helfer weg) erneut nach. Ein später gestarteter Helfer wird so ohne Neuladen erkannt."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "3.3.1",
+          "changes": [
+            "**Label höchstens 12 Zeichen:** Das Eingabefeld „Label“ nimmt nicht mehr als 12 Zeichen an, die Beschriftung nennt die Grenze (DE/EN/FR). zendash_watch zeigt ab 4.7.2 im Update die ersten 12 Zeichen.",
+            "Längere Namen aus einer bestehenden Konfiguration bleiben erhalten, bis sie im Feld geändert werden."
+          ],
+          "notice": null
+        },
         {
           "version": "3.3.0",
           "changes": [
@@ -437,15 +446,6 @@
             "Configurator: Aussehen wie das Dashboard – gleiche Farben, Schrift (IBM Plex, eingebettet) und Kopfzeile „ZENDURE // SHELLY MULTI DEVICE SUITE“",
             "Configurator: Tag-/Nachtsicht im neuen Menü „Ansicht“. Ohne eigene Wahl folgt die Seite dem System, eine eigene Wahl wird gemerkt",
             "Configurator: Sprache ebenfalls im Menü „Ansicht“ (DE → EN → FR) statt der drei Knöpfe"
-          ],
-          "notice": null
-        },
-        {
-          "version": "2.9.0",
-          "changes": [
-            "**Neu: Home-Assistant-App** „Zendure Multi-Configurator“ (Ordner `HA_zendure_installer`): Configurator und Helfer laufen in Home Assistant, Aufruf über „Web-UI öffnen“. Anleitung: [HA_zendure_installer/INSTALLATION.md](HA_zendure_installer/INSTALLATION.md)",
-            "Helfer: Adresse, Port, Ablageort der gemerkten IPs und das Öffnen des Browsers lassen sich über Umgebungsvariablen einstellen (`ZENDURE_HELPER_BIND`, `_PORT`, `_DATA_DIR`, `_NO_BROWSER`, `_TRUSTED_PEERS`). Ohne diese Variablen verhält sich die EXE wie bisher",
-            "Helfer: Lauscht er im Netz, sind auch Anfragen von der eigenen Seite zugelassen (gleicher Origin, nur mit IP-Adresse)"
           ],
           "notice": null
         }
