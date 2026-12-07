@@ -1,11 +1,13 @@
 # Changelog Multi-Configurator und lokaler Helfer
 
-## 3.3.1
+## 3.3.2
 
-**Ziel:** Gerätenamen passen ungekürzt ins Morgen- und Abend-Update von zendash_watch.
+**Ziel:** „Updaten“ und die anderen Helfer-Funktionen bleiben verfügbar, auch wenn der Helfer einmal langsam antwortet.
 
-- **Label höchstens 12 Zeichen:** Das Eingabefeld „Label“ nimmt nicht mehr als 12 Zeichen an, die Beschriftung nennt die Grenze (DE/EN/FR). zendash_watch zeigt ab 4.7.2 im Update die ersten 12 Zeichen.
-- Längere Namen aus einer bestehenden Konfiguration bleiben erhalten, bis sie im Feld geändert werden.
+- **Helfer gilt erst nach drei Fehlversuchen in Folge als weg.** Bisher reichte eine einzige Antwort über 800 ms, z. B. während der Helfer mit einem Shelly sprach oder auf einem langsamen Rechner. Dann war „Updaten“ ausgegraut und kam nicht wieder.
+- **Längere Zeitlimits:** Die erste Suche nach dem Helfer wartet 1,5 s statt 0,8 s. Ist der Helfer schon erkannt, wartet sie 4 s. Das Laden der Helfer-Einstellungen wartet 3 s statt 0,8 s.
+- **Seite fängt sich von selbst:** Fehlt der Helfer oder gab es einen Aussetzer, fragt die Seite auf Startseite, Produktauswahl und Ergebnisseite nach 1 s (Aussetzer) bzw. 5 s (Helfer weg) erneut nach. Ein später gestarteter Helfer wird so ohne Neuladen erkannt.
+- **Helfer:** Bricht der Browser eine Anfrage ab, bevor die Antwort kommt, gibt die Konsole keinen Fehler-Traceback (`BrokenPipeError`/`ConnectionResetError`) mehr aus.
 
 Keine Änderung am CONFIG-Block nötig.
 

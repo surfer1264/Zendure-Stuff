@@ -3,9 +3,9 @@
 Ausführliche Historie inklusive EXE:
 https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md
 
-## 3.3.1.0
+## 3.3.2.0
 
-- Multi-Configurator 3.3.1: Label eines Geräts höchstens 12 Zeichen
+- Multi-Configurator 3.3.2: „Updaten“ wird nicht mehr ausgegraut, wenn der Helfer einmal langsam antwortet. Die Seite erkennt den Helfer nach einem Aussetzer von selbst wieder
 
 ## 3.3.0.1
 

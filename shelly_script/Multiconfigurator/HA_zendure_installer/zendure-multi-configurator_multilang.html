@@ -292,7 +292,7 @@
 // shelly_script/Multiconfigurator/CHANGELOG.md eintragen - der
 // Manifest-Workflow uebernimmt beides (APP_TYPE = fester Bezeichner).
 const APP_TYPE = "zdmc-configurator";
-const APP_VERSION = "3.3.1";
+const APP_VERSION = "3.3.2";
 
 const I18N = {
 de: {
@@ -348,7 +348,7 @@ de: {
   dev_add_button: "+ weiteres Gerät",
   dev_remove: "entfernen",
   dev_title: "Gerät {n}",
-  dev_label_field: "Label (frei wählbar, max. 12 Zeichen)",
+  dev_label_field: "Label (frei wählbar)",
   dev_ip_field: "IP-Adresse",
   dev_maxoutput_field: "Max. Leistung (W)",
   dev_minsoc_field: "minSoc (%)",
@@ -802,7 +802,7 @@ en: {
   dev_add_button: "+ add another device",
   dev_remove: "remove",
   dev_title: "Device {n}",
-  dev_label_field: "Label (your choice, max. 12 characters)",
+  dev_label_field: "Label (your choice)",
   dev_ip_field: "IP address",
   dev_maxoutput_field: "Max. power (W)",
   dev_minsoc_field: "minSoc (%)",
@@ -1256,7 +1256,7 @@ fr: {
   dev_add_button: "+ ajouter un appareil",
   dev_remove: "supprimer",
   dev_title: "Appareil {n}",
-  dev_label_field: "Nom (libre, 12 caractères max.)",
+  dev_label_field: "Nom (libre)",
   dev_ip_field: "Adresse IP",
   dev_maxoutput_field: "Puissance max. (W)",
   dev_minsoc_field: "minSoc (%)",
@@ -1884,7 +1884,7 @@ function deviceCard(d, idx){
     <div class="row">
       <div>
         <label class="first">${t('dev_label_field')}</label>
-        <input type="text" maxlength="12" value="${d.label}" oninput="updateDevice(${idx},'label',this.value)">
+        <input type="text" value="${d.label}" oninput="updateDevice(${idx},'label',this.value)">
       </div>
       <div>
         <label class="first">${t('dev_ip_field')}</label>
@@ -3672,18 +3672,40 @@ let helperAvailable = false;
 let helperFeatures = [];
 function helperHas(feature){ return helperFeatures.indexOf(feature) !== -1; }
 
+// Einmal erkannt, gilt der Helfer erst nach HELPER_MAX_MISSES Fehlversuchen
+// in Folge als weg. Vorher reichte EINE langsame Antwort (> 800 ms, z. B.
+// waehrend der Helfer mit einem Shelly spricht oder auf einem langsamen
+// Rechner): "Updaten" wurde ausgegraut und kam nicht wieder, weil danach
+// niemand mehr nachfragte. Jetzt: laengeres Zeitlimit nach der ersten
+// Erkennung und erneuter Versuch, solange der Helfer als weg gilt.
+const HELPER_MAX_MISSES = 3;
+let helperMisses = 0;
+let helperRetryTimer = null;
+
 async function detectHelper(){
   const before = helperAvailable + '|' + helperFeatures.join(',');
   try{
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 800);
-    const res = await fetch(HELPER_URL + '/api/health', { signal: ctrl.signal });
+    const timer = setTimeout(() => ctrl.abort(), helperAvailable ? 4000 : 1500);
+    const res = await fetch(HELPER_URL + '/api/health', { signal: ctrl.signal, cache: 'no-store' });
     clearTimeout(timer);
-    helperAvailable = res.ok;
-    try{ helperFeatures = ((await res.json()) || {}).features || []; } catch(e){ helperFeatures = []; }
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    let feats = [];
+    try{ feats = ((await res.json()) || {}).features || []; } catch(e){ feats = []; }
+    helperAvailable = true;
+    helperFeatures = feats;
+    helperMisses = 0;
   } catch(e){
-    helperAvailable = false;
-    helperFeatures = [];
+    helperMisses++;
+    if(!helperAvailable || helperMisses >= HELPER_MAX_MISSES){
+      helperAvailable = false;
+      helperFeatures = [];
+    }
+  }
+  // Nicht (mehr) erreichbar oder gerade ein Aussetzer: in ein paar Sekunden
+  // erneut fragen, damit die Seite sich von selbst wieder faengt.
+  if(!helperRetryTimer && (helperMisses > 0) && ['start', 'products', 'result'].indexOf(computeStepList()[stepIndex]) !== -1){
+    helperRetryTimer = setTimeout(function(){ helperRetryTimer = null; detectHelper(); }, helperAvailable ? 1000 : 5000);
   }
   document.querySelectorAll('.helper-row').forEach(function(el){
     el.style.display = helperAvailable ? 'block' : 'none';
@@ -4434,7 +4456,7 @@ async function startUpdate(){
 async function loadHelperSettings(){
   try{
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 800);
+    const timer = setTimeout(() => ctrl.abort(), 3000);
     const res = await fetch(HELPER_URL + '/api/settings', { signal: ctrl.signal });
     clearTimeout(timer);
     if(!res.ok) return;

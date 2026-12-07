@@ -1226,7 +1226,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            # Browser hat nicht mehr gewartet (z. B. Zeitlimit von
+            # /api/health) - harmlos, kein Traceback in der Konsole.
+            pass
 
     def do_GET(self):
         if not self._origin_ok():
