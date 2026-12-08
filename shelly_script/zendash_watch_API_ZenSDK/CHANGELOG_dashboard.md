@@ -8,6 +8,14 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 7.3.0
+
+**Ziel:** Dashboard und Diagnose zeigen, wenn ein Akku gefroren ist.
+
+- **Schneeflocke hinter dem Gerätenamen**, wenn das Gerät einen Fehler meldet (`is_error` = 1) und das kühlste Akkupack (`packTempLow`) bei 0 °C oder darunter ist. Antippen zeigt „Ein Akku ist unter 0 °C.“ (DE/EN/FR). Heizt das Gerät zugleich, stehen Flamme und Schneeflocke nebeneinander. Gerät offline oder Daten veraltet: keine Schneeflocke.
+- **Diagnose:** neuer Befund „Ein Akku ist bei 0 °C oder darunter“ in Rot. Er ersetzt in diesem Fall den Hinweis „kühlstes Akkupack … °C“.
+- Braucht zendash 4.8.0 (Feld `isError`). Mit älterem zendash erscheinen weder Schneeflocke noch Befund.
+
 ## Changelog 7.2.0
 
 **Ziel:** Das Diagnosepaket zeigt Speicher, Fehler und Laufzeit beider Scripte – zendash auf dem Dashboard-Shelly und Controller auf dem Controller-Shelly.

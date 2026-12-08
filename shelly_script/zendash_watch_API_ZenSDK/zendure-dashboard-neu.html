@@ -469,6 +469,9 @@
   .heat-icon{ display:inline-flex; margin-left:.4375rem; color:var(--amber-text); flex-shrink:0; }
   .heat-icon[hidden]{ display:none; }
   .heat-icon svg{ display:block; width:1em; height:1em; fill:currentColor; }
+.snow-icon{ display:inline-flex; margin-left:.4375rem; color:var(--blue-text); flex-shrink:0; }
+.snow-icon[hidden]{ display:none; }
+.snow-icon svg{ display:block; width:1em; height:1em; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   .hub-tag{
     font-family:'IBM Plex Mono', monospace; font-feature-settings:'ss04' 1; font-size:.68rem; color:var(--text-muted);
     background:var(--surface-2); border:1px solid var(--border); border-radius:.375rem; padding:.125rem .375rem;
@@ -1234,7 +1237,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "7.2.0";
+  const APP_VERSION = "7.3.0";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -1263,6 +1266,7 @@
       helpSocSet: 'Obere Ladegrenze, die gerade am Gerät eingestellt ist (socSet). Das Regel-Script setzt sie nur beim Start auf maxSoc aus der Konfiguration. Weicht sie ab, wurde sie danach von außen geändert (z. B. App oder Home Assistant) – das Gerät lädt dann nur bis zu diesem Wert. Abhilfe: Regel-Script neu starten oder maxSoc in der Konfiguration anpassen.',
       helpMinSoc: 'Untere Entladegrenze, die gerade am Gerät eingestellt ist (minSoc), verglichen mit der Reserve aus der KVS (zdmc_devN_minSoc). Das Regel-Script übernimmt jede Änderung aus der KVS auf das Gerät. Bleibt eine Abweichung länger als etwa eine Minute bestehen, wurde der Wert von außen geändert (z. B. App oder Home Assistant) oder das Regel-Script hat ihn nicht übernommen. Abhilfe: Reserve im Dashboard neu setzen bzw. Regel-Script prüfen.',
       helpHeat: 'Die Heizung des Geräts ist gerade an (heatState = 1).',
+      helpFrost: 'Ein Akku ist unter 0 °C.',
       helpOg: 'Offgrid-Modus, der gerade am Gerät eingestellt ist (gridOffMode), verglichen mit dem Wert aus der KVS (zdmc_devN_gridOffMode). Das Regel-Script schreibt den Modus nur, wenn sich der KVS-Wert ändert – nicht beim Start und nicht, wenn er in der App geändert wurde. Bleibt eine Abweichung länger als etwa eine Minute bestehen, wurde der Modus von außen geändert oder das Regel-Script hat ihn nicht übernommen. Abhilfe: Regel-Script prüfen bzw. den Modus in der App zurückstellen.',
       helpSocLimit: 'Ladegrenze des Geräts: 0 = frei, 1 = voll (Laden gesperrt), 2 = untere Grenze erreicht (Entladen gesperrt).',
       helpGridReverse: '2 - Überschuss exportieren verboten für das Gerät; 1 - Export erlaubt. Im gridReverseMode „dynamic“ entscheidet der Controller selbstständig über die Einstellung.',
@@ -1388,6 +1392,7 @@
       helpSocSet: 'Upper charge limit currently set on the device (socSet). The control script sets it to maxSoc from the configuration only at startup. If it differs, it was changed externally afterwards (e.g. app or Home Assistant) – the device then only charges up to this value. Fix: restart the control script or adjust maxSoc in the configuration.',
       helpMinSoc: 'Lower discharge limit currently set on the device (minSoc), compared with the reserve from the KVS (zdmc_devN_minSoc). The control script applies every KVS change to the device. If a difference persists for more than about a minute, the value was changed externally (e.g. app or Home Assistant) or the control script did not apply it. Remedy: set the reserve again in the dashboard or check the control script.',
       helpHeat: 'The device’s heater is on at the moment (heatState = 1).',
+      helpFrost: 'A battery is below 0 °C.',
       helpOg: 'Off-grid mode currently set on the device (gridOffMode), compared with the value from the KVS (zdmc_devN_gridOffMode). The control script writes the mode only when the KVS value changes – not at startup and not when it was changed in the app. If a difference persists for more than about a minute, the mode was changed externally or the control script did not apply it. Remedy: check the control script or set the mode back in the app.',
       helpSocLimit: 'Charge limit of the device: 0 = free, 1 = full (charging blocked), 2 = lower limit reached (discharge blocked).',
       helpGridReverse: '2 - exporting surplus is blocked for this device; 1 - export allowed. In gridReverseMode "dynamic" the controller decides on this setting by itself.',
@@ -1513,6 +1518,7 @@
       helpSocSet: 'Limite de charge supérieure actuellement réglée sur l’appareil (socSet). Le script de régulation la règle sur maxSoc de la configuration uniquement au démarrage. Si elle diffère, elle a été modifiée de l’extérieur ensuite (p.\u00a0ex. application ou Home Assistant) – l’appareil ne charge alors que jusqu’à cette valeur. Solution\u00a0: redémarrer le script de régulation ou adapter maxSoc dans la configuration.',
       helpMinSoc: 'Limite de décharge inférieure actuellement réglée sur l’appareil (minSoc), comparée à la réserve de la KVS (zdmc_devN_minSoc). Le script de régulation applique chaque modification de la KVS à l’appareil. Si un écart persiste plus d’une minute environ, la valeur a été modifiée de l’extérieur (p.\u00a0ex. application ou Home Assistant) ou le script de régulation ne l’a pas appliquée. Remède\u00a0: régler à nouveau la réserve dans le tableau de bord ou vérifier le script de régulation.',
       helpHeat: 'Le chauffage de l’appareil est actuellement activé (heatState = 1).',
+      helpFrost: 'Une batterie est en dessous de 0 °C.',
       helpOg: 'Mode hors réseau actuellement réglé sur l’appareil (gridOffMode), comparé à la valeur de la KVS (zdmc_devN_gridOffMode). Le script de régulation n’écrit le mode que lorsque la valeur KVS change – ni au démarrage, ni lorsqu’il a été modifié dans l’application. Si un écart persiste plus d’une minute environ, le mode a été modifié de l’extérieur ou le script de régulation ne l’a pas appliqué. Remède\u00a0: vérifier le script de régulation ou remettre le mode dans l’application.',
       helpSocLimit: 'Limite de charge de l’appareil\u00a0: 0 = libre, 1 = pleine (charge bloquée), 2 = limite basse atteinte (décharge bloquée).',
       helpGridReverse: '2 - exportation du surplus interdite pour l’appareil\u00a0; 1 - exportation autorisée. En gridReverseMode «\u00a0dynamic\u00a0», le contrôleur décide lui-même de ce réglage.',
@@ -1714,7 +1720,7 @@
     chipOff: 'Aus', chipMax: 'Max',
     ogOff: 'Aus', ogOn: 'Ein', ogEco: 'Öko', ogOffDesc: 'Steckdose stromlos', ogOnDesc: 'Dauerhaft eingeschaltet', ogEcoDesc: 'Soll sich bei Leerlauf selbst abschalten',
     ogHw: 'Am Gerät: {m}', ogNoKvs: 'noch nicht in der KVS – das Regel-Script ändert am Gerät nichts',
-    plainOg: 'Offgrid am Gerät {m}', flagOgDiff: 'abweichend, KVS {kvs}', techOg: 'Offgrid KVS / Gerät', techPackLow: 'Kühlstes Pack', heatOn: 'Heizung an', heatOff: 'Heizung aus',
+    plainOg: 'Offgrid am Gerät {m}', flagOgDiff: 'abweichend, KVS {kvs}', techOg: 'Offgrid KVS / Gerät', techPackLow: 'Kühlstes Pack', frostOn: 'Akku unter 0 °C', heatOn: 'Heizung an', heatOff: 'Heizung aus',
     diagLink: 'Diagnose', diagTitle: 'Selbstcheck und Diagnose für den Support',
     flagDischargeOff: 'Entladen gesperrt', byVolt: 'Spannungssperre', byPlan: 'Zeitplan', byDash: 'von Hand', byExt: 'extern (z. B. Home Assistant)',
     flagCellLow: 'Zelle unter Warnschwelle ({v} V < {w} V)', planVoltLock: 'Plan · Spannungssperre',
@@ -1754,7 +1760,7 @@
     chipOff: 'Off', chipMax: 'Max',
     ogOff: 'Off', ogOn: 'On', ogEco: 'Eco', ogOffDesc: 'Socket without power', ogOnDesc: 'Always on', ogEcoDesc: 'Should switch itself off when idle',
     ogHw: 'On device: {m}', ogNoKvs: 'not in the KVS yet – the control script leaves the device unchanged',
-    plainOg: 'Off-grid on device {m}', flagOgDiff: 'differs, KVS {kvs}', techOg: 'Off-grid KVS / device', techPackLow: 'Coolest pack', heatOn: 'heater on', heatOff: 'heater off',
+    plainOg: 'Off-grid on device {m}', flagOgDiff: 'differs, KVS {kvs}', techOg: 'Off-grid KVS / device', techPackLow: 'Coolest pack', frostOn: 'battery below 0 °C', heatOn: 'heater on', heatOff: 'heater off',
     diagLink: 'Diagnostics', diagTitle: 'Self-check and diagnostics for support',
     flagDischargeOff: 'discharge disabled', byVolt: 'voltage lock', byPlan: 'schedule', byDash: 'by hand', byExt: 'external (e.g. Home Assistant)',
     flagCellLow: 'cell below warning threshold ({v} V < {w} V)', planVoltLock: 'Schedule · voltage lock',
@@ -1794,7 +1800,7 @@
     chipOff: 'Arrêt', chipMax: 'Max',
     ogOff: 'Arrêt', ogOn: 'Marche', ogEco: 'Éco', ogOffDesc: 'Prise hors tension', ogOnDesc: 'Toujours allumée', ogEcoDesc: 'Devrait s’éteindre d’elle-même en l’absence de charge',
     ogHw: 'Sur l’appareil\u00a0: {m}', ogNoKvs: 'pas encore dans la KVS – le script de régulation ne modifie pas l’appareil',
-    plainOg: 'Hors réseau sur l’appareil {m}', flagOgDiff: 'différent, KVS {kvs}', techOg: 'Hors réseau KVS / appareil', techPackLow: 'Pack le plus frais', heatOn: 'chauffage activé', heatOff: 'chauffage désactivé',
+    plainOg: 'Hors réseau sur l’appareil {m}', flagOgDiff: 'différent, KVS {kvs}', techOg: 'Hors réseau KVS / appareil', techPackLow: 'Pack le plus frais', frostOn: 'batterie sous 0 °C', heatOn:'chauffage activé', heatOff: 'chauffage désactivé',
     diagLink: 'Diagnostic', diagTitle: 'Autocontrôle et diagnostic pour le support',
     flagDischargeOff: 'décharge désactivée', byVolt: 'blocage tension', byPlan: 'planning', byDash: 'à la main', byExt: 'externe (p. ex. Home Assistant)',
     flagCellLow: 'cellule sous le seuil d’alerte ({v}\u00a0V < {w}\u00a0V)', planVoltLock: 'Planning · blocage tension',
@@ -3162,7 +3168,7 @@
         // Werte, Hinweise, Einstellungen (nur bei freigegebener Bedienung),
         // Technische Details als eigener Block. IDs wie im klassischen Design.
         '<div class="hub-head">' +
-          '<h3 class="hub-name"><span class="hub-status-dot offline" id="hubDot-' + d.id + '" aria-hidden="true"></span>' + d.label + '<span class="heat-icon" id="heat-' + d.id + '" role="img" data-help="helpHeat" tabindex="0" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.6 5.5 6 5.5 11.5a5.5 5.5 0 0 1-11 0c0-2.3 1-3.9 2.3-5.1.2 1.4.8 2.3 1.7 2.7C10.2 8.3 10.5 5 12 2z"/></svg></span></h3>' +
+          '<h3 class="hub-name"><span class="hub-status-dot offline" id="hubDot-' + d.id + '" aria-hidden="true"></span>' + d.label + '<span class="heat-icon" id="heat-' + d.id + '" role="img" data-help="helpHeat" tabindex="0" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.6 5.5 6 5.5 11.5a5.5 5.5 0 0 1-11 0c0-2.3 1-3.9 2.3-5.1.2 1.4.8 2.3 1.7 2.7C10.2 8.3 10.5 5 12 2z"/></svg></span><span class="snow-icon" id="frost-' + d.id + '" role="img" data-help="helpFrost" tabindex="0" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10M9 3.5l3 2 3-2M9 20.5l3-2 3 2M3.2 10.5l3.3-1.5-.3-3.6M20.8 13.5l-3.3 1.5.3 3.6M3.2 13.5l3.3 1.5-.3 3.6M20.8 10.5l-3.3-1.5.3-3.6"/></svg></span></h3>' +
           '<span class="state-pill" id="statePill-' + d.id + '"></span>' +
           '<div class="hub-tag">[dev' + d.id + '] ' + d.ip + '</div>' +
         '</div>' +
@@ -3667,7 +3673,7 @@
         minSocHw: null, minSocDiffKey: '', minSocDiffSince: 0,
         // ab Script 4.1.0: Offgrid-Modus aus der KVS (null = kein Key) und am Geraet
         gridOffMode: ogNum(d.gridOffMode), gridOffModeHw: null, ogDiffKey: '', ogDiffSince: 0,
-        heatState: null, packTempLow: null,
+        heatState: null, packTempLow: null, isError: null,
         watch: d.watch === true,
         lastFull: Number(d.lastFull || 0), showFullDate: false
       };
@@ -3949,6 +3955,8 @@
           d.heatState = (h.heatState === undefined) ? null : h.heatState;
           // ab Script 4.3.0
           d.packTempLow = (h.packTempLow === undefined) ? null : h.packTempLow;
+          // ab Script 4.8.0
+          d.isError = (h.isError === undefined) ? null : h.isError;
           applyMinSocCeiling(d);
         } else {
           d.online = false;
@@ -4124,6 +4132,16 @@
     if (!el) return;
     el.hidden = !(d.online && !staleData && d.heatState === 1);
     el.setAttribute('aria-label', t('heatOn'));
+  }
+
+  // Schneeflocke hinter dem Geraetenamen: Frost = Geraet meldet Fehler
+  // (is_error 1) und kuehlstes Pack bei 0 °C oder darunter (ab Script 4.8.0)
+  function renderFrost(d){
+    const el = document.getElementById('frost-' + d.id);
+    if (!el) return;
+    el.hidden = !(d.online && !staleData && d.isError === 1 &&
+                  typeof d.packTempLow === 'number' && d.packTempLow <= 0);
+    el.setAttribute('aria-label', t('frostOn'));
   }
 
   function renderStatePill(d){
@@ -4386,6 +4404,7 @@
       renderFlags(d);
       renderStatePill(d);
       renderHeat(d);
+      renderFrost(d);
       renderPackLine(d);
       renderFullLine(d);
       renderManual(d);

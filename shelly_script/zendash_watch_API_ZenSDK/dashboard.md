@@ -85,7 +85,7 @@ Der Umschalter **Geräte | Energiefluss** wechselt die Ansicht. Der runde Knopf 
 
 | Bereich | Inhalt |
 | --- | --- |
-| **Kopf** | Name, Online-Punkt, Flamme bei eingeschalteter Heizung (`heatState` = 1). Zustand am AC-Anschluss: „speist ein“, „bezieht vom Netz“, „Offgrid“ (nur Offgrid-Ausgang ≥ 5 W), „Bereitschaft“ (PV kann dabei laden). Bei Störung „nicht erreichbar“ bzw. „veraltet“ |
+| **Kopf** | Name, Online-Punkt, Flamme bei eingeschalteter Heizung (`heatState` = 1), Schneeflocke, wenn ein Akku bei 0 °C oder darunter ist und das Gerät einen Fehler meldet (`is_error` = 1, ab zendash 4.8.0). Zustand am AC-Anschluss: „speist ein“, „bezieht vom Netz“, „Offgrid“ (nur Offgrid-Ausgang ≥ 5 W), „Bereitschaft“ (PV kann dabei laden). Bei Störung „nicht erreichbar“ bzw. „veraltet“ |
 | **Leistung** | Leistung am AC-Anschluss |
 | **Ladebalken** | Ladestand (SOC). Schraffiert: unter der Reserve (`minSoc`) und über der Ladegrenze. Darunter Arbeitsfenster, z. B. `Bereich 15–100 %`, und nutzbarer Anteil. Rechts „100 %: vor N Tagen“, Antippen zeigt das Datum ([Letzte Vollladung](readme.md#letzte-vollladung)) |
 | **Werte** | PV, Akku (+ lädt, − entlädt) und Offgrid. Darunter Temperatur und schwächste Zelle |

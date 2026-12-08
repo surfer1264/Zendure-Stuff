@@ -85,7 +85,7 @@ La bascule **Appareils | Flux d'énergie** change de vue. Le bouton rond **Déta
 
 | Zone | Contenu |
 | --- | --- |
-| **En-tête** | nom, point en ligne, flamme quand le chauffage est actif (`heatState` = 1). État au raccordement AC : « injecte », « charge depuis le réseau », « hors réseau » (seulement sortie hors réseau ≥ 5 W), « veille » (le PV peut charger pendant ce temps). En cas de panne « injoignable » ou « obsolète » |
+| **En-tête** | nom, point en ligne, flamme quand le chauffage est actif (`heatState` = 1), flocon de neige quand une batterie est à 0 °C ou en dessous et que l'appareil signale une erreur (`is_error` = 1, à partir de zendash 4.8.0). État au raccordement AC : « injecte », « charge depuis le réseau », « hors réseau » (seulement sortie hors réseau ≥ 5 W), « veille » (le PV peut charger pendant ce temps). En cas de panne « injoignable » ou « obsolète » |
 | **Puissance** | puissance au raccordement AC |
 | **Barre de charge** | état de charge (SOC). Hachuré : sous la réserve (`minSoc`) et au-dessus de la limite de charge. En dessous la plage de travail, p. ex. `Plage 15–100 %`, et la part utilisable. À droite « 100 % : il y a N jours », un appui affiche la date ([Dernière charge complète](readme_FR.md#dernière-charge-complète)) |
 | **Valeurs** | PV, batterie (+ charge, − décharge) et hors réseau. En dessous température et cellule la plus faible |

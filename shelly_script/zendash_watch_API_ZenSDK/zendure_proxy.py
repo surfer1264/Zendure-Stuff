@@ -96,7 +96,7 @@ except ImportError:
 # ts_bridge.py und zeitplan.py tragen dieselbe Nummer als VERSION (ab
 # 6.2.2) - bei jeder neuen Version alle drei mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "7.2.0"
+APP_VERSION = "7.3.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1606,6 +1606,7 @@ DIAG_TEXTE = {
     "cellReset": "{d}: schwaechste Zelle {v} V unter der Freigabeschwelle {r} V",
     "devCold": "{d}: Geraet kalt ({t} °C, unter {g} °C)",
     "packCold": "{d}: kuehlstes Akkupack {t} °C (unter {g} °C)",
+    "packFrost": "{d}: Ein Akku ist bei 0 °C oder darunter (kuehlstes Akkupack {t} °C)",
     "empty": "{d}: leer (socLimit 2), Entladen vom Geraet gesperrt",
     "socSetCalib": "{d}: Ladegrenze am Geraet {v} % - Auto-Kalibrierung nicht moeglich",
     "calibRun": "{d}: Auto-Kalibrierung laeuft",
@@ -1811,7 +1812,11 @@ def diag_sammeln(namen_behalten=False):
         if isinstance(t, (int, float)) and t < DIAG_KALT_C:
             befund("info", "devCold", d=nm(d), t="%g" % t, g=DIAG_KALT_C)
         t = h.get("packTempLow")
-        if isinstance(t, (int, float)) and t < DIAG_KALT_C:
+        # Frost (ab 7.3.0, zendash_watch ab 4.8.0): Geraet meldet Fehler
+        # (is_error 1) und kuehlstes Pack bei 0 °C oder darunter - ersetzt "packCold"
+        if isinstance(t, (int, float)) and t <= 0 and h.get("isError") == 1:
+            befund("err", "packFrost", d=nm(d), t="%g" % t)
+        elif isinstance(t, (int, float)) and t < DIAG_KALT_C:
             befund("warn", "packCold", d=nm(d), t="%g" % t, g=DIAG_KALT_C)
         ss = h.get("socSet")
         if calib_on.get(i) and isinstance(ss, (int, float)) and ss < 100:
@@ -2036,7 +2041,7 @@ DIAG_PAGE = r"""<!DOCTYPE html>
         zendashOldDaBy:'zendash {v}: den Grund einer Entladesperre zeigt das Dashboard erst ab {n}', devOffline:'{d}: nicht erreichbar',
         wdOff:'Watchdog im zendash-Script ist aus – der Zeitplan schaltet nicht', noWatch:'{d}: vom Watchdog nicht überwacht (watch: false) – der Zeitplan schaltet dieses Gerät nicht',
         planErr:'Zeitplan: {e}', planStale:'Zeitplan: letzter Durchlauf vor {m} min – läuft der Proxy durchgehend?', daLocked:'{d}: Entladen gesperrt{g}',
-        cellLow:'{d}: schwächste Zelle {v} V unter der Warnschwelle {w} V', cellReset:'{d}: schwächste Zelle {v} V unter der Freigabeschwelle {r} V – eine Spannungssperre würde noch nicht aufgehoben', devCold:'{d}: Gerät kalt ({t} °C, unter {g} °C)', packCold:'{d}: kühlstes Akkupack {t} °C (unter {g} °C) – das Gerät kann das Laden einschränken', empty:'{d}: leer – das Gerät sperrt das Entladen (socLimit 2)',
+        cellLow:'{d}: schwächste Zelle {v} V unter der Warnschwelle {w} V', cellReset:'{d}: schwächste Zelle {v} V unter der Freigabeschwelle {r} V – eine Spannungssperre würde noch nicht aufgehoben', devCold:'{d}: Gerät kalt ({t} °C, unter {g} °C)', packCold:'{d}: kühlstes Akkupack {t} °C (unter {g} °C) – das Gerät kann das Laden einschränken', packFrost:'{d}: Ein Akku ist bei 0 °C oder darunter (kühlstes Akkupack {t} °C)', empty:'{d}: leer – das Gerät sperrt das Entladen (socLimit 2)',
         socSetCalib:'{d}: Ladegrenze am Gerät {v} % – Auto-Kalibrierung nicht möglich', calibRun:'{d}: Auto-Kalibrierung läuft',
         errorsToday:'Heute {n} Fehler beim Zugriff auf den Shelly, zuletzt {z} ({a})', allOk:'Keine Auffälligkeiten gefunden' },
       g:{ volt:' – Spannungssperre', plan:' – Zeitplan', dash:' – von Hand', ext:' – extern (z. B. Home Assistant)' } },
@@ -2052,7 +2057,7 @@ DIAG_PAGE = r"""<!DOCTYPE html>
         zendashOldDaBy:'zendash {v}: the dashboard shows the reason for a discharge lock from {n}', devOffline:'{d}: not reachable',
         wdOff:'Watchdog in the zendash script is off – the schedule doesn’t switch', noWatch:'{d}: not monitored by the watchdog (watch: false) – the schedule doesn’t switch this device',
         planErr:'Schedule: {e}', planStale:'Schedule: last run {m} min ago – is the proxy running continuously?', daLocked:'{d}: discharge disabled{g}',
-        cellLow:'{d}: weakest cell {v} V below the warning threshold {w} V', cellReset:'{d}: weakest cell {v} V below the release threshold {r} V – a voltage lock would not be lifted yet', devCold:'{d}: device cold ({t} °C, below {g} °C)', packCold:'{d}: coolest battery pack {t} °C (below {g} °C) – the device may limit charging', empty:'{d}: empty – the device blocks discharging (socLimit 2)',
+        cellLow:'{d}: weakest cell {v} V below the warning threshold {w} V', cellReset:'{d}: weakest cell {v} V below the release threshold {r} V – a voltage lock would not be lifted yet', devCold:'{d}: device cold ({t} °C, below {g} °C)', packCold:'{d}: coolest battery pack {t} °C (below {g} °C) – the device may limit charging', packFrost:'{d}: a battery is at or below 0 °C (coolest battery pack {t} °C)', empty:'{d}: empty – the device blocks discharging (socLimit 2)',
         socSetCalib:'{d}: charge limit on the device {v} % – auto calibration not possible', calibRun:'{d}: auto calibration running',
         errorsToday:'{n} errors accessing the Shelly today, last at {z} ({a})', allOk:'No issues found' },
       g:{ volt:' – voltage lock', plan:' – schedule', dash:' – by hand', ext:' – external (e.g. Home Assistant)' } },
@@ -2068,7 +2073,7 @@ DIAG_PAGE = r"""<!DOCTYPE html>
         zendashOldDaBy:'zendash {v} : le tableau de bord affiche la raison d’un blocage de décharge à partir de {n}', devOffline:'{d} : injoignable',
         wdOff:'Le watchdog du script zendash est arrêté – le planning ne commute pas', noWatch:'{d} : non surveillé par le watchdog (watch: false) – le planning ne commute pas cet appareil',
         planErr:'Planning : {e}', planStale:'Planning : dernier passage il y a {m} min – le proxy tourne-t-il en permanence ?', daLocked:'{d} : décharge désactivée{g}',
-        cellLow:'{d} : cellule la plus faible {v} V sous le seuil d’alerte {w} V', cellReset:'{d} : cellule la plus faible {v} V sous le seuil de libération {r} V – un blocage par tension ne serait pas encore levé', devCold:'{d} : appareil froid ({t} °C, sous {g} °C)', packCold:'{d} : pack de batterie le plus froid {t} °C (sous {g} °C) – l’appareil peut limiter la charge', empty:'{d} : vide – l’appareil bloque la décharge (socLimit 2)',
+        cellLow:'{d} : cellule la plus faible {v} V sous le seuil d’alerte {w} V', cellReset:'{d} : cellule la plus faible {v} V sous le seuil de libération {r} V – un blocage par tension ne serait pas encore levé', devCold:'{d} : appareil froid ({t} °C, sous {g} °C)', packCold:'{d} : pack de batterie le plus froid {t} °C (sous {g} °C) – l’appareil peut limiter la charge', packFrost:'{d} : une batterie est à 0 °C ou en dessous (pack le plus froid {t} °C)', empty:'{d} : vide – l’appareil bloque la décharge (socLimit 2)',
         socSetCalib:'{d} : limite de charge de l’appareil {v} % – calibrage automatique impossible', calibRun:'{d} : calibrage automatique en cours',
         errorsToday:'Aujourd’hui {n} erreurs d’accès au Shelly, dernière à {z} ({a})', allOk:'Aucune anomalie trouvée' },
       g:{ volt:' – blocage tension', plan:' – planning', dash:' – à la main', ext:' – externe (p. ex. Home Assistant)' } }

@@ -8,6 +8,15 @@ Es gibt drei Changelogs:
 
 Ab Dashboard/Proxy 5.0.0 zählt das Script unabhängig von Dashboard und Proxy. Welche Script-Version das Dashboard mindestens braucht, steht in dessen Changelog. Bis 3.5.12 stand alles gemeinsam hier.
 
+## Changelog 4.8.0
+
+**Ziel:** Das Dashboard kann anzeigen, wenn ein Akku gefroren ist.
+
+- **Neues API-Feld `isError`:** Wert `is_error` aus dem Report des Geräts (nicht der Akkupacks), `1` = Fehlerzustand, `null` = Feld fehlt. Gelesen wird nur vor `packData`, wie bei `heatState`.
+- Zusammen mit `packTempLow` bei 0 °C oder darunter zeigt das Dashboard (ab 7.3.0) eine Schneeflocke hinter dem Gerätenamen.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 4.7.2
 
 **Ziel:** Im Morgen- und Abend-Update erscheinen längere Gerätenamen vollständig.

@@ -85,7 +85,7 @@ The **Devices | Energy flow** switch changes the view. The round **Details** but
 
 | Area | Content |
 | --- | --- |
-| **Head** | name, online dot, flame while the heater is on (`heatState` = 1). State at the AC connection: "feeding in", "charging from grid", "off-grid" (only off-grid output ≥ 5 W), "standby" (PV may charge meanwhile). On a fault "unreachable" or "stale" |
+| **Head** | name, online dot, flame while the heater is on (`heatState` = 1), snowflake when a battery is at or below 0 °C and the device reports an error (`is_error` = 1, from zendash 4.8.0). State at the AC connection: "feeding in", "charging from grid", "off-grid" (only off-grid output ≥ 5 W), "standby" (PV may charge meanwhile). On a fault "unreachable" or "stale" |
 | **Power** | power at the AC connection |
 | **Charge bar** | state of charge (SOC). Hatched: below the reserve (`minSoc`) and above the charge limit. Below it the working range, e.g. `Range 15–100 %`, and the usable share. On the right "100 %: N days ago", tap shows the date ([Last full charge](readme_EN.md#last-full-charge)) |
 | **Values** | PV, battery (+ charging, − discharging) and off-grid. Below them temperature and weakest cell |
