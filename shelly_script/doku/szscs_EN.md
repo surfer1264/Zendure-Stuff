@@ -1,4 +1,4 @@
-<a href="https://ko-fi.com/surfer1264"><img width="143" alt="Buy me a coffee at ko-fi.com" src="img/kofi2.png" /></a>
+<a href="https://ko-fi.com/surfer1264"><img width="143" alt="Buy me a coffee at ko-fi.com" src="../img/kofi2.png" /></a>
 
 [:de: Deutsch](szscs.md) · :gb: **English** · [:fr: Français](szscs_FR.md)
 
@@ -27,7 +27,7 @@ The **Controller Shelly** runs the control, the **Dashboard Shelly** runs the ze
 * **charging & discharging**, distributed across all SolarFlows
 * settings can be changed during operation (KVS) – from the dashboard or e.g. from Home Assistant
 
-📖 [Getting started](Controller/readme_EN.md) · [Day-to-day use](Controller/benutzerdoku.md) (German) · [All the details](Controller/gesamtdoku.md) (German)
+📖 [Getting started](../Controller/readme_EN.md) · [Day-to-day use](../Controller/benutzerdoku.md) (German) · [All the details](../Controller/gesamtdoku.md) (German)
 
 ### 2. The dashboard – the overview
 
@@ -39,7 +39,7 @@ The **Controller Shelly** runs the control, the **Dashboard Shelly** runs the ze
 
 The dashboard is a web page that runs through a small **proxy** – as a ready-made program for Windows and Mac (see [Downloads](#downloads)), as a Python script, on a Synology or as an app in Home Assistant.
 
-📖 [Setting up and using the dashboard](zendash_watch_API_ZenSDK/dashboard_EN.md)
+📖 [Setting up and using the dashboard](../zendash_watch_API_ZenSDK/dashboard_EN.md)
 
 ### 3. The watchdog – the notifications
 
@@ -50,11 +50,11 @@ The dashboard is a web page that runs through a small **proxy** – as a ready-m
 * notice when a battery **hasn't been full for 20 days**
 * delivery via **Signal**, **WhatsApp** or **webhook**; configurable per SolarFlow whether it is monitored
 
-📖 [zenDash API + watchdog](zendash_watch_API_ZenSDK/readme_EN.md)
+📖 [zenDash API + watchdog](../zendash_watch_API_ZenSDK/readme_EN.md)
 
 ## 👉 How to get started
 
-Download the helper, answer the questions, upload – after 10 minutes your control is running. The three steps are on the **[start page](readme_EN.md#-start-here)**, the detailed instructions with the **[Configurator](Multiconfigurator/readme_EN.md)**.
+Download the helper, answer the questions, upload – after 10 minutes your control is running. The three steps are on the **[start page](../readme_EN.md#-start-here)**, the detailed instructions with the **[Configurator](../Multiconfigurator/readme_EN.md)**.
 
 ## What you need
 
@@ -66,13 +66,13 @@ Two Shellys (ideally one of them a **Shelly Pro 3EM**, which measures the grid p
 
 All programs are on the **[releases page](https://github.com/surfer1264/Zendure-Stuff/releases/latest)**. What you need for what, and how to allow the files on first start:
 
-- **Helper with configurator** – sets everything up, uploads the scripts to the Shellys, runs updates: [Configurator → download](Multiconfigurator/readme_EN.md#local-helper-recommended)
-- **Dashboard proxy** – opens the dashboard in your browser, no Python installation needed: [Dashboard → as a program](zendash_watch_API_ZenSDK/dashboard_EN.md#as-a-program-on-windows-or-macos)
-- **Without the helper:** the [web configurator](Multiconfigurator/readme_EN.md#web-configurator) in your browser – you then upload the script yourself.
+- **Helper with configurator** – sets everything up, uploads the scripts to the Shellys, runs updates: [Configurator → download](../Multiconfigurator/readme_EN.md#local-helper-recommended)
+- **Dashboard proxy** – opens the dashboard in your browser, no Python installation needed: [Dashboard → as a program](../zendash_watch_API_ZenSDK/dashboard_EN.md#as-a-program-on-windows-or-macos)
+- **Without the helper:** the [web configurator](../Multiconfigurator/readme_EN.md#web-configurator) in your browser – you then upload the script yourself.
 
 ## Update
 
-Start the helper, choose **"Update"** – your settings are kept. Details, including switching from the old separate scripts: [Configurator → update](Multiconfigurator/readme_EN.md#4-update). If you use the dashboard, the dashboard page and the script must have the same version number ([Dashboard](zendash_watch_API_ZenSDK/dashboard_EN.md)).
+Start the helper, choose **"Update"** – your settings are kept. Details, including switching from the old separate scripts: [Configurator → update](../Multiconfigurator/readme_EN.md#4-update). If you use the dashboard, the dashboard page and the script must have the same version number ([Dashboard](../zendash_watch_API_ZenSDK/dashboard_EN.md)).
 
 ---
 

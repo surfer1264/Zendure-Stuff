@@ -1,4 +1,4 @@
-<a href="https://ko-fi.com/surfer1264"><img width="143" alt="Buy me a coffee at ko-fi.com" src="img/kofi2.png" /></a>
+<a href="https://ko-fi.com/surfer1264"><img width="143" alt="Buy me a coffee at ko-fi.com" src="../img/kofi2.png" /></a>
 
 [:de: Deutsch](kompatible_geraete.md) · :gb: **English** · [:fr: Français](kompatible_geraete_FR.md)
 
@@ -8,7 +8,7 @@ What you need for the suite: two Shellys, a smart meter and zenSDK-capable Zendu
 
 ## Shellys
 
-You need **two Shellys** Gen2 or newer (Plus, Pro, Gen3, Gen4) with script support – one for the [Controller](Controller/readme_EN.md), one for [zenDash API + Watchdog](zendash_watch_API_ZenSDK/readme_EN.md). Both scripts together do not fit into the memory of one Shelly.
+You need **two Shellys** Gen2 or newer (Plus, Pro, Gen3, Gen4) with script support – one for the [Controller](../Controller/readme_EN.md), one for [zenDash API + Watchdog](../zendash_watch_API_ZenSDK/readme_EN.md). Both scripts together do not fit into the memory of one Shelly.
 
 What matters is the **script memory**: with **25,000 bytes** or more, everything is fine.
 
@@ -27,7 +27,7 @@ What matters is the **script memory**: with **25,000 bytes** or more, everything
 
 Your device is missing? Check the memory yourself:
 
-- **With the configurator** (helper running): in the result step, **"🔍 Check memory"** – see [Checking a Shelly's memory](Multiconfigurator/readme_EN.md#checking-a-shellys-memory).
+- **With the configurator** (helper running): in the result step, **"🔍 Check memory"** – see [Checking a Shelly's memory](../Multiconfigurator/readme_EN.md#checking-a-shellys-memory).
 - **In the browser:** open `http://<Shelly-IP>/rpc/Script.GetStatus?id=<script-ID>`. The answer contains `mem_free` – on a Shelly without a running script the value should be at least 25,000.
 
 How many batteries one Shelly can control is explained in the [memory requirements](zendash_speichermodell.md) (German).
@@ -41,7 +41,7 @@ The Controller needs the current grid power:
 
 - **Shelly Pro 3EM** – best choice: if the Controller runs directly on it, it reads the values without a network request.
 - **Another Shelly Pro 3EM** in the network.
-- **Meters with a JSON interface** (`http_json`), e.g. Zendure Smart Meter 3CT and D0, everHome EcoTracker, Tasmota IR reader, Shelly 3EM non-Pro. The [configurator](Multiconfigurator/readme_EN.md) has ready-made templates for these devices.
+- **Meters with a JSON interface** (`http_json`), e.g. Zendure Smart Meter 3CT and D0, everHome EcoTracker, Tasmota IR reader, Shelly 3EM non-Pro. The [configurator](../Multiconfigurator/readme_EN.md) has ready-made templates for these devices.
 
 ## Zendure batteries
 
@@ -55,5 +55,5 @@ The Controller Shelly must reach all batteries and the smart meter in the local 
 
 ## Also needed
 
-- A **Windows PC or Mac** (Apple Silicon) for the [helper with configurator](Multiconfigurator/readme_EN.md). Without the helper any browser will do – you then upload the script yourself.
+- A **Windows PC or Mac** (Apple Silicon) for the [helper with configurator](../Multiconfigurator/readme_EN.md). Without the helper any browser will do – you then upload the script yourself.
 - **Optional for notifications:** a free API key from [CallMeBot](https://www.callmebot.com/blog/free-api-signal-send-messages/) for Signal or WhatsApp – or a webhook, e.g. in Home Assistant.

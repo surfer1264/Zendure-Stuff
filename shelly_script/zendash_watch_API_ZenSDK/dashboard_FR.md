@@ -10,7 +10,7 @@ Le tableau de bord affiche en direct le soutirage réseau, l'état de charge et 
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/b6a8b3ed-5828-4f12-9628-eee2a1e03df8" />
 
-🎬 **Vidéo :** [Le tableau de bord en action](../videos/suite_dashboard.mp4) (1¼ min, en allemand) · [toutes les vidéos](../videos.md)
+🎬 **Vidéo :** [Le tableau de bord en action](../videos/suite_dashboard.mp4) (1¼ min, en allemand) · [toutes les vidéos](../doku/videos.md)
 
 ## Comment tout cela s'articule
 

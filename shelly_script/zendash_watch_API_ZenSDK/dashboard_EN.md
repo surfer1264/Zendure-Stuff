@@ -10,7 +10,7 @@ The dashboard shows live grid import, state of charge and power of the batteries
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/ef6db2a0-6913-443e-af8f-65e0b327064c" />
 
-🎬 **Video:** [The dashboard in action](../videos/suite_dashboard.mp4) (1¼ min, German) · [all videos](../videos.md)
+🎬 **Video:** [The dashboard in action](../videos/suite_dashboard.mp4) (1¼ min, German) · [all videos](../doku/videos.md)
 
 ## How it fits together
 

@@ -4,7 +4,7 @@
 
 # Control Zendure batteries locally – with two Shellys
 
-Your Zendure batteries (zenSDK-capable devices from SolarFlow 800 onwards) are controlled without the cloud: one Shelly keeps your grid draw at zero, a second one provides the data for a dashboard and alerts you when something is wrong. What the suite can do in detail: **[What the suite can do](szscs_EN.md)**.
+Your Zendure batteries (zenSDK-capable devices from SolarFlow 800 onwards) are controlled without the cloud: one Shelly keeps your grid draw at zero, a second one provides the data for a dashboard and alerts you when something is wrong. What the suite can do in detail: **[What the suite can do](doku/szscs_EN.md)**.
 
 ## 👉 Start here
 
@@ -22,13 +22,13 @@ Detailed instructions (including updates, replacing a Shelly and error messages)
 
 ## What you need
 
-Two Shellys, a smart meter and zenSDK-capable batteries – which devices work is listed under **[Compatible devices](kompatible_geraete_EN.md)**. How many batteries the dashboard script can handle is shown in the [memory requirements](zendash_speichermodell.md) (German).
+Two Shellys, a smart meter and zenSDK-capable batteries – which devices work is listed under **[Compatible devices](doku/kompatible_geraete_EN.md)**. How many batteries the dashboard script can handle is shown in the [memory requirements](doku/zendash_speichermodell.md) (German).
 
 ## How the system is structured
 
 ![Shelly Suite architecture](img/architektur_EN.svg)
 
-Explained in detail – area by area and what happens if something fails: **[How the parts work together](architektur_EN.md)**.
+Explained in detail – area by area and what happens if something fails: **[How the parts work together](doku/architektur_EN.md)**.
 
 | Shelly | Script | Task |
 |---|---|---|
@@ -48,7 +48,7 @@ The **[Dashboard](zendash_watch_API_ZenSDK/dashboard_EN.md)** itself is a web pa
 | [Script_poller](Script_poller/readme.md) (German) | long-term measurement of memory and CPU of a Shelly script, log recording over hours (for troubleshooting and development) |
 | [testController](testController/README.md) (German) | test environment for the Controller (for developers) |
 | [thingsboard](thingsboard) | ready-made dashboards and rule chains for import into ThingsBoard, matching the [ThingsBoard upload](zendash_watch_API_ZenSDK/thingsboard.md) (German) |
-| [Einordnung](Einordnung.md) (German) | comparison with other multi-device solutions (ioBroker, Z-HA, EMS SolarFlow …) |
+| [Einordnung](doku/Einordnung.md) (German) | comparison with other multi-device solutions (ioBroker, Z-HA, EMS SolarFlow …) |
 
 ## Terms
 
@@ -59,7 +59,7 @@ The **[Dashboard](zendash_watch_API_ZenSDK/dashboard_EN.md)** itself is a web pa
 | **Helper** | small program for your computer that starts the Configurator and uploads the scripts to the Shellys |
 | **KVS** | key-value store in the Shelly for settings you can change during operation (e.g. from the dashboard) |
 
-More background can be found in the [system overview (S-Z-S-C-S)](szscs_EN.md).
+More background can be found in the [system overview (S-Z-S-C-S)](doku/szscs_EN.md).
 
 ## Notes on use
 

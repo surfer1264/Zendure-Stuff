@@ -1,6 +1,8 @@
 """MkDocs-Hooks für shelly_script (GitHub Pages).
 
 - kleingeschriebene readme.md wie README.md als Ordner-Startseite behandeln
+- Seiten aus doku/ ohne "doku/" in der Adresse veröffentlichen (doku/szscs.md -> /szscs/),
+  damit bestehende Links (Configurator, Foren) weiter gelten
 - Seitentitel aus der ersten '# '-Überschrift nehmen, auch wenn davor Badges stehen
 - Skripte/Konfig-Dateien (siehe extra.skip_extensions) nicht veröffentlichen
 - Links auf nicht veröffentlichte Dateien/Ordner auf GitHub umbiegen
@@ -23,6 +25,7 @@ from mkdocs.structure.pages import Page
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSS = "assets/zendure.css"
+FLAT_DIR = "doku/"   # Ordner, der in der Seitenadresse entfällt
 
 _H1 = re.compile(r"^#\s+(.+?)\s*#*\s*$", re.MULTILINE)
 _LINK = re.compile(r"(\]\()([^)\s]+)(\))")
@@ -39,7 +42,7 @@ _multilang = {}  # URL der deutschen Seite -> "DE EN FR"
 SEARCH_EXCLUDE = ("CLAUDE.md",)                     # Dateiname, in jedem Ordner
 SEARCH_BOOST_TOP = {                                # wichtigste Einstiegsseiten
     "readme.md": 2,
-    "szscs.md": 2,
+    "doku/szscs.md": 2,
     "Controller/benutzerdoku.md": 2,
     "Multiconfigurator/readme.md": 2,
     "zendash_watch_API_ZenSDK/dashboard.md": 2,
@@ -85,6 +88,8 @@ def on_files(files, config):
                 continue
             f.dest_uri = posixpath.join(folder, "index.html")
             f.url = (folder + "/") if folder else "./"
+        elif f.src_uri.startswith(FLAT_DIR) and ext == ".md":
+            f.dest_uri = f.dest_uri[len(FLAT_DIR):]  # f.url folgt daraus
 
     files.append(File.generated(config, CSS, abs_src_path=os.path.join(HERE, "extra.css")))
     return files

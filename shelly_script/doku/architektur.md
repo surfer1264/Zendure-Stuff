@@ -1,4 +1,4 @@
-<a href="https://ko-fi.com/surfer1264"><img width="143" alt="Buy me a coffee at ko-fi.com" src="img/kofi2.png" /></a>
+<a href="https://ko-fi.com/surfer1264"><img width="143" alt="Buy me a coffee at ko-fi.com" src="../img/kofi2.png" /></a>
 
 :de: **Deutsch** · [:gb: English](architektur_EN.md) · [:fr: Français](architektur_FR.md)
 
@@ -16,7 +16,7 @@ Die Suite trennt fünf Bereiche – im Bild hat jeder seine eigene Farbe:
 
 Für die Regelung braucht es nur Bernstein, Blau und Türkis. Alles Lilane ist Komfort und darf ausfallen. Grau wird nur beim Einrichten und bei Updates gebraucht. Alles läuft in deinem Heimnetz – eine Cloud brauchst du nicht.
 
-![Architektur der Shelly Suite](img/architektur.svg)
+![Architektur der Shelly Suite](../img/architektur.svg)
 
 ## Hardware, die gesteuert wird: die Speicher
 
@@ -29,7 +29,7 @@ Für den laufenden Betrieb brauchen die Speicher kein Internet. Du kannst ihnen 
 
 ## Hardware für den Betrieb: Shellys und Smartmeter
 
-**Smartmeter** – Der Controller muss wissen, wie viel gerade aus dem Netz kommt oder hineingeht. Am einfachsten ist ein **Shelly Pro 3EM** – dann sind Smartmeter und Shelly 1 dasselbe Gerät. Alternativ wird ein anderes Smartmeter über das Netzwerk gelesen (`http_json`), siehe [Controller](Controller/readme.md).
+**Smartmeter** – Der Controller muss wissen, wie viel gerade aus dem Netz kommt oder hineingeht. Am einfachsten ist ein **Shelly Pro 3EM** – dann sind Smartmeter und Shelly 1 dasselbe Gerät. Alternativ wird ein anderes Smartmeter über das Netzwerk gelesen (`http_json`), siehe [Controller](../Controller/readme.md).
 
 **Shelly 1 (Controller-Shelly)** – trägt das Controller-Script und dessen Einstellungen (KVS).
 
@@ -59,19 +59,19 @@ Tipp: Gib Speichern und Shellys im Router feste IP-Adressen.
 
 ## Software zur Bedienung
 
-**Dashboard-Proxy** – ein kleines Programm auf PC, Raspberry Pi, NAS oder als Home-Assistant-App. Es stellt das [Dashboard](zendash_watch_API_ZenSDK/dashboard.md) bereit und leitet dessen Anfragen an das zendash_watch-Script weiter. Der Browser spricht also nie direkt mit den Shellys.
+**Dashboard-Proxy** – ein kleines Programm auf PC, Raspberry Pi, NAS oder als Home-Assistant-App. Es stellt das [Dashboard](../zendash_watch_API_ZenSDK/dashboard.md) bereit und leitet dessen Anfragen an das zendash_watch-Script weiter. Der Browser spricht also nie direkt mit den Shellys.
 
 **Dashboard (SMDC)** – die Webseite im Browser oder als App auf dem Handy-Startbildschirm: Live-Werte, Sollwert, Reserve, manuelles Laden.
 
 **Meldungen** – Das zendash_watch-Script schickt Warnungen per Signal, WhatsApp oder Webhook.
 
-**Cloud-Statistik (optional)** – Der Proxy schickt auf Wunsch jede Minute die Messwerte an [ThingSpeak](zendash_watch_API_ZenSDK/thingspeak.md) und/oder [ThingsBoard](zendash_watch_API_ZenSDK/thingsboard.md) – auch selbst betrieben im Heimnetz. Übertragen werden nur Messwerte, keine Namen, Adressen oder Seriennummern. Ist kein Upload eingeschaltet, fragt der Proxy nichts ab. Für lückenlose Verläufe muss er dauerhaft laufen (NAS oder Home Assistant).
+**Cloud-Statistik (optional)** – Der Proxy schickt auf Wunsch jede Minute die Messwerte an [ThingSpeak](../zendash_watch_API_ZenSDK/thingspeak.md) und/oder [ThingsBoard](../zendash_watch_API_ZenSDK/thingsboard.md) – auch selbst betrieben im Heimnetz. Übertragen werden nur Messwerte, keine Namen, Adressen oder Seriennummern. Ist kein Upload eingeschaltet, fragt der Proxy nichts ab. Für lückenlose Verläufe muss er dauerhaft laufen (NAS oder Home Assistant).
 
 **Home Assistant (optional)** – liest und schreibt die KVS des Controllers direkt per REST (`KVS.GetMany`, `KVS.Set`). So kannst du Sollwert, Reserve & Co. auch aus Automationen steuern.
 
 ## Software zur Installation
 
-Der **[Configurator](Multiconfigurator/readme.md)** mit Helfer läuft auf deinem Rechner. Er prüft den freien Speicher der Shellys, erzeugt die Einstellungen, lädt die Scripte von GitHub und spielt sie auf beide Shellys. Für Updates vergleicht er die Versionen auf den Shellys mit den aktuellen auf GitHub. Im Alltag wird er nicht gebraucht.
+Der **[Configurator](../Multiconfigurator/readme.md)** mit Helfer läuft auf deinem Rechner. Er prüft den freien Speicher der Shellys, erzeugt die Einstellungen, lädt die Scripte von GitHub und spielt sie auf beide Shellys. Für Updates vergleicht er die Versionen auf den Shellys mit den aktuellen auf GitHub. Im Alltag wird er nicht gebraucht.
 
 ## Was passiert, wenn etwas ausfällt?
 
@@ -86,6 +86,6 @@ Der **[Configurator](Multiconfigurator/readme.md)** mit Helfer läuft auf deinem
 ## Weiterlesen
 
 - [Was die Suite kann](szscs.md)
-- [Controller](Controller/readme.md) · [Controller im Alltag](Controller/benutzerdoku.md)
-- [zenDash-API + Watchdog](zendash_watch_API_ZenSDK/readme.md) · [API-Referenz](zendash_watch_API_ZenSDK/API.md)
+- [Controller](../Controller/readme.md) · [Controller im Alltag](../Controller/benutzerdoku.md)
+- [zenDash-API + Watchdog](../zendash_watch_API_ZenSDK/readme.md) · [API-Referenz](../zendash_watch_API_ZenSDK/API.md)
 - [Kompatible Geräte](kompatible_geraete.md) · [Speicherbedarf](zendash_speichermodell.md)

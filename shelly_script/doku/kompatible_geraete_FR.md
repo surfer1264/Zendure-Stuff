@@ -1,4 +1,4 @@
-<a href="https://ko-fi.com/surfer1264"><img width="143" alt="Buy me a coffee at ko-fi.com" src="img/kofi2.png" /></a>
+<a href="https://ko-fi.com/surfer1264"><img width="143" alt="Buy me a coffee at ko-fi.com" src="../img/kofi2.png" /></a>
 
 [:de: Deutsch](kompatible_geraete.md) · [:gb: English](kompatible_geraete_EN.md) · :fr: **Français**
 
@@ -8,7 +8,7 @@ Ce qu’il te faut pour la suite : deux Shelly, un compteur intelligent et des b
 
 ## Shelly
 
-Il te faut **deux Shelly** Gen2 ou plus récents (Plus, Pro, Gen3, Gen4) avec fonction script – un pour le [Controller](Controller/readme_FR.md), un pour [l’API zenDash + Watchdog](zendash_watch_API_ZenSDK/readme_FR.md). Les deux scripts ensemble ne tiennent pas dans la mémoire d’un seul Shelly.
+Il te faut **deux Shelly** Gen2 ou plus récents (Plus, Pro, Gen3, Gen4) avec fonction script – un pour le [Controller](../Controller/readme_FR.md), un pour [l’API zenDash + Watchdog](../zendash_watch_API_ZenSDK/readme_FR.md). Les deux scripts ensemble ne tiennent pas dans la mémoire d’un seul Shelly.
 
 Ce qui compte, c’est la **mémoire script** : à partir de **25 000 octets**, tout va bien.
 
@@ -27,7 +27,7 @@ Ce qui compte, c’est la **mémoire script** : à partir de **25 000 octets**, 
 
 Ton appareil n’est pas dans la liste ? Vérifie toi-même la mémoire :
 
-- **Avec le configurateur** (assistant lancé) : à l’étape résultat, **« 🔍 Vérifier la mémoire »** – voir le [guide du configurateur](Multiconfigurator/readme_FR.md).
+- **Avec le configurateur** (assistant lancé) : à l’étape résultat, **« 🔍 Vérifier la mémoire »** – voir le [guide du configurateur](../Multiconfigurator/readme_FR.md).
 - **Dans le navigateur :** ouvre `http://<IP-du-Shelly>/rpc/Script.GetStatus?id=<ID-du-script>`. La réponse contient `mem_free` – sur un Shelly sans script en cours, la valeur devrait être d’au moins 25 000.
 
 Le nombre de batteries qu’un Shelly peut piloter est expliqué dans [l’analyse des besoins en mémoire](zendash_speichermodell.md) (en allemand).
@@ -41,7 +41,7 @@ Le Controller a besoin de la puissance réseau actuelle :
 
 - **Shelly Pro 3EM** – le meilleur choix : si le Controller tourne directement dessus, il lit les valeurs sans requête réseau.
 - **Un autre Shelly Pro 3EM** du réseau.
-- **Compteurs avec interface JSON** (`http_json`), par ex. Zendure Smart Meter 3CT et D0, everHome EcoTracker, tête de lecture Tasmota, Shelly 3EM sans Pro. Le [configurateur](Multiconfigurator/readme_FR.md) propose des modèles prêts à l’emploi pour ces appareils.
+- **Compteurs avec interface JSON** (`http_json`), par ex. Zendure Smart Meter 3CT et D0, everHome EcoTracker, tête de lecture Tasmota, Shelly 3EM sans Pro. Le [configurateur](../Multiconfigurator/readme_FR.md) propose des modèles prêts à l’emploi pour ces appareils.
 
 ## Batteries Zendure
 
@@ -55,5 +55,5 @@ Le Shelly du Controller doit joindre toutes les batteries et le compteur dans le
 
 ## Également nécessaire
 
-- Un **PC Windows ou un Mac** (Apple Silicon) pour [l’assistant local avec le configurateur](Multiconfigurator/readme_FR.md). Sans l’assistant, n’importe quel navigateur suffit – tu charges alors le script toi-même.
+- Un **PC Windows ou un Mac** (Apple Silicon) pour [l’assistant local avec le configurateur](../Multiconfigurator/readme_FR.md). Sans l’assistant, n’importe quel navigateur suffit – tu charges alors le script toi-même.
 - **Facultatif pour les notifications :** une clé API gratuite de [CallMeBot](https://www.callmebot.com/blog/free-api-signal-send-messages/) pour Signal ou WhatsApp – ou un webhook, par ex. dans Home Assistant.

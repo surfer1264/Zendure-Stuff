@@ -6,7 +6,7 @@
 
 Einrichtung, Update und Upload der Scripte für die lokale Steuerung deiner Zendure-Speicher.
 
-🎬 **Video:** [Die Installation Schritt für Schritt](../videos/suite_installation.mp4) (1¼ Min.) · [alle Videos](../videos.md)
+🎬 **Video:** [Die Installation Schritt für Schritt](../videos/suite_installation.mp4) (1¼ Min.) · [alle Videos](../doku/videos.md)
 
 Änderungen je Version: [Changelog](CHANGELOG.md).
 

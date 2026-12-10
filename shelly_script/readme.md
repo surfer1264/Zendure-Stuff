@@ -4,11 +4,11 @@
 
 # Die Suite - Zendure-Speicher lokal steuern
 
-Deine Zendure-Speicher (zenSDK-fähige Geräte ab SolarFlow 800) werden damit ohne Cloud geregelt: Ein Shelly hält deinen Netzbezug auf null, ein zweiter liefert die Daten für ein Dashboard und meldet sich, wenn etwas nicht stimmt. Was die Suite im Einzelnen kann: **[Was die Suite kann](szscs.md)**.
+Deine Zendure-Speicher (zenSDK-fähige Geräte ab SolarFlow 800) werden damit ohne Cloud geregelt: Ein Shelly hält deinen Netzbezug auf null, ein zweiter liefert die Daten für ein Dashboard und meldet sich, wenn etwas nicht stimmt. Was die Suite im Einzelnen kann: **[Was die Suite kann](doku/szscs.md)**.
 
 <img width="800" alt="Shelly-Zendure-Multi-Device-Controller: mehrere SolarFlow-Geräte, ein Shelly, Netzbezug ≈ 0 W" src="img/shelly_zendure_hero.gif" />
 
-🎬 **Videos:** [Warum die Suite?](videos/suite_warum.mp4) · [Systemüberblick](videos/suite_ueberblick.mp4) · [alle Videos](videos.md)
+🎬 **Videos:** [Warum die Suite?](videos/suite_warum.mp4) · [Systemüberblick](videos/suite_ueberblick.mp4) · [alle Videos](doku/videos.md)
 
 ## 👉 Hier starten
 
@@ -26,13 +26,13 @@ Die ausführliche Anleitung (auch zu Update, Shelly-Wechsel und Fehlermeldungen)
 
 ## Was du brauchst
 
-Zwei Shellys, ein Smartmeter und zenSDK-fähige Speicher – welche Geräte passen, steht unter **[Kompatible Geräte](kompatible_geraete.md)**. Wie viele Speicher das Dashboard-Script verkraftet, zeigt die [Speicherbedarfsbetrachtung](zendash_speichermodell.md).
+Zwei Shellys, ein Smartmeter und zenSDK-fähige Speicher – welche Geräte passen, steht unter **[Kompatible Geräte](doku/kompatible_geraete.md)**. Wie viele Speicher das Dashboard-Script verkraftet, zeigt die [Speicherbedarfsbetrachtung](doku/zendash_speichermodell.md).
 
 ## So ist das System aufgebaut
 
 ![Architektur der Shelly Suite](img/architektur.svg)
 
-Ausführlich erklärt – Bereich für Bereich und was bei einem Ausfall passiert: **[So arbeiten die Teile zusammen](architektur.md)**.
+Ausführlich erklärt – Bereich für Bereich und was bei einem Ausfall passiert: **[So arbeiten die Teile zusammen](doku/architektur.md)**.
 
 | Shelly | Script | Aufgabe |
 |---|---|---|
@@ -51,7 +51,7 @@ Das **[Dashboard](zendash_watch_API_ZenSDK/dashboard.md)** selbst ist eine Webse
 |---|---|
 | [Script_poller](Script_poller/readme.md) | Langzeit-Messung von Speicher und CPU eines Shelly-Scripts, Log-Mitschnitt über Stunden (für Fehlersuche und Entwicklung) |
 | [thingsboard](thingsboard) | fertige Dashboards und Regelketten zum Import in ThingsBoard, passend zum [ThingsBoard-Upload](zendash_watch_API_ZenSDK/thingsboard.md) |
-| [Einordnung](Einordnung.md) | Vergleich mit anderen Multi-Device-Lösungen (ioBroker, Z-HA, EMS SolarFlow …) |
+| [Einordnung](doku/Einordnung.md) | Vergleich mit anderen Multi-Device-Lösungen (ioBroker, Z-HA, EMS SolarFlow …) |
 
 ## Begriffe
 
@@ -62,7 +62,7 @@ Das **[Dashboard](zendash_watch_API_ZenSDK/dashboard.md)** selbst ist eine Webse
 | **Helfer** | kleines Programm für deinen Rechner, das den Configurator startet und die Scripte auf die Shellys lädt |
 | **KVS** | Ablage im Shelly für Einstellungen, die du im laufenden Betrieb ändern kannst (z. B. aus dem Dashboard) |
 
-Mehr Hintergrund steht im [Systemüberblick (S-Z-S-C-S)](szscs.md).
+Mehr Hintergrund steht im [Systemüberblick (S-Z-S-C-S)](doku/szscs.md).
 
 ## Hinweise zur Nutzung
 

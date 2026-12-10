@@ -1,4 +1,4 @@
-<a href="https://ko-fi.com/surfer1264"><img width="143" alt="Buy me a coffee at ko-fi.com" src="img/kofi2.png" /></a>
+<a href="https://ko-fi.com/surfer1264"><img width="143" alt="Buy me a coffee at ko-fi.com" src="../img/kofi2.png" /></a>
 
 :de: **Deutsch** · [:gb: English](szscs_EN.md) · [:fr: Français](szscs_FR.md)
 
@@ -25,7 +25,7 @@ Auf dem **Controller-Shelly** läuft die Regelung, auf dem **Dashboard-Shelly** 
 * **Laden & Entladen**, verteilt auf alle SolarFlow
 * Einstellungen im laufenden Betrieb änderbar (KVS) – aus dem Dashboard oder z. B. aus Home Assistant
 
-📖 [Getting Started](Controller/readme.md) · [Im Alltag](Controller/benutzerdoku.md) · [Alle Details](Controller/gesamtdoku.md)
+📖 [Getting Started](../Controller/readme.md) · [Im Alltag](../Controller/benutzerdoku.md) · [Alle Details](../Controller/gesamtdoku.md)
 
 ### 2. Das Dashboard – der Überblick
 
@@ -37,7 +37,7 @@ Auf dem **Controller-Shelly** läuft die Regelung, auf dem **Dashboard-Shelly** 
 
 Das Dashboard ist eine Webseite, die über einen kleinen **Proxy** läuft – als fertiges Programm für Windows und Mac (siehe [Downloads](#downloads)), als Python-Script, auf einer Synology oder als App in Home Assistant.
 
-📖 [Dashboard einrichten und bedienen](zendash_watch_API_ZenSDK/dashboard.md)
+📖 [Dashboard einrichten und bedienen](../zendash_watch_API_ZenSDK/dashboard.md)
 
 ### 3. Der Watchdog – die Meldungen
 
@@ -48,11 +48,11 @@ Das Dashboard ist eine Webseite, die über einen kleinen **Proxy** läuft – al
 * Hinweis, wenn ein Akku **seit 20 Tagen nicht mehr voll** war
 * Versand per **Signal**, **WhatsApp** oder **Webhook**; je SolarFlow einstellbar, ob er überwacht wird
 
-📖 [zenDash-API + Watchdog](zendash_watch_API_ZenSDK/readme.md)
+📖 [zenDash-API + Watchdog](../zendash_watch_API_ZenSDK/readme.md)
 
 ## 👉 So startest du
 
-Helfer herunterladen, Fragen beantworten, hochladen – nach 10 Minuten läuft deine Regelung. Die drei Schritte stehen auf der **[Startseite](readme.md#-hier-starten)**, die ausführliche Anleitung beim **[Configurator](Multiconfigurator/readme.md)**.
+Helfer herunterladen, Fragen beantworten, hochladen – nach 10 Minuten läuft deine Regelung. Die drei Schritte stehen auf der **[Startseite](../readme.md#-hier-starten)**, die ausführliche Anleitung beim **[Configurator](../Multiconfigurator/readme.md)**.
 
 ## Du bist Dir noch unsicher?
 
@@ -74,13 +74,13 @@ Zwei Shellys (idealerweise einer davon ein **Shelly Pro 3EM**, der gleich den Ne
 
 Alle Programme liegen auf der **[Releases-Seite](https://github.com/surfer1264/Zendure-Stuff/releases/latest)**. Was du wofür brauchst und wie du die Dateien beim ersten Start freigibst:
 
-- **Helfer mit Configurator** – richtet alles ein, lädt die Scripte auf die Shellys, macht Updates: [Configurator → Download](Multiconfigurator/readme.md#lokaler-helfer-empfohlen)
-- **Dashboard-Proxy** – öffnet das Dashboard im Browser, ohne Python-Installation: [Dashboard → Als Programm](zendash_watch_API_ZenSDK/dashboard.md#als-programm-unter-windows-oder-macos)
-- **Ohne Helfer:** der [Web-Configurator](Multiconfigurator/readme.md#web-configurator) im Browser – hochladen musst du das Script dann selbst.
+- **Helfer mit Configurator** – richtet alles ein, lädt die Scripte auf die Shellys, macht Updates: [Configurator → Download](../Multiconfigurator/readme.md#lokaler-helfer-empfohlen)
+- **Dashboard-Proxy** – öffnet das Dashboard im Browser, ohne Python-Installation: [Dashboard → Als Programm](../zendash_watch_API_ZenSDK/dashboard.md#als-programm-unter-windows-oder-macos)
+- **Ohne Helfer:** der [Web-Configurator](../Multiconfigurator/readme.md#web-configurator) im Browser – hochladen musst du das Script dann selbst.
 
 ## Update
 
-Helfer starten, **„Updaten“** wählen – deine Einstellungen bleiben erhalten. Details, auch zum Umstieg von den alten Einzelscripten: [Configurator → Update](Multiconfigurator/readme.md#4-update). Nutzt du das Dashboard, müssen Dashboard-Seite und Script dieselbe Versionsnummer haben ([Dashboard](zendash_watch_API_ZenSDK/dashboard.md)).
+Helfer starten, **„Updaten“** wählen – deine Einstellungen bleiben erhalten. Details, auch zum Umstieg von den alten Einzelscripten: [Configurator → Update](../Multiconfigurator/readme.md#4-update). Nutzt du das Dashboard, müssen Dashboard-Seite und Script dieselbe Versionsnummer haben ([Dashboard](../zendash_watch_API_ZenSDK/dashboard.md)).
 
 ---
 

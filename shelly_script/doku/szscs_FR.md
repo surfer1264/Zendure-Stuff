@@ -1,4 +1,4 @@
-<a href="https://ko-fi.com/surfer1264"><img width="143" alt="Buy me a coffee at ko-fi.com" src="img/kofi2.png" /></a>
+<a href="https://ko-fi.com/surfer1264"><img width="143" alt="Buy me a coffee at ko-fi.com" src="../img/kofi2.png" /></a>
 
 [:de: Deutsch](szscs.md) · [:gb: English](szscs_EN.md) · :fr: **Français**
 
@@ -27,7 +27,7 @@ Le **Shelly Controller** assure la régulation, le **Shelly Dashboard** l'API ze
 * **charge & décharge**, réparties sur tous les SolarFlow
 * réglages modifiables en fonctionnement (KVS) – depuis le tableau de bord ou par ex. depuis Home Assistant
 
-📖 [Premiers pas](Controller/readme_FR.md) · [Au quotidien](Controller/benutzerdoku.md) (en allemand) · [Tous les détails](Controller/gesamtdoku.md) (en allemand)
+📖 [Premiers pas](../Controller/readme_FR.md) · [Au quotidien](../Controller/benutzerdoku.md) (en allemand) · [Tous les détails](../Controller/gesamtdoku.md) (en allemand)
 
 ### 2. Le tableau de bord – la vue d'ensemble
 
@@ -39,7 +39,7 @@ Le **Shelly Controller** assure la régulation, le **Shelly Dashboard** l'API ze
 
 Le tableau de bord est une page web qui passe par un petit **proxy** – sous forme de programme prêt à l'emploi pour Windows et Mac (voir [Téléchargements](#téléchargements)), de script Python, sur un Synology ou comme application dans Home Assistant.
 
-📖 [Installer et utiliser le tableau de bord](zendash_watch_API_ZenSDK/dashboard_FR.md)
+📖 [Installer et utiliser le tableau de bord](../zendash_watch_API_ZenSDK/dashboard_FR.md)
 
 ### 3. Le watchdog – les notifications
 
@@ -50,11 +50,11 @@ Le tableau de bord est une page web qui passe par un petit **proxy** – sous fo
 * avertissement quand une batterie **n'a pas été pleine depuis 20 jours**
 * envoi par **Signal**, **WhatsApp** ou **webhook** ; réglable pour chaque SolarFlow s'il doit être surveillé
 
-📖 [API zenDash + watchdog](zendash_watch_API_ZenSDK/readme_FR.md)
+📖 [API zenDash + watchdog](../zendash_watch_API_ZenSDK/readme_FR.md)
 
 ## 👉 Pour commencer
 
-Télécharger l'assistant, répondre aux questions, charger – en 10 minutes ta régulation tourne. Les trois étapes sont sur la **[page d'accueil](readme_FR.md#-commencer-ici)**, les instructions détaillées dans le **[configurateur](Multiconfigurator/readme_FR.md)**.
+Télécharger l'assistant, répondre aux questions, charger – en 10 minutes ta régulation tourne. Les trois étapes sont sur la **[page d'accueil](../readme_FR.md#-commencer-ici)**, les instructions détaillées dans le **[configurateur](../Multiconfigurator/readme_FR.md)**.
 
 ## Ce qu'il te faut
 
@@ -66,13 +66,13 @@ Deux Shelly (idéalement l'un d'eux est un **Shelly Pro 3EM**, qui mesure aussi 
 
 Tous les programmes se trouvent sur la **[page des versions](https://github.com/surfer1264/Zendure-Stuff/releases/latest)**. Ce qu'il te faut pour quoi, et comment autoriser les fichiers au premier lancement :
 
-- **Assistant local avec configurateur** – configure tout, charge les scripts sur les Shelly, fait les mises à jour : [Configurateur → téléchargement](Multiconfigurator/readme_FR.md#assistant-local-recommandé)
-- **Proxy du tableau de bord** – ouvre le tableau de bord dans le navigateur, sans installer Python : [Tableau de bord → en tant que programme](zendash_watch_API_ZenSDK/dashboard_FR.md#en-tant-que-programme-sous-windows-ou-macos)
-- **Sans l'assistant :** le [configurateur web](Multiconfigurator/readme_FR.md#configurateur-web) dans le navigateur – tu charges alors le script toi-même.
+- **Assistant local avec configurateur** – configure tout, charge les scripts sur les Shelly, fait les mises à jour : [Configurateur → téléchargement](../Multiconfigurator/readme_FR.md#assistant-local-recommandé)
+- **Proxy du tableau de bord** – ouvre le tableau de bord dans le navigateur, sans installer Python : [Tableau de bord → en tant que programme](../zendash_watch_API_ZenSDK/dashboard_FR.md#en-tant-que-programme-sous-windows-ou-macos)
+- **Sans l'assistant :** le [configurateur web](../Multiconfigurator/readme_FR.md#configurateur-web) dans le navigateur – tu charges alors le script toi-même.
 
 ## Mise à jour
 
-Lance l'assistant local, choisis **« Mettre à jour »** – tes réglages sont conservés. Détails, y compris le passage des anciens scripts séparés : [Configurateur → mise à jour](Multiconfigurator/readme_FR.md#4-mise-à-jour). Si tu utilises le tableau de bord, la page du tableau de bord et le script doivent avoir le même numéro de version ([tableau de bord](zendash_watch_API_ZenSDK/dashboard_FR.md)).
+Lance l'assistant local, choisis **« Mettre à jour »** – tes réglages sont conservés. Détails, y compris le passage des anciens scripts séparés : [Configurateur → mise à jour](../Multiconfigurator/readme_FR.md#4-mise-à-jour). Si tu utilises le tableau de bord, la page du tableau de bord et le script doivent avoir le même numéro de version ([tableau de bord](../zendash_watch_API_ZenSDK/dashboard_FR.md)).
 
 ---
 

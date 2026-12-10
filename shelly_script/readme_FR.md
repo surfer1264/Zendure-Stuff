@@ -4,7 +4,7 @@
 
 # Piloter les batteries Zendure en local – avec deux Shelly
 
-Vos batteries Zendure (appareils compatibles zenSDK à partir du SolarFlow 800) sont pilotées sans cloud : un Shelly maintient votre consommation réseau à zéro, un second fournit les données pour un tableau de bord et vous alerte en cas de problème. Ce que la suite sait faire en détail : **[Ce que fait la suite](szscs_FR.md)**.
+Vos batteries Zendure (appareils compatibles zenSDK à partir du SolarFlow 800) sont pilotées sans cloud : un Shelly maintient votre consommation réseau à zéro, un second fournit les données pour un tableau de bord et vous alerte en cas de problème. Ce que la suite sait faire en détail : **[Ce que fait la suite](doku/szscs_FR.md)**.
 
 ## 👉 Commencer ici
 
@@ -22,13 +22,13 @@ Les instructions détaillées (y compris mise à jour, remplacement d'un Shelly 
 
 ## Ce qu'il vous faut
 
-Deux Shelly, un compteur intelligent et des batteries compatibles zenSDK – les appareils qui conviennent sont listés sous **[Appareils compatibles](kompatible_geraete_FR.md)**. Le nombre de batteries que le script du tableau de bord peut gérer est indiqué dans [l’analyse des besoins en mémoire](zendash_speichermodell.md) (en allemand).
+Deux Shelly, un compteur intelligent et des batteries compatibles zenSDK – les appareils qui conviennent sont listés sous **[Appareils compatibles](doku/kompatible_geraete_FR.md)**. Le nombre de batteries que le script du tableau de bord peut gérer est indiqué dans [l’analyse des besoins en mémoire](doku/zendash_speichermodell.md) (en allemand).
 
 ## Structure du système
 
 ![Architecture de la Shelly Suite](img/architektur_FR.svg)
 
-Expliqué en détail – domaine par domaine et ce qui se passe en cas de panne : **[Comment les éléments fonctionnent ensemble](architektur_FR.md)**.
+Expliqué en détail – domaine par domaine et ce qui se passe en cas de panne : **[Comment les éléments fonctionnent ensemble](doku/architektur_FR.md)**.
 
 | Shelly | Script | Rôle |
 |---|---|---|
@@ -48,7 +48,7 @@ Le **[tableau de bord](zendash_watch_API_ZenSDK/dashboard_FR.md)** est lui-même
 | [Script_poller](Script_poller/readme.md) (allemand) | mesure à long terme de la mémoire et du CPU d'un script Shelly, enregistrement des logs sur plusieurs heures (pour le dépannage et le développement) |
 | [testController](testController/README.md) (allemand) | environnement de test pour le Controller (pour les développeurs) |
 | [thingsboard](thingsboard) | tableaux de bord et chaînes de règles prêts à importer dans ThingsBoard, pour l'[envoi vers ThingsBoard](zendash_watch_API_ZenSDK/thingsboard.md) (allemand) |
-| [Einordnung](Einordnung.md) (allemand) | comparaison avec d'autres solutions multi-appareils (ioBroker, Z-HA, EMS SolarFlow …) |
+| [Einordnung](doku/Einordnung.md) (allemand) | comparaison avec d'autres solutions multi-appareils (ioBroker, Z-HA, EMS SolarFlow …) |
 
 ## Termes
 
@@ -59,7 +59,7 @@ Le **[tableau de bord](zendash_watch_API_ZenSDK/dashboard_FR.md)** est lui-même
 | **Assistant** | petit programme pour votre ordinateur qui lance le Configurator et téléverse les scripts sur les Shelly |
 | **KVS** | stockage clé-valeur dans le Shelly pour les réglages modifiables en cours de fonctionnement (p. ex. depuis le tableau de bord) |
 
-Plus d'informations dans la [vue d'ensemble du système (S-Z-S-C-S)](szscs_FR.md).
+Plus d'informations dans la [vue d'ensemble du système (S-Z-S-C-S)](doku/szscs_FR.md).
 
 ## Remarques sur l'utilisation
 

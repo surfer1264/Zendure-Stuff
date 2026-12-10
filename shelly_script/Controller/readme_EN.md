@@ -12,7 +12,7 @@ This page gets you to the **first working run**. How to check and change it in e
 
 ## Checklist before you start
 
-- [ ] **Two Shellys** Gen2 or newer with script support ([compatible devices](../kompatible_geraete_EN.md)) – one for the Controller, one for zenDash API + Watchdog. The Controller always runs **alone** on its Shelly.
+- [ ] **Two Shellys** Gen2 or newer with script support ([compatible devices](../doku/kompatible_geraete_EN.md)) – one for the Controller, one for zenDash API + Watchdog. The Controller always runs **alone** on its Shelly.
 - [ ] **Batteries with zenSDK** (from SolarFlow 800 onwards) in the same network, ideally with a fixed IP address (set in your router).
 - [ ] **Important:** Remove the batteries from **HEMS** (Home Energy Management System) in the Zendure app – otherwise the cloud sends its own control commands in parallel. Exception Zendure Smart Meter D0: its local interface is enabled once via HEMS. This only concerns the meter, the batteries still stay out of HEMS.
 - [ ] A **smart meter** for the grid draw. Simplest option: the Controller runs directly on a Shelly Pro 3EM.

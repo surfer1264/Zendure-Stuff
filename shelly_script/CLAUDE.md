@@ -183,6 +183,7 @@ node compare_runs.js              # Stellbefehle zweier Läufe vergleichen
 ## Doku
 
 - Jede Nutzer-Doku gibt es dreifach: `readme.md` (DE), `readme_EN.md`, `readme_FR.md`. Inhaltliche Änderungen in alle drei übernehmen oder ausdrücklich als offen markieren.
+- Übergreifende Seiten liegen in `doku/`. Direkt in `shelly_script/` stehen nur `readme*.md` und `CLAUDE.md`, Doku zu einem Teil bleibt in dessen Ordner. Online entfällt `doku/` in der Adresse (`doku/szscs.md` → `/szscs/`, Hook `.mkdocs/readme_index.py`), damit feste Links im Configurator weiter gelten.
 - Technische Tiefe gehört in `Controller/gesamtdoku.md`, Bedienung in `benutzerdoku.md`.
 - Einfache Sprache, Begriffe wie in `readme.md` → „Begriffe“ (Speicher, Controller, Helfer, KVS).
 - Keine personenbezogenen Daten (Namen, echte IPs, Seriennummern, Mailadressen) in Doku, Logs oder Beispielen.

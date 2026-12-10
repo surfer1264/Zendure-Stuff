@@ -172,7 +172,7 @@ Robustheit auf dem Shelly:
 
 ## 3) Voraussetzungen
 
-Welche Shellys getestet sind, welche Smartmeter unterstützt werden und was für Netzwerk, HEMS und Benachrichtigungen nötig ist, steht gesammelt unter **[Kompatible Geräte](../kompatible_geraete.md)**. Kurz:
+Welche Shellys getestet sind, welche Smartmeter unterstützt werden und was für Netzwerk, HEMS und Benachrichtigungen nötig ist, steht gesammelt unter **[Kompatible Geräte](../doku/kompatible_geraete.md)**. Kurz:
 
 - Shelly Gen2/3/4 mit Script-Engine und genug Script-Speicher (siehe 3.1)
 - ein Smartmeter für den aktuellen Netz-Leistungswert (Details je Betriebsart in **Kapitel 5**)

@@ -12,7 +12,7 @@ Cette page t'amène jusqu'au **premier fonctionnement**. Comment le contrôler e
 
 ## Liste de contrôle avant de commencer
 
-- [ ] **Deux Shelly** Gen2 ou plus récents avec fonction script ([appareils compatibles](../kompatible_geraete_FR.md)) – un pour le Controller, un pour l'API zenDash + Watchdog. Le Controller tourne toujours **seul** sur son Shelly.
+- [ ] **Deux Shelly** Gen2 ou plus récents avec fonction script ([appareils compatibles](../doku/kompatible_geraete_FR.md)) – un pour le Controller, un pour l'API zenDash + Watchdog. Le Controller tourne toujours **seul** sur son Shelly.
 - [ ] **Batteries avec zenSDK** (à partir du SolarFlow 800) dans le même réseau, idéalement avec une adresse IP fixe (à régler dans le routeur).
 - [ ] **Important :** retirer les batteries du **HEMS** (Home Energy Management System) dans l'application Zendure – sinon le cloud envoie en parallèle ses propres commandes. Exception Zendure Smart Meter D0 : son interface locale est activée une seule fois via le HEMS. Cela ne concerne que le compteur, les batteries restent malgré tout hors du HEMS.
 - [ ] Un **compteur intelligent** pour la consommation réseau. Le plus simple : le Controller tourne directement sur un Shelly Pro 3EM.

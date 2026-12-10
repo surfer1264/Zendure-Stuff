@@ -33,18 +33,20 @@ exclude_docs: |
 # Neue Seiten hier eintragen, sonst erscheinen sie nicht in der
 # Seitenleiste (bleiben aber über Links und Suche erreichbar).
 # EN/FR-Fassungen nicht eintragen - siehe not_in_nav.
+# Seiten aus doku/ behalten ihre Adresse ohne "doku/" (Hook
+# readme_index.py): doku/szscs.md liegt online unter /szscs/.
 # ------------------------------------------------------------------
 nav:
   - Start:
       - Startseite: readme.md
-      - Prinzipien: prinzipien.md
-      - Videos: videos.md
+      - Prinzipien: doku/prinzipien.md
+      - Videos: doku/videos.md
   - Überblick:
-      - Was die Suite kann: szscs.md
-      - So arbeiten die Teile zusammen: architektur.md
+      - Was die Suite kann: doku/szscs.md
+      - So arbeiten die Teile zusammen: doku/architektur.md
       - Controller im Alltag: Controller/benutzerdoku.md
-      - Kompatible Geräte: kompatible_geraete.md
-      - Speicherbedarf: zendash_speichermodell.md
+      - Kompatible Geräte: doku/kompatible_geraete.md
+      - Speicherbedarf: doku/zendash_speichermodell.md
   - Einrichten & Updaten:
       - Configurator: Multiconfigurator/readme.md
       - Helfer/Proxy auf Mac: Multiconfigurator/local_helper/mcos_helper.md
@@ -69,7 +71,7 @@ nav:
   - Statistik & Auswertung:
       - Easy Statistik: stat/auswertung/readme.md
       - Beispiel-Bericht: stat/auswertung/bericht.html
-      - Referenz-Report: referenz.md
+      - Referenz-Report: doku/referenz.md
       - ThingSpeak: zendash_watch_API_ZenSDK/thingspeak.md
       - ThingsBoard: zendash_watch_API_ZenSDK/thingsboard.md
   - Werkzeuge:
@@ -78,7 +80,7 @@ nav:
       - Ladekurve messen: ladekurve/readme.md
       - simplemon (Logger ohne Shelly): simplemon/readme.md
   - Hintergrund:
-      - Vergleich mit anderen Lösungen: Einordnung.md
+      - Vergleich mit anderen Lösungen: doku/Einordnung.md
 
 # Englisch/Französisch nicht in der Seitenleiste zeigen
 # (bleiben über die Sprach-Links und die Suche erreichbar)

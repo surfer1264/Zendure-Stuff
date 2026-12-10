@@ -1,4 +1,6 @@
 archiv export-ignore
 shelly_script/testController export-ignore
+shelly_script/ladekurve export-ignore
+shelly_script/reaktionszeit export-ignore
 *.sh text eol=lf
 *.py text eol=lf

@@ -1,4 +1,4 @@
-<a href="https://ko-fi.com/surfer1264"><img width="143" alt="Buy me a coffee at ko-fi.com" src="img/kofi2.png" /></a>
+<a href="https://ko-fi.com/surfer1264"><img width="143" alt="Buy me a coffee at ko-fi.com" src="../img/kofi2.png" /></a>
 
 # Insight Shelly-Multi-Device Controller Prinzipien 
 
@@ -49,7 +49,7 @@ Defacto kann der Controller beides.
 
 Die Verbraucher takten immer schneller als die Regelhardware (Solarflows) reagieren kann (3 Sek Reaktionszeit). Der Gridwert (Smartmeter) pendelt daher ständig auf und ab um den geplanten Sollwert. Auch ohne Regelung würde man ein ständiges Flattern beobachten können.
 
-![Regelabweichung über einen Tag, darunter vergrößert auf ±100 W](img/prinzipien_regelabweichung.png)
+![Regelabweichung über einen Tag, darunter vergrößert auf ±100 W](../img/prinzipien_regelabweichung.png)
 
 Die **Regelhardware** müsste doppelt so schnell reagieren können, um jede Änderung just in time auszugleichen. Das kann sie aber nicht.
 
