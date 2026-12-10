@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-10T07:14:37Z",
+  "generated": "2026-12-10T20:51:37Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -452,13 +452,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "7.4.0",
+      "version": "7.5.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/4fb33d1fcc010e3a5186a3c2171b5d242b18d14e/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/e8c2920b68274cf88d52bc8645121ca3c95c241b/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Neu: Kälte-Weckruf** auf `/zeitplan`. Ist ein Gerät im Kälteschutz (`is_error` = 1, kühlstes Akkupack unter 10 °C), lädt der Proxy es kurz mit kleiner Leistung aus dem Netz. Das weckt Heizung und Solar; `acMode` 1 mit 0 W reicht dafür nicht. **Standard: aus, kein Gerät gewählt.**",
-        "**Start** frühestens 60 min nach Sonnenaufgang (ohne Standort im Shelly ab 09:00) und nur bis Sonnenuntergang. **Ende**, wenn `is_error` und `heatState` 2 min durchgehend 0 sind, spätestens nach der Höchstdauer. Höchstens 2 Weckrufe je Gerät und Tag, mindestens 30 min Abstand. Nach einem Ende von Hand startet an diesem Tag keiner mehr.",
-        "**Einstellbar:** Ladeleistung (Vorgabe 50 W), Höchstdauer (Vorgabe 4 h) und je Gerät ein Schalter."
+        "**Neu auf `/zeitplan` beim Kälte-Weckruf: „Start nach Sonnenaufgang“**, 0 bis 60 min, Vorgabe 60 min wie bisher. Ein kleinerer Wert ist sinnvoll, wenn die Module früh Sonne bekommen. Eine Änderung gilt sofort nach dem Speichern.",
+        "Ohne Standort im Shelly zählt die Zeit ab 08:00, mit der Vorgabe bleibt es also bei 09:00.",
+        "Gespeicherte Pläne bleiben gültig und bekommen 60 min."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -467,6 +467,15 @@
       },
       "history": [
         {
+          "version": "7.4.0",
+          "changes": [
+            "**Neu: Kälte-Weckruf** auf `/zeitplan`. Ist ein Gerät im Kälteschutz (`is_error` = 1, kühlstes Akkupack unter 10 °C), lädt der Proxy es kurz mit kleiner Leistung aus dem Netz. Das weckt Heizung und Solar; `acMode` 1 mit 0 W reicht dafür nicht. **Standard: aus, kein Gerät gewählt.**",
+            "**Start** frühestens 60 min nach Sonnenaufgang (ohne Standort im Shelly ab 09:00) und nur bis Sonnenuntergang. **Ende**, wenn `is_error` und `heatState` 2 min durchgehend 0 sind, spätestens nach der Höchstdauer. Höchstens 2 Weckrufe je Gerät und Tag, mindestens 30 min Abstand. Nach einem Ende von Hand startet an diesem Tag keiner mehr.",
+            "**Einstellbar:** Ladeleistung (Vorgabe 50 W), Höchstdauer (Vorgabe 4 h) und je Gerät ein Schalter."
+          ],
+          "notice": null
+        },
+        {
           "version": "7.3.0",
           "changes": [
             "**Schneeflocke hinter dem Gerätenamen**, wenn das Gerät einen Fehler meldet (`is_error` = 1) und das kühlste Akkupack (`packTempLow`) bei 0 °C oder darunter ist. Antippen zeigt „Ein Akku ist unter 0 °C.“ (DE/EN/FR). Heizt das Gerät zugleich, stehen Flamme und Schneeflocke nebeneinander. Gerät offline oder Daten veraltet: keine Schneeflocke.",
@@ -544,15 +553,6 @@
             "Fenster mit Ende 00:00 (z. B. 23:00–00:00) erscheinen in der Fensterliste als „23:00 – 24:00“, ohne den Zusatz „über Mitternacht“. Auch der Hinweis im Formular entfällt.",
             "Gerätekarte und Planzeile im Dashboard zeigen dafür „bis 24:00“ statt „bis morgen 00:00“.",
             "Nur Anzeige: Speicherung (weiter `\"to\": \"00:00\"`), Regelverhalten und Prüfung auf Überschneidung unverändert. Ein Fenster bis 00:00 ließ sich schon vorher anlegen und endete um Mitternacht."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.5.0",
-          "changes": [
-            "**Ladeleistung je Ladefenster:** neues Feld „Leistung“ neben „bis %“, je Gerät, 50 W bis Max. Leer = wie bisher `maxInputPower` je Gerät. Ein Gerät mit kleinerem `maxInputPower` lädt mit seinem Maximum. Beim Speichern abgelehnt: über dem größten `maxInputPower` der Geräte.",
-            "**Leistung im laufenden Fenster ändern:** Nach dem Speichern schreibt der Proxy je Gerät nur das neue `zdmc_devN_inputLimit` (ein Aufruf je Gerät, mit Pause). Das Laden läuft weiter, der gemerkte Vorzustand bleibt. Geht die Antwort verloren, wird nachgeholt, was noch fehlt. Protokoll `[zeitplan] SF800: Ladeleistung 400 W`.",
-            "**Anzeige:** Liste, Gerätekarte, Zeitleiste und Planzeile im Dashboard nennen die Leistung („Laden mit 400 W bis 80 %“, „Plan · lädt mit 400 W bis 06:00“)."
           ],
           "notice": null
         }
@@ -560,18 +560,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "7.4.0",
+      "version": "7.5.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/4fb33d1fcc010e3a5186a3c2171b5d242b18d14e/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/e8c2920b68274cf88d52bc8645121ca3c95c241b/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Neu: Kälte-Weckruf** auf `/zeitplan`. Ist ein Gerät im Kälteschutz (`is_error` = 1, kühlstes Akkupack unter 10 °C), lädt der Proxy es kurz mit kleiner Leistung aus dem Netz. Das weckt Heizung und Solar; `acMode` 1 mit 0 W reicht dafür nicht. **Standard: aus, kein Gerät gewählt.**",
-        "**Start** frühestens 60 min nach Sonnenaufgang (ohne Standort im Shelly ab 09:00) und nur bis Sonnenuntergang. **Ende**, wenn `is_error` und `heatState` 2 min durchgehend 0 sind, spätestens nach der Höchstdauer. Höchstens 2 Weckrufe je Gerät und Tag, mindestens 30 min Abstand. Nach einem Ende von Hand startet an diesem Tag keiner mehr.",
-        "**Einstellbar:** Ladeleistung (Vorgabe 50 W), Höchstdauer (Vorgabe 4 h) und je Gerät ein Schalter."
+        "**Neu auf `/zeitplan` beim Kälte-Weckruf: „Start nach Sonnenaufgang“**, 0 bis 60 min, Vorgabe 60 min wie bisher. Ein kleinerer Wert ist sinnvoll, wenn die Module früh Sonne bekommen. Eine Änderung gilt sofort nach dem Speichern.",
+        "Ohne Standort im Shelly zählt die Zeit ab 08:00, mit der Vorgabe bleibt es also bei 09:00.",
+        "Gespeicherte Pläne bleiben gültig und bekommen 60 min."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "7.4.0",
+          "changes": [
+            "**Neu: Kälte-Weckruf** auf `/zeitplan`. Ist ein Gerät im Kälteschutz (`is_error` = 1, kühlstes Akkupack unter 10 °C), lädt der Proxy es kurz mit kleiner Leistung aus dem Netz. Das weckt Heizung und Solar; `acMode` 1 mit 0 W reicht dafür nicht. **Standard: aus, kein Gerät gewählt.**",
+            "**Start** frühestens 60 min nach Sonnenaufgang (ohne Standort im Shelly ab 09:00) und nur bis Sonnenuntergang. **Ende**, wenn `is_error` und `heatState` 2 min durchgehend 0 sind, spätestens nach der Höchstdauer. Höchstens 2 Weckrufe je Gerät und Tag, mindestens 30 min Abstand. Nach einem Ende von Hand startet an diesem Tag keiner mehr.",
+            "**Einstellbar:** Ladeleistung (Vorgabe 50 W), Höchstdauer (Vorgabe 4 h) und je Gerät ein Schalter."
+          ],
+          "notice": null
+        },
         {
           "version": "7.3.0",
           "changes": [
@@ -650,15 +659,6 @@
             "Fenster mit Ende 00:00 (z. B. 23:00–00:00) erscheinen in der Fensterliste als „23:00 – 24:00“, ohne den Zusatz „über Mitternacht“. Auch der Hinweis im Formular entfällt.",
             "Gerätekarte und Planzeile im Dashboard zeigen dafür „bis 24:00“ statt „bis morgen 00:00“.",
             "Nur Anzeige: Speicherung (weiter `\"to\": \"00:00\"`), Regelverhalten und Prüfung auf Überschneidung unverändert. Ein Fenster bis 00:00 ließ sich schon vorher anlegen und endete um Mitternacht."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.5.0",
-          "changes": [
-            "**Ladeleistung je Ladefenster:** neues Feld „Leistung“ neben „bis %“, je Gerät, 50 W bis Max. Leer = wie bisher `maxInputPower` je Gerät. Ein Gerät mit kleinerem `maxInputPower` lädt mit seinem Maximum. Beim Speichern abgelehnt: über dem größten `maxInputPower` der Geräte.",
-            "**Leistung im laufenden Fenster ändern:** Nach dem Speichern schreibt der Proxy je Gerät nur das neue `zdmc_devN_inputLimit` (ein Aufruf je Gerät, mit Pause). Das Laden läuft weiter, der gemerkte Vorzustand bleibt. Geht die Antwort verloren, wird nachgeholt, was noch fehlt. Protokoll `[zeitplan] SF800: Ladeleistung 400 W`.",
-            "**Anzeige:** Liste, Gerätekarte, Zeitleiste und Planzeile im Dashboard nennen die Leistung („Laden mit 400 W bis 80 %“, „Plan · lädt mit 400 W bis 06:00“)."
           ],
           "notice": null
         }
