@@ -8,6 +8,19 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 7.5.0
+
+**Ziel:** Der früheste Start des Kälte-Weckrufs lässt sich an den eigenen Standort anpassen.
+
+- **Neu auf `/zeitplan` beim Kälte-Weckruf: „Start nach Sonnenaufgang“**, 0 bis 60 min, Vorgabe 60 min wie bisher. Ein kleinerer Wert ist sinnvoll, wenn die Module früh Sonne bekommen. Eine Änderung gilt sofort nach dem Speichern.
+- Ohne Standort im Shelly zählt die Zeit ab 08:00, mit der Vorgabe bleibt es also bei 09:00.
+- Gespeicherte Pläne bleiben gültig und bekommen 60 min.
+- Der Kälte-Weckruf ist auf `/zeitplan` und in der Anleitung als **experimentell** gekennzeichnet: An einem echten Gerät bei Frost ist er noch nicht getestet.
+- Die Eingabefelder des Kälte-Weckrufs ragen auf schmalen Bildschirmen nicht mehr über den Rand.
+- Home-Assistant-App 7.5.0.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 7.4.0
 
 **Ziel:** Geräte, die im Kälteschutz keinen Solarstrom annehmen (beobachtet am SolarFlow 2400 Pro), wieder zum Heizen bringen.

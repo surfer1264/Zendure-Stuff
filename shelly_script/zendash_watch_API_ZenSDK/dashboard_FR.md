@@ -196,11 +196,12 @@ Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du
 - L'état est conservé dans `zendure_calib_state.json`. Après un redémarrage du proxy, un calibrage en cours continue (ou redémarre si l'appareil a cessé de charger entre-temps).
 - Chaque étape figure dans le journal du proxy, p. ex. `[zeitplan] SF800: Kalibrierung faellig (zuletzt voll vor 14 Tagen) - aus dem Plan genommen, Laden mit 800 W` et `… Kalibrierung fertig (Akku voll nach 5 h 12 min) - zurueck im Plan`.
 
-**Réveil par grand froid** (à partir de 7.4.0, nécessite zendash 4.8.0) :
+**Réveil par grand froid** (expérimental, à partir de 7.4.0, nécessite zendash 4.8.0) :
 
+- **Expérimental :** pas encore testé sur un appareil réel par temps de gel. Reste à voir si les 50 W par défaut suffisent. À surveiller au début.
 - **Utilité :** certains appareils, observé sur le SolarFlow 2400 Pro, n'acceptent pas de solaire en protection contre le froid et ne chauffent donc pas non plus. Une courte charge sur le réseau réveille le chauffage et le solaire. Les appareils qui chauffent d'eux-mêmes dès le premier soleil n'en ont pas besoin.
-- Section dédiée sur `/zeitplan`, **arrêtée par défaut** : interrupteur, puissance de charge (50 W par défaut), durée maximale (4 h par défaut) et un interrupteur par appareil. Fonctionne aussi planning arrêté.
-- **Début :** quand l'appareil est en protection contre le froid (`is_error` = 1 et pack le plus froid sous 10 °C, comme pour le flocon), au plus tôt 60 min après le lever du soleil et seulement jusqu'au coucher. Sans position dans le Shelly : de 09:00 à 18:00.
+- Section dédiée sur `/zeitplan`, **arrêtée par défaut** : interrupteur, puissance de charge (50 W par défaut), durée maximale (4 h par défaut), début après le lever du soleil (0 à 60 min, 60 par défaut, à partir de 7.5.0) et un interrupteur par appareil. Fonctionne aussi planning arrêté.
+- **Début :** quand l'appareil est en protection contre le froid (`is_error` = 1 et pack le plus froid sous 10 °C, comme pour le flocon), au plus tôt après le délai réglé suivant le lever du soleil et seulement jusqu'au coucher. Sans position dans le Shelly, le délai compte à partir de 08:00 (donc 09:00 par défaut), fin à 18:00.
 - **Fin :** quand l'erreur et le chauffage sont absents depuis 2 min sans interruption, au plus tard après la durée maximale. Si la protection est encore active, un deuxième réveil suit après 30 min. Jamais plus de deux par appareil et par jour.
 - **Priorité :** pendant ce temps, aucun planning ne commute l'appareil et il n'injecte rien dans la maison, pas même le solaire. Ensuite, le planning s'applique à nouveau aussitôt.
 - **Courant du réseau :** si le soleil ne suffit pas, le courant vient du réseau ou d'une autre batterie, jusqu'à la puissance réglée.

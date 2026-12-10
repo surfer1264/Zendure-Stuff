@@ -196,11 +196,12 @@ Open via **View → Schedule**, key **Z** or `http://<proxy-address>:8000/zeitpl
 - The state is kept in `zendure_calib_state.json`. After a proxy restart a running calibration continues (or restarts if the device stopped charging in between).
 - Every step is in the proxy log, e.g. `[zeitplan] SF800: Kalibrierung faellig (zuletzt voll vor 14 Tagen) - aus dem Plan genommen, Laden mit 800 W` and `… Kalibrierung fertig (Akku voll nach 5 h 12 min) - zurueck im Plan`.
 
-**Cold wake-up** (from 7.4.0, needs zendash 4.8.0):
+**Cold wake-up** (experimental, from 7.4.0, needs zendash 4.8.0):
 
+- **Experimental:** not yet tested on a real device in frost. Whether the default 50 W is enough is still open. Please keep an eye on it at first.
 - **What for:** some devices, observed on the SolarFlow 2400 Pro, accept no solar power in cold protection and therefore don't heat either. A short charge from the grid wakes heater and solar. Devices that start heating by themselves with the first sun don't need it.
-- Own section on `/zeitplan`, **off by default**: switch, charging power (default 50 W), maximum duration (default 4 h) and a switch per device. Also runs with the schedule switched off.
-- **Start:** when the device is in cold protection (`is_error` = 1 and coolest battery pack below 10 °C, same as the snowflake), at the earliest 60 min after sunrise and only until sunset. Without a location in the Shelly: 09:00 to 18:00.
+- Own section on `/zeitplan`, **off by default**: switch, charging power (default 50 W), maximum duration (default 4 h), start after sunrise (0 to 60 min, default 60, from 7.5.0) and a switch per device. Also runs with the schedule switched off.
+- **Start:** when the device is in cold protection (`is_error` = 1 and coolest battery pack below 10 °C, same as the snowflake), at the earliest the set time after sunrise and only until sunset. Without a location in the Shelly the time counts from 08:00 (so from 09:00 with the default), ending at 18:00.
 - **End:** when error and heater have been off for 2 min without a break, at the latest after the maximum duration. If cold protection is still active then, a second wake-up follows after 30 min. There are never more than two per device and day.
 - **Precedence:** while it runs, no schedule switches the device and it feeds nothing into the house, not even solar power. Afterwards the schedule applies again right away.
 - **Grid power:** if there isn't enough sun, power up to the set value comes from the grid or from another battery.

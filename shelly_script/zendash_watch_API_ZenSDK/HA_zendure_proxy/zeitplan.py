@@ -98,13 +98,14 @@ minSoc-Reserve (minSoC je Kalendermonat):
 
 Kaelte-Weckruf (ab 7.4.0):
   - Im Plan unter "coldKick": {"enabled", "inputLimit" (W), "maxHours",
-    "devices": [ids]}. Standard aus, kein Geraet gewaehlt. Unabhaengig vom
+    "sunOffset" (min, ab 7.5.0), "devices": [ids]}. Standard aus, kein Geraet
+    gewaehlt. Unabhaengig vom
     Ein/Aus des Zeitplans, braucht Watchdog, watch:true und zendash 4.8.0.
   - Anlass: Im Kaelteschutz (is_error 1) laesst z. B. der SolarFlow 2400 Pro
     keine PV zu, also heizt er auch nicht. Kurzes Laden aus dem Netz weckt
     Heizung und PV. acMode 1 mit 0 W reicht dafuer nicht (getestet).
   - Start: isError 1 und packTempLow unter COLD_TEMP_C, zwischen
-    Sonnenaufgang + 60 min und Sonnenuntergang. Nicht bei manuellem Laden,
+    Sonnenaufgang + sunOffset und Sonnenuntergang. Nicht bei manuellem Laden,
     Ladefenster, Kalibrierung oder vollem Akku (socLimit 1).
   - Geladen wird wie "Manuelles Laden" mit inputLimit; das Geraet ist so
     lange fuer alle Plaene nicht vorhanden (wie in der Kalibrierung).
@@ -130,7 +131,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "7.4.0"
+VERSION = "7.5.0"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -177,8 +178,9 @@ COLD_TEMP_C = 10        # kuehlstes Pack darunter + is_error 1 = Kaelteschutz (w
 COLD_POWER_W = 50       # Vorgabe fuer inputLimit
 COLD_MAX_H = 4          # Vorgabe der Sicherheitsgrenze
 COLD_MAX_H_LIMIT = 8    # groesste einstellbare Sicherheitsgrenze
-COLD_SUN_OFFSET_MIN = 60    # fruehester Start nach Sonnenaufgang
-COLD_FALLBACK_MIN = 9 * 60  # fruehester Start ohne Standort
+COLD_SUN_OFFSET_MIN = 60    # Vorgabe fuer sunOffset: fruehester Start nach Sonnenaufgang
+COLD_SUN_OFFSET_MAX = 60    # groesster einstellbarer Wert
+COLD_SUNRISE_FALLBACK_MIN = 8 * 60  # angenommener Sonnenaufgang ohne Standort
 COLD_PER_DAY = 2        # Weckrufe je Geraet und Tag
 COLD_PAUSE_MIN = 30     # Abstand zwischen zwei Weckrufen
 COLD_CLEAR_MIN = 2      # so lange muessen isError und heatState 0 sein
@@ -200,7 +202,8 @@ _thread = None
 PLAN = {"enabled": False, "outside": "locked", "windows": [], "excluded": [],
         "minSoc": {"enabled": False, "values": list(MINSOC_DEFAULT)},
         "calib": {"enabled": False, "start": "01:00", "serial": False, "devices": []},
-        "coldKick": {"enabled": False, "inputLimit": COLD_POWER_W, "maxHours": COLD_MAX_H, "devices": []}}
+        "coldKick": {"enabled": False, "inputLimit": COLD_POWER_W, "maxHours": COLD_MAX_H,
+                     "sunOffset": COLD_SUN_OFFSET_MIN, "devices": []}}
 
 # Laufzeitzustand, nur im Speicher
 _rt = {
@@ -528,14 +531,18 @@ def validate(data):
         if not isinstance(ck, dict) or not isinstance(ck.get("enabled"), bool):
             return None, "Kaelte-Weckruf ungueltig"
         il, mh, cd = ck.get("inputLimit", COLD_POWER_W), ck.get("maxHours", COLD_MAX_H), ck.get("devices", [])
+        so = ck.get("sunOffset", COLD_SUN_OFFSET_MIN)
         if not (isinstance(il, int) and not isinstance(il, bool) and CHARGE_MIN_W <= il <= MAX_POWER):
             return None, "Kaelte-Weckruf: Ladeleistung ungueltig (ab {} W)".format(CHARGE_MIN_W)
         if not (isinstance(mh, int) and not isinstance(mh, bool) and 1 <= mh <= COLD_MAX_H_LIMIT):
             return None, "Kaelte-Weckruf: Sicherheitsgrenze 1 bis {} Stunden".format(COLD_MAX_H_LIMIT)
+        if not (isinstance(so, int) and not isinstance(so, bool) and 0 <= so <= COLD_SUN_OFFSET_MAX):
+            return None, "Kaelte-Weckruf: Start 0 bis {} Minuten nach Sonnenaufgang".format(COLD_SUN_OFFSET_MAX)
         if not (isinstance(cd, list) and len(cd) <= MAX_DEVICES and
                 all(isinstance(i, int) and not isinstance(i, bool) and 0 <= i < MAX_DEVICES for i in cd)):
             return None, "Kaelte-Weckruf: Geraeteliste ungueltig"
-        ck_out = {"enabled": ck["enabled"], "inputLimit": il, "maxHours": mh, "devices": sorted(set(cd))}
+        ck_out = {"enabled": ck["enabled"], "inputLimit": il, "maxHours": mh, "sunOffset": so,
+                  "devices": sorted(set(cd))}
     return {"enabled": enabled, "outside": outside, "windows": out, "excluded": ex, "minSoc": ms_out,
             "calib": cb_out, "coldKick": ck_out}, None
 
@@ -2128,15 +2135,16 @@ def _cold_save():
 
 
 def cold_default():
-    return {"enabled": False, "inputLimit": COLD_POWER_W, "maxHours": COLD_MAX_H, "devices": []}
+    return {"enabled": False, "inputLimit": COLD_POWER_W, "maxHours": COLD_MAX_H,
+            "sunOffset": COLD_SUN_OFFSET_MIN, "devices": []}
 
 
 def cold_describe(plan=None):
     ck = (plan or PLAN).get("coldKick") or cold_default()
     if not ck["enabled"]:
         return "aus"
-    return "an, {} W, hoechstens {} h - {}".format(
-        ck["inputLimit"], ck["maxHours"], ", ".join("dev%d" % i for i in ck["devices"]) or "kein Geraet")
+    return "an, {} W, hoechstens {} h, ab {} min nach Sonnenaufgang - {}".format(
+        ck["inputLimit"], ck["maxHours"], ck["sunOffset"], ", ".join("dev%d" % i for i in ck["devices"]) or "kein Geraet")
 
 
 def is_cold(hub):
@@ -2147,12 +2155,13 @@ def is_cold(hub):
     return (hub or {}).get("isError") == 1 and t is not None and t < COLD_TEMP_C
 
 
-def cold_window(today):
+def cold_window(today, offset):
     """(von, bis, aus Standort?) in Minuten: neuer Start nur zwischen
-    Sonnenaufgang + COLD_SUN_OFFSET_MIN und Sonnenuntergang."""
+    Sonnenaufgang + offset und Sonnenuntergang. Gemerkt wird nur der
+    Sonnenstand, ein geaenderter offset gilt also sofort."""
     sun = _cold["sun"]
     if sun and sun[0] == today:
-        return sun[1]
+        return (sun[1] + offset, sun[2], True)
     loc = {}
     if _location is not None:
         try:
@@ -2163,9 +2172,9 @@ def cold_window(today):
     if lat is not None and lon is not None:
         a, b = sun_minute(today, lat, lon, True), sun_minute(today, lat, lon)
         if a is not None and b is not None:
-            _cold["sun"] = (today, (a + COLD_SUN_OFFSET_MIN, b, True))
-            return _cold["sun"][1]
-    return (COLD_FALLBACK_MIN, SUNSET_FALLBACK_MIN, False)
+            _cold["sun"] = (today, a, b)
+            return (a + offset, b, True)
+    return (COLD_SUNRISE_FALLBACK_MIN + offset, SUNSET_FALLBACK_MIN, False)
 
 
 def cold_stop_fields(d, r):
@@ -2350,7 +2359,7 @@ def cold_tick():
             _cold["err"] = True
             _err("Kaelte-Weckruf wartet, Shelly liefert keine Daten: {}".format(e))
         return                                       # naechster Takt
-    win = cold_window(today) if hot else None        # ausserhalb des Locks (evtl. Netz)
+    win = cold_window(today, ck["sunOffset"]) if hot else None        # ausserhalb des Locks (evtl. Netz)
     notes = []
     with _lock:
         _cold["err"] = False
@@ -2455,8 +2464,9 @@ def _cold_state(cfg):
                     "wait": _cold["why"].get(i),
                     "kicks": day.get("n", 0) if day.get("d") == now.date().isoformat() else 0})
     sun = _cold["sun"]
+    rise = sun[1] if sun and sun[0] == now.date() else COLD_SUNRISE_FALLBACK_MIN
     return {"enabled": ck["enabled"], "perDay": COLD_PER_DAY, "pauseMin": COLD_PAUSE_MIN,
-            "from": _fmt(sun[1][0]) if sun and sun[0] == now.date() else None, "devices": out}
+            "from": _fmt(rise + ck["sunOffset"]), "devices": out}
 
 
 def _loop(stop):
@@ -2761,6 +2771,9 @@ _PAGE = r"""<!DOCTYPE html>
   .cb-ctl select, .cb-time{ min-height:var(--tap); padding:0 .5rem; font:inherit; font-size:.95rem; color:var(--text); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); }
   .power input.cb-time{ width:8.5rem; }
   .power label{ white-space:nowrap; }
+  #ckOpts .power label{ flex:1; min-width:0; white-space:normal; }
+  #ckOpts .power input{ width:5.5rem; flex:none; }
+  #ckOpts .power .unit{ width:2rem; flex:none; }
   .cb-opts[hidden], #cbDevs[hidden]{ display:none; }
   .cb-run{ margin-top:.375rem; padding:.5rem .75rem; border-radius:var(--radius-sm); background:var(--chg); color:var(--text); font-weight:700; font-size:.88rem; box-shadow:inset 3px 0 0 var(--chg-edge); }
   .st-cal{ color:var(--blue-text); font-weight:700; }
@@ -2835,6 +2848,7 @@ _PAGE = r"""<!DOCTYPE html>
     <div class="cb-opts" id="ckOpts">
       <div class="power"><label for="ckPow" data-t="ckPow"></label><input type="number" inputmode="numeric" id="ckPow" class="cb-time" step="1"><span class="unit">W</span></div>
       <div class="power"><label for="ckHrs" data-t="ckHrs"></label><input type="number" inputmode="numeric" id="ckHrs" class="cb-time" min="1" max="8" step="1"><span class="unit">h</span></div>
+      <div class="power"><label for="ckSun" data-t="ckSun"></label><input type="number" inputmode="numeric" id="ckSun" class="cb-time" min="0" max="60" step="5"><span class="unit">min</span></div>
     </div>
     <div id="ckDevs"></div>
     <div class="err" id="ckErr"></div>
@@ -3038,30 +3052,30 @@ _PAGE = r"""<!DOCTYPE html>
       cbNote:'La charge se fait à pleine puissance (maxInputPower) jusqu’à ce que zendash s’arrête à 100 %. Pendant le calibrage, le planning, les plages de charge et le plan de décharge ne commutent pas l’appareil – ensuite le planning s’applique à nouveau aussitôt. Le décompte part de la dernière vraie charge complète, solaire compris. Pour annuler : arrêter la « Charge manuelle » dans le tableau de bord, nouvel essai le lendemain. Après 12 heures sans 100 %, le proxy annule. Si une charge manuelle est en cours, le calibrage attend qu’elle se termine. Conditions : watchdog actif, appareil surveillé (watch: true), limite de charge 100 %. Chaque étape figure dans le journal du proxy.' }
   };
   var TK = {
-    de: { ckTitle:'Kälte-Weckruf', ckActive:'Kälte-Weckruf aktiv',
+    de: { ckTitle:'Kälte-Weckruf (experimentell)', ckActive:'Kälte-Weckruf aktiv',
       ckHint:'Für Geräte wie den SolarFlow 2400 Pro, die im Kälteschutz keinen Solarstrom annehmen und deshalb nicht heizen. Ein kurzes Laden aus dem Netz weckt Heizung und Solar.',
-      ckPow:'Ladeleistung', ckHrs:'Höchstens', ckOnAria:'Kälte-Weckruf für {d}', ckOff:'Aus', ckOk:'bereit – kein Kälteschutz{t}', ckTemp:' (kühlstes Akkupack {v} °C)',
+      ckPow:'Ladeleistung', ckHrs:'Höchstens', ckSun:'Start nach Sonnenaufgang', ckOnAria:'Kälte-Weckruf für {d}', ckOff:'Aus', ckOk:'bereit – kein Kälteschutz{t}', ckTemp:' (kühlstes Akkupack {v} °C)',
       ckRun:'Kälte-Weckruf läuft (seit {t}{s})', ckSoc:', kühlstes Akkupack {v} °C', ckCold:'Kältewarnung.', ckOld:'nicht möglich: braucht zendash 4.8.0 oder neuer',
-      ckW_early:'Start ab {f} (60 min nach Sonnenaufgang)', ckW_late:'heute kein Start mehr (nach Sonnenuntergang)', ckW_busy:'wartet – Gerät lädt schon', ckW_full:'nicht gestartet – Akku voll',
+      ckW_early:'Start ab {f} ({o} min nach Sonnenaufgang)', ckW_late:'heute kein Start mehr (nach Sonnenuntergang)', ckW_busy:'wartet – Gerät lädt schon', ckW_full:'nicht gestartet – Akku voll',
       ckW_pause:'zweiter Weckruf frühestens 30 min nach dem ersten', ckW_max:'heute schon {n}-mal gelaufen', ckW_block:'heute beendet – nächster Start morgen', ckW_nowatch:'nicht möglich: Watchdog aus oder Gerät nicht überwacht (watch: true)', ckW_nopower:'nicht möglich: maxInputPower unbekannt',
-      ckErrPow:'Ladeleistung: ganze Watt ab {a}.', ckErrHrs:'Höchstdauer: 1 bis 8 Stunden.', stCold:'Kälte-Weckruf läuft – Pläne pausiert',
-      ckNote:'Startet, wenn ein Gerät im Kälteschutz ist (es meldet einen Fehler und das kühlste Akkupack liegt unter 10 °C), frühestens 60 min nach Sonnenaufgang. Endet, wenn Fehler und Heizung 2 min lang aus sind, spätestens nach der Höchstdauer. Höchstens zweimal am Tag je Gerät. Solange er läuft, schaltet kein Plan das Gerät, und es speist nichts ins Haus ein. Reicht die Sonne nicht, kommt der Strom bis zur eingestellten Leistung aus dem Netz. Bei vollem Akku startet er nicht. Abbrechen: im Dashboard „Manuelles Laden“ beenden. Voraussetzung: zendash 4.8.0, Watchdog an, Gerät überwacht (watch: true). Jeder Schritt steht im Proxy-Log.' },
-    en: { ckTitle:'Cold wake-up', ckActive:'Cold wake-up active',
+      ckErrPow:'Ladeleistung: ganze Watt ab {a}.', ckErrHrs:'Höchstdauer: 1 bis 8 Stunden.', ckErrSun:'Start nach Sonnenaufgang: 0 bis 60 Minuten.', stCold:'Kälte-Weckruf läuft – Pläne pausiert',
+      ckNote:'Experimentell: an einem echten Gerät bei Frost noch nicht getestet, bitte am Anfang beobachten. Startet, wenn ein Gerät im Kälteschutz ist (es meldet einen Fehler und das kühlste Akkupack liegt unter 10 °C), frühestens zur eingestellten Zeit nach Sonnenaufgang (ohne Standort im Shelly: nach 08:00) und nur bis Sonnenuntergang. Endet, wenn Fehler und Heizung 2 min lang aus sind, spätestens nach der Höchstdauer. Höchstens zweimal am Tag je Gerät. Solange er läuft, schaltet kein Plan das Gerät, und es speist nichts ins Haus ein. Reicht die Sonne nicht, kommt der Strom bis zur eingestellten Leistung aus dem Netz. Bei vollem Akku startet er nicht. Abbrechen: im Dashboard „Manuelles Laden“ beenden. Voraussetzung: zendash 4.8.0, Watchdog an, Gerät überwacht (watch: true). Jeder Schritt steht im Proxy-Log.' },
+    en: { ckTitle:'Cold wake-up (experimental)', ckActive:'Cold wake-up active',
       ckHint:'For devices like the SolarFlow 2400 Pro that accept no solar power in cold protection and therefore don’t heat. A short charge from the grid wakes heater and solar.',
-      ckPow:'Charging power', ckHrs:'At most', ckOnAria:'Cold wake-up for {d}', ckOff:'Off', ckOk:'ready – no cold protection{t}', ckTemp:' (coolest battery pack {v} °C)',
+      ckPow:'Charging power', ckHrs:'At most', ckSun:'Start after sunrise', ckOnAria:'Cold wake-up for {d}', ckOff:'Off', ckOk:'ready – no cold protection{t}', ckTemp:' (coolest battery pack {v} °C)',
       ckRun:'Cold wake-up running (since {t}{s})', ckSoc:', coolest battery pack {v} °C', ckCold:'Cold warning.', ckOld:'not possible: needs zendash 4.8.0 or newer',
-      ckW_early:'starts from {f} (60 min after sunrise)', ckW_late:'no start any more today (after sunset)', ckW_busy:'waiting – device is already charging', ckW_full:'not started – battery full',
+      ckW_early:'starts from {f} ({o} min after sunrise)', ckW_late:'no start any more today (after sunset)', ckW_busy:'waiting – device is already charging', ckW_full:'not started – battery full',
       ckW_pause:'second wake-up at the earliest 30 min after the first', ckW_max:'already ran {n} times today', ckW_block:'stopped today – next start tomorrow', ckW_nowatch:'not possible: watchdog off or device not monitored (watch: true)', ckW_nopower:'not possible: maxInputPower unknown',
-      ckErrPow:'Charging power: whole watts from {a}.', ckErrHrs:'Maximum duration: 1 to 8 hours.', stCold:'Cold wake-up running – schedules paused',
-      ckNote:'Starts when a device is in cold protection (it reports an error and the coolest battery pack is below 10 °C), at the earliest 60 min after sunrise. Ends when error and heater have been off for 2 min, at the latest after the maximum duration. At most twice a day per device. While it runs, no schedule switches the device and it feeds nothing into the house. If there isn’t enough sun, power up to the set value comes from the grid. It doesn’t start with a full battery. To cancel: stop “Manual charging” in the dashboard. Requires: zendash 4.8.0, watchdog on, device monitored (watch: true). Every step is in the proxy log.' },
-    fr: { ckTitle:'Réveil par grand froid', ckActive:'Réveil par grand froid actif',
+      ckErrPow:'Charging power: whole watts from {a}.', ckErrHrs:'Maximum duration: 1 to 8 hours.', ckErrSun:'Start after sunrise: 0 to 60 minutes.', stCold:'Cold wake-up running – schedules paused',
+      ckNote:'Experimental: not yet tested on a real device in frost, please keep an eye on it at first. Starts when a device is in cold protection (it reports an error and the coolest battery pack is below 10 °C), at the earliest the set time after sunrise (without a location in the Shelly: after 08:00) and only until sunset. Ends when error and heater have been off for 2 min, at the latest after the maximum duration. At most twice a day per device. While it runs, no schedule switches the device and it feeds nothing into the house. If there isn’t enough sun, power up to the set value comes from the grid. It doesn’t start with a full battery. To cancel: stop “Manual charging” in the dashboard. Requires: zendash 4.8.0, watchdog on, device monitored (watch: true). Every step is in the proxy log.' },
+    fr: { ckTitle:'Réveil par grand froid (expérimental)', ckActive:'Réveil par grand froid actif',
       ckHint:'Pour les appareils comme le SolarFlow 2400 Pro qui n’acceptent pas de solaire en protection contre le froid et ne chauffent donc pas. Une courte charge sur le réseau réveille le chauffage et le solaire.',
-      ckPow:'Puissance de charge', ckHrs:'Au plus', ckOnAria:'Réveil par grand froid pour {d}', ckOff:'Arrêt', ckOk:'prêt – pas de protection contre le froid{t}', ckTemp:' (pack le plus froid {v} °C)',
+      ckPow:'Puissance de charge', ckHrs:'Au plus', ckSun:'Début après le lever du soleil', ckOnAria:'Réveil par grand froid pour {d}', ckOff:'Arrêt', ckOk:'prêt – pas de protection contre le froid{t}', ckTemp:' (pack le plus froid {v} °C)',
       ckRun:'Réveil par grand froid en cours (depuis {t}{s})', ckSoc:', pack le plus froid {v} °C', ckCold:'Alerte de froid.', ckOld:'impossible\u00a0: nécessite zendash 4.8.0 ou plus récent',
-      ckW_early:'début à partir de {f} (60 min après le lever du soleil)', ckW_late:'plus de démarrage aujourd’hui (après le coucher du soleil)', ckW_busy:'en attente – l’appareil charge déjà', ckW_full:'pas démarré – batterie pleine',
+      ckW_early:'début à partir de {f} ({o} min après le lever du soleil)', ckW_late:'plus de démarrage aujourd’hui (après le coucher du soleil)', ckW_busy:'en attente – l’appareil charge déjà', ckW_full:'pas démarré – batterie pleine',
       ckW_pause:'deuxième réveil au plus tôt 30 min après le premier', ckW_max:'déjà exécuté {n} fois aujourd’hui', ckW_block:'arrêté aujourd’hui – prochain démarrage demain', ckW_nowatch:'impossible\u00a0: watchdog arrêté ou appareil non surveillé (watch: true)', ckW_nopower:'impossible\u00a0: maxInputPower inconnu',
-      ckErrPow:'Puissance de charge\u00a0: watts entiers à partir de {a}.', ckErrHrs:'Durée maximale\u00a0: 1 à 8 heures.', stCold:'Réveil par grand froid en cours – plannings en pause',
-      ckNote:'Démarre quand un appareil est en protection contre le froid (il signale une erreur et le pack le plus froid est sous 10 °C), au plus tôt 60 min après le lever du soleil. S’arrête quand l’erreur et le chauffage sont absents depuis 2 min, au plus tard après la durée maximale. Au plus deux fois par jour et par appareil. Pendant ce temps, aucun planning ne commute l’appareil et il n’injecte rien dans la maison. Si le soleil ne suffit pas, le courant vient du réseau jusqu’à la puissance réglée. Pas de démarrage si la batterie est pleine. Pour annuler\u00a0: arrêter la «\u00a0Charge manuelle\u00a0» dans le tableau de bord. Conditions\u00a0: zendash 4.8.0, watchdog actif, appareil surveillé (watch: true). Chaque étape figure dans le journal du proxy.' }
+      ckErrPow:'Puissance de charge\u00a0: watts entiers à partir de {a}.', ckErrHrs:'Durée maximale\u00a0: 1 à 8 heures.', ckErrSun:'Début après le lever du soleil\u00a0: 0 à 60 minutes.', stCold:'Réveil par grand froid en cours – plannings en pause',
+      ckNote:'Expérimental : pas encore testé sur un appareil réel par temps de gel, à surveiller au début. Démarre quand un appareil est en protection contre le froid (il signale une erreur et le pack le plus froid est sous 10 °C), au plus tôt après le délai réglé suivant le lever du soleil (sans position dans le Shelly\u00a0: après 08:00) et seulement jusqu’au coucher. S’arrête quand l’erreur et le chauffage sont absents depuis 2 min, au plus tard après la durée maximale. Au plus deux fois par jour et par appareil. Pendant ce temps, aucun planning ne commute l’appareil et il n’injecte rien dans la maison. Si le soleil ne suffit pas, le courant vient du réseau jusqu’à la puissance réglée. Pas de démarrage si la batterie est pleine. Pour annuler\u00a0: arrêter la «\u00a0Charge manuelle\u00a0» dans le tableau de bord. Conditions\u00a0: zendash 4.8.0, watchdog actif, appareil surveillé (watch: true). Chaque étape figure dans le journal du proxy.' }
   };
   Object.keys(TK).forEach(function(l){ Object.keys(TK[l]).forEach(function(k){ T[l][k] = TK[l][k]; }); });
   Object.keys(TC).forEach(function(l){ Object.keys(TC[l]).forEach(function(k){ T[l][k] = TC[l][k]; }); });
@@ -3388,14 +3402,15 @@ _PAGE = r"""<!DOCTYPE html>
   }
   // ---- Kaelte-Weckruf (ab 7.4.0) ----
   function ckPlan(){
-    if (!plan.coldKick) plan.coldKick = { enabled:false, inputLimit:50, maxHours:4, devices:[] };
+    if (!plan.coldKick) plan.coldKick = { enabled:false, inputLimit:50, maxHours:4, sunOffset:60, devices:[] };
     return plan.coldKick;
   }
   function ckMin(){ return ((S && S.limits) || {}).chargeMin || 50; }
   function ckBad(){
-    var ck = ckPlan(), p = ck.inputLimit, h = ck.maxHours, bad = null;
+    var ck = ckPlan(), p = ck.inputLimit, h = ck.maxHours, o = ck.sunOffset, bad = null;
     if (typeof p !== 'number' || p !== Math.round(p) || p < ckMin()) { bad = ['ckPow', t('ckErrPow', { a:ckMin() })]; if (!ck.enabled) ck.inputLimit = 50; }
     if (typeof h !== 'number' || h !== Math.round(h) || h < 1 || h > 8) { bad = bad || ['ckHrs', t('ckErrHrs')]; if (!ck.enabled) ck.maxHours = 4; }
+    if (typeof o !== 'number' || o !== Math.round(o) || o < 0 || o > 60) { bad = bad || ['ckSun', t('ckErrSun')]; if (!ck.enabled) ck.sunOffset = 60; }
     return ck.enabled ? bad : null;                  // aus: Felder sind verborgen, still auf die Vorgabe
   }
   function ckLine(on, st, ck){
@@ -3404,7 +3419,7 @@ _PAGE = r"""<!DOCTYPE html>
     if (!ck.enabled || !on) return ['dev-state st-lock', t('ckOff')];
     if (dirty) return ['dev-state st-pause', t('cbDirty')];
     if (st.supported === false) return ['dev-state st-warn', t('ckOld')];
-    if (st.cold) return ['dev-state st-pause', t('ckCold') + (st.wait ? ' ' + t('ckW_' + st.wait, { f:(S.coldKick.from || '09:00'), n:st.kicks }) : '')];
+    if (st.cold) return ['dev-state st-pause', t('ckCold') + (st.wait ? ' ' + t('ckW_' + st.wait, { f:S.coldKick.from, o:ck.sunOffset, n:st.kicks }) : '')];
     return ['dev-state st-ok', t('ckOk', { t: tmp ? t('ckTemp', { v:st.temp }) : '' })];
   }
   function renderCold(){
@@ -3414,6 +3429,7 @@ _PAGE = r"""<!DOCTYPE html>
     $('ckPow').min = String(ckMin());
     if (document.activeElement !== $('ckPow')) $('ckPow').value = ck.inputLimit == null ? '' : ck.inputLimit;
     if (document.activeElement !== $('ckHrs')) $('ckHrs').value = ck.maxHours == null ? '' : ck.maxHours;
+    if (document.activeElement !== $('ckSun')) $('ckSun').value = ck.sunOffset == null ? '' : ck.sunOffset;
     stl.forEach(function(st){
       var on = ck.devices.indexOf(st.id) >= 0, ln = ckLine(on, st, ck), run = ln[0] === 'cb-run';
       html += '<div class="dev"><div class="dev-head"><div><div class="dev-name">' + esc(st.label) + '</div>' +
@@ -3483,7 +3499,7 @@ _PAGE = r"""<!DOCTYPE html>
   $('ckSw').addEventListener('click', function(){ if (!plan) return; var ck = ckPlan(); ck.enabled = !ck.enabled; $('ckErr').textContent = ''; setDirty(true); render(); });
   $('ckOpts').addEventListener('input', function(e){
     if (!plan) return;
-    ckPlan()[e.target.id === 'ckPow' ? 'inputLimit' : 'maxHours'] = e.target.value === '' ? null : +e.target.value;
+    ckPlan()[{ ckPow:'inputLimit', ckHrs:'maxHours', ckSun:'sunOffset' }[e.target.id]] = e.target.value === '' ? null : +e.target.value;
     $('ckErr').textContent = ''; setDirty(true);
   });
   $('ckDevs').addEventListener('click', function(e){

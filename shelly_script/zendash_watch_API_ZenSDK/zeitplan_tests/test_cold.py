@@ -107,11 +107,13 @@ def reset(n, plan):
     return sh, log
 
 
-def cplan(on=True, devs=(0,), power=50, hours=4, windows=(), enabled=False, calib=None):
+def cplan(on=True, devs=(0,), power=50, hours=4, windows=(), enabled=False, calib=None, sun=None):
     p = {"enabled": enabled, "outside": "locked", "excluded": [], "windows": list(windows),
          "coldKick": {"enabled": on, "inputLimit": power, "maxHours": hours, "devices": list(devs)}}
     if calib:
         p["calib"] = calib
+    if sun is not None:
+        p["coldKick"]["sunOffset"] = sun
     return p
 
 
@@ -363,10 +365,12 @@ check("13 Kalibrierung startet erst nach dem Weckruf", starts(sh) == [FROM] and 
       [hm(x) for x in starts(sh, "calib")])
 
 # ---------------------------------------------------------------- 14) Pruefung des Plans
-for name, kw in (("49 W", {"power": 49}), ("0 h", {"hours": 0}), ("9 h", {"hours": 9}), ("Geraet -1", {"devs": (-1,)})):
+for name, kw in (("49 W", {"power": 49}), ("0 h", {"hours": 0}), ("9 h", {"hours": 9}), ("Geraet -1", {"devs": (-1,)}),
+                 ("Start -1 min", {"sun": -1}), ("Start 61 min", {"sun": 61}), ("Start 1.5 min", {"sun": 1.5})):
     check("14 %s abgelehnt" % name, z.validate(cplan(**kw))[0] is None)
 p, e = z.validate({"enabled": False, "windows": []})
-check("14 alter Plan: Weckruf aus, kein Geraet", p["coldKick"] == {"enabled": False, "inputLimit": 50, "maxHours": 4, "devices": []})
+check("14 alter Plan: Weckruf aus, kein Geraet", p["coldKick"] == {"enabled": False, "inputLimit": 50, "maxHours": 4, "sunOffset": 60, "devices": []})
+check("14 Plan aus 7.4.0 ohne sunOffset: 60 min", z.validate(cplan())[0]["coldKick"]["sunOffset"] == 60)
 
 # ---------------------------------------------------------------- 15) ohne Standort
 keep, z._location = z._location, None
@@ -374,7 +378,26 @@ sh, log = reset(1, cplan())
 sh.err[0] = 1
 run(sh, 10 * 60)
 check("15 ohne Standort ab 09:00", starts(sh) == [9 * 60], [hm(x) for x in starts(sh)])
+sh, log = reset(1, cplan(sun=30))
+sh.err[0] = 1
+run(sh, 10 * 60)
+check("15 ohne Standort, 30 min: ab 08:30", starts(sh) == [8 * 60 + 30], [hm(x) for x in starts(sh)])
 z._location = keep
+
+# ---------------------------------------------------------------- 16) Start nach Sonnenaufgang einstellbar (ab 7.5.0)
+for off in (0, 30, 60):
+    sh, log = reset(1, cplan(sun=off))
+    sh.err[0] = 1
+    run(sh, FROM - 60 + off + 5)
+    check("16 %d min nach Sonnenaufgang" % off, starts(sh) == [FROM - 60 + off], [hm(x) for x in starts(sh)])
+sh, log = reset(1, cplan(sun=60))
+sh.err[0] = 1
+run(sh, FROM, lambda m, s: z.handle_post(cplan(sun=0)) if m == FROM - 20 else None)
+check("16 Aenderung gilt sofort", starts(sh) == [FROM - 20], [hm(x) for x in starts(sh)])
+sh, log = reset(1, cplan(sun=45))
+sh.err[0] = 1
+run(sh, FROM - 30)
+check("16 Anzeige nennt den eingestellten Start", z._cold_state(z._rt["cfg"])["from"] == hm(FROM - 15), z._cold_state(z._rt["cfg"]))
 
 print("FEHLER:", fails)
 sys.exit(1 if fails else 0)
