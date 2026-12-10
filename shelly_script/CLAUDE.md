@@ -81,7 +81,7 @@ Aufbau: `sn`, `product` → `properties` (Hub) → `packData[]` (je Pack). Gleic
 | `packData[].maxVol`, `minVol` | Zellspannung 0,01 V | 327 = 3,27 V |
 | `packData[].socLevel` | SoC je Pack in % | 30 / 31 |
 | `packNum`, `rssi`, `ts` | Anzahl Packs, WLAN dBm, Unix-Zeit (`ts` nur bis Report `version` 3) | 2, −66 |
-| `is_error` | 1 = Fehlerzustand. Zusammen mit kühlstem Pack (kleinstes `packData[].maxTemp`) bei 0 °C oder darunter: Akku gefroren (zendash API `isError`, ab 4.8.0) | 0 |
+| `is_error` | 1 = Fehlerzustand. Zusammen mit kühlstem Pack (kleinstes `packData[].maxTemp`) unter 10 °C: Kälteschutz. Löst erst bei Frost aus und hält an, bis die Packs wieder warm sind (zendash API `isError`, ab 4.8.0) | 0 |
 
 Werte, deren Bedeutung hier nicht steht, nicht interpretieren – nachfragen oder als unbekannt kennzeichnen.
 

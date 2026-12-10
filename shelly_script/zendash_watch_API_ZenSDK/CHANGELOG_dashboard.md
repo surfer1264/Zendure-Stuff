@@ -8,6 +8,23 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 7.4.0
+
+**Ziel:** Geräte, die im Kälteschutz keinen Solarstrom annehmen (beobachtet am SolarFlow 2400 Pro), wieder zum Heizen bringen.
+
+- **Neu: Kälte-Weckruf** auf `/zeitplan`. Ist ein Gerät im Kälteschutz (`is_error` = 1, kühlstes Akkupack unter 10 °C), lädt der Proxy es kurz mit kleiner Leistung aus dem Netz. Das weckt Heizung und Solar; `acMode` 1 mit 0 W reicht dafür nicht. **Standard: aus, kein Gerät gewählt.**
+- **Start** frühestens 60 min nach Sonnenaufgang (ohne Standort im Shelly ab 09:00) und nur bis Sonnenuntergang. **Ende**, wenn `is_error` und `heatState` 2 min durchgehend 0 sind, spätestens nach der Höchstdauer. Höchstens 2 Weckrufe je Gerät und Tag, mindestens 30 min Abstand. Nach einem Ende von Hand startet an diesem Tag keiner mehr.
+- **Einstellbar:** Ladeleistung (Vorgabe 50 W), Höchstdauer (Vorgabe 4 h) und je Gerät ein Schalter.
+- **Nicht gestartet** wird bei vollem Akku (steht einmal am Tag im Protokoll), laufendem Laden oder laufender Kalibrierung.
+- **Vorrang wie die Auto-Kalibrierung:** Solange er läuft, schaltet kein Plan das Gerät. Danach gilt sofort wieder der Plan, ein verdrängtes Ladefenster wird nachgeholt. Das gilt jetzt auch für die Kalibrierung sofort statt nach bis zu 2 min.
+- **Neustart-fest:** Zustand in der neuen Datei `zendure_coldkick_state.json`. Darin steht auch, ob Entladen und Netzladen vorher erlaubt waren – startet der Dashboard-Shelly zwischendurch neu, bleibt eine Sperre trotzdem erhalten.
+- **Protokoll:** je eine Zeile, wenn der Kälteschutz beginnt, die Heizung angeht, der Kälteschutz endet und bei jedem Start und Ende, immer mit dem kühlsten Akkupack bzw. dem Grund.
+- **Schneeflocke und Diagnose** erscheinen jetzt, solange der Kälteschutz anliegt: `is_error` = 1 und kühlstes Akkupack unter 10 °C (bisher 0 °C oder darunter). Die Geräte melden den Fehler erst bei Frost, halten ihn aber, bis die Akkus wieder warm sind. Der Text heißt überall einfach „Kältewarnung“.
+- Neuer Test `test_cold.py`, alle Zeitplan-Tests bestanden. An einem echten Gerät im Frost noch nicht getestet.
+- Braucht zendash 4.8.0. Home-Assistant-App 7.4.0.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 7.3.0
 
 **Ziel:** Dashboard und Diagnose zeigen, wenn ein Akku gefroren ist.

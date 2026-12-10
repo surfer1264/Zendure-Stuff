@@ -1237,7 +1237,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "7.3.0";
+  const APP_VERSION = "7.4.0";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -1266,7 +1266,7 @@
       helpSocSet: 'Obere Ladegrenze, die gerade am Gerät eingestellt ist (socSet). Das Regel-Script setzt sie nur beim Start auf maxSoc aus der Konfiguration. Weicht sie ab, wurde sie danach von außen geändert (z. B. App oder Home Assistant) – das Gerät lädt dann nur bis zu diesem Wert. Abhilfe: Regel-Script neu starten oder maxSoc in der Konfiguration anpassen.',
       helpMinSoc: 'Untere Entladegrenze, die gerade am Gerät eingestellt ist (minSoc), verglichen mit der Reserve aus der KVS (zdmc_devN_minSoc). Das Regel-Script übernimmt jede Änderung aus der KVS auf das Gerät. Bleibt eine Abweichung länger als etwa eine Minute bestehen, wurde der Wert von außen geändert (z. B. App oder Home Assistant) oder das Regel-Script hat ihn nicht übernommen. Abhilfe: Reserve im Dashboard neu setzen bzw. Regel-Script prüfen.',
       helpHeat: 'Die Heizung des Geräts ist gerade an (heatState = 1).',
-      helpFrost: 'Ein Akku ist unter 0 °C.',
+      helpFrost: 'Kältewarnung',
       helpOg: 'Offgrid-Modus, der gerade am Gerät eingestellt ist (gridOffMode), verglichen mit dem Wert aus der KVS (zdmc_devN_gridOffMode). Das Regel-Script schreibt den Modus nur, wenn sich der KVS-Wert ändert – nicht beim Start und nicht, wenn er in der App geändert wurde. Bleibt eine Abweichung länger als etwa eine Minute bestehen, wurde der Modus von außen geändert oder das Regel-Script hat ihn nicht übernommen. Abhilfe: Regel-Script prüfen bzw. den Modus in der App zurückstellen.',
       helpSocLimit: 'Ladegrenze des Geräts: 0 = frei, 1 = voll (Laden gesperrt), 2 = untere Grenze erreicht (Entladen gesperrt).',
       helpGridReverse: '2 - Überschuss exportieren verboten für das Gerät; 1 - Export erlaubt. Im gridReverseMode „dynamic“ entscheidet der Controller selbstständig über die Einstellung.',
@@ -1392,7 +1392,7 @@
       helpSocSet: 'Upper charge limit currently set on the device (socSet). The control script sets it to maxSoc from the configuration only at startup. If it differs, it was changed externally afterwards (e.g. app or Home Assistant) – the device then only charges up to this value. Fix: restart the control script or adjust maxSoc in the configuration.',
       helpMinSoc: 'Lower discharge limit currently set on the device (minSoc), compared with the reserve from the KVS (zdmc_devN_minSoc). The control script applies every KVS change to the device. If a difference persists for more than about a minute, the value was changed externally (e.g. app or Home Assistant) or the control script did not apply it. Remedy: set the reserve again in the dashboard or check the control script.',
       helpHeat: 'The device’s heater is on at the moment (heatState = 1).',
-      helpFrost: 'A battery is below 0 °C.',
+      helpFrost: 'Cold warning',
       helpOg: 'Off-grid mode currently set on the device (gridOffMode), compared with the value from the KVS (zdmc_devN_gridOffMode). The control script writes the mode only when the KVS value changes – not at startup and not when it was changed in the app. If a difference persists for more than about a minute, the mode was changed externally or the control script did not apply it. Remedy: check the control script or set the mode back in the app.',
       helpSocLimit: 'Charge limit of the device: 0 = free, 1 = full (charging blocked), 2 = lower limit reached (discharge blocked).',
       helpGridReverse: '2 - exporting surplus is blocked for this device; 1 - export allowed. In gridReverseMode "dynamic" the controller decides on this setting by itself.',
@@ -1518,7 +1518,7 @@
       helpSocSet: 'Limite de charge supérieure actuellement réglée sur l’appareil (socSet). Le script de régulation la règle sur maxSoc de la configuration uniquement au démarrage. Si elle diffère, elle a été modifiée de l’extérieur ensuite (p.\u00a0ex. application ou Home Assistant) – l’appareil ne charge alors que jusqu’à cette valeur. Solution\u00a0: redémarrer le script de régulation ou adapter maxSoc dans la configuration.',
       helpMinSoc: 'Limite de décharge inférieure actuellement réglée sur l’appareil (minSoc), comparée à la réserve de la KVS (zdmc_devN_minSoc). Le script de régulation applique chaque modification de la KVS à l’appareil. Si un écart persiste plus d’une minute environ, la valeur a été modifiée de l’extérieur (p.\u00a0ex. application ou Home Assistant) ou le script de régulation ne l’a pas appliquée. Remède\u00a0: régler à nouveau la réserve dans le tableau de bord ou vérifier le script de régulation.',
       helpHeat: 'Le chauffage de l’appareil est actuellement activé (heatState = 1).',
-      helpFrost: 'Une batterie est en dessous de 0 °C.',
+      helpFrost: 'Alerte de froid',
       helpOg: 'Mode hors réseau actuellement réglé sur l’appareil (gridOffMode), comparé à la valeur de la KVS (zdmc_devN_gridOffMode). Le script de régulation n’écrit le mode que lorsque la valeur KVS change – ni au démarrage, ni lorsqu’il a été modifié dans l’application. Si un écart persiste plus d’une minute environ, le mode a été modifié de l’extérieur ou le script de régulation ne l’a pas appliqué. Remède\u00a0: vérifier le script de régulation ou remettre le mode dans l’application.',
       helpSocLimit: 'Limite de charge de l’appareil\u00a0: 0 = libre, 1 = pleine (charge bloquée), 2 = limite basse atteinte (décharge bloquée).',
       helpGridReverse: '2 - exportation du surplus interdite pour l’appareil\u00a0; 1 - exportation autorisée. En gridReverseMode «\u00a0dynamic\u00a0», le contrôleur décide lui-même de ce réglage.',
@@ -1693,7 +1693,7 @@
     setPlan: 'Zeitplan', setPlanHint: 'Lade- und Entladefenster festlegen',
     setKeys: 'Tastenkürzel', setKeysHint: 'Z Zeitplan · T Details · O Übersicht · ? Hilfe',
     kbHelp: 'Tasten: Z Zeitplan · T Details · O Übersicht · Esc Menü schließen', kbNoPlan: 'Zeitplan nicht verfügbar',
-    planFree: 'Plan · {m} {w}', planCharge: 'Plan · lädt {w}', planChargeSoc: 'Plan · lädt bis {s} %, längstens {w}', planChargeW: 'Plan · lädt mit {p} W {w}', planChargeSocW: 'Plan · lädt mit {p} W bis {s} %, längstens {w}', planZero: 'Nulleinspeisung', planFixedW: 'fix {p} W', planLocked: 'Plan · gesperrt {w}', planManual: 'Plan · pausiert {w} (manuelles Laden)', planCalib: 'Kalibrierung läuft – lädt auf 100 % (seit {t}{s})', planCalibSoc: ', jetzt {v} %',
+    planFree: 'Plan · {m} {w}', planCharge: 'Plan · lädt {w}', planChargeSoc: 'Plan · lädt bis {s} %, längstens {w}', planChargeW: 'Plan · lädt mit {p} W {w}', planChargeSocW: 'Plan · lädt mit {p} W bis {s} %, längstens {w}', planZero: 'Nulleinspeisung', planFixedW: 'fix {p} W', planLocked: 'Plan · gesperrt {w}', planManual: 'Plan · pausiert {w} (manuelles Laden)', planCalib: 'Kalibrierung läuft – lädt auf 100 % (seit {t}{s})', planCalibSoc: ', jetzt {v} %', planCold: 'Plan · pausiert – Kälte-Weckruf läuft (seit {t}{s})', planColdT: ', kühlstes Akkupack {v} °C',
     planFull: 'Plan · pausiert {w} (Akku voll)', planVolt: 'Plan · wartet auf Zellspannung', planHand: 'von Hand · {w}',
     planUnknown: 'Plan · greift ab {t}', planUntil: 'bis {t}', planUntilTomorrow: 'bis morgen {t}', planUntilDay: 'bis {d} {t}',
     planDays: 'Mo,Di,Mi,Do,Fr,Sa,So', planTitle: 'Zeitplan öffnen', planNoWd: 'Plan · schaltet nicht (Watchdog aus)', planOffline: 'Plan · Gerät offline',
@@ -1720,7 +1720,7 @@
     chipOff: 'Aus', chipMax: 'Max',
     ogOff: 'Aus', ogOn: 'Ein', ogEco: 'Öko', ogOffDesc: 'Steckdose stromlos', ogOnDesc: 'Dauerhaft eingeschaltet', ogEcoDesc: 'Soll sich bei Leerlauf selbst abschalten',
     ogHw: 'Am Gerät: {m}', ogNoKvs: 'noch nicht in der KVS – das Regel-Script ändert am Gerät nichts',
-    plainOg: 'Offgrid am Gerät {m}', flagOgDiff: 'abweichend, KVS {kvs}', techOg: 'Offgrid KVS / Gerät', techPackLow: 'Kühlstes Pack', frostOn: 'Akku unter 0 °C', heatOn: 'Heizung an', heatOff: 'Heizung aus',
+    plainOg: 'Offgrid am Gerät {m}', flagOgDiff: 'abweichend, KVS {kvs}', techOg: 'Offgrid KVS / Gerät', techPackLow: 'Kühlstes Pack', frostOn: 'Kältewarnung', heatOn: 'Heizung an', heatOff: 'Heizung aus',
     diagLink: 'Diagnose', diagTitle: 'Selbstcheck und Diagnose für den Support',
     flagDischargeOff: 'Entladen gesperrt', byVolt: 'Spannungssperre', byPlan: 'Zeitplan', byDash: 'von Hand', byExt: 'extern (z. B. Home Assistant)',
     flagCellLow: 'Zelle unter Warnschwelle ({v} V < {w} V)', planVoltLock: 'Plan · Spannungssperre',
@@ -1733,7 +1733,7 @@
     setPlan: 'Schedule', setPlanHint: 'Set charge and discharge windows',
     setKeys: 'Keyboard shortcuts', setKeysHint: 'Z schedule · T details · O overview · ? help',
     kbHelp: 'Keys: Z schedule · T details · O overview · Esc close menu', kbNoPlan: 'Schedule not available',
-    planFree: 'Schedule · {m} {w}', planCharge: 'Schedule · charging {w}', planChargeSoc: 'Schedule · charging to {s} %, at most {w}', planChargeW: 'Schedule · charging at {p} W {w}', planChargeSocW: 'Schedule · charging at {p} W to {s} %, at most {w}', planZero: 'zero feed-in', planFixedW: 'fixed {p} W', planLocked: 'Schedule · blocked {w}', planManual: 'Schedule · paused {w} (manual charging)', planCalib: 'Calibration running – charging to 100 % (since {t}{s})', planCalibSoc: ', now {v} %',
+    planFree: 'Schedule · {m} {w}', planCharge: 'Schedule · charging {w}', planChargeSoc: 'Schedule · charging to {s} %, at most {w}', planChargeW: 'Schedule · charging at {p} W {w}', planChargeSocW: 'Schedule · charging at {p} W to {s} %, at most {w}', planZero: 'zero feed-in', planFixedW: 'fixed {p} W', planLocked: 'Schedule · blocked {w}', planManual: 'Schedule · paused {w} (manual charging)', planCalib: 'Calibration running – charging to 100 % (since {t}{s})', planCalibSoc: ', now {v} %', planCold: 'Schedule · paused – cold wake-up running (since {t}{s})', planColdT: ', coolest battery pack {v} °C',
     planFull: 'Schedule · paused {w} (battery full)', planVolt: 'Schedule · waiting for cell voltage', planHand: 'manual change · {w}',
     planUnknown: 'Schedule · takes over {t}', planUntil: 'until {t}', planUntilTomorrow: 'until tomorrow {t}', planUntilDay: 'until {d} {t}',
     planDays: 'Mon,Tue,Wed,Thu,Fri,Sat,Sun', planTitle: 'Open schedule', planNoWd: 'Schedule · not switching (watchdog off)', planOffline: 'Schedule · device offline',
@@ -1760,7 +1760,7 @@
     chipOff: 'Off', chipMax: 'Max',
     ogOff: 'Off', ogOn: 'On', ogEco: 'Eco', ogOffDesc: 'Socket without power', ogOnDesc: 'Always on', ogEcoDesc: 'Should switch itself off when idle',
     ogHw: 'On device: {m}', ogNoKvs: 'not in the KVS yet – the control script leaves the device unchanged',
-    plainOg: 'Off-grid on device {m}', flagOgDiff: 'differs, KVS {kvs}', techOg: 'Off-grid KVS / device', techPackLow: 'Coolest pack', frostOn: 'battery below 0 °C', heatOn: 'heater on', heatOff: 'heater off',
+    plainOg: 'Off-grid on device {m}', flagOgDiff: 'differs, KVS {kvs}', techOg: 'Off-grid KVS / device', techPackLow: 'Coolest pack', frostOn: 'cold warning', heatOn: 'heater on', heatOff: 'heater off',
     diagLink: 'Diagnostics', diagTitle: 'Self-check and diagnostics for support',
     flagDischargeOff: 'discharge disabled', byVolt: 'voltage lock', byPlan: 'schedule', byDash: 'by hand', byExt: 'external (e.g. Home Assistant)',
     flagCellLow: 'cell below warning threshold ({v} V < {w} V)', planVoltLock: 'Schedule · voltage lock',
@@ -1773,7 +1773,7 @@
     setPlan: 'Planning', setPlanHint: 'Définir les plages de charge et de décharge',
     setKeys: 'Raccourcis clavier', setKeysHint: 'Z planning · T détails · O vue d’ensemble · ? aide',
     kbHelp: 'Touches : Z planning · T détails · O vue d’ensemble · Échap fermer le menu', kbNoPlan: 'Planning non disponible',
-    planFree: 'Planning · {m} {w}', planCharge: 'Planning · charge {w}', planChargeSoc: 'Planning · charge jusqu’à {s} %, au plus {w}', planChargeW: 'Planning · charge à {p} W {w}', planChargeSocW: 'Planning · charge à {p} W jusqu’à {s} %, au plus {w}', planZero: 'injection zéro', planFixedW: 'fixe {p} W', planLocked: 'Planning · bloqué {w}', planManual: 'Planning · en pause {w} (charge manuelle)', planCalib: 'Calibrage en cours – charge jusqu’à 100 % (depuis {t}{s})', planCalibSoc: ', maintenant {v} %',
+    planFree: 'Planning · {m} {w}', planCharge: 'Planning · charge {w}', planChargeSoc: 'Planning · charge jusqu’à {s} %, au plus {w}', planChargeW: 'Planning · charge à {p} W {w}', planChargeSocW: 'Planning · charge à {p} W jusqu’à {s} %, au plus {w}', planZero: 'injection zéro', planFixedW: 'fixe {p} W', planLocked: 'Planning · bloqué {w}', planManual: 'Planning · en pause {w} (charge manuelle)', planCalib: 'Calibrage en cours – charge jusqu’à 100 % (depuis {t}{s})', planCalibSoc: ', maintenant {v} %', planCold: 'Planning · en pause – réveil par grand froid en cours (depuis {t}{s})', planColdT: ', pack le plus froid {v} °C',
     planFull: 'Planning · en pause {w} (batterie pleine)', planVolt: 'Planning · attend la tension de cellule', planHand: 'modifié à la main · {w}',
     planUnknown: 'Planning · actif {t}', planUntil: 'jusqu’à {t}', planUntilTomorrow: 'jusqu’à demain {t}', planUntilDay: 'jusqu’à {d} {t}',
     planDays: 'lun,mar,mer,jeu,ven,sam,dim', planTitle: 'Ouvrir le planning', planNoWd: 'Planning · ne commute pas (watchdog arrêté)', planOffline: 'Planning · appareil hors ligne',
@@ -1800,7 +1800,7 @@
     chipOff: 'Arrêt', chipMax: 'Max',
     ogOff: 'Arrêt', ogOn: 'Marche', ogEco: 'Éco', ogOffDesc: 'Prise hors tension', ogOnDesc: 'Toujours allumée', ogEcoDesc: 'Devrait s’éteindre d’elle-même en l’absence de charge',
     ogHw: 'Sur l’appareil\u00a0: {m}', ogNoKvs: 'pas encore dans la KVS – le script de régulation ne modifie pas l’appareil',
-    plainOg: 'Hors réseau sur l’appareil {m}', flagOgDiff: 'différent, KVS {kvs}', techOg: 'Hors réseau KVS / appareil', techPackLow: 'Pack le plus frais', frostOn: 'batterie sous 0 °C', heatOn:'chauffage activé', heatOff: 'chauffage désactivé',
+    plainOg: 'Hors réseau sur l’appareil {m}', flagOgDiff: 'différent, KVS {kvs}', techOg: 'Hors réseau KVS / appareil', techPackLow: 'Pack le plus frais', frostOn: 'alerte de froid', heatOn:'chauffage activé', heatOff: 'chauffage désactivé',
     diagLink: 'Diagnostic', diagTitle: 'Autocontrôle et diagnostic pour le support',
     flagDischargeOff: 'décharge désactivée', byVolt: 'blocage tension', byPlan: 'planning', byDash: 'à la main', byExt: 'externe (p. ex. Home Assistant)',
     flagCellLow: 'cellule sous le seuil d’alerte ({v}\u00a0V < {w}\u00a0V)', planVoltLock: 'Planning · blocage tension',
@@ -3740,6 +3740,14 @@
         el.hidden = false;
         return;
       }
+      // Kaelte-Weckruf (ab 7.4.0): ebenso
+      const cold = s && s.coldKick ? (s.coldKick.devices || []).find(function(x){ return x.id === d.id && x.running; }) : null;
+      if (cold) {
+        const pt = typeof d.packTempLow === 'number' ? d.packTempLow : cold.temp;
+        el.innerHTML = '<span class="pl-cal" role="status">❄ ' + t('planCold', { t: String(cold.since || '').replace(/[^0-9:]/g, ''), s: typeof pt === 'number' ? t('planColdT', { v: pt }) : '' }) + '</span>';
+        el.hidden = false;
+        return;
+      }
       let dv = s && s.active ? (s.devices || []).find(function(x){ return x.id === d.id; }) : null;
       if (!dv || dv.state === 'off' || dv.state === 'empty' || dv.state === 'excluded' || dv.state === 'nowatch') { el.hidden = true; return; }
       // Der Proxy erkennt "von Hand" erst bei seiner Pruefung (alle 2 min).
@@ -4134,13 +4142,14 @@
     el.setAttribute('aria-label', t('heatOn'));
   }
 
-  // Schneeflocke hinter dem Geraetenamen: Frost = Geraet meldet Fehler
-  // (is_error 1) und kuehlstes Pack bei 0 °C oder darunter (ab Script 4.8.0)
+  // Schneeflocke hinter dem Geraetenamen: Kaelteschutz = Geraet meldet
+  // Fehler (is_error 1, loest unter etwa 0 °C aus und haelt an, bis die Packs warm
+  // sind) und kuehlstes Pack unter 10 °C (ab Script 4.8.0)
   function renderFrost(d){
     const el = document.getElementById('frost-' + d.id);
     if (!el) return;
     el.hidden = !(d.online && !staleData && d.isError === 1 &&
-                  typeof d.packTempLow === 'number' && d.packTempLow <= 0);
+                  typeof d.packTempLow === 'number' && d.packTempLow < 10);
     el.setAttribute('aria-label', t('frostOn'));
   }
 

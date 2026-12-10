@@ -21,7 +21,7 @@ Browser  ──►  Proxy (PC/NAS/HA/Raspi)  ──►  Dashboard-Shelly (zenDas
 ```
 
 !!! danger "❗ Für Zeitplan und ThingSpeak/ThingsBoard muss der Proxy IMMER laufen"
-    **Zeitplan** (Lade- und Entladefenster, Auto-Kalibrierung, minSoc-Reserve) und der Upload zu **ThingSpeak/ThingsBoard** laufen im Proxy, nicht auf den Shellys.
+    **Zeitplan** (Lade- und Entladefenster, Auto-Kalibrierung, minSoc-Reserve, Kälte-Weckruf) und der Upload zu **ThingSpeak/ThingsBoard** laufen im Proxy, nicht auf den Shellys.
 
     **Ist der Proxy aus, schaltet der Zeitplan nicht mehr.** Der zuletzt geschriebene Zustand bleibt einfach stehen – z. B. „Entladen gesperrt“ oder ein Laden aus dem Netz, das dann erst bei 100 % endet. Hochgeladen wird in der Zeit nichts.
 
@@ -85,7 +85,7 @@ Der Umschalter **Geräte | Energiefluss** wechselt die Ansicht. Der runde Knopf 
 
 | Bereich | Inhalt |
 | --- | --- |
-| **Kopf** | Name, Online-Punkt, Flamme bei eingeschalteter Heizung (`heatState` = 1), Schneeflocke, wenn ein Akku bei 0 °C oder darunter ist und das Gerät einen Fehler meldet (`is_error` = 1, ab zendash 4.8.0). Zustand am AC-Anschluss: „speist ein“, „bezieht vom Netz“, „Offgrid“ (nur Offgrid-Ausgang ≥ 5 W), „Bereitschaft“ (PV kann dabei laden). Bei Störung „nicht erreichbar“ bzw. „veraltet“ |
+| **Kopf** | Name, Online-Punkt, Flamme bei eingeschalteter Heizung (`heatState` = 1), Schneeflocke, solange das Gerät im Kälteschutz ist, weil ein Akku unter 0 °C war (`is_error` = 1 und kühlstes Akkupack unter 10 °C, ab zendash 4.8.0). Zustand am AC-Anschluss: „speist ein“, „bezieht vom Netz“, „Offgrid“ (nur Offgrid-Ausgang ≥ 5 W), „Bereitschaft“ (PV kann dabei laden). Bei Störung „nicht erreichbar“ bzw. „veraltet“ |
 | **Leistung** | Leistung am AC-Anschluss |
 | **Ladebalken** | Ladestand (SOC). Schraffiert: unter der Reserve (`minSoc`) und über der Ladegrenze. Darunter Arbeitsfenster, z. B. `Bereich 15–100 %`, und nutzbarer Anteil. Rechts „100 %: vor N Tagen“, Antippen zeigt das Datum ([Letzte Vollladung](readme.md#letzte-vollladung)) |
 | **Werte** | PV, Akku (+ lädt, − entlädt) und Offgrid. Darunter Temperatur und schwächste Zelle |
@@ -175,7 +175,7 @@ Betriebsart je Fenster:
 - Der Plan läuft im Proxy nach dessen Uhrzeit. Bei mehr als 3 min Abweichung zur Uhr des Handys erscheint ein Hinweis. Ist der Proxy aus, bleibt der letzte Zustand stehen.
 - Geschrieben werden nur `zdmc_devN_dischargeAllowed` und `zdmc_dischargeFixed`, im Ladefenster zusätzlich `zdmc_devN_reverse` und `zdmc_devN_inputLimit`, mit minSoc-Reserve `zdmc_devN_minSoc`. Zwischen den Planzeiten prüft der Proxy alle 2 min, während eines Ladefensters jede Minute, mit den Werten, die ohnehin abgefragt werden.
 - Die Fix-Leistung gilt für alle Geräte, die entladen dürfen, auch für solche, die dem Plan nicht folgen. Lädt ein Gerät aus Überschuss, verteilt sich die Fix-Leistung auf die übrigen.
-- Speicherort: `zendure_schedule_config.json` neben der Proxy-Konfiguration (Home Assistant: `/data`), dazu `zendure_minsoc_state.json` (zuletzt angewendeter Monat der minSoc-Reserve) und `zendure_calib_state.json` (laufende Auto-Kalibrierung).
+- Speicherort: `zendure_schedule_config.json` neben der Proxy-Konfiguration (Home Assistant: `/data`), dazu `zendure_minsoc_state.json` (zuletzt angewendeter Monat der minSoc-Reserve) und `zendure_calib_state.json` (laufende Auto-Kalibrierung) und `zendure_coldkick_state.json` (Kälte-Weckruf).
 
 **minSoc-Reserve** (ab 6.4.0):
 
@@ -197,6 +197,18 @@ Betriebsart je Fenster:
 - **Nicht gestartet** wird bei Ladegrenze am Gerät (`socSet`) unter 100 %, ohne Watchdog bzw. ohne `watch: true` und bei schon vollem Akku. Läuft gerade ein manuelles Laden, wartet die Kalibrierung, bis es endet.
 - Der Zustand liegt in `zendure_calib_state.json`. Nach einem Proxy-Neustart setzt der Proxy eine laufende Kalibrierung fort (bzw. startet sie neu, wenn das Gerät zwischendurch aufgehört hat zu laden).
 - Jeder Schritt steht im Proxy-Protokoll, z. B. `[zeitplan] SF800: Kalibrierung faellig (zuletzt voll vor 14 Tagen) - aus dem Plan genommen, Laden mit 800 W` und `… Kalibrierung fertig (Akku voll nach 5 h 12 min) - zurueck im Plan`.
+
+**Kälte-Weckruf** (ab 7.4.0, braucht zendash 4.8.0):
+
+- **Wofür:** Einige Geräte, beobachtet am SolarFlow 2400 Pro, nehmen im Kälteschutz keinen Solarstrom an und heizen deshalb auch nicht. Ein kurzes Laden aus dem Netz weckt Heizung und Solar. Geräte, die mit der ersten Sonne von selbst heizen, brauchen das nicht.
+- Eigener Abschnitt auf `/zeitplan`, **ab Werk aus**: Schalter, Ladeleistung (Vorgabe 50 W), Höchstdauer (Vorgabe 4 h) und je Gerät ein Schalter. Läuft auch bei ausgeschaltetem Zeitplan.
+- **Start:** wenn das Gerät im Kälteschutz ist (`is_error` = 1 und kühlstes Akkupack unter 10 °C, wie bei der Schneeflocke), frühestens 60 min nach Sonnenaufgang und nur bis Sonnenuntergang. Ohne Standort im Shelly gilt 09:00 bis 18:00.
+- **Ende:** wenn Fehler und Heizung 2 min durchgehend aus sind, spätestens nach der Höchstdauer. Liegt der Kälteschutz dann noch an, folgt nach 30 min ein zweiter Weckruf. Mehr als zwei je Gerät und Tag gibt es nicht.
+- **Vorrang:** Solange er läuft, schaltet kein Plan das Gerät, und es speist nichts ins Haus ein, auch keinen Solarstrom. Danach gilt sofort wieder der Plan.
+- **Netzbezug:** Reicht die Sonne nicht, kommt der Strom bis zur eingestellten Leistung aus dem Netz oder aus einem anderen Speicher.
+- **Nicht gestartet** wird bei vollem Akku, laufendem Laden oder laufender Kalibrierung und ohne Watchdog bzw. ohne `watch: true`.
+- **Abbrechen:** im Dashboard „Manuelles Laden“ beenden. An diesem Tag startet dann keiner mehr.
+- Jeder Schritt steht im Proxy-Protokoll, z. B. `[zeitplan] Kaelte-Weckruf SF2400: gestartet (1/2 heute), Laden mit 50 W, kuehlstes Pack 0 Grad - aus dem Plan genommen`.
 
 ### Was du einstellen kannst
 

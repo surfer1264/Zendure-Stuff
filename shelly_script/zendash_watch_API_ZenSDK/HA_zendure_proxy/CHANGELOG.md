@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 7.4.0.0
+
+- Zeitplan: Kälte-Weckruf – weckt Heizung und Solar, wenn ein Gerät im Kälteschutz keinen Solarstrom annimmt; Standard aus, neue Datei `zendure_coldkick_state.json` in `/data`. Schneeflocke und Diagnose-Befund bleiben stehen, solange der Kälteschutz anliegt (siehe Changelog Dashboard und Proxy 7.4.0, braucht zendash 4.8.0)
+
 ## 7.3.0.0
 
 - Schneeflocke im Dashboard und Befund in der Diagnose, wenn ein Akku bei 0 °C oder darunter ist und das Gerät einen Fehler meldet (siehe Changelog Dashboard und Proxy 7.3.0)

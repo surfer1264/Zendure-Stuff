@@ -96,6 +96,24 @@ minSoc-Reserve (minSoC je Kalendermonat):
     zwei SolarFlows gleichzeitig wegen der minSoc-Reserve.
   - Jeder Schritt steht im Log ([zeitplan] minSoc-Reserve ...).
 
+Kaelte-Weckruf (ab 7.4.0):
+  - Im Plan unter "coldKick": {"enabled", "inputLimit" (W), "maxHours",
+    "devices": [ids]}. Standard aus, kein Geraet gewaehlt. Unabhaengig vom
+    Ein/Aus des Zeitplans, braucht Watchdog, watch:true und zendash 4.8.0.
+  - Anlass: Im Kaelteschutz (is_error 1) laesst z. B. der SolarFlow 2400 Pro
+    keine PV zu, also heizt er auch nicht. Kurzes Laden aus dem Netz weckt
+    Heizung und PV. acMode 1 mit 0 W reicht dafuer nicht (getestet).
+  - Start: isError 1 und packTempLow unter COLD_TEMP_C, zwischen
+    Sonnenaufgang + 60 min und Sonnenuntergang. Nicht bei manuellem Laden,
+    Ladefenster, Kalibrierung oder vollem Akku (socLimit 1).
+  - Geladen wird wie "Manuelles Laden" mit inputLimit; das Geraet ist so
+    lange fuer alle Plaene nicht vorhanden (wie in der Kalibrierung).
+  - Ende: isError 0 und heatState 0, beides COLD_CLEAR_MIN durchgehend,
+    sonst nach maxHours. Hoechstens COLD_PER_DAY je Geraet und Tag mit
+    COLD_PAUSE_MIN Abstand, nach einem Ende von Hand heute keiner mehr.
+  - Der Vorzustand der Schalter steht in COLD_FILE: zendash merkt ihn sich
+    nur im Arbeitsspeicher und gaebe nach einem Neustart alles frei.
+
 Massgeblich ist die Uhrzeit des Rechners, auf dem der Proxy laeuft.
 Endpunkte (im Proxy verdrahtet): GET /zeitplan (Seite), GET /schedule
 (Plan + Zustand), POST /schedule (Plan speichern, nur JSON).
@@ -112,11 +130,13 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "7.3.0"
+VERSION = "7.4.0"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
 CALIB_FILE = "zendure_calib_state.json"          # laufende Kalibrierung (ab 6.7.0)
+
+COLD_FILE = "zendure_coldkick_state.json"        # Kaelte-Weckruf (ab 7.4.0)
 
 LOG = True
 _say = print            # vom Proxy gesetzt
@@ -152,6 +172,17 @@ CALIB_DAYS_MIN, CALIB_DAYS_MAX = 5, 29   # Abstand der Auto-Kalibrierung (ab 6.7
 CALIB_MAX_H = 12        # Sicherheitsabbruch, wenn das Geraet nicht voll wird
 CALIB_START_TRIES = 5   # Startversuche, bis aufgegeben wird
 
+# Kaelte-Weckruf (ab 7.4.0)
+COLD_TEMP_C = 10        # kuehlstes Pack darunter + is_error 1 = Kaelteschutz (wie Dashboard und Diagnose)
+COLD_POWER_W = 50       # Vorgabe fuer inputLimit
+COLD_MAX_H = 4          # Vorgabe der Sicherheitsgrenze
+COLD_MAX_H_LIMIT = 8    # groesste einstellbare Sicherheitsgrenze
+COLD_SUN_OFFSET_MIN = 60    # fruehester Start nach Sonnenaufgang
+COLD_FALLBACK_MIN = 9 * 60  # fruehester Start ohne Standort
+COLD_PER_DAY = 2        # Weckrufe je Geraet und Tag
+COLD_PAUSE_MIN = 30     # Abstand zwischen zwei Weckrufen
+COLD_CLEAR_MIN = 2      # so lange muessen isError und heatState 0 sein
+
 MINSOC_MIN = 10        # wie im Regel-Script
 SOC_GAP = 5            # Mindestabstand minSoc/maxSoc, wie im Regel-Script
 MINSOC_TRIES = 5       # Versuche je Geraet und Monatswechsel
@@ -168,7 +199,8 @@ _thread = None
 
 PLAN = {"enabled": False, "outside": "locked", "windows": [], "excluded": [],
         "minSoc": {"enabled": False, "values": list(MINSOC_DEFAULT)},
-        "calib": {"enabled": False, "start": "01:00", "serial": False, "devices": []}}
+        "calib": {"enabled": False, "start": "01:00", "serial": False, "devices": []},
+        "coldKick": {"enabled": False, "inputLimit": COLD_POWER_W, "maxHours": COLD_MAX_H, "devices": []}}
 
 # Laufzeitzustand, nur im Speicher
 _rt = {
@@ -187,7 +219,7 @@ _rt = {
     "no_watchdog": False,   # Watchdog aus: Plan schaltet nicht
     "kvs_bad": None,        # monotonic seit "KVS nicht lesbar" (ab 6.6.1)
     "hand_at": {},          # id -> monotonic der letzten Dashboard-Eingabe (ab 6.6.1)
-    "calib_back": set(),    # Kalibrierung vorbei: wie an einer Planzeit schalten (ab 6.7.0)
+    "calib_back": set(),    # Kalibrierung bzw. Kaelte-Weckruf vorbei: wie an einer Planzeit schalten (ab 6.7.0)
 }
 
 # Auto-Kalibrierung (ab 6.7.0): run und tried/act werden gespeichert
@@ -196,6 +228,18 @@ _cal = {
     "tried": {},            # id -> "JJJJ-MM-TT": heute schon gestartet/abgebrochen/gepruefte Huerde
     "act": {},              # id -> "JJJJ-MM-TT": eingeschaltet am (Zaehlbeginn ohne lastFull)
     "noted": {},            # id -> "JJJJ-MM-TT": "wartet" schon gemeldet (nur im Speicher)
+}
+
+# Kaelte-Weckruf (ab 7.4.0): run und days werden gespeichert
+_cold = {
+    "run": {},              # id -> {"since", "phase": start|run|stop, "pre", "why", "tries", "clear", "cw", "fixpre"}
+    "days": {},             # id -> {"d": "JJJJ-MM-TT", "n": Weckrufe, "end": epoch, "block": heute keiner mehr}
+    "seen": {},             # id -> {"cold", "heat"}: zuletzt protokollierter Zustand
+    "why": {},              # id -> Grund, warum (noch) nicht gestartet wird
+    "noted": {},            # id -> "JJJJ-MM-TT": "Akku voll" schon gemeldet
+    "sun": None,            # (Datum, (von, bis, True)) aus dem Standort
+    "last": -1e9,           # monotonic des letzten Pruefens
+    "err": False,
 }
 
 # minSoc-Reserve: Laufzeitzustand ("applied" wird gespeichert)
@@ -477,8 +521,23 @@ def validate(data):
             dv_out.append({"id": i, "on": x["on"], "days": dd})
         dv_out.sort(key=lambda x: x["id"])
         cb_out = {"enabled": cb["enabled"], "start": st, "serial": serial, "devices": dv_out}
+    ck = data.get("coldKick")
+    if ck is None:
+        ck_out = cold_default()
+    else:
+        if not isinstance(ck, dict) or not isinstance(ck.get("enabled"), bool):
+            return None, "Kaelte-Weckruf ungueltig"
+        il, mh, cd = ck.get("inputLimit", COLD_POWER_W), ck.get("maxHours", COLD_MAX_H), ck.get("devices", [])
+        if not (isinstance(il, int) and not isinstance(il, bool) and CHARGE_MIN_W <= il <= MAX_POWER):
+            return None, "Kaelte-Weckruf: Ladeleistung ungueltig (ab {} W)".format(CHARGE_MIN_W)
+        if not (isinstance(mh, int) and not isinstance(mh, bool) and 1 <= mh <= COLD_MAX_H_LIMIT):
+            return None, "Kaelte-Weckruf: Sicherheitsgrenze 1 bis {} Stunden".format(COLD_MAX_H_LIMIT)
+        if not (isinstance(cd, list) and len(cd) <= MAX_DEVICES and
+                all(isinstance(i, int) and not isinstance(i, bool) and 0 <= i < MAX_DEVICES for i in cd)):
+            return None, "Kaelte-Weckruf: Geraeteliste ungueltig"
+        ck_out = {"enabled": ck["enabled"], "inputLimit": il, "maxHours": mh, "devices": sorted(set(cd))}
     return {"enabled": enabled, "outside": outside, "windows": out, "excluded": ex, "minSoc": ms_out,
-            "calib": cb_out}, None
+            "calib": cb_out, "coldKick": ck_out}, None
 
 
 # ---------------------------------------------------------------
@@ -526,6 +585,9 @@ def handle_post(data):
         new_ms = plan["minSoc"]
         ms_changed = new_ms != old_ms
         cb_changed = plan["calib"] != (PLAN.get("calib") or calib_default())
+        ck_changed = plan["coldKick"] != (PLAN.get("coldKick") or cold_default())
+        if ck_changed:
+            _cold["last"] = -1e9                 # gleich pruefen
         if new_ms["enabled"] and (not old_ms.get("enabled") or new_ms["values"] != old_ms.get("values")):
             _ms["apply_now"] = True              # eingeschaltet oder Werte geaendert: sofort
         if not new_ms["enabled"]:
@@ -543,6 +605,8 @@ def handle_post(data):
         _note("minSoc-Reserve gespeichert: " + minsoc_describe(plan))
     if cb_changed:
         _note("Kalibrierung gespeichert: " + calib_describe(plan))
+    if ck_changed:
+        _note("Kaelte-Weckruf gespeichert: " + cold_describe(plan))
     _wake.set()
     return True, None
 
@@ -790,7 +854,8 @@ def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=(), notes=None,
     Protokollzeilen (id, art, n). busy: Geraete, die das Ladefenster noch
     als ladend fuehrt (ab 6.6.1) - gelten hier als manuell. hand: Geraete mit
     frischer Eingabe im Dashboard - Abweichung gilt sofort als von Hand.
-    skip: Geraete in der Kalibrierung (ab 6.7.0) - wie ausgenommen."""
+    skip: Geraete in der Kalibrierung (ab 6.7.0) bzw. im Kaelte-Weckruf
+    (ab 7.4.0) - wie ausgenommen."""
     writes = {}
     edge_all = edge
     wd = cfg.get("watchdog") or {}
@@ -1360,7 +1425,7 @@ def tick():
         # Laden: jede Minute pruefen (Ziel-SoC, Ende, offener Start)
         charging = any(r["st"] in ("wait", "run", "stop", "ended", "fix") for r in _rt["charge"].values())
         due = time.monotonic() - _rt["last_check"] >= CHECK_S - 5
-        if not (edge or due or retry or charging or prev is None):
+        if not (edge or due or retry or charging or prev is None or _rt["calib_back"]):
             return                                   # zwischen den Planzeiten: alle zwei Minuten
     try:
         cfg = _config(CACHE_EDGE_S if edge else CACHE_CONFIG_S)
@@ -1393,7 +1458,7 @@ def tick():
         now = time.monotonic()
         hand = set(i for i, t in _rt["hand_at"].items() if now - t < HAND_S)
         _rt["hand_at"] = {i: _rt["hand_at"][i] for i in hand}
-        skip = set(_cal["run"])                      # Kalibrierung: fuer alle Plaene nicht vorhanden
+        skip = set(_cal["run"]) | set(_cold["run"])  # Kalibrierung, Kaelte-Weckruf: fuer alle Plaene nicht vorhanden
         back, _rt["calib_back"] = _rt["calib_back"], set()
         start, stop, reedge = evaluate_charge(cfg, status, mode, edge, restart,
                                               follow_ids(plan, cfg) - skip, _rt["charge"], notes, hand)
@@ -1478,12 +1543,16 @@ def _num(v):
 
 
 def sunset_minute(day, lat, lon):
-    """Sonnenuntergang (Ortszeit des Rechners) als Minute des Tages, None bei
+    return sun_minute(day, lat, lon)
+
+
+def sun_minute(day, lat, lon, rise=False):
+    """Sonnenuntergang bzw. mit rise Sonnenaufgang (Ortszeit des Rechners) als Minute des Tages, None bei
     Polartag/-nacht. Wie im Dashboard: Almanac for Computers, Zenit 90,833
     Grad, genau auf etwa 1-2 Minuten."""
     r = math.pi / 180
     n = day.timetuple().tm_yday
-    t = n + (18 - lon / 15) / 24
+    t = n + ((6 if rise else 18) - lon / 15) / 24
     M = 0.9856 * t - 3.289
     L = (M + 1.916 * math.sin(M * r) + 0.020 * math.sin(2 * M * r) + 282.634) % 360
     RA = (math.atan(0.91764 * math.tan(L * r)) / r) % 360
@@ -1493,7 +1562,8 @@ def sunset_minute(day, lat, lon):
     cos_h = (math.cos(90.833 * r) - sin_dec * math.sin(lat * r)) / (cos_dec * math.cos(lat * r))
     if cos_h > 1 or cos_h < -1:
         return None
-    H = (math.acos(cos_h) / r) / 15
+    H = math.acos(cos_h) / r
+    H = (360 - H if rise else H) / 15
     T = H + RA - 0.06571 * t - 6.622
     ut = (T - lon / 15) % 24
     utc = datetime.datetime(day.year, day.month, day.day, tzinfo=datetime.timezone.utc) + \
@@ -2016,6 +2086,379 @@ def _calib_state(cfg):
 
 
 
+# ---------------------------------------------------------------
+# Kaelte-Weckruf (ab 7.4.0)
+# ---------------------------------------------------------------
+def _cold_path():
+    return os.path.join(_data_dir, COLD_FILE)
+
+
+def _cold_load():
+    try:
+        with open(_cold_path(), encoding="utf-8") as fh:
+            data = json.load(fh)
+        for k, r in (data.get("run") or {}).items():
+            if isinstance(r, dict) and isinstance(r.get("since"), (int, float)) and isinstance(r.get("pre"), dict):
+                r.update({"resumed": True, "tries": 0})
+                r["pre"] = {"da": bool(r["pre"].get("da")), "rv": bool(r["pre"].get("rv"))}
+                _cold["run"][int(k)] = r
+        for k, v in (data.get("days") or {}).items():
+            if isinstance(v, dict) and isinstance(v.get("d"), str):
+                _cold["days"][int(k)] = {"d": v["d"], "n": int(v.get("n") or 0),
+                                         "end": float(v.get("end") or 0), "block": bool(v.get("block"))}
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError, AttributeError, TypeError) as e:
+        _err("Kaelte-Weckruf: Zustandsdatei nicht lesbar ({}) - beginnt neu".format(e))
+
+
+def _cold_save():
+    try:
+        keep = ("since", "phase", "pre", "why", "cw", "fixpre")
+        data = {"run": {str(i): {k: r[k] for k in keep if k in r} for i, r in _cold["run"].items()},
+                "days": {str(i): v for i, v in _cold["days"].items()}}
+        tmp = _cold_path() + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=1)
+        os.replace(tmp, _cold_path())
+        return True
+    except OSError as e:
+        _err("Kaelte-Weckruf: Zustand nicht gespeichert ({})".format(e))
+        return False
+
+
+def cold_default():
+    return {"enabled": False, "inputLimit": COLD_POWER_W, "maxHours": COLD_MAX_H, "devices": []}
+
+
+def cold_describe(plan=None):
+    ck = (plan or PLAN).get("coldKick") or cold_default()
+    if not ck["enabled"]:
+        return "aus"
+    return "an, {} W, hoechstens {} h - {}".format(
+        ck["inputLimit"], ck["maxHours"], ", ".join("dev%d" % i for i in ck["devices"]) or "kein Geraet")
+
+
+def is_cold(hub):
+    """Kaelteschutz: Geraet meldet Fehler (is_error 1) und das kuehlste Pack
+    liegt unter COLD_TEMP_C. Gleiche Bedingung wie die Schneeflocke im
+    Dashboard und der Befund der Diagnose."""
+    t = _num((hub or {}).get("packTempLow"))
+    return (hub or {}).get("isError") == 1 and t is not None and t < COLD_TEMP_C
+
+
+def cold_window(today):
+    """(von, bis, aus Standort?) in Minuten: neuer Start nur zwischen
+    Sonnenaufgang + COLD_SUN_OFFSET_MIN und Sonnenuntergang."""
+    sun = _cold["sun"]
+    if sun and sun[0] == today:
+        return sun[1]
+    loc = {}
+    if _location is not None:
+        try:
+            loc = _location() or {}
+        except Exception:
+            loc = {}
+    lat, lon = _num(loc.get("lat")), _num(loc.get("lon"))
+    if lat is not None and lon is not None:
+        a, b = sun_minute(today, lat, lon, True), sun_minute(today, lat, lon)
+        if a is not None and b is not None:
+            _cold["sun"] = (today, (a + COLD_SUN_OFFSET_MIN, b, True))
+            return _cold["sun"][1]
+    return (COLD_FALLBACK_MIN, SUNSET_FALLBACK_MIN, False)
+
+
+def cold_stop_fields(d, r):
+    """Felder zum Beenden. Kennt zendash den Grund einer Sperre noch (daBy),
+    lief es seit dem Start durch und stellt den Vorzustand selbst her - auch
+    eine Spannungssperre, die erst waehrend des Weckrufs dazukam. Sonst geht
+    der gemerkte Vorzustand ausdruecklich mit: Nach einem Neustart gaebe
+    zendash sonst Entladen und Netzladen frei."""
+    if d.get("daBy"):
+        return {"inputLimit": 0}
+    return {"inputLimit": 0, "dischargeAllowed": 1 if r["pre"]["da"] else 0, "reverse": 1 if r["pre"]["rv"] else 0}
+
+
+def cold_decide(ck, cfg, status, today, minute, hand, run, days, calib, charge, win, notes, why, cwkey=None):
+    """Reine Entscheidung (auch fuer Tests). Aendert run und days, gibt Aufrufe
+    [(art, id, felder)] zurueck, art "start" | "stop". notes: (id, art, info).
+    win: (von, bis, _) fuer neue Starts. why: id -> Grund, warum trotz
+    Kaelteschutz (noch) nicht gestartet wird (Anzeige). cwkey: Schluessel des
+    laufenden Ladefensters oder None."""
+    calls = []
+    tiso = today.isoformat()
+    on = set(ck["devices"]) if ck["enabled"] else set()
+    wd = bool((cfg.get("watchdog") or {}).get("enabled"))
+    devs = {d.get("id"): d for d in cfg.get("devices") or [] if isinstance(d.get("id"), int)}
+    hubs = {h.get("id"): h for h in ((status or {}).get("hubs") or []) if isinstance(h, dict)}
+    now = time.time()
+
+    # 1) laufende Weckrufe
+    for i in sorted(run):
+        r = run[i]
+        d, hub = devs.get(i), hubs.get(i) or {}
+        if d is None:
+            cold_finish(i, "gone_dev", run, days, notes, now)
+            continue
+        man = _manual(d)
+        if d.get("daBy") == "volt":
+            r["pre"]["da"] = False                   # Spannungssperre bleibt, auch nach einem Neustart von zendash
+        if r.get("phase") != "stop":
+            if i not in on:
+                r.update({"phase": "stop", "why": "off"})
+            elif now - r["since"] > ck["maxHours"] * 3600:
+                r.update({"phase": "stop", "why": "timeout"})
+            elif man:
+                if r.pop("resumed", None):
+                    notes.append((i, "resumed", r["since"]))
+                r["phase"] = "run"
+                r.pop("gone", None)
+                if hub.get("online") is False or hub.get("isError") != 0 or hub.get("heatState") != 0:
+                    r.pop("clear", None)
+                elif "clear" not in r:
+                    r["clear"] = now
+                elif now - r["clear"] >= COLD_CLEAR_MIN * 60 - 5:
+                    r.update({"phase": "stop", "why": "done"})
+            elif r.pop("resumed", None):             # Proxy-Neustart, laedt nicht mehr
+                r.update({"why": "restart", "fixpre": r.get("phase") == "start"})
+                r["phase"] = "stop"
+            elif r.get("phase") == "start":
+                if r.get("tries", 0) >= CALIB_START_TRIES:
+                    r.update({"phase": "stop", "why": "nostart", "fixpre": True})
+                else:
+                    r["tries"] = r.get("tries", 0) + 1
+                    calls.append(("start", i, start_fields(charge_power(d, ck["inputLimit"]) or ck["inputLimit"])))
+                    continue
+            elif i in hand:
+                cold_finish(i, "hand", run, days, notes, now)
+                continue
+            elif hub.get("online") is False:
+                continue
+            elif hub.get("socLimit") == 1:
+                cold_finish(i, "full", run, days, notes, now)
+                continue
+            else:
+                ok, _n = _confirm(r, hub, "gone")
+                if ok:
+                    cold_finish(i, "ended", run, days, notes, now)
+                continue
+        if r.get("phase") == "stop":
+            if man:
+                calls.append(("stop", i, cold_stop_fields(d, r)))
+            elif r.get("fixpre") and _restore_fields(d, r["pre"], True):
+                calls.append(("stop", i, _restore_fields(d, r["pre"], True)))   # Rest eines Teilerfolgs
+            else:
+                cold_finish(i, r.get("why") or "done", run, days, notes, now)
+
+    # 2) neue Weckrufe
+    why.clear()
+    for i in sorted(on):
+        d, hub = devs.get(i), hubs.get(i) or {}
+        if d is None or i in run or hub.get("online") is False or not is_cold(hub):
+            continue
+        day = days.get(i)
+        if day is None or day["d"] != tiso:
+            day = {"d": tiso, "n": 0, "end": (day or {}).get("end", 0), "block": False}
+        rc = charge.get(i)
+        if not wd or not d.get("watch"):
+            why[i] = "nowatch"
+        elif day["block"]:
+            why[i] = "block"
+        elif day["n"] >= COLD_PER_DAY:
+            why[i] = "max"
+        elif win is None or minute < win[0]:
+            why[i] = "early"
+        elif minute >= win[1]:
+            why[i] = "late"
+        elif i in calib or _manual(d) or (rc is not None and rc.get("st") != "done"):
+            why[i] = "busy"
+        elif hub.get("socLimit") == 1:
+            why[i] = "full"
+        elif now - day["end"] < COLD_PAUSE_MIN * 60:
+            why[i] = "pause"
+        elif charge_power(d) is None:
+            why[i] = "nopower"
+        else:
+            p = charge_power(d, ck["inputLimit"])
+            day["n"] += 1
+            days[i] = day
+            run[i] = {"since": now, "phase": "start", "tries": 1,
+                      "pre": {"da": bool(d.get("dischargeAllowed")), "rv": bool(d.get("reverse"))}}
+            if rc is not None and cwkey:
+                run[i]["cw"] = cwkey                 # in diesem Ladefenster schon fertig: danach nicht neu laden
+            charge.pop(i, None)
+            calls.append(("start", i, start_fields(p)))
+            notes.append((i, "start", (day["n"], p, hub.get("packTempLow"))))
+    return calls
+
+
+def cold_finish(i, kind, run, days, notes, now):
+    r = run.pop(i)
+    day = days.setdefault(i, {"d": time.strftime("%Y-%m-%d", time.localtime(now)), "n": 1, "end": 0, "block": False})
+    day["end"] = now
+    if kind in ("hand", "ended"):
+        day["block"] = True                          # von Hand bzw. von aussen beendet: heute nicht mehr
+    notes.append((i, kind, r["since"]))
+    notes.append((i, "back", r.get("cw")))
+
+
+def cold_watch(on, hubs, seen, notes):
+    """Zustandswechsel fuers Protokoll (auch ausserhalb eines Weckrufs)."""
+    for i in list(seen):
+        if i not in on:
+            del seen[i]
+    for i in sorted(on):
+        hub = hubs.get(i) or {}
+        if hub.get("online") is False or hub.get("isError") not in (0, 1):
+            continue
+        s = seen.setdefault(i, {"cold": False, "heat": False})
+        t = hub.get("packTempLow")
+        if is_cold(hub) and not s["cold"]:
+            s["cold"] = True
+            notes.append((i, "cold", t))
+        heat = hub.get("heatState") == 1
+        if heat and not s["heat"]:
+            notes.append((i, "heat", t))
+        s["heat"] = heat
+        if s["cold"] and hub.get("isError") == 0 and not heat:
+            s["cold"] = False
+            notes.append((i, "warm", t))
+
+
+def cold_tick():
+    """Ein Durchlauf des Kaelte-Weckrufs, zwischen calib_tick() und tick()."""
+    day, minute, now = _now()
+    today = now.date()
+    with _lock:
+        ck = PLAN.get("coldKick") or cold_default()
+        on = set(ck["devices"]) if ck["enabled"] else set()
+        busy = bool(_cold["run"])
+        if not on and not busy:
+            _cold["seen"].clear()
+            _cold["why"].clear()
+            return
+        if not busy and time.monotonic() - _cold["last"] < CHECK_S - 5:
+            return
+        _cold["last"] = time.monotonic()
+    try:
+        status = _status()
+        hubs = {h.get("id"): h for h in (status.get("hubs") or []) if isinstance(h, dict)}
+        hot = any(is_cold(hubs.get(i)) for i in on)
+        cfg = _config(CACHE_CONFIG_S if busy or hot else CACHE_IDLE_S)
+    except Exception as e:
+        if not _cold["err"]:
+            _cold["err"] = True
+            _err("Kaelte-Weckruf wartet, Shelly liefert keine Daten: {}".format(e))
+        return                                       # naechster Takt
+    win = cold_window(today) if hot else None        # ausserhalb des Locks (evtl. Netz)
+    notes = []
+    with _lock:
+        _cold["err"] = False
+        nowm = time.monotonic()
+        hand = set(i for i, t in _rt["hand_at"].items() if nowm - t < HAND_S)
+        mode = effective_mode(PLAN, day, minute) if plan_active(PLAN) else None
+        cwkey = mode_key(mode) if mode and mode[0] == "charge" else None
+        before = json.dumps([_cold["run"], _cold["days"]], sort_keys=True)
+        cold_watch(on, hubs, _cold["seen"], notes)
+        calls = cold_decide(ck, cfg, status, today, minute, hand, _cold["run"], _cold["days"],
+                            set(_cal["run"]), _rt["charge"], win, notes, _cold["why"], cwkey)
+        for i, w in sorted(_cold["why"].items()):
+            if w == "full" and _cold["noted"].get(i) != today.isoformat():
+                _cold["noted"][i] = today.isoformat()
+                notes.append((i, "isfull", hubs[i].get("packTempLow")))
+        changed = before != json.dumps([_cold["run"], _cold["days"]], sort_keys=True)
+        _cold_back(notes, cwkey)
+    if changed:
+        _cold_save()                                 # erst sichern, dann schalten
+    _cold_log(cfg, ck, notes)
+    for k, (kind, i, fields) in enumerate(calls):
+        if k:
+            time.sleep(STEP_PAUSE_S)
+        ok, _r = _send(dev_data(i, fields))
+        done = []
+        with _lock:
+            r = _cold["run"].get(i)
+            if r is None:
+                continue
+            if ok:
+                _cache_dev(i, fields)
+                if kind == "start":
+                    r.update({"phase": "run", "tries": 0})
+                else:
+                    cold_finish(i, r.get("why") or "done", _cold["run"], _cold["days"], done, time.time())
+                    _cold_back(done, cwkey)
+            elif kind == "stop":
+                r["fixpre"] = True                   # kam evtl. nur teilweise an: Schalter nachziehen
+        _cold_save()
+        _cold_log(cfg, ck, done)
+
+
+def _cold_back(notes, cwkey):
+    """Weckruf vorbei: Der Plan schaltet das Geraet wie an einer Planzeit.
+    Laeuft gerade ein Ladefenster, das der Weckruf verdraengt hat, laedt es
+    jetzt (nicht nach einem Ende von Hand)."""
+    hand = set(i for i, kind, _x in notes if kind in ("hand", "ended"))
+    for i, kind, cw in notes:
+        if kind == "back":
+            _rt["calib_back"].add(i)
+            if cwkey:
+                _rt["charge"][i] = {"st": "done" if i in hand or cw == cwkey else "wait"}
+
+
+def _cold_log(cfg, ck, notes):
+    for i, kind, info in notes:
+        if kind != "back":
+            _note(cold_note(cfg, ck, i, kind, info))
+
+
+def cold_note(cfg, ck, i, kind, info):
+    lbl = next((d.get("label") for d in cfg.get("devices") or [] if d.get("id") == i), None) or "dev%d" % i
+    if kind == "start":
+        n, p, t = info
+        txt = "gestartet ({}/{} heute), Laden mit {} W, kuehlstes Pack {} Grad - aus dem Plan genommen".format(
+            n, COLD_PER_DAY, p, t)
+    elif kind in ("cold", "heat", "warm", "isfull"):
+        txt = {"cold": "Kaeltewarnung (kuehlstes Pack {} Grad)",
+               "heat": "Heizung an (kuehlstes Pack {} Grad)",
+               "warm": "Kaelteschutz vorbei (kuehlstes Pack {} Grad)",
+               "isfull": "Akku voll - nicht gestartet (kuehlstes Pack {} Grad)"}[kind].format(info)
+    elif kind == "resumed":
+        txt = "nach Neustart fortgesetzt (seit {})".format(time.strftime("%H:%M", time.localtime(info)))
+    else:
+        why = {"done": "Kaelteschutz vorbei",
+               "timeout": "Sicherheitsgrenze {} h".format(ck["maxHours"]),
+               "hand": "von Hand im Dashboard, heute kein weiterer",
+               "ended": "Laden von aussen beendet, heute kein weiterer",
+               "full": "Akku voll",
+               "off": "ausgeschaltet bzw. Geraet abgewaehlt",
+               "restart": "laedt nach Proxy-Neustart nicht mehr",
+               "nostart": "Start kam nicht an ({} Versuche)".format(CALIB_START_TRIES),
+               "gone_dev": "Geraet nicht mehr in config_api"}.get(kind, kind)
+        txt = "beendet nach {} min: {} - zurueck im Plan".format(int(max(0, time.time() - info) // 60), why)
+    return "Kaelte-Weckruf {}: {}".format(lbl, txt)
+
+
+def _cold_state(cfg):
+    _d, _m, now = _now()
+    ck = PLAN.get("coldKick") or cold_default()
+    hubs = {h.get("id"): h for h in ((_rt["status"] or {}).get("hubs") or []) if isinstance(h, dict)}
+    out = []
+    for d in (cfg or {}).get("devices") or []:
+        i = d.get("id")
+        if not isinstance(i, int):
+            continue
+        r, hub, day = _cold["run"].get(i), hubs.get(i) or {}, _cold["days"].get(i) or {}
+        out.append({"id": i, "label": d.get("label"), "on": i in ck["devices"], "running": r is not None,
+                    "since": time.strftime("%H:%M", time.localtime(r["since"])) if r else None,
+                    "cold": is_cold(hub) and hub.get("online") is not False, "temp": _num(hub.get("packTempLow")),
+                    "supported": not hub or "isError" in hub,
+                    "wait": _cold["why"].get(i),
+                    "kicks": day.get("n", 0) if day.get("d") == now.date().isoformat() else 0})
+    sun = _cold["sun"]
+    return {"enabled": ck["enabled"], "perDay": COLD_PER_DAY, "pauseMin": COLD_PAUSE_MIN,
+            "from": _fmt(sun[1][0]) if sun and sun[0] == now.date() else None, "devices": out}
+
+
 def _loop(stop):
     while not stop.is_set():
         with _lock:
@@ -2024,6 +2467,10 @@ def _loop(stop):
             calib_tick()
         except Exception as e:
             _err("Fehler in der Kalibrierung: {}".format(e))
+        try:
+            cold_tick()
+        except Exception as e:
+            _err("Fehler im Kaelte-Weckruf: {}".format(e))
         try:
             tick()
         except Exception as e:                       # nie den Thread verlieren
@@ -2050,10 +2497,14 @@ def start(data_dir, get, say=print, location=None):
     _load()
     _ms_load()
     _cal_load()
+    _cold_load()
     _note("Plan " + describe())
     _note("Kalibrierung " + calib_describe() +
           ("".join(" - dev{} lief vor dem Neustart (seit {})".format(
               i, time.strftime("%d.%m. %H:%M", time.localtime(r["since"]))) for i, r in sorted(_cal["run"].items()))))
+    _note("Kaelte-Weckruf " + cold_describe() +
+          "".join(" - dev{} lief vor dem Neustart (seit {})".format(
+              i, time.strftime("%d.%m. %H:%M", time.localtime(r["since"]))) for i, r in sorted(_cold["run"].items())))
     _note("minSoc-Reserve " + minsoc_describe() +
           (" (zuletzt angewendet: {})".format(_ms["applied"]) if _ms["applied"] else ""))
     stop = threading.Event()
@@ -2088,6 +2539,8 @@ def state():
             rc = _rt["charge"].get(i)
             if i in _cal["run"]:
                 st = "calib"                         # ab 6.7.0: vor allem anderen
+            elif i in _cold["run"]:
+                st = "cold"                          # Kaelte-Weckruf (ab 7.4.0)
             elif not plan["enabled"]:
                 st = "off"
             elif not plan["windows"]:
@@ -2132,6 +2585,7 @@ def state():
             "lastRun": (time.strftime("%H:%M:%S", time.localtime(_rt["last_run"])) if _rt["last_run"] else None),
             "minSoc": _minsoc_state(cfg),
             "calib": _calib_state(cfg),
+            "coldKick": _cold_state(cfg),
         }
 
 
@@ -2372,6 +2826,20 @@ _PAGE = r"""<!DOCTYPE html>
     <div class="err" id="cbErr"></div>
     <div class="note" data-t="cbNote"></div>
   </div>
+  <h2 class="section-title" data-t="ckTitle"></h2>
+  <div class="card" id="ckCard">
+    <div class="row">
+      <span><span class="lbl" id="ckLbl" data-t="ckActive"></span><span class="hint" data-t="ckHint"></span></span>
+      <button type="button" class="sw-btn" id="ckSw" role="switch" aria-checked="false" aria-labelledby="ckLbl"></button>
+    </div>
+    <div class="cb-opts" id="ckOpts">
+      <div class="power"><label for="ckPow" data-t="ckPow"></label><input type="number" inputmode="numeric" id="ckPow" class="cb-time" step="1"><span class="unit">W</span></div>
+      <div class="power"><label for="ckHrs" data-t="ckHrs"></label><input type="number" inputmode="numeric" id="ckHrs" class="cb-time" min="1" max="8" step="1"><span class="unit">h</span></div>
+    </div>
+    <div id="ckDevs"></div>
+    <div class="err" id="ckErr"></div>
+    <div class="note" data-t="ckNote"></div>
+  </div>
   <h2 class="section-title" data-t="how"></h2>
   <div class="card"><ul class="rules" id="rules"></ul></div>
 
@@ -2569,6 +3037,33 @@ _PAGE = r"""<!DOCTYPE html>
       cbErrStart:'Indique une heure de début (HH:MM).', stCalib:'Calibrage en cours – plannings en pause',
       cbNote:'La charge se fait à pleine puissance (maxInputPower) jusqu’à ce que zendash s’arrête à 100 %. Pendant le calibrage, le planning, les plages de charge et le plan de décharge ne commutent pas l’appareil – ensuite le planning s’applique à nouveau aussitôt. Le décompte part de la dernière vraie charge complète, solaire compris. Pour annuler : arrêter la « Charge manuelle » dans le tableau de bord, nouvel essai le lendemain. Après 12 heures sans 100 %, le proxy annule. Si une charge manuelle est en cours, le calibrage attend qu’elle se termine. Conditions : watchdog actif, appareil surveillé (watch: true), limite de charge 100 %. Chaque étape figure dans le journal du proxy.' }
   };
+  var TK = {
+    de: { ckTitle:'Kälte-Weckruf', ckActive:'Kälte-Weckruf aktiv',
+      ckHint:'Für Geräte wie den SolarFlow 2400 Pro, die im Kälteschutz keinen Solarstrom annehmen und deshalb nicht heizen. Ein kurzes Laden aus dem Netz weckt Heizung und Solar.',
+      ckPow:'Ladeleistung', ckHrs:'Höchstens', ckOnAria:'Kälte-Weckruf für {d}', ckOff:'Aus', ckOk:'bereit – kein Kälteschutz{t}', ckTemp:' (kühlstes Akkupack {v} °C)',
+      ckRun:'Kälte-Weckruf läuft (seit {t}{s})', ckSoc:', kühlstes Akkupack {v} °C', ckCold:'Kältewarnung.', ckOld:'nicht möglich: braucht zendash 4.8.0 oder neuer',
+      ckW_early:'Start ab {f} (60 min nach Sonnenaufgang)', ckW_late:'heute kein Start mehr (nach Sonnenuntergang)', ckW_busy:'wartet – Gerät lädt schon', ckW_full:'nicht gestartet – Akku voll',
+      ckW_pause:'zweiter Weckruf frühestens 30 min nach dem ersten', ckW_max:'heute schon {n}-mal gelaufen', ckW_block:'heute beendet – nächster Start morgen', ckW_nowatch:'nicht möglich: Watchdog aus oder Gerät nicht überwacht (watch: true)', ckW_nopower:'nicht möglich: maxInputPower unbekannt',
+      ckErrPow:'Ladeleistung: ganze Watt ab {a}.', ckErrHrs:'Höchstdauer: 1 bis 8 Stunden.', stCold:'Kälte-Weckruf läuft – Pläne pausiert',
+      ckNote:'Startet, wenn ein Gerät im Kälteschutz ist (es meldet einen Fehler und das kühlste Akkupack liegt unter 10 °C), frühestens 60 min nach Sonnenaufgang. Endet, wenn Fehler und Heizung 2 min lang aus sind, spätestens nach der Höchstdauer. Höchstens zweimal am Tag je Gerät. Solange er läuft, schaltet kein Plan das Gerät, und es speist nichts ins Haus ein. Reicht die Sonne nicht, kommt der Strom bis zur eingestellten Leistung aus dem Netz. Bei vollem Akku startet er nicht. Abbrechen: im Dashboard „Manuelles Laden“ beenden. Voraussetzung: zendash 4.8.0, Watchdog an, Gerät überwacht (watch: true). Jeder Schritt steht im Proxy-Log.' },
+    en: { ckTitle:'Cold wake-up', ckActive:'Cold wake-up active',
+      ckHint:'For devices like the SolarFlow 2400 Pro that accept no solar power in cold protection and therefore don’t heat. A short charge from the grid wakes heater and solar.',
+      ckPow:'Charging power', ckHrs:'At most', ckOnAria:'Cold wake-up for {d}', ckOff:'Off', ckOk:'ready – no cold protection{t}', ckTemp:' (coolest battery pack {v} °C)',
+      ckRun:'Cold wake-up running (since {t}{s})', ckSoc:', coolest battery pack {v} °C', ckCold:'Cold warning.', ckOld:'not possible: needs zendash 4.8.0 or newer',
+      ckW_early:'starts from {f} (60 min after sunrise)', ckW_late:'no start any more today (after sunset)', ckW_busy:'waiting – device is already charging', ckW_full:'not started – battery full',
+      ckW_pause:'second wake-up at the earliest 30 min after the first', ckW_max:'already ran {n} times today', ckW_block:'stopped today – next start tomorrow', ckW_nowatch:'not possible: watchdog off or device not monitored (watch: true)', ckW_nopower:'not possible: maxInputPower unknown',
+      ckErrPow:'Charging power: whole watts from {a}.', ckErrHrs:'Maximum duration: 1 to 8 hours.', stCold:'Cold wake-up running – schedules paused',
+      ckNote:'Starts when a device is in cold protection (it reports an error and the coolest battery pack is below 10 °C), at the earliest 60 min after sunrise. Ends when error and heater have been off for 2 min, at the latest after the maximum duration. At most twice a day per device. While it runs, no schedule switches the device and it feeds nothing into the house. If there isn’t enough sun, power up to the set value comes from the grid. It doesn’t start with a full battery. To cancel: stop “Manual charging” in the dashboard. Requires: zendash 4.8.0, watchdog on, device monitored (watch: true). Every step is in the proxy log.' },
+    fr: { ckTitle:'Réveil par grand froid', ckActive:'Réveil par grand froid actif',
+      ckHint:'Pour les appareils comme le SolarFlow 2400 Pro qui n’acceptent pas de solaire en protection contre le froid et ne chauffent donc pas. Une courte charge sur le réseau réveille le chauffage et le solaire.',
+      ckPow:'Puissance de charge', ckHrs:'Au plus', ckOnAria:'Réveil par grand froid pour {d}', ckOff:'Arrêt', ckOk:'prêt – pas de protection contre le froid{t}', ckTemp:' (pack le plus froid {v} °C)',
+      ckRun:'Réveil par grand froid en cours (depuis {t}{s})', ckSoc:', pack le plus froid {v} °C', ckCold:'Alerte de froid.', ckOld:'impossible\u00a0: nécessite zendash 4.8.0 ou plus récent',
+      ckW_early:'début à partir de {f} (60 min après le lever du soleil)', ckW_late:'plus de démarrage aujourd’hui (après le coucher du soleil)', ckW_busy:'en attente – l’appareil charge déjà', ckW_full:'pas démarré – batterie pleine',
+      ckW_pause:'deuxième réveil au plus tôt 30 min après le premier', ckW_max:'déjà exécuté {n} fois aujourd’hui', ckW_block:'arrêté aujourd’hui – prochain démarrage demain', ckW_nowatch:'impossible\u00a0: watchdog arrêté ou appareil non surveillé (watch: true)', ckW_nopower:'impossible\u00a0: maxInputPower inconnu',
+      ckErrPow:'Puissance de charge\u00a0: watts entiers à partir de {a}.', ckErrHrs:'Durée maximale\u00a0: 1 à 8 heures.', stCold:'Réveil par grand froid en cours – plannings en pause',
+      ckNote:'Démarre quand un appareil est en protection contre le froid (il signale une erreur et le pack le plus froid est sous 10 °C), au plus tôt 60 min après le lever du soleil. S’arrête quand l’erreur et le chauffage sont absents depuis 2 min, au plus tard après la durée maximale. Au plus deux fois par jour et par appareil. Pendant ce temps, aucun planning ne commute l’appareil et il n’injecte rien dans la maison. Si le soleil ne suffit pas, le courant vient du réseau jusqu’à la puissance réglée. Pas de démarrage si la batterie est pleine. Pour annuler\u00a0: arrêter la «\u00a0Charge manuelle\u00a0» dans le tableau de bord. Conditions\u00a0: zendash 4.8.0, watchdog actif, appareil surveillé (watch: true). Chaque étape figure dans le journal du proxy.' }
+  };
+  Object.keys(TK).forEach(function(l){ Object.keys(TK[l]).forEach(function(k){ T[l][k] = TK[l][k]; }); });
   Object.keys(TC).forEach(function(l){ Object.keys(TC[l]).forEach(function(k){ T[l][k] = TC[l][k]; }); });
   Object.keys(TM).forEach(function(l){ Object.keys(TM[l]).forEach(function(k){ T[l][k] = TM[l][k]; }); });
   var lang = 'en';
@@ -2647,6 +3142,7 @@ _PAGE = r"""<!DOCTYPE html>
     }
     switch (st){
       case 'calib': return ['st-cal', t('stCalib')];
+      case 'cold': return ['st-cal', t('stCold')];
       case 'off': return ['st-lock', t('stOff')];
       case 'empty': return ['st-lock', t('stEmpty')];
       case 'excluded': return ['st-lock', t('stExcluded')];
@@ -2674,6 +3170,8 @@ _PAGE = r"""<!DOCTYPE html>
     return days.slice().sort().map(function(d){ return L.days[d - 1]; }).join(', ');
   }
 
+  // Kalibrierung und Kaelte-Weckruf laufen unabhaengig vom Plan und haben Vorrang
+  function busyState(dv){ return dv.state === 'calib' || dv.state === 'cold'; }
   function renderDevices(){
     if (!S) return;
     var nowMin = toMin(S.now), html = '';
@@ -2681,13 +3179,13 @@ _PAGE = r"""<!DOCTYPE html>
     var devs = S.devices || [];
     devs.forEach(function(dv){
       var follows = plan.excluded.indexOf(dv.id) < 0;
-      var keep = dv.state === 'nowd' || dv.state === 'nowatch' || dv.state === 'offline' || dv.state === 'calib' || dv.state === 'voltlock';
-      var shown = dirty ? { state: dv.state === 'calib' ? 'calib' : !plan.enabled ? 'off' : (!plan.windows.length ? 'empty' : (!follows ? 'excluded' : (keep || dv.follows ? dv.state : 'unknown'))) } : dv;
+      var keep = dv.state === 'nowd' || dv.state === 'nowatch' || dv.state === 'offline' || busyState(dv) || dv.state === 'voltlock';
+      var shown = dirty ? { state: busyState(dv) ? dv.state : !plan.enabled ? 'off' : (!plan.windows.length ? 'empty' : (!follows ? 'excluded' : (keep || dv.follows ? dv.state : 'unknown'))) } : dv;
       var st = stateLine(shown);
       html += '<div class="dev"><div class="dev-head"><div><div class="dev-name">' + esc(dv.label) + '</div>' +
         '<div class="dev-state ' + st[0] + '">' + esc(st[1]) + '</div></div>' +
         '<label class="follow">' + esc(t('follows')) + '<button type="button" class="sw-btn" role="switch" data-follow="' + dv.id + '" aria-checked="' + follows + '" aria-label="' + esc(t('followsAria', { d:dv.label })) + '"></button></label></div>' +
-        '<div class="tl' + ((!plan.enabled || !follows || dv.state === 'calib') ? ' off' : '') + '" aria-hidden="true">';
+        '<div class="tl' + ((!plan.enabled || !follows || busyState(dv)) ? ' off' : '') + '" aria-hidden="true">';
       segs.forEach(function(s){ html += '<div class="seg ' + wMode(s[2]) + '" style="left:' + (s[0] / 14.4) + '%;width:' + ((s[1] - s[0]) / 14.4) + '%"></div>'; });
       html += '<div class="now" style="left:' + (nowMin / 14.4) + '%"></div></div>' +
         '<div class="ticks num"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>';
@@ -2888,11 +3386,48 @@ _PAGE = r"""<!DOCTYPE html>
     });
     box.innerHTML = html || '<div class="empty">–</div>';
   }
+  // ---- Kaelte-Weckruf (ab 7.4.0) ----
+  function ckPlan(){
+    if (!plan.coldKick) plan.coldKick = { enabled:false, inputLimit:50, maxHours:4, devices:[] };
+    return plan.coldKick;
+  }
+  function ckMin(){ return ((S && S.limits) || {}).chargeMin || 50; }
+  function ckBad(){
+    var ck = ckPlan(), p = ck.inputLimit, h = ck.maxHours, bad = null;
+    if (typeof p !== 'number' || p !== Math.round(p) || p < ckMin()) { bad = ['ckPow', t('ckErrPow', { a:ckMin() })]; if (!ck.enabled) ck.inputLimit = 50; }
+    if (typeof h !== 'number' || h !== Math.round(h) || h < 1 || h > 8) { bad = bad || ['ckHrs', t('ckErrHrs')]; if (!ck.enabled) ck.maxHours = 4; }
+    return ck.enabled ? bad : null;                  // aus: Felder sind verborgen, still auf die Vorgabe
+  }
+  function ckLine(on, st, ck){
+    var tmp = typeof st.temp === 'number';
+    if (st.running) return ['cb-run', t('ckRun', { t:st.since, s: tmp ? t('ckSoc', { v:st.temp }) : '' })];
+    if (!ck.enabled || !on) return ['dev-state st-lock', t('ckOff')];
+    if (dirty) return ['dev-state st-pause', t('cbDirty')];
+    if (st.supported === false) return ['dev-state st-warn', t('ckOld')];
+    if (st.cold) return ['dev-state st-pause', t('ckCold') + (st.wait ? ' ' + t('ckW_' + st.wait, { f:(S.coldKick.from || '09:00'), n:st.kicks }) : '')];
+    return ['dev-state st-ok', t('ckOk', { t: tmp ? t('ckTemp', { v:st.temp }) : '' })];
+  }
+  function renderCold(){
+    var ck = ckPlan(), stl = (S && S.coldKick && S.coldKick.devices) || [], html = '';
+    $('ckSw').setAttribute('aria-checked', String(!!ck.enabled));
+    $('ckOpts').hidden = !ck.enabled;
+    $('ckPow').min = String(ckMin());
+    if (document.activeElement !== $('ckPow')) $('ckPow').value = ck.inputLimit == null ? '' : ck.inputLimit;
+    if (document.activeElement !== $('ckHrs')) $('ckHrs').value = ck.maxHours == null ? '' : ck.maxHours;
+    stl.forEach(function(st){
+      var on = ck.devices.indexOf(st.id) >= 0, ln = ckLine(on, st, ck), run = ln[0] === 'cb-run';
+      html += '<div class="dev"><div class="dev-head"><div><div class="dev-name">' + esc(st.label) + '</div>' +
+        (run ? '' : '<div class="' + ln[0] + '">' + esc(ln[1]) + '</div>') + '</div>' +
+        '<div class="cb-ctl"><button type="button" class="sw-btn" role="switch" data-ckon="' + st.id + '" aria-checked="' + on + '" aria-label="' + esc(t('ckOnAria', { d:st.label })) + '"' + (ck.enabled ? '' : ' disabled') + '></button></div></div>' +
+        (run ? '<div class="cb-run" role="status">' + esc(ln[1]) + '</div>' : '') + '</div>';
+    });
+    $('ckDevs').innerHTML = html || '<div class="empty">–</div>';
+  }
   function render(){
     $('planSw').setAttribute('aria-checked', String(!!plan.enabled));
     var out = plan.outside === 'zero' ? 'zero' : 'locked';
     document.querySelectorAll('#outSw [data-out]').forEach(function(b){ b.setAttribute('aria-checked', String(b.getAttribute('data-out') === out)); });
-    renderDevices(); renderWindows(); renderMinSoc(); renderCalib(); renderRules(); renderBanners();
+    renderDevices(); renderWindows(); renderMinSoc(); renderCalib(); renderCold(); renderRules(); renderBanners();
   }
   function setDirty(v){ dirty = v; $('saveBar').hidden = !v; }
 
@@ -2944,6 +3479,18 @@ _PAGE = r"""<!DOCTYPE html>
   $('cbDevs').addEventListener('change', function(e){
     var s = e.target.getAttribute && e.target.getAttribute('data-cbdays'); if (s === null || !plan) return;
     cbDev(+s).days = +e.target.value; setDirty(true); e.target.blur(); render();
+  });
+  $('ckSw').addEventListener('click', function(){ if (!plan) return; var ck = ckPlan(); ck.enabled = !ck.enabled; $('ckErr').textContent = ''; setDirty(true); render(); });
+  $('ckOpts').addEventListener('input', function(e){
+    if (!plan) return;
+    ckPlan()[e.target.id === 'ckPow' ? 'inputLimit' : 'maxHours'] = e.target.value === '' ? null : +e.target.value;
+    $('ckErr').textContent = ''; setDirty(true);
+  });
+  $('ckDevs').addEventListener('click', function(e){
+    var b = e.target.closest('[data-ckon]'); if (!b || !plan || b.disabled) return;
+    var dl = ckPlan().devices, id = +b.getAttribute('data-ckon'), k = dl.indexOf(id);
+    if (k >= 0) dl.splice(k, 1); else { dl.push(id); dl.sort(function(a, c){ return a - c; }); }
+    setDirty(true); render();
   });
   $('devices').addEventListener('click', function(e){
     var b = e.target.closest('[data-follow]'); if (!b || !plan) return;
@@ -3002,6 +3549,8 @@ _PAGE = r"""<!DOCTYPE html>
       if (bk >= 0){ var m = t('msBad', { m:L.monthsLong[bk], a:MS_MIN, b:msCeil() }); $('msErr').textContent = m; toast(m); $('msV' + bk).focus(); return; }
     }
     if (plan && plan.calib && !/^\d\d:\d\d$/.test(plan.calib.start || '')){ var ce = t('cbErrStart'); $('cbErr').textContent = ce; toast(ce); $('cbStart').focus(); return; }
+    var ckb = plan ? ckBad() : null;
+    if (ckb){ $('ckErr').textContent = ckb[1]; toast(ckb[1]); $(ckb[0]).focus(); return; }
     var btn = $('saveBtn'); btn.disabled = true;
     fetch('schedule', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(plan) })
       .then(function(r){ return r.json(); })

@@ -21,7 +21,7 @@ Navigateur  ──►  Proxy (PC/NAS/HA/Raspi)  ──►  Shelly tableau de bor
 ```
 
 !!! danger "❗ Pour le planning et ThingSpeak/ThingsBoard, le proxy doit TOUJOURS tourner"
-    Le **planning** (plages de charge et de décharge, calibrage automatique, réserve minSoc) et l'envoi vers **ThingSpeak/ThingsBoard** tournent dans le proxy, pas sur les Shelly.
+    Le **planning** (plages de charge et de décharge, calibrage automatique, réserve minSoc, réveil par grand froid) et l'envoi vers **ThingSpeak/ThingsBoard** tournent dans le proxy, pas sur les Shelly.
 
     **Si le proxy est arrêté, le planning ne commute plus.** Le dernier état écrit reste simplement en place – p. ex. « décharge bloquée » ou une charge sur le réseau qui ne s'arrête alors qu'à 100 %. Rien n'est envoyé pendant ce temps.
 
@@ -85,7 +85,7 @@ La bascule **Appareils | Flux d'énergie** change de vue. Le bouton rond **Déta
 
 | Zone | Contenu |
 | --- | --- |
-| **En-tête** | nom, point en ligne, flamme quand le chauffage est actif (`heatState` = 1), flocon de neige quand une batterie est à 0 °C ou en dessous et que l'appareil signale une erreur (`is_error` = 1, à partir de zendash 4.8.0). État au raccordement AC : « injecte », « charge depuis le réseau », « hors réseau » (seulement sortie hors réseau ≥ 5 W), « veille » (le PV peut charger pendant ce temps). En cas de panne « injoignable » ou « obsolète » |
+| **En-tête** | nom, point en ligne, flamme quand le chauffage est actif (`heatState` = 1), flocon de neige tant que l'appareil est en protection contre le froid parce qu'une batterie est passée sous 0 °C (`is_error` = 1 et pack le plus froid sous 10 °C, à partir de zendash 4.8.0). État au raccordement AC : « injecte », « charge depuis le réseau », « hors réseau » (seulement sortie hors réseau ≥ 5 W), « veille » (le PV peut charger pendant ce temps). En cas de panne « injoignable » ou « obsolète » |
 | **Puissance** | puissance au raccordement AC |
 | **Barre de charge** | état de charge (SOC). Hachuré : sous la réserve (`minSoc`) et au-dessus de la limite de charge. En dessous la plage de travail, p. ex. `Plage 15–100 %`, et la part utilisable. À droite « 100 % : il y a N jours », un appui affiche la date ([Dernière charge complète](readme_FR.md#dernière-charge-complète)) |
 | **Valeurs** | PV, batterie (+ charge, − décharge) et hors réseau. En dessous température et cellule la plus faible |
@@ -173,7 +173,7 @@ Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du
 - Le planning tourne dans le proxy et suit son horloge. Si elle diffère de plus de 3 min de celle du téléphone, une remarque s'affiche. Si le proxy est arrêté, le dernier état reste.
 - Seuls `zdmc_devN_dischargeAllowed` et `zdmc_dischargeFixed` sont écrits, dans une plage de charge aussi `zdmc_devN_reverse` et `zdmc_devN_inputLimit`, avec la réserve minSoc `zdmc_devN_minSoc`. Entre les heures prévues, le proxy contrôle toutes les 2 min, pendant une plage de charge chaque minute, avec les valeurs déjà relevées.
 - La puissance fixe vaut pour tous les appareils autorisés à décharger, y compris ceux qui ne suivent pas le planning. Si un appareil charge un surplus, la puissance fixe se répartit sur les autres.
-- Emplacement : `zendure_schedule_config.json` à côté de la configuration du proxy (Home Assistant : `/data`), plus `zendure_minsoc_state.json` (dernier mois appliqué par la réserve minSoc) et `zendure_calib_state.json` (calibrage automatique en cours).
+- Emplacement : `zendure_schedule_config.json` à côté de la configuration du proxy (Home Assistant : `/data`), plus `zendure_minsoc_state.json` (dernier mois appliqué par la réserve minSoc) et `zendure_calib_state.json` (calibrage automatique en cours) et `zendure_coldkick_state.json` (réveil par grand froid).
 
 **Réserve minSoc** (à partir de 6.4.0) :
 
@@ -195,6 +195,18 @@ Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du
 - **Pas de démarrage** si la limite de charge de l'appareil (`socSet`) est inférieure à 100 %, sans watchdog ou `watch: true`, ou batterie déjà pleine. Si une charge manuelle est en cours, le calibrage attend qu'elle se termine.
 - L'état est conservé dans `zendure_calib_state.json`. Après un redémarrage du proxy, un calibrage en cours continue (ou redémarre si l'appareil a cessé de charger entre-temps).
 - Chaque étape figure dans le journal du proxy, p. ex. `[zeitplan] SF800: Kalibrierung faellig (zuletzt voll vor 14 Tagen) - aus dem Plan genommen, Laden mit 800 W` et `… Kalibrierung fertig (Akku voll nach 5 h 12 min) - zurueck im Plan`.
+
+**Réveil par grand froid** (à partir de 7.4.0, nécessite zendash 4.8.0) :
+
+- **Utilité :** certains appareils, observé sur le SolarFlow 2400 Pro, n'acceptent pas de solaire en protection contre le froid et ne chauffent donc pas non plus. Une courte charge sur le réseau réveille le chauffage et le solaire. Les appareils qui chauffent d'eux-mêmes dès le premier soleil n'en ont pas besoin.
+- Section dédiée sur `/zeitplan`, **arrêtée par défaut** : interrupteur, puissance de charge (50 W par défaut), durée maximale (4 h par défaut) et un interrupteur par appareil. Fonctionne aussi planning arrêté.
+- **Début :** quand l'appareil est en protection contre le froid (`is_error` = 1 et pack le plus froid sous 10 °C, comme pour le flocon), au plus tôt 60 min après le lever du soleil et seulement jusqu'au coucher. Sans position dans le Shelly : de 09:00 à 18:00.
+- **Fin :** quand l'erreur et le chauffage sont absents depuis 2 min sans interruption, au plus tard après la durée maximale. Si la protection est encore active, un deuxième réveil suit après 30 min. Jamais plus de deux par appareil et par jour.
+- **Priorité :** pendant ce temps, aucun planning ne commute l'appareil et il n'injecte rien dans la maison, pas même le solaire. Ensuite, le planning s'applique à nouveau aussitôt.
+- **Courant du réseau :** si le soleil ne suffit pas, le courant vient du réseau ou d'une autre batterie, jusqu'à la puissance réglée.
+- **Pas de démarrage** si la batterie est pleine, pendant une charge ou un calibrage, et sans watchdog ou `watch: true`.
+- **Annuler :** arrêter la « Charge manuelle » dans le tableau de bord. Aucun autre réveil ne démarre ce jour-là.
+- Chaque étape figure dans le journal du proxy, p. ex. `[zeitplan] Kaelte-Weckruf SF2400: gestartet (1/2 heute), Laden mit 50 W, kuehlstes Pack 0 Grad - aus dem Plan genommen`.
 
 ### Ce que vous pouvez régler
 
