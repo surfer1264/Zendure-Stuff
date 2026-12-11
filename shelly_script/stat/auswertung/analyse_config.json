@@ -3,7 +3,7 @@
   "LOG_ORDNER": null,
   "LOG_MUSTER": "shelly_debug_*.log",
   "LOGS_PACKEN": true,
-  "ZEITRAUM_VON": "2026-10-06",
+  "ZEITRAUM_VON": null,
   "ZEITRAUM_BIS": null,
   "GERAETE": null,
   "TAKT_S": null,
