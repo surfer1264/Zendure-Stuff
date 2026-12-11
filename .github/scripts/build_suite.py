@@ -15,10 +15,10 @@ Was das Script tut:
      Zeilenenden: .cmd immer CRLF (cmd.exe springt mit reinen LF-Zeilen
      nicht zuverlaessig zu Marken wie :fehler), alles andere wie im Repo.
      So ergibt derselbe Commit unter Windows und Linux dasselbe Paket.
-  2. Stellt je Teil (configurator, dashboard, script_poller, controller)
+  2. Stellt je Teil (configurator, dashboard, script_poller)
      die Dateien aus TEILE zusammen. Keine .md-Dateien.
   3. Behaelt die Ordner wie im Repo unter shelly_script/ bei, damit die
-     relativen Pfade der .cmd-Scripte (z. B. ..\\zerooutput_multi_kvs_src.js)
+     relativen Pfade der .cmd-Scripte (z. B. ..\\zendure_proxy.py)
      weiter stimmen.
   4. Legt suite.json an: Version, Commit, je Teil die Dateien mit Groesse
      und SHA-256. Daraus installiert der Helfer spaeter nur die gewaehlten
@@ -76,19 +76,6 @@ TEILE = {
             "Script_poller/config_status_poller.json",
             "Script_poller/logger.cmd",
             "Script_poller/monitor.cmd",
-        ],
-    },
-    "controller": {
-        "titel": "Controller-Script fuer den Shelly mit Deploy-Werkzeugen",
-        "python": True,
-        "dateien": [
-            "Controller/zerooutput_multi_kvs_src.js",
-            "Controller/zerooutput_multi_kvs_mini.js",
-            "Controller/Deploy/deploy.cmd",
-            "Controller/Deploy/minify.cmd",
-            "Controller/Deploy/minify_keep_config.py",
-            "Controller/Deploy/swap_config.py",
-            "Controller/Deploy/upload_shelly.py",
         ],
     },
 }

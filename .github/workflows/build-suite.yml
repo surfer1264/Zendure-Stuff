@@ -2,7 +2,7 @@ name: Build & Release Suite-Paket
 
 # Baut bei jedem veroeffentlichten Release zendure_suite.zip und haengt es
 # mit .sha256 an. Der Helfer des Configurators installiert daraus spaeter
-# die gewaehlten Teile (Configurator, Dashboard, Script Poller, Controller)
+# die gewaehlten Teile (Configurator, Dashboard, Script Poller)
 # auf dem Rechner. Inhalt und Aufbau: .github/scripts/build_suite.py.
 #
 # Ausloeser: ein Release wird veroeffentlicht - ODER manuell ueber
