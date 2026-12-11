@@ -24,7 +24,10 @@ Was das Script tut:
      und SHA-256. Daraus installiert der Helfer spaeter nur die gewaehlten
      Teile.
   5. Schreibt das ZIP reproduzierbar (feste Zeitstempel, feste Reihenfolge):
-     gleicher Stand -> gleiche Datei -> gleiche Pruefsumme.
+     gleicher Commit -> gleicher Inhalt, gleiche SHA-256 je Datei. Das ZIP
+     selbst ist nur mit derselben zlib byte-gleich (Python 3.14 unter
+     Windows nutzt zlib-ng und komprimiert anders). Massgeblich ist das
+     Paket aus dem Workflow und dessen .sha256.
   6. Meldet IP-Adressen in den Dateien als Warnung (::warning::), damit
      keine echten Heimnetz-Adressen unbemerkt ausgeliefert werden.
 
