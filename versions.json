@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-11T20:35:21Z",
+  "generated": "2026-12-11T20:51:09Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -349,18 +349,27 @@
     },
     "zdmc-configurator": {
       "kind": "app",
-      "version": "3.4.0",
+      "version": "3.4.1",
       "file": "shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/11272e3a88466cf4a157ef963fb581e868143141/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/2979a30366318ea15f3e11a946a8db67847e4283/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
       "changes": [
-        "**Neue Wahl auf der Startseite „Auf diesem Rechner installieren“.** Erscheint nur, wenn die Seite vom Helfer auf diesem Rechner kommt, als EXE oder Python-Script (nicht im Web-Configurator, nicht in der Home-Assistant-App). Die installierten Teile brauchen Python, auch wenn der Helfer als EXE läuft.",
-        "**Ablauf:** Python wird geprüft (ab 3.7), das neueste Release angezeigt, Teile gewählt (Configurator, Dashboard, Script Poller), Zielordner eingetragen (Vorschlag `Zendure` im Benutzerordner), installieren.",
-        "**Quelle:** `zendure_suite.zip` aus dem neuesten Release. Der Helfer prüft die SHA-256 des Pakets und jeder Datei, keine `.md`-Dateien."
+        "**Neuer Teil „Statistik-Auswertung“:** `analyse.py`, `bericht.py`, `analyse.cmd` und die Schriften für den Bericht, Ordner `stat/auswertung`. Eigene Einstellungen (`analyse_config.json`) bleiben bei einer erneuten Installation erhalten.",
+        "Nach der Installation zeigt die Seite, was noch fehlt: einmalig `pandas` installieren (Python ab 3.8), Logs in den Ordner `stat` legen, `analyse.cmd` starten.",
+        "Das Paket `zendure_suite.zip` enthält den Teil ab Release 11.18."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "3.4.0",
+          "changes": [
+            "**Neue Wahl auf der Startseite „Auf diesem Rechner installieren“.** Erscheint nur, wenn die Seite vom Helfer auf diesem Rechner kommt, als EXE oder Python-Script (nicht im Web-Configurator, nicht in der Home-Assistant-App). Die installierten Teile brauchen Python, auch wenn der Helfer als EXE läuft.",
+            "**Ablauf:** Python wird geprüft (ab 3.7), das neueste Release angezeigt, Teile gewählt (Configurator, Dashboard, Script Poller), Zielordner eingetragen (Vorschlag `Zendure` im Benutzerordner), installieren.",
+            "**Quelle:** `zendure_suite.zip` aus dem neuesten Release. Der Helfer prüft die SHA-256 des Pakets und jeder Datei, keine `.md`-Dateien."
+          ],
+          "notice": null
+        },
         {
           "version": "3.3.2",
           "changes": [
@@ -436,15 +445,6 @@
             "Configurator: Prüft beim Öffnen still, ob es eine neue Version des Configurators/Helfers gibt, und zeigt das oben auf der Seite an. Bisher stand der Hinweis nur nach „Updates prüfen“. Ohne Internet oder ohne Antwort von GitHub bleibt er weg",
             "Configurator in der Home-Assistant-App: Statt des Download-Links (für die EXE) steht der Weg zum Update in Home Assistant (Einstellungen → Apps → Aktualisieren)",
             "Configurator: Neue Auswahl **„Downloads“** im Startdialog (auch ohne Helfer). Direkte Links auf das neueste Release für den Dashboard-Proxy (Windows, macOS) und den Helfer (Windows 64/32 Bit, macOS); das eigene Betriebssystem ist hervorgehoben. Dazu je die aktuelle Version aus dem Manifest, das App-Repository für Home Assistant, die Anleitungen und die Release-Seite mit den Prüfsummen"
-          ],
-          "notice": null
-        },
-        {
-          "version": "2.9.2",
-          "changes": [
-            "Configurator: Regel-Intervall (`interval`) richtet sich nach der Geräteanzahl – empfohlen 3000 ms + 500 ms je Gerät (1 Gerät 3500 ms, 2 Geräte 4000 ms, 3 Geräte 4500 ms). Bei einer neuen Einrichtung wird die Empfehlung gesetzt",
-            "Configurator: Weicht beim Update oder Einlesen der übernommene Wert davon ab, zeigt die Ergebnisseite einen Hinweis: Empfehlung übernehmen, bisherigen Wert beibehalten oder eigenen Wert ab 3000 ms eintragen. Ohne Auswahl bleibt der bisherige Wert",
-            "Configurator: Zusammenfassung zeigt das Regel-Intervall (mit Empfehlung, falls abweichend)"
           ],
           "notice": null
         }
