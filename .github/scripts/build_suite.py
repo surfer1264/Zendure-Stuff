@@ -169,6 +169,7 @@ def main():
             info = zipfile.ZipInfo(rel, date_time=ZEIT)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
+            info.create_system = 3                # immer "Unix", sonst je nach Rechner anders
             zf.writestr(info, daten)
 
     print("%s: %d Dateien, %d Bytes, Version %s" % (
