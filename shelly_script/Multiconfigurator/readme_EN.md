@@ -299,11 +299,11 @@ After every change, "💾 Save CONFIG block only" or "🔗 Save complete script 
 
 ### Installing on this computer
 
-Gets the configurator, dashboard proxy and Script Poller as Python version from the latest release into one folder, with start files. Only with the [helper](#local-helper-recommended) on this computer, as EXE or [Python script](#python-script); not in the web configurator and not in the Home Assistant app. The installed parts need Python, even if the helper runs as EXE – this is e.g. how to get from the EXE to the Script Poller.
+Gets the configurator, dashboard proxy, Script Poller and statistics analysis as Python version from the latest release into one folder, with start files. Only with the [helper](#local-helper-recommended) on this computer, as EXE or [Python script](#python-script); not in the web configurator and not in the Home Assistant app. The installed parts need Python, even if the helper runs as EXE – this is e.g. how to get from the EXE to the Script Poller.
 
 1. Start dialog → **"Install on this computer"**.
 2. Python is checked (3.7 or newer). If it is missing, the configurator shows a link to python.org; installing still works, starting needs Python.
-3. Tick the parts: **Configurator with local helper**, **Dashboard proxy**, **Script Poller**.
+3. Tick the parts: **Configurator with local helper**, **Dashboard proxy**, **Script Poller**, **Statistics analysis**.
 4. Enter the target folder. Suggestion: `Zendure` in your user folder. Drives, system folders and other folders with content are rejected.
 5. **"Install"**.
 
@@ -311,6 +311,7 @@ Afterwards the configurator shows the start files `start_configurator` and `star
 
 - **Adding parts and updating:** simply install again into the same folder. Parts already installed are preselected.
 - **Your settings stay:** existing `.json` files (helper, proxy and poller config) are not overwritten.
+- **Statistics analysis:** also needs `pandas` (once: `py -m pip install pandas`, Python 3.8 or newer). Put the logs into the `stat` folder, then start `stat\auswertung\analyse.cmd`. Details in the [analysis guide](../stat/auswertung/readme.md) (German).
 - **Check:** the package `zendure_suite.zip` and every file in it are checked by SHA-256. No `.md` files are included.
 - If a helper is already running on port 8787, the newly installed one does not start. Quit the old one first.
 

@@ -299,11 +299,11 @@ Après chaque modification, « 💾 Enregistrer seulement le bloc CONFIG » ou �
 
 ### Installer sur cet ordinateur
 
-Récupère le configurateur, le proxy du tableau de bord et Script Poller en version Python depuis la dernière version, dans un dossier, avec des fichiers de démarrage. Uniquement avec l'[assistant local](#assistant-local-recommandé) sur cet ordinateur, en EXE ou en [script Python](#script-python) ; pas dans le configurateur web ni dans l'application Home Assistant. Les parties installées ont besoin de Python, même si l'assistant tourne en EXE – c'est p. ex. le moyen de passer de l'EXE à Script Poller.
+Récupère le configurateur, le proxy du tableau de bord, Script Poller et l’analyse statistique en version Python depuis la dernière version, dans un dossier, avec des fichiers de démarrage. Uniquement avec l'[assistant local](#assistant-local-recommandé) sur cet ordinateur, en EXE ou en [script Python](#script-python) ; pas dans le configurateur web ni dans l'application Home Assistant. Les parties installées ont besoin de Python, même si l'assistant tourne en EXE – c'est p. ex. le moyen de passer de l'EXE à Script Poller.
 
 1. Dialogue de démarrage → **« Installer sur cet ordinateur »**.
 2. Python est vérifié (3.7 ou plus récent). S'il manque, le configurateur affiche un lien vers python.org ; l'installation fonctionne quand même, le démarrage nécessite Python.
-3. Cocher les parties : **Configurateur avec assistant local**, **Proxy du tableau de bord**, **Script Poller**.
+3. Cocher les parties : **Configurateur avec assistant local**, **Proxy du tableau de bord**, **Script Poller**, **Analyse statistique**.
 4. Saisir le dossier cible. Suggestion : `Zendure` dans le dossier utilisateur. Les lecteurs, dossiers système et dossiers étrangers non vides sont refusés.
 5. **« Installer »**.
 
@@ -311,6 +311,7 @@ Ensuite, le configurateur affiche les fichiers de démarrage `start_configurator
 
 - **Ajouter des parties et mettre à jour :** réinstaller simplement dans le même dossier. Les parties déjà installées sont présélectionnées.
 - **Vos réglages restent :** les fichiers `.json` existants (configuration de l'assistant, du proxy et du poller) ne sont pas écrasés.
+- **Analyse statistique :** nécessite en plus `pandas` (une fois : `py -m pip install pandas`, Python 3.8 ou plus récent). Placer les journaux dans le dossier `stat`, puis lancer `stat\auswertung\analyse.cmd`. Détails dans le [guide de l’analyse](../stat/auswertung/readme.md) (en allemand).
 - **Vérification :** le paquet `zendure_suite.zip` et chaque fichier qu'il contient sont vérifiés par SHA-256. Aucun fichier `.md`.
 - Si un assistant tourne déjà sur le port 8787, celui nouvellement installé ne démarre pas. Quitter l'ancien d'abord.
 

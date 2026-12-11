@@ -15,7 +15,7 @@ Was das Script tut:
      Zeilenenden: .cmd immer CRLF (cmd.exe springt mit reinen LF-Zeilen
      nicht zuverlaessig zu Marken wie :fehler), alles andere wie im Repo.
      So ergibt derselbe Commit unter Windows und Linux dasselbe Paket.
-  2. Stellt je Teil (configurator, dashboard, script_poller)
+  2. Stellt je Teil (configurator, dashboard, script_poller, stat)
      die Dateien aus TEILE zusammen. Keine .md-Dateien.
   3. Behaelt die Ordner wie im Repo unter shelly_script/ bei, damit die
      relativen Pfade der .cmd-Scripte (z. B. ..\\zendure_proxy.py)
@@ -76,6 +76,16 @@ TEILE = {
             "Script_poller/config_status_poller.json",
             "Script_poller/logger.cmd",
             "Script_poller/monitor.cmd",
+        ],
+    },
+    "stat": {
+        "titel": "Statistik-Auswertung (Logs auswerten, Bericht)",
+        "python": True,
+        "dateien": [
+            "stat/auswertung/analyse.py",
+            "stat/auswertung/bericht.py",
+            "stat/auswertung/analyse.cmd",
+            "stat/auswertung/zendure_fonts.css",
         ],
     },
 }

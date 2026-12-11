@@ -292,7 +292,7 @@
 // shelly_script/Multiconfigurator/CHANGELOG.md eintragen - der
 // Manifest-Workflow uebernimmt beides (APP_TYPE = fester Bezeichner).
 const APP_TYPE = "zdmc-configurator";
-const APP_VERSION = "3.4.0";
+const APP_VERSION = "3.4.1";
 
 const I18N = {
 de: {
@@ -543,7 +543,7 @@ de: {
   start_dl_title: "Downloads",
   start_dl_desc: "Dashboard-Proxy und lokalen Helfer in der neuesten Version herunterladen – oder die Apps für Home Assistant.",
   start_inst_title: "Auf diesem Rechner installieren",
-  start_inst_desc: "Configurator, Dashboard-Proxy und Script Poller aus dem neuesten Release in einen Ordner auf diesem Rechner holen, mit Start-Dateien. Für die Python-Fassung, z. B. auf einem Rechner ohne die EXE-Dateien.",
+  start_inst_desc: "Configurator, Dashboard-Proxy, Script Poller und Statistik-Auswertung aus dem neuesten Release in einen Ordner auf diesem Rechner holen, mit Start-Dateien. Für die Python-Fassung, z. B. auf einem Rechner ohne die EXE-Dateien.",
   inst_h2: "Auf diesem Rechner installieren",
   inst_hint: "Der Helfer lädt das Paket aus dem neuesten Release, prüft die Prüfsummen und entpackt nur, was du auswählst. In einem schon vorhandenen Ordner bleiben eigene Einstellungen (.json) erhalten.",
   inst_loading: "Prüfe Python und neuestes Release …",
@@ -561,6 +561,8 @@ de: {
   inst_part_dashboard_d: "Dashboard, Zeitplan, Upload zu ThingSpeak und ThingsBoard",
   inst_part_script_poller: "Script Poller",
   inst_part_script_poller_d: "Log-Mitschnitt sowie Speicher und CPU der Shelly-Scripte über längere Zeit",
+  inst_part_stat: "Statistik-Auswertung",
+  inst_part_stat_d: "Controller-Logs auswerten: Tageswerte, Regelgüte, Bericht im Browser (braucht pandas)",
   inst_installed: "installiert",
   inst_path: "Zielordner",
   inst_t_new: "✓ Neuer Ordner, wird angelegt.",
@@ -580,6 +582,8 @@ de: {
   inst_start_dashboard: "Dashboard",
   inst_start_hint: "Doppelklick auf die Datei im Zielordner, oder den Befehl in eine Eingabeaufforderung einfügen.",
   inst_port_hint: "Der installierte Configurator nutzt wie dieser Helfer den Port 8787. Vor dem Start diesen Helfer beenden (Fenster schließen oder Strg+C).",
+  inst_err_missing: "{parts} ist im Paket des neuesten Releases ({tag}) noch nicht enthalten. Kommt mit dem nächsten Release – bis dahin abwählen.",
+  inst_stat_hint: "Statistik-Auswertung: einmalig pandas installieren (py -m pip install pandas, Python ab 3.8). Logs (shelly_debug_*.log) in den Ordner stat legen, dann stat\\auswertung\\analyse.cmd starten. Der Bericht entsteht als bericht.html.",
   inst_poller_hint: "Script Poller: im Ordner Script_poller zuerst die Shelly-IP in config_log_grabber.json bzw. config_status_poller.json eintragen, dann logger.cmd bzw. monitor.cmd starten.",
   inst_err: "Fehler: {msg}",
   dl_h2: "Downloads (neuestes Release)",
@@ -1037,7 +1041,7 @@ en: {
   start_dl_title: "Downloads",
   start_dl_desc: "Download the latest dashboard proxy and local helper – or the apps for Home Assistant.",
   start_inst_title: "Install on this computer",
-  start_inst_desc: "Get the configurator, dashboard proxy and Script Poller from the latest release into a folder on this computer, with start files. For the Python version, e.g. on a computer without the EXE files.",
+  start_inst_desc: "Get the configurator, dashboard proxy, Script Poller and statistics analysis from the latest release into a folder on this computer, with start files. For the Python version, e.g. on a computer without the EXE files.",
   inst_h2: "Install on this computer",
   inst_hint: "The helper downloads the package from the latest release, checks the checksums and unpacks only what you select. In an existing folder your own settings (.json) are kept.",
   inst_loading: "Checking Python and latest release …",
@@ -1055,6 +1059,8 @@ en: {
   inst_part_dashboard_d: "Dashboard, schedule, upload to ThingSpeak and ThingsBoard",
   inst_part_script_poller: "Script Poller",
   inst_part_script_poller_d: "Log recording plus memory and CPU of the Shelly scripts over a longer time",
+  inst_part_stat: "Statistics analysis",
+  inst_part_stat_d: "Analyse controller logs: daily values, control quality, report in the browser (needs pandas)",
   inst_installed: "installed",
   inst_path: "Target folder",
   inst_t_new: "✓ New folder, will be created.",
@@ -1074,6 +1080,8 @@ en: {
   inst_start_dashboard: "Dashboard",
   inst_start_hint: "Double-click the file in the target folder, or paste the command into a command prompt.",
   inst_port_hint: "The installed configurator uses port 8787 like this helper. Stop this helper before starting it (close the window or Ctrl+C).",
+  inst_err_missing: "{parts} is not yet included in the package of the latest release ({tag}). It comes with the next release – untick it until then.",
+  inst_stat_hint: "Statistics analysis: install pandas once (py -m pip install pandas, Python 3.8 or newer). Put the logs (shelly_debug_*.log) into the stat folder, then start stat\\auswertung\\analyse.cmd. The report is written as bericht.html.",
   inst_poller_hint: "Script Poller: in the Script_poller folder first enter the Shelly IP in config_log_grabber.json or config_status_poller.json, then start logger.cmd or monitor.cmd.",
   inst_err: "Error: {msg}",
   dl_h2: "Downloads (latest release)",
@@ -1531,7 +1539,7 @@ fr: {
   start_dl_title: "Téléchargements",
   start_dl_desc: "Télécharger la dernière version du proxy du tableau de bord et de l'assistant local – ou les applications pour Home Assistant.",
   start_inst_title: "Installer sur cet ordinateur",
-  start_inst_desc: "Récupérer le configurateur, le proxy du tableau de bord et Script Poller depuis la dernière version dans un dossier de cet ordinateur, avec des fichiers de démarrage. Pour la version Python, p. ex. sur un ordinateur sans les fichiers EXE.",
+  start_inst_desc: "Récupérer le configurateur, le proxy du tableau de bord, Script Poller et l’analyse statistique depuis la dernière version dans un dossier de cet ordinateur, avec des fichiers de démarrage. Pour la version Python, p. ex. sur un ordinateur sans les fichiers EXE.",
   inst_h2: "Installer sur cet ordinateur",
   inst_hint: "L’assistant télécharge le paquet de la dernière version, vérifie les sommes de contrôle et ne décompresse que ce que tu choisis. Dans un dossier existant, tes propres réglages (.json) sont conservés.",
   inst_loading: "Vérification de Python et de la dernière version …",
@@ -1549,6 +1557,8 @@ fr: {
   inst_part_dashboard_d: "Tableau de bord, planning, envoi vers ThingSpeak et ThingsBoard",
   inst_part_script_poller: "Script Poller",
   inst_part_script_poller_d: "Enregistrement des journaux ainsi que mémoire et CPU des scripts Shelly sur une longue durée",
+  inst_part_stat: "Analyse statistique",
+  inst_part_stat_d: "Analyser les journaux du contrôleur\u00a0: valeurs journalières, qualité de régulation, rapport dans le navigateur (nécessite pandas)",
   inst_installed: "installé",
   inst_path: "Dossier cible",
   inst_t_new: "✓ Nouveau dossier, il sera créé.",
@@ -1568,6 +1578,8 @@ fr: {
   inst_start_dashboard: "Tableau de bord",
   inst_start_hint: "Double-clic sur le fichier dans le dossier cible, ou coller la commande dans une invite de commandes.",
   inst_port_hint: "Le configurateur installé utilise le port 8787 comme cet assistant. Arrêter cet assistant avant de le démarrer (fermer la fenêtre ou Ctrl+C).",
+  inst_err_missing: "{parts} n’est pas encore inclus dans le paquet de la dernière version ({tag}). Arrive avec la prochaine version – le décocher d’ici là.",
+  inst_stat_hint: "Analyse statistique\u00a0: installer pandas une fois (py -m pip install pandas, Python 3.8 ou plus récent). Placer les journaux (shelly_debug_*.log) dans le dossier stat, puis lancer stat\\auswertung\\analyse.cmd. Le rapport est créé sous bericht.html.",
   inst_poller_hint: "Script Poller\u00a0: dans le dossier Script_poller, saisir d’abord l’IP du Shelly dans config_log_grabber.json ou config_status_poller.json, puis lancer logger.cmd ou monitor.cmd.",
   inst_err: "Erreur\u00a0: {msg}",
   dl_h2: "Téléchargements (dernière version)",
@@ -4218,7 +4230,7 @@ let logTimer = null;
 // entpackt die gewaehlten Teile (siehe zendure_local_helper.py,
 // install_suite()). Nur, wenn diese Seite vom Helfer selbst kommt - ueber
 // githack oder in der HA-App lehnt der Helfer die Installation ab.
-const INST_PARTS = ['configurator', 'dashboard', 'script_poller'];
+const INST_PARTS = ['configurator', 'dashboard', 'script_poller', 'stat'];
 const inst = { check: null, loading: false, error: '', path: '', pathTimer: null, target: null,
                parts: {}, busy: false, job: null, result: null };
 
@@ -4321,7 +4333,15 @@ async function instRun(){
     if(!data.ok) throw new Error(data.error || ('HTTP ' + res.status));
     for(;;){
       await new Promise(function(r){ setTimeout(r, 700); });
-      const st = await helperGet('/api/install/status?job=' + encodeURIComponent(data.job));
+      const sr = await helperFetch('/api/install/status?job=' + encodeURIComponent(data.job));
+      const st = sr.data;
+      if(!st.ok){
+        // Teil neuer als das Paket des Releases: mit Namen und Release melden
+        if(st.missing && st.missing.length) throw new Error(t('inst_err_missing', {
+          parts: st.missing.map(function(p){ return INST_PARTS.indexOf(p) !== -1 ? t('inst_part_' + p) : p; }).join(', '),
+          tag: st.tag || '?' }));
+        throw new Error(st.error || ('HTTP ' + sr.res.status));
+      }
       if(st.state === 'done'){ inst.result = st; break; }
       if(statusEl()) statusEl().textContent = instPhaseText(st);
     }
@@ -4395,6 +4415,7 @@ function renderInstallPanel(){
       if(r.start.some(function(s){ return /configurator/.test(s); })) html += `<p class="note">${t('inst_port_hint')}</p>`;
     }
     if((r.parts || []).indexOf('script_poller') !== -1) html += `<p class="hint" style="margin-top:8px;">${t('inst_poller_hint')}</p>`;
+    if((r.parts || []).indexOf('stat') !== -1) html += `<p class="hint" style="margin-top:8px;">${t('inst_stat_hint')}</p>`;
     if(r.python && !r.python.ok) html += `<p class="note">${t('inst_py_later')}</p>`;
     html += `</div>`;
   }

@@ -1,5 +1,17 @@
 # Changelog Multi-Configurator und lokaler Helfer
 
+## 3.4.1
+
+**Ziel:** Auch die Statistik-Auswertung lässt sich über „Auf diesem Rechner installieren“ einrichten.
+
+- **Neuer Teil „Statistik-Auswertung“:** `analyse.py`, `bericht.py`, `analyse.cmd` und die Schriften für den Bericht, Ordner `stat/auswertung`. Eigene Einstellungen (`analyse_config.json`) bleiben bei einer erneuten Installation erhalten.
+- Nach der Installation zeigt die Seite, was noch fehlt: einmalig `pandas` installieren (Python ab 3.8), Logs in den Ordner `stat` legen, `analyse.cmd` starten.
+- Das Paket `zendure_suite.zip` enthält den Teil ab Release 11.18.
+- **Klare Meldung, wenn ein Teil im Paket fehlt:** Ist ein gewählter Teil neuer als das Paket des neuesten Releases, nennt die Seite Teil und Release und rät, ihn bis zum nächsten Release abzuwählen. Bisher kam nur „Unbekannte Auswahl: stat“. Es wird nichts geschrieben.
+- DE/EN/FR.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## 3.4.0
 
 **Ziel:** Configurator, Dashboard-Proxy und Script Poller lassen sich mit wenigen Klicks auf dem eigenen Rechner installieren, ohne Dateien einzeln herunterzuladen.

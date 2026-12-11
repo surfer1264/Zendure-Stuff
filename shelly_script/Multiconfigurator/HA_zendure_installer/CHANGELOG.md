@@ -3,6 +3,10 @@
 Ausführliche Historie inklusive EXE:
 https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md
 
+## 3.4.1.0
+
+- Multi-Configurator 3.4.1: Statistik-Auswertung als weiterer Teil der Installation. In der App ausgeschaltet, sonst unverändert
+
 ## 3.4.0.0
 
 - Multi-Configurator 3.4.0: neue Installation der Suite auf dem eigenen Rechner. In der App ausgeschaltet. „Speicher prüfen“ steht direkt unter „Deine Shellys“, der Ko-fi-Hinweis ganz unten

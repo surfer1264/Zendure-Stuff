@@ -301,11 +301,11 @@ Nach jeder Änderung „💾 Nur CONFIG-Block speichern“ oder „🔗 Komplett
 
 ### Auf diesem Rechner installieren
 
-Holt Configurator, Dashboard-Proxy und Script Poller als Python-Fassung aus dem neuesten Release in einen Ordner, mit Start-Dateien. Nur mit dem [Helfer](#lokaler-helfer-empfohlen) auf diesem Rechner, als EXE oder [Python-Script](#python-script); nicht im Web-Configurator und nicht in der Home-Assistant-App. Die installierten Teile brauchen Python, auch wenn der Helfer als EXE läuft – so kommt man z. B. von der EXE zum Script Poller.
+Holt Configurator, Dashboard-Proxy, Script Poller und Statistik-Auswertung als Python-Fassung aus dem neuesten Release in einen Ordner, mit Start-Dateien. Nur mit dem [Helfer](#lokaler-helfer-empfohlen) auf diesem Rechner, als EXE oder [Python-Script](#python-script); nicht im Web-Configurator und nicht in der Home-Assistant-App. Die installierten Teile brauchen Python, auch wenn der Helfer als EXE läuft – so kommt man z. B. von der EXE zum Script Poller.
 
 1. Startdialog → **„Auf diesem Rechner installieren“**.
 2. Python wird geprüft (ab 3.7). Fehlt es, zeigt der Configurator einen Link zu python.org; installieren geht trotzdem, starten erst mit Python.
-3. Teile ankreuzen: **Configurator mit lokalem Helfer**, **Dashboard-Proxy**, **Script Poller**.
+3. Teile ankreuzen: **Configurator mit lokalem Helfer**, **Dashboard-Proxy**, **Script Poller**, **Statistik-Auswertung**.
 4. Zielordner eintragen. Vorschlag: `Zendure` im Benutzerordner. Laufwerke, Systemordner und fremde Ordner mit Inhalt werden abgelehnt.
 5. **„Installieren“**.
 
@@ -313,6 +313,7 @@ Danach zeigt der Configurator die Start-Dateien `start_configurator` und `start_
 
 - **Nachinstallieren und Aktualisieren:** einfach erneut in denselben Ordner installieren. Bereits installierte Teile sind vorgewählt.
 - **Eigene Einstellungen bleiben:** vorhandene `.json`-Dateien (Helfer-, Proxy- und Poller-Config) werden nicht überschrieben.
+- **Statistik-Auswertung:** braucht zusätzlich `pandas` (einmalig `py -m pip install pandas`, Python ab 3.8). Logs in den Ordner `stat` legen, dann `stat\auswertung\analyse.cmd` starten. Details in der [Anleitung der Auswertung](../stat/auswertung/readme.md).
 - **Prüfung:** Das Paket `zendure_suite.zip` und jede Datei darin werden per SHA-256 geprüft. `.md`-Dateien sind nicht dabei.
 - Läuft schon ein Helfer auf Port 8787, startet der neu installierte nicht. Den alten vorher beenden.
 

@@ -1226,6 +1226,15 @@ def _http_bytes(url, limit=SUITE_MAX_BYTES, timeout=30):
     return data
 
 
+class MissingParts(RpcError):
+    """Gewaehlter Teil fehlt im Paket des Releases (Teil neuer als das Paket)."""
+    def __init__(self, missing, tag):
+        RpcError.__init__(self, "Im Paket von Release %s noch nicht enthalten: %s - kommt mit einem "
+                          "neueren Release, bis dahin abwaehlen" % (tag, ", ".join(missing)))
+        self.missing = missing
+        self.tag = tag
+
+
 def latest_suite():
     """{"tag", "zip_url", "sha_url", "size"} des neuesten Releases. Fuenf
     Minuten zwischengespeichert (GitHub erlaubt ohne Anmeldung 60 Abfragen
@@ -1365,9 +1374,11 @@ def install_suite(target, parts, progress=lambda **kw: None):
     if suite.get("format") != SUITE_FORMAT:
         raise RpcError("Paketformat %s unbekannt - Helfer aktualisieren" % suite.get("format"))
     teile = suite.get("teile") or {}
+    if not parts:
+        raise RpcError("nichts ausgewaehlt")
     bad = [p for p in parts if p not in teile]
-    if bad or not parts:
-        raise RpcError("Unbekannte Auswahl: %s" % ", ".join(bad) if bad else "nichts ausgewaehlt")
+    if bad:
+        raise MissingParts(bad, src["tag"])
     py = python_check()
     written, kept = [], []
     files = [d for p in parts for d in teile[p]["dateien"]]
@@ -1424,6 +1435,8 @@ def start_install_job(target, parts):
                   % (r["version"], r["path"], r["written"], len(r["kept"])))
         except Exception as err:   # alles an den Browser melden
             job["error"] = str(err)
+            if isinstance(err, MissingParts):    # Seite zeigt die Teile mit Namen
+                job["missing"] = err.missing
             job["state"] = "error"
             print("Installation fehlgeschlagen: %s" % err)
 
