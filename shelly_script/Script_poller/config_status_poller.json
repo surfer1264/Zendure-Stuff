@@ -4,7 +4,7 @@
   "csv_file": "script_status.csv",
 
   "targets": [
-    { "host": "192.168.178.117", "script_id": 1, "label": "Regler" },
-    { "host": "192.168.178.149", "script_id": 1, "label": "zenDas" }
+    { "host": "192.168.178.xxx", "script_id": 1, "label": "Regler" },
+    { "host": "192.168.178.yyy", "script_id": 1, "label": "zenDas" }
   ]
 }

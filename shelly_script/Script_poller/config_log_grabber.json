@@ -1,5 +1,5 @@
 {
-  "shelly_ip": "192.168.178.117",
+  "shelly_ip": "192.168.178.xxx",
 
   "target_script_ids": [1],
   "only_script_logs": true,
