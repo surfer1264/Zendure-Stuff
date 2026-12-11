@@ -1,0 +1,86 @@
+name: Build & Release Suite-Paket
+
+# Baut bei jedem veroeffentlichten Release zendure_suite.zip und haengt es
+# mit .sha256 an. Der Helfer des Configurators installiert daraus spaeter
+# die gewaehlten Teile (Configurator, Dashboard, Script Poller, Controller)
+# auf dem Rechner. Inhalt und Aufbau: .github/scripts/build_suite.py.
+#
+# Ausloeser: ein Release wird veroeffentlicht - ODER manuell ueber
+# "Run workflow" im Actions-Tab (workflow_dispatch).
+# Manuell MIT Tag: baut den Stand des gewaehlten Branches und ersetzt die
+# Datei am bestehenden Release (--clobber).
+# Manuell OHNE Tag: Testlauf, das Paket landet nur als Workflow-Artifact
+# (5 Tage aufbewahrt).
+
+"on":
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag eines BESTEHENDEN Releases, dessen Paket ersetzt werden soll (leer lassen = Testlauf, nur Workflow-Artifact)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write   # noetig, um Assets am Release hochzuladen
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      ASSET: zendure_suite.zip
+    steps:
+      - name: Repo auschecken
+        uses: actions/checkout@v7
+
+      - name: Python einrichten
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Paket bauen
+        run: python3 .github/scripts/build_suite.py "${RELEASE_TAG:-test-${GITHUB_SHA::7}}" "$ASSET"
+
+      - name: Paket pruefen
+        # Entpackt testweise und vergleicht jede Datei mit suite.json
+        run: |
+          python3 - "$ASSET" <<'EOF'
+          import hashlib, json, sys, zipfile
+          zf = zipfile.ZipFile(sys.argv[1])
+          s = json.loads(zf.read("suite.json"))
+          namen = set(zf.namelist()) - {"suite.json"}
+          gelistet = set()
+          for teil in s["teile"].values():
+              for d in teil["dateien"]:
+                  daten = zf.read(d["pfad"])
+                  assert hashlib.sha256(daten).hexdigest() == d["sha256"], d["pfad"]
+                  assert len(daten) == d["groesse"], d["pfad"]
+                  gelistet.add(d["pfad"])
+          assert namen == gelistet, namen ^ gelistet
+          assert not [n for n in namen if n.lower().endswith(".md")]
+          assert not [n for n in namen if n.startswith("/") or ".." in n.split("/")]
+          print("OK:", len(namen), "Dateien, Version", s["version"])
+          EOF
+
+      - name: SHA-256 berechnen
+        run: |
+          sha256sum "$ASSET" > "$ASSET.sha256"
+          cat "$ASSET.sha256"
+
+      - name: An Release anhaengen
+        if: env.RELEASE_TAG != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$RELEASE_TAG" "$ASSET" "$ASSET.sha256" --clobber
+
+      - name: Als Workflow-Artifact bereitstellen (Testlauf ohne Release)
+        if: env.RELEASE_TAG == ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: zendure_suite
+          path: |
+            zendure_suite.zip
+            zendure_suite.zip.sha256
+          retention-days: 5
