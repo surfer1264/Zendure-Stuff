@@ -8,9 +8,13 @@ Aufruf (im Repo-Wurzelordner):
     python3 .github/scripts/build_suite.py <version> <ziel.zip>
 
 Was das Script tut:
-  1. Nimmt nur Dateien, die Git kennt (git ls-files). Lokale Dateien wie
-     myconfig.js, testconfig.js oder *config.json mit eigenen Werten
-     koennen so nie ins Paket geraten.
+  1. Liest die Dateien aus dem Commit (git show HEAD:<pfad>), nicht aus dem
+     Arbeitsordner. Lokale Dateien wie myconfig.js, testconfig.js oder
+     *config.json mit eigenen Werten koennen so nie ins Paket geraten, und
+     nicht committete Aenderungen auch nicht.
+     Zeilenenden: .cmd immer CRLF (cmd.exe springt mit reinen LF-Zeilen
+     nicht zuverlaessig zu Marken wie :fehler), alles andere wie im Repo.
+     So ergibt derselbe Commit unter Windows und Linux dasselbe Paket.
   2. Stellt je Teil (configurator, dashboard, script_poller, controller)
      die Dateien aus TEILE zusammen. Keine .md-Dateien.
   3. Behaelt die Ordner wie im Repo unter shelly_script/ bei, damit die
@@ -24,8 +28,8 @@ Was das Script tut:
   6. Meldet IP-Adressen in den Dateien als Warnung (::warning::), damit
      keine echten Heimnetz-Adressen unbemerkt ausgeliefert werden.
 
-Abbruch (Exit 1, kein ZIP), wenn eine Datei aus TEILE fehlt, Git sie nicht
-kennt oder eine .md-Datei dabei waere.
+Abbruch (Exit 1, kein ZIP), wenn eine Datei aus TEILE nicht im Commit ist
+oder eine .md-Datei dabei waere.
 """
 import hashlib
 import json
@@ -96,6 +100,15 @@ def git(*args):
                           text=True).stdout
 
 
+def lesen(pfad):
+    """Datei so, wie sie im Commit steht; .cmd mit CRLF."""
+    daten = subprocess.run(["git", "show", "HEAD:" + pfad], check=True,
+                           capture_output=True).stdout
+    if pfad.lower().endswith(".cmd"):
+        daten = daten.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+    return daten
+
+
 def ip_funde(daten):
     """Zeilennummern mit IP-artigen Werten (ohne die Werte selbst)."""
     zeilen = []
@@ -113,7 +126,7 @@ def main():
         print(__doc__)
         return 2
     version, ziel = sys.argv[1], sys.argv[2]
-    bekannt = set(git("ls-files", BASIS).splitlines())
+    bekannt = set(git("ls-tree", "-r", "--name-only", "HEAD", BASIS).splitlines())
     fehler, warnungen = [], []
     teile_out, inhalt = {}, {}
 
@@ -125,13 +138,9 @@ def main():
                 fehler.append("%s: .md-Datei gehoert nicht ins Paket (%s)" % (name, rel))
                 continue
             if pfad not in bekannt:
-                fehler.append("%s: %s ist nicht im Repo" % (name, rel))
+                fehler.append("%s: %s ist nicht im Commit" % (name, rel))
                 continue
-            if not os.path.isfile(pfad):
-                fehler.append("%s: %s fehlt im Arbeitsordner" % (name, rel))
-                continue
-            with open(pfad, "rb") as fh:
-                daten = fh.read()
+            daten = lesen(pfad)
             z = ip_funde(daten)
             if z:
                 warnungen.append("%s: IP-Adresse in Zeile %s - Platzhalter pruefen" % (

@@ -61,6 +61,10 @@ jobs:
           assert namen == gelistet, namen ^ gelistet
           assert not [n for n in namen if n.lower().endswith(".md")]
           assert not [n for n in namen if n.startswith("/") or ".." in n.split("/")]
+          for n in namen:
+              if n.endswith(".cmd"):
+                  b = zf.read(n)
+                  assert b.count(b"\n") == b.count(b"\r\n"), n + ": nicht durchgehend CRLF"
           print("OK:", len(namen), "Dateien, Version", s["version"])
           EOF
 
