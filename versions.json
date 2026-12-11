@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-10T20:51:37Z",
+  "generated": "2026-12-11T20:35:21Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -349,18 +349,27 @@
     },
     "zdmc-configurator": {
       "kind": "app",
-      "version": "3.3.2",
+      "version": "3.4.0",
       "file": "shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/5dd9ef25a5169a757d43c0b98b278fdefd386d36/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/11272e3a88466cf4a157ef963fb581e868143141/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
       "changes": [
-        "**Helfer gilt erst nach drei Fehlversuchen in Folge als weg.** Bisher reichte eine einzige Antwort über 800 ms, z. B. während der Helfer mit einem Shelly sprach oder auf einem langsamen Rechner. Dann war „Updaten“ ausgegraut und kam nicht wieder.",
-        "**Längere Zeitlimits:** Die erste Suche nach dem Helfer wartet 1,5 s statt 0,8 s. Ist der Helfer schon erkannt, wartet sie 4 s. Das Laden der Helfer-Einstellungen wartet 3 s statt 0,8 s.",
-        "**Seite fängt sich von selbst:** Fehlt der Helfer oder gab es einen Aussetzer, fragt die Seite auf Startseite, Produktauswahl und Ergebnisseite nach 1 s (Aussetzer) bzw. 5 s (Helfer weg) erneut nach. Ein später gestarteter Helfer wird so ohne Neuladen erkannt."
+        "**Neue Wahl auf der Startseite „Auf diesem Rechner installieren“.** Erscheint nur, wenn die Seite vom Helfer auf diesem Rechner kommt, als EXE oder Python-Script (nicht im Web-Configurator, nicht in der Home-Assistant-App). Die installierten Teile brauchen Python, auch wenn der Helfer als EXE läuft.",
+        "**Ablauf:** Python wird geprüft (ab 3.7), das neueste Release angezeigt, Teile gewählt (Configurator, Dashboard, Script Poller), Zielordner eingetragen (Vorschlag `Zendure` im Benutzerordner), installieren.",
+        "**Quelle:** `zendure_suite.zip` aus dem neuesten Release. Der Helfer prüft die SHA-256 des Pakets und jeder Datei, keine `.md`-Dateien."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "3.3.2",
+          "changes": [
+            "**Helfer gilt erst nach drei Fehlversuchen in Folge als weg.** Bisher reichte eine einzige Antwort über 800 ms, z. B. während der Helfer mit einem Shelly sprach oder auf einem langsamen Rechner. Dann war „Updaten“ ausgegraut und kam nicht wieder.",
+            "**Längere Zeitlimits:** Die erste Suche nach dem Helfer wartet 1,5 s statt 0,8 s. Ist der Helfer schon erkannt, wartet sie 4 s. Das Laden der Helfer-Einstellungen wartet 3 s statt 0,8 s.",
+            "**Seite fängt sich von selbst:** Fehlt der Helfer oder gab es einen Aussetzer, fragt die Seite auf Startseite, Produktauswahl und Ergebnisseite nach 1 s (Aussetzer) bzw. 5 s (Helfer weg) erneut nach. Ein später gestarteter Helfer wird so ohne Neuladen erkannt."
+          ],
+          "notice": null
+        },
         {
           "version": "3.3.1",
           "changes": [
@@ -436,15 +445,6 @@
             "Configurator: Regel-Intervall (`interval`) richtet sich nach der Geräteanzahl – empfohlen 3000 ms + 500 ms je Gerät (1 Gerät 3500 ms, 2 Geräte 4000 ms, 3 Geräte 4500 ms). Bei einer neuen Einrichtung wird die Empfehlung gesetzt",
             "Configurator: Weicht beim Update oder Einlesen der übernommene Wert davon ab, zeigt die Ergebnisseite einen Hinweis: Empfehlung übernehmen, bisherigen Wert beibehalten oder eigenen Wert ab 3000 ms eintragen. Ohne Auswahl bleibt der bisherige Wert",
             "Configurator: Zusammenfassung zeigt das Regel-Intervall (mit Empfehlung, falls abweichend)"
-          ],
-          "notice": null
-        },
-        {
-          "version": "2.9.1",
-          "changes": [
-            "Configurator: Aussehen wie das Dashboard – gleiche Farben, Schrift (IBM Plex, eingebettet) und Kopfzeile „ZENDURE // SHELLY MULTI DEVICE SUITE“",
-            "Configurator: Tag-/Nachtsicht im neuen Menü „Ansicht“. Ohne eigene Wahl folgt die Seite dem System, eine eigene Wahl wird gemerkt",
-            "Configurator: Sprache ebenfalls im Menü „Ansicht“ (DE → EN → FR) statt der drei Knöpfe"
           ],
           "notice": null
         }
