@@ -86,6 +86,7 @@ TEILE = {
             "stat/auswertung/bericht.py",
             "stat/auswertung/analyse.cmd",
             "stat/auswertung/zendure_fonts.css",
+            "stat/auswertung/analyse_config.json",
         ],
     },
 }

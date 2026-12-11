@@ -42,7 +42,7 @@ import numpy as np
 import pandas as pd
 
 # Version der Auswertung (analyse.py + bericht.py gemeinsam); erscheint in der Ausgabe und im Bericht
-VERSION = "1.9.0"
+VERSION = "1.9.1"
 # Stand der Tagesberechnung. Nur erhöhen, wenn sich Ergebnisse einzelner Tage ändern: dann werden alle Logs neu gerechnet.
 # Reine Änderungen am Bericht (bericht.py) erhöhen nur VERSION.
 RECHEN_VERSION = "1.7.0"
@@ -102,11 +102,15 @@ NEUSTART_ABSTAND_S = 10            # Startzeilen, die näher als 10 s beieinande
 HIER = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HIER, "cache")
 
-# Eigene Einstellungen: analyse_config.json neben diesem Skript (wird nicht ins Git übernommen,
-# übersteht also jedes Update). Fehlt die Datei, gelten die Standardwerte oben. In der Datei stehen
-# nur die Werte, die abweichen sollen, Schlüssel wie die Variablen oben, null = None:
+# Eigene Einstellungen: analyse_config_local.json neben diesem Skript (wird nicht ins Git übernommen,
+# übersteht also jedes Update). Angelegt als Kopie der Vorlage analyse_config.json (liegt im Git).
+# Gelesen wird zuerst die lokale Datei; fehlt sie, die Vorlage; fehlen beide, gelten die Standardwerte
+# oben. In der Datei stehen nur die Werte, die abweichen sollen, Schlüssel wie die Variablen oben,
+# null = None. Schlüssel mit "_" am Anfang sind Hinweise und werden übergangen:
 #     {"ZEITRAUM_VON": "2026-10-06", "GERAETE": ["SF2400", "SF800"], "BAND_W": 30}
-CONFIG = os.path.join(HIER, "analyse_config.json")
+CONFIG_LOCAL = os.path.join(HIER, "analyse_config_local.json")
+CONFIG_VORLAGE = os.path.join(HIER, "analyse_config.json")
+CONFIG = CONFIG_LOCAL if os.path.exists(CONFIG_LOCAL) else CONFIG_VORLAGE
 EINSTELLUNGEN = ["LOG_ORDNER", "LOG_MUSTER", "LOGS_PACKEN", "ZEITRAUM_VON", "ZEITRAUM_BIS", "GERAETE",
                  "TAKT_S", "MAX_LUECKE_S", "VOLLER_TAG_H", "LEER_SCHWELLE_W", "SATT_SCHWELLE_W", "BAND_W",
                  "PROFIL_PERZENTILE", "AKTIV_SCHWELLE_W", "SOLLWERT_START_W", "NEUSTART_ABSTAND_S"]
@@ -124,6 +128,8 @@ def config_laden():
         sys.exit(f"Fehler in {os.path.basename(CONFIG)}: erwartet wird ein Objekt {{\"NAME\": Wert, ...}}")
     melden = __name__ == "__main__"                      # beim Import durch bericht.py nicht doppelt ausgeben
     for k, v in werte.items():
+        if k.startswith("_"):                            # Hinweis in der Datei, keine Einstellung
+            continue
         if k not in EINSTELLUNGEN:
             if melden:
                 print(f"Warnung: unbekannte Einstellung {k!r} in {os.path.basename(CONFIG)} – ignoriert")

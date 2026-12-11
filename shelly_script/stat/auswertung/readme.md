@@ -194,20 +194,26 @@ Die Standardwerte stehen im Block `EINSTELLUNGEN` oben in `analyse.py`. `bericht
 eigenen Einstellungen; es übernimmt Schwellwerte und Taktlänge für seine Beschriftungen von dort
 und die Geräte aus `geraete.csv`.
 
-### Eigene Einstellungen: `analyse_config.json`
+### Eigene Einstellungen: `analyse_config_local.json`
 
 Damit eigene Werte ein Update überstehen, gehören sie nicht in `analyse.py`, sondern in die Datei
-`analyse_config.json` neben dem Skript. Sie wird nicht ins Git übernommen und bei einem Update
+`analyse_config_local.json` neben dem Skript. Sie wird nicht ins Git übernommen und bei einem Update
 nicht überschrieben.
 
-- Gibt es die Datei, gelten ihre Werte; alles, was darin fehlt, behält den Standardwert.
-- Gibt es sie nicht, gelten die Standardwerte aus `analyse.py`.
+- **Anlegen:** die Vorlage `analyse_config.json` kopieren und die Kopie `analyse_config_local.json`
+  nennen. Die Vorlage selbst nicht ändern, sie wird bei einem Update ersetzt.
+- **Reihenfolge:** Gelesen wird zuerst `analyse_config_local.json`. Fehlt sie, gilt die Vorlage
+  `analyse_config.json`, fehlt auch die, gelten die Standardwerte aus `analyse.py`.
+- Werte, die in der Datei fehlen, behalten den Standardwert.
+- Schlüssel mit `_` am Anfang (z. B. `_hinweis` in der Vorlage) sind Hinweise und werden übergangen.
 - Schlüssel wie die Variablen in der Tabelle unten. JSON-Schreibweise: `null` statt `None`,
   `true`/`false` statt `True`/`False`, Texte in doppelten Anführungszeichen, Listen in `[ ]`.
   Kommentare sind in JSON nicht erlaubt.
 - Unbekannte Schlüssel (z. B. Tippfehler) meldet das Skript als Warnung und ignoriert sie.
+- Bis 1.9.0 hieß die eigene Datei `analyse_config.json`. Beim Update auf 1.9.1 diese Datei vorher in
+  `analyse_config_local.json` umbenennen, sonst überschreibt die neue Vorlage die eigenen Werte.
 
-Beispiel:
+Beispiel (entspricht der Vorlage ohne `_hinweis`):
 
 ```json
 {
@@ -258,6 +264,8 @@ Beispiel:
 | `analyse.py` | Wertet die Logs aus (mit Zwischenspeicher), schreibt die CSV-Dateien, packt abgeschlossene Logs und ruft danach `bericht.py` auf. Einzige Rechenquelle. |
 | `analyse.cmd` | Startet `analyse.py` per Doppelklick (Windows). |
 | `bericht.py` | Erzeugt `bericht.html` aus den CSV-Dateien. |
+| `analyse_config.json` | Vorlage für eigene Einstellungen. Zum Anpassen nach `analyse_config_local.json` kopieren (siehe [Einstellungen](#eigene-einstellungen-analyse_config_localjson)). |
+| `analyse_config_local.json` | Eigene Einstellungen, nur lokal, nicht im Git. Wird vor der Vorlage gelesen. |
 | `zendure_fonts.css` | IBM-Plex-Schriften; werden in den Bericht eingebettet. Fehlt die Datei, nutzt der Bericht die Systemschrift. |
 | `verlauf_15min.csv` | 15-Minuten-Mittel: Netzsaldo, Speicher-Ausgang (Summe), SOC und Ausgang je Gerät. |
 | `tage.csv` | Pro Tag: Energie, Aktivzeit, SOC-Min/-Max, Regelgüte (gegen den gültigen Sollwert), Sollwert (`sollwert_min_w`, `sollwert_max_w`), Versatz (`regel_versatz_w`), Stellbefehle, Störungen, Sparmodus-Takte, Zyklusdauer (`zyklus_avg_ms`, `zyklus_max_ms`, `zyklus_interval_ms`, ab Controller 5.2.6, sonst leer), Klassen der Zyklusdauer (`zyklus_k0` … `zyklus_k6`, Anzahl Zyklen je Klasse, ab Controller 5.3.6, sonst leer), Kennzeichen „voller Tag“. |
@@ -349,6 +357,9 @@ sie enthalten alle Geräte, die der Controller regelt, auch wenn `GERAETE` nur e
 
 ## Änderungen
 
+- **1.9.1**: Eigene Einstellungen jetzt in `analyse_config_local.json` (nicht im Git). `analyse_config.json` ist
+  die Vorlage zum Kopieren und liegt im Repo; sie wird nur gelesen, wenn die lokale Datei fehlt. Vor dem Update eine
+  bestehende `analyse_config.json` in `analyse_config_local.json` umbenennen. Ergebnisse unverändert.
 - **1.9.0**: Bericht öffnet mit den letzten 7 vollen Tagen. `30 T`/`7 T`/`3 T` zeigen immer die letzten vollen Tage,
   `‹`/`›` blättern um genau diese Länge (nach freiem Zoomen um die sichtbare Breite). `Monat` zeigt den aktuellen
   Kalendermonat. Knopf **← Dashboard**, wenn der Bericht über den Proxy kommt. Regelgüte-Band `BAND_W` von 25 auf
