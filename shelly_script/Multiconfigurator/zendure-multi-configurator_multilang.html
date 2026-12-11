@@ -292,7 +292,7 @@
 // shelly_script/Multiconfigurator/CHANGELOG.md eintragen - der
 // Manifest-Workflow uebernimmt beides (APP_TYPE = fester Bezeichner).
 const APP_TYPE = "zdmc-configurator";
-const APP_VERSION = "3.3.2";
+const APP_VERSION = "3.4.0";
 
 const I18N = {
 de: {
@@ -542,6 +542,46 @@ de: {
   start_log_desc: "Ein Script neu starten und seine Meldungen für die Fehlersuche als Datei speichern.",
   start_dl_title: "Downloads",
   start_dl_desc: "Dashboard-Proxy und lokalen Helfer in der neuesten Version herunterladen – oder die Apps für Home Assistant.",
+  start_inst_title: "Auf diesem Rechner installieren",
+  start_inst_desc: "Configurator, Dashboard-Proxy und Script Poller aus dem neuesten Release in einen Ordner auf diesem Rechner holen, mit Start-Dateien. Für die Python-Fassung, z. B. auf einem Rechner ohne die EXE-Dateien.",
+  inst_h2: "Auf diesem Rechner installieren",
+  inst_hint: "Der Helfer lädt das Paket aus dem neuesten Release, prüft die Prüfsummen und entpackt nur, was du auswählst. In einem schon vorhandenen Ordner bleiben eigene Einstellungen (.json) erhalten.",
+  inst_loading: "Prüfe Python und neuestes Release …",
+  inst_recheck: "Neu prüfen",
+  inst_py_ok: "✓ Python {v} gefunden ({cmd})",
+  inst_py_old: "⚠ Python {v} ist zu alt, nötig ist {min} oder neuer. Neueres Python installieren:",
+  inst_py_none: "⚠ Kein Python gefunden (nötig: {min} oder neuer). Installieren:",
+  inst_py_later: "Ohne Python starten die Start-Dateien nicht. Python installieren, dann hier noch einmal installieren – die Start-Dateien werden neu angelegt.",
+  inst_rel: "Neuestes Release: {tag}",
+  inst_rel_err: "⚠ Paket nicht verfügbar: {msg}",
+  inst_parts: "Was installieren?",
+  inst_part_configurator: "Configurator mit lokalem Helfer",
+  inst_part_configurator_d: "Konfigurieren, Updaten, Hochladen, Log aufzeichnen",
+  inst_part_dashboard: "Dashboard-Proxy",
+  inst_part_dashboard_d: "Dashboard, Zeitplan, Upload zu ThingSpeak und ThingsBoard",
+  inst_part_script_poller: "Script Poller",
+  inst_part_script_poller_d: "Log-Mitschnitt sowie Speicher und CPU der Shelly-Scripte über längere Zeit",
+  inst_installed: "installiert",
+  inst_path: "Zielordner",
+  inst_t_new: "✓ Neuer Ordner, wird angelegt.",
+  inst_t_empty: "✓ Leerer Ordner.",
+  inst_t_ours: "✓ Vorhandene Installation ({v}), wird aktualisiert. Eigene Einstellungen bleiben.",
+  inst_t_foreign: "✗ Der Ordner ist nicht leer und keine Installation der Suite. Bitte einen anderen wählen.",
+  inst_t_invalid: "✗ Nicht möglich: {msg}",
+  inst_btn: "Installieren",
+  inst_ph_start: "Starte …",
+  inst_ph_download: "Lade Paket {tag} …",
+  inst_ph_check: "Prüfe Paket …",
+  inst_ph_extract: "Entpacke {done} von {total} …",
+  inst_done: "✓ {v} installiert in {path} ({n} Dateien).",
+  inst_kept: "Eigene Einstellungen behalten: {list}",
+  inst_start_h: "So startest du",
+  inst_start_configurator: "Configurator",
+  inst_start_dashboard: "Dashboard",
+  inst_start_hint: "Doppelklick auf die Datei im Zielordner, oder den Befehl in eine Eingabeaufforderung einfügen.",
+  inst_port_hint: "Der installierte Configurator nutzt wie dieser Helfer den Port 8787. Vor dem Start diesen Helfer beenden (Fenster schließen oder Strg+C).",
+  inst_poller_hint: "Script Poller: im Ordner Script_poller zuerst die Shelly-IP in config_log_grabber.json bzw. config_status_poller.json eintragen, dann logger.cmd bzw. monitor.cmd starten.",
+  inst_err: "Fehler: {msg}",
   dl_h2: "Downloads (neuestes Release)",
   dl_ha_mode: "Du nutzt den Configurator in Home Assistant – Updates der Apps kommen dort über Einstellungen → Apps. Die Dateien unten sind für Windows und macOS.",
   dl_proxy_h: "Dashboard-Proxy",
@@ -996,6 +1036,46 @@ en: {
   start_log_desc: "Restart a script and save its messages to a file for troubleshooting.",
   start_dl_title: "Downloads",
   start_dl_desc: "Download the latest dashboard proxy and local helper – or the apps for Home Assistant.",
+  start_inst_title: "Install on this computer",
+  start_inst_desc: "Get the configurator, dashboard proxy and Script Poller from the latest release into a folder on this computer, with start files. For the Python version, e.g. on a computer without the EXE files.",
+  inst_h2: "Install on this computer",
+  inst_hint: "The helper downloads the package from the latest release, checks the checksums and unpacks only what you select. In an existing folder your own settings (.json) are kept.",
+  inst_loading: "Checking Python and latest release …",
+  inst_recheck: "Check again",
+  inst_py_ok: "✓ Python {v} found ({cmd})",
+  inst_py_old: "⚠ Python {v} is too old, {min} or newer is needed. Install a newer Python:",
+  inst_py_none: "⚠ No Python found ({min} or newer needed). Install it:",
+  inst_py_later: "Without Python the start files won’t run. Install Python, then install here once more – the start files will be recreated.",
+  inst_rel: "Latest release: {tag}",
+  inst_rel_err: "⚠ Package not available: {msg}",
+  inst_parts: "What to install?",
+  inst_part_configurator: "Configurator with local helper",
+  inst_part_configurator_d: "Configure, update, upload, record logs",
+  inst_part_dashboard: "Dashboard proxy",
+  inst_part_dashboard_d: "Dashboard, schedule, upload to ThingSpeak and ThingsBoard",
+  inst_part_script_poller: "Script Poller",
+  inst_part_script_poller_d: "Log recording plus memory and CPU of the Shelly scripts over a longer time",
+  inst_installed: "installed",
+  inst_path: "Target folder",
+  inst_t_new: "✓ New folder, will be created.",
+  inst_t_empty: "✓ Empty folder.",
+  inst_t_ours: "✓ Existing installation ({v}), will be updated. Your own settings are kept.",
+  inst_t_foreign: "✗ The folder is not empty and not an installation of the suite. Please choose another one.",
+  inst_t_invalid: "✗ Not possible: {msg}",
+  inst_btn: "Install",
+  inst_ph_start: "Starting …",
+  inst_ph_download: "Downloading package {tag} …",
+  inst_ph_check: "Checking package …",
+  inst_ph_extract: "Unpacking {done} of {total} …",
+  inst_done: "✓ {v} installed in {path} ({n} files).",
+  inst_kept: "Own settings kept: {list}",
+  inst_start_h: "How to start",
+  inst_start_configurator: "Configurator",
+  inst_start_dashboard: "Dashboard",
+  inst_start_hint: "Double-click the file in the target folder, or paste the command into a command prompt.",
+  inst_port_hint: "The installed configurator uses port 8787 like this helper. Stop this helper before starting it (close the window or Ctrl+C).",
+  inst_poller_hint: "Script Poller: in the Script_poller folder first enter the Shelly IP in config_log_grabber.json or config_status_poller.json, then start logger.cmd or monitor.cmd.",
+  inst_err: "Error: {msg}",
   dl_h2: "Downloads (latest release)",
   dl_ha_mode: "You are using the configurator in Home Assistant – app updates come through Settings → Apps there. The files below are for Windows and macOS.",
   dl_proxy_h: "Dashboard proxy",
@@ -1450,6 +1530,46 @@ fr: {
   start_log_desc: "Redémarrer un script et enregistrer ses messages dans un fichier pour le diagnostic.",
   start_dl_title: "Téléchargements",
   start_dl_desc: "Télécharger la dernière version du proxy du tableau de bord et de l'assistant local – ou les applications pour Home Assistant.",
+  start_inst_title: "Installer sur cet ordinateur",
+  start_inst_desc: "Récupérer le configurateur, le proxy du tableau de bord et Script Poller depuis la dernière version dans un dossier de cet ordinateur, avec des fichiers de démarrage. Pour la version Python, p. ex. sur un ordinateur sans les fichiers EXE.",
+  inst_h2: "Installer sur cet ordinateur",
+  inst_hint: "L’assistant télécharge le paquet de la dernière version, vérifie les sommes de contrôle et ne décompresse que ce que tu choisis. Dans un dossier existant, tes propres réglages (.json) sont conservés.",
+  inst_loading: "Vérification de Python et de la dernière version …",
+  inst_recheck: "Vérifier à nouveau",
+  inst_py_ok: "✓ Python {v} trouvé ({cmd})",
+  inst_py_old: "⚠ Python {v} est trop ancien, il faut {min} ou plus récent. Installer un Python plus récent\u00a0:",
+  inst_py_none: "⚠ Aucun Python trouvé ({min} ou plus récent nécessaire). L’installer\u00a0:",
+  inst_py_later: "Sans Python, les fichiers de démarrage ne fonctionnent pas. Installer Python, puis installer ici une nouvelle fois – les fichiers de démarrage seront recréés.",
+  inst_rel: "Dernière version\u00a0: {tag}",
+  inst_rel_err: "⚠ Paquet non disponible\u00a0: {msg}",
+  inst_parts: "Que faut-il installer\u00a0?",
+  inst_part_configurator: "Configurateur avec assistant local",
+  inst_part_configurator_d: "Configurer, mettre à jour, téléverser, enregistrer les journaux",
+  inst_part_dashboard: "Proxy du tableau de bord",
+  inst_part_dashboard_d: "Tableau de bord, planning, envoi vers ThingSpeak et ThingsBoard",
+  inst_part_script_poller: "Script Poller",
+  inst_part_script_poller_d: "Enregistrement des journaux ainsi que mémoire et CPU des scripts Shelly sur une longue durée",
+  inst_installed: "installé",
+  inst_path: "Dossier cible",
+  inst_t_new: "✓ Nouveau dossier, il sera créé.",
+  inst_t_empty: "✓ Dossier vide.",
+  inst_t_ours: "✓ Installation existante ({v}), elle sera mise à jour. Tes réglages sont conservés.",
+  inst_t_foreign: "✗ Le dossier n’est pas vide et n’est pas une installation de la suite. Merci d’en choisir un autre.",
+  inst_t_invalid: "✗ Impossible\u00a0: {msg}",
+  inst_btn: "Installer",
+  inst_ph_start: "Démarrage …",
+  inst_ph_download: "Téléchargement du paquet {tag} …",
+  inst_ph_check: "Vérification du paquet …",
+  inst_ph_extract: "Décompression {done} sur {total} …",
+  inst_done: "✓ {v} installé dans {path} ({n} fichiers).",
+  inst_kept: "Réglages conservés\u00a0: {list}",
+  inst_start_h: "Pour démarrer",
+  inst_start_configurator: "Configurateur",
+  inst_start_dashboard: "Tableau de bord",
+  inst_start_hint: "Double-clic sur le fichier dans le dossier cible, ou coller la commande dans une invite de commandes.",
+  inst_port_hint: "Le configurateur installé utilise le port 8787 comme cet assistant. Arrêter cet assistant avant de le démarrer (fermer la fenêtre ou Ctrl+C).",
+  inst_poller_hint: "Script Poller\u00a0: dans le dossier Script_poller, saisir d’abord l’IP du Shelly dans config_log_grabber.json ou config_status_poller.json, puis lancer logger.cmd ou monitor.cmd.",
+  inst_err: "Erreur\u00a0: {msg}",
   dl_h2: "Téléchargements (dernière version)",
   dl_ha_mode: "Tu utilises le configurateur dans Home Assistant – les mises à jour des applications passent par Paramètres → Applications. Les fichiers ci-dessous sont pour Windows et macOS.",
   dl_proxy_h: "Proxy du tableau de bord",
@@ -1771,6 +1891,7 @@ function computeStepList(){
   if(state.mode === 'update') return state.updateReady ? ['start', 'result'] : ['start'];
   if(state.mode === 'log') return ['start'];
   if(state.mode === 'download') return ['start'];
+  if(state.mode === 'install') return ['start'];
   if(state.mode !== 'new') return ['start'];
   const s = ['start', 'products', 'devices'];
   if(needsGrid()) s.push('gridsource');
@@ -3855,6 +3976,7 @@ function askShellyPassword(ip, wrong){
 function setMode(mode){
   if(mode === 'update' && !(helperAvailable && helperHas('read_config'))) return;
   if(mode === 'log' && !(helperAvailable && helperHas('log_capture'))) return;
+  if(mode === 'install' && !canInstall()) return;
   if(state.log.busy) return;   // laufende Aufzeichnung nicht verlassen
   if(mode !== 'update') state.updateReady = false;
   state.mode = mode;
@@ -3862,6 +3984,7 @@ function setMode(mode){
   render();
   if(mode === 'update' && !state.upd.checked) checkUpdates();
   // Versionen fuer die Download-Liste; ohne Manifest fehlen sie einfach
+  if(mode === 'install' && !inst.check && !inst.loading) instLoad();
   if(mode === 'download' && !manifestData) loadManifest().then(function(){ if(state.mode === 'download') render(); }).catch(function(){});
 }
 
@@ -3969,6 +4092,12 @@ function modeChoice(mode, titleKey, descKey, disabled, extra){
     </div>`;
 }
 
+// Ko-fi-Hinweis: nur auf der Startseite, ganz unten unter der Navigation
+function coffeeHtml(){
+  return `<p style="text-align:center; margin:18px 0 0; font-size:.9rem;">${t('coffee_text')}
+    <a href="https://ko-fi.com/surfer1264" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:6px; margin-left:6px; padding:6px 14px; border-radius:999px; border:1px solid var(--border); color:var(--accent-text); text-decoration:none; font-weight:600;"><span style="font-size:1.25rem;" aria-hidden="true">☕</span>${t('coffee_link')}</a></p>`;
+}
+
 function renderStart(){
   const canUpdate = helperAvailable && helperHas('read_config');
   const canLog = helperAvailable && helperHas('log_capture');
@@ -3978,20 +4107,19 @@ function renderStart(){
   const noHelper = !helperAvailable
     ? `<div class="cd" style="margin-top:6px; color:var(--warn);">${t('start_update_needs_helper')}</div>`
     : (!canUpdate ? `<div class="cd" style="margin-top:6px; color:var(--warn);">${t('helper_outdated')}</div>` : '');
-  let html = shellyLinks() + `
+  let html = shellyLinks() + memCheckBlock(true) + `
   <div class="panel">
     <h2>${t('start_h2')}</h2>
     ${modeChoice('new', 'start_new_title', 'start_new_desc', false)}
     ${modeChoice('update', 'start_update_title', 'start_update_desc', !canUpdate, noHelper)}
     ${modeChoice('log', 'start_log_title', 'start_log_desc', !canLog, noHelperLog)}
     ${modeChoice('download', 'start_dl_title', 'start_dl_desc', false)}
+    ${canInstall() ? modeChoice('install', 'start_inst_title', 'start_inst_desc', false) : ''}
   </div>`;
-  html += memCheckBlock(true);
-  html += `<p style="text-align:center; margin:18px 0 0; font-size:.9rem;">${t('coffee_text')}
-    <a href="https://ko-fi.com/surfer1264" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:6px; margin-left:6px; padding:6px 14px; border-radius:999px; border:1px solid var(--border); color:var(--accent-text); text-decoration:none; font-weight:600;"><span style="font-size:1.25rem;" aria-hidden="true">☕</span>${t('coffee_link')}</a></p>`;
   if(state.mode === 'update' && canUpdate) html += renderUpdatePanel();
   if(state.mode === 'log' && canLog) html += renderLogPanel();
   if(state.mode === 'download') html += renderDownloadPanel();
+  if(state.mode === 'install' && canInstall()) html += renderInstallPanel();
   return html;
 }
 
@@ -4084,6 +4212,194 @@ function renderDownloadPanel(){
 // den Stand alle 2 s ab (bis zu 15 Minuten sind zu lang fuer einen Aufruf).
 const LOG_DURATIONS = [140, 900];
 let logTimer = null;
+
+// ---------- Startdialog: Auf diesem Rechner installieren (ab 3.4.0) ----------
+// Der Helfer laedt zendure_suite.zip aus dem neuesten Release, prueft es und
+// entpackt die gewaehlten Teile (siehe zendure_local_helper.py,
+// install_suite()). Nur, wenn diese Seite vom Helfer selbst kommt - ueber
+// githack oder in der HA-App lehnt der Helfer die Installation ab.
+const INST_PARTS = ['configurator', 'dashboard', 'script_poller'];
+const inst = { check: null, loading: false, error: '', path: '', pathTimer: null, target: null,
+               parts: {}, busy: false, job: null, result: null };
+
+function canInstall(){ return helperAvailable && helperHas('install') && !!HELPER_META && !IS_HA_APP; }
+
+function instPreselect(){
+  const tg = inst.target;
+  if(tg && tg.state === 'ours' && !INST_PARTS.some(function(p){ return inst.parts[p]; })){
+    (tg.parts || []).forEach(function(p){ if(INST_PARTS.indexOf(p) !== -1) inst.parts[p] = true; });
+  }
+}
+
+async function instLoad(){
+  inst.loading = true; inst.error = '';
+  render();
+  try{
+    const d = await helperGet('/api/install/check' + (inst.path ? '?path=' + encodeURIComponent(inst.path) : ''));
+    inst.check = d;
+    if(!inst.path) inst.path = (d.target && d.target.path) || d.default_target || '';
+    inst.target = d.target;
+    instPreselect();
+  } catch(e){
+    inst.error = e.message;
+  }
+  inst.loading = false;
+  if(state.mode === 'install') render();
+}
+
+function instPathInput(v){
+  inst.path = v;
+  inst.result = null;
+  clearTimeout(inst.pathTimer);
+  inst.pathTimer = setTimeout(instCheckPath, 400);
+}
+
+async function instCheckPath(){
+  const p = inst.path;
+  try{
+    const d = await helperGet('/api/install/check?only=target&path=' + encodeURIComponent(p));
+    if(p !== inst.path) return;
+    const was = inst.target && inst.target.state;
+    inst.target = d.target;
+    instPreselect();
+    // Vorauswahl einer gefundenen Installation sichtbar machen
+    if(was !== d.target.state && d.target.state === 'ours'){ render(); return; }
+  } catch(e){
+    inst.target = { state: 'invalid', reason: e.message };
+  }
+  instShowTarget();
+}
+
+function instTargetText(){
+  const tg = inst.target;
+  if(!tg) return ['', 'hint'];
+  if(tg.state === 'new') return [t('inst_t_new'), 'hint'];
+  if(tg.state === 'empty') return [t('inst_t_empty'), 'hint'];
+  if(tg.state === 'ours') return [t('inst_t_ours', {v: tg.version || '?'}), 'hint'];
+  if(tg.state === 'foreign') return [t('inst_t_foreign'), 'error'];
+  return [t('inst_t_invalid', {msg: tg.reason || '?'}), 'error'];
+}
+
+function instCanGo(){
+  const tg = inst.target;
+  return !inst.busy && !!(inst.check && inst.check.release) && !!tg && ['new', 'empty', 'ours'].indexOf(tg.state) !== -1 &&
+    INST_PARTS.some(function(p){ return inst.parts[p]; });
+}
+
+function instShowTarget(){
+  const el = document.getElementById('instTarget');
+  const btn = document.getElementById('instBtn');
+  if(el){ const x = instTargetText(); el.textContent = x[0]; el.className = x[1]; }
+  if(btn) btn.disabled = !instCanGo();
+}
+
+function instToggle(p){
+  if(inst.busy) return;
+  inst.parts[p] = !inst.parts[p];
+  inst.result = null;
+  render();
+}
+
+function instPhaseText(st){
+  if(st.phase === 'download') return t('inst_ph_download', {tag: st.tag || ''});
+  if(st.phase === 'check') return t('inst_ph_check');
+  if(st.phase === 'extract') return t('inst_ph_extract', {done: st.done || 0, total: st.total || '?'});
+  return t('inst_ph_start');
+}
+
+async function instRun(){
+  if(!instCanGo()) return;
+  inst.busy = true; inst.result = null; inst.error = '';
+  render();
+  const statusEl = function(){ return document.getElementById('instStatus'); };
+  try{
+    const parts = INST_PARTS.filter(function(p){ return inst.parts[p]; });
+    const { res, data } = await helperFetch('/api/install', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: inst.path, parts: parts })
+    });
+    if(!data.ok) throw new Error(data.error || ('HTTP ' + res.status));
+    for(;;){
+      await new Promise(function(r){ setTimeout(r, 700); });
+      const st = await helperGet('/api/install/status?job=' + encodeURIComponent(data.job));
+      if(st.state === 'done'){ inst.result = st; break; }
+      if(statusEl()) statusEl().textContent = instPhaseText(st);
+    }
+    inst.target = { state: 'ours', path: inst.result.path, version: inst.result.version,
+                    parts: INST_PARTS.filter(function(p){ return inst.parts[p] || ((inst.target && inst.target.parts) || []).indexOf(p) !== -1; }) };
+  } catch(e){
+    inst.error = e.message;
+  }
+  inst.busy = false;
+  if(state.mode === 'install') render();
+}
+
+function instCopy(i){
+  const cmd = inst.result && inst.result.commands && inst.result.commands[i];
+  if(!cmd) return;
+  navigator.clipboard.writeText('"' + cmd + '"').then(function(){
+    const el = document.getElementById('toast');
+    el.classList.add('show');
+    setTimeout(function(){ el.classList.remove('show'); }, 1600);
+  });
+}
+
+function renderInstallPanel(){
+  let html = `<div class="panel"><h2>${t('inst_h2')}</h2><p class="hint">${t('inst_hint')}</p>`;
+  if(inst.loading && !inst.check) return html + `<p class="hint">${t('inst_loading')}</p></div>`;
+  if(!inst.check) return html + `<p class="error">${escapeHtml(t('inst_err', {msg: inst.error || '?'}))}</p>
+    <button class="btn" onclick="instLoad()">${t('inst_recheck')}</button></div>`;
+  const c = inst.check, py = c.python || {};
+  const pyLink = `<a href="https://www.python.org/downloads/" target="_blank" rel="noopener" style="color:inherit;">python.org ↗</a>`;
+  if(py.ok){
+    html += `<p class="hint" style="margin-bottom:6px;">${escapeHtml(t('inst_py_ok', {v: py.version, cmd: py.cmd}))}</p>`;
+  } else {
+    html += `<div class="note" style="margin:0 0 10px;">${escapeHtml(py.found ? t('inst_py_old', {v: py.version, min: py.min}) : t('inst_py_none', {min: py.min}))}
+      ${pyLink} · <a href="#" onclick="instLoad(); return false;" style="color:inherit;">${t('inst_recheck')}</a></div>`;
+  }
+  html += c.release
+    ? `<p class="hint">${escapeHtml(t('inst_rel', {tag: c.release.tag}))}</p>`
+    : `<p class="error">${escapeHtml(t('inst_rel_err', {msg: c.release_error || '?'}))}</p>`;
+  const have = (inst.target && inst.target.state === 'ours' && inst.target.parts) || [];
+  html += `<label class="first">${t('inst_parts')}</label>`;
+  INST_PARTS.forEach(function(p){
+    html += `<label class="device-checkbox-row" style="cursor:pointer; margin:0;">
+      <input type="checkbox" ${inst.parts[p] ? 'checked' : ''} ${inst.busy ? 'disabled' : ''} onchange="instToggle('${p}')">
+      <span><b>${t('inst_part_' + p)}</b>${have.indexOf(p) !== -1 ? ` <span class="badge">${t('inst_installed')}</span>` : ''}
+      <span class="hint" style="display:block; margin:2px 0 0; font-weight:400;">${t('inst_part_' + p + '_d')}</span></span></label>`;
+  });
+  const tx = instTargetText();
+  html += `<label>${t('inst_path')}</label>
+    <input type="text" id="instPath" value="${escapeHtml(inst.path)}" oninput="instPathInput(this.value)" ${inst.busy ? 'disabled' : ''} spellcheck="false">
+    <div id="instTarget" class="${tx[1]}" style="margin-top:4px;">${escapeHtml(tx[0])}</div>
+    <div class="copy-row" style="justify-content:flex-start; align-items:center; margin-top:12px;">
+      <button class="btn btn-primary" id="instBtn" onclick="instRun()" ${instCanGo() ? '' : 'disabled'}>${t('inst_btn')}</button>
+      <span id="instStatus" class="hint" style="margin:0;">${inst.busy ? t('inst_ph_start') : ''}</span>
+    </div>`;
+  if(inst.error && !inst.busy) html += `<p class="error">${escapeHtml(t('inst_err', {msg: inst.error}))}</p>`;
+  const r = inst.result;
+  if(r){
+    html += `<div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+      <p style="margin:0 0 8px; font-weight:600;">${escapeHtml(t('inst_done', {v: r.version, path: r.path, n: r.written}))}</p>`;
+    if(r.kept && r.kept.length) html += `<p class="hint">${escapeHtml(t('inst_kept', {list: r.kept.join(', ')}))}</p>`;
+    if(r.commands && r.commands.length){
+      html += `<p style="margin:8px 0 4px; font-weight:600;">${t('inst_start_h')}</p>`;
+      r.commands.forEach(function(cmd, i){
+        const which = /configurator/.test(r.start[i]) ? 'inst_start_configurator' : 'inst_start_dashboard';
+        html += `<div style="margin:8px 0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <b>${t(which)}</b><button class="btn" onclick="instCopy(${i})">${t('btn_copy')}</button></div>
+          <code style="display:block; margin-top:4px; padding:6px 8px; border-radius:6px; background:var(--accent-weak); font-size:.82rem; overflow-wrap:anywhere;">${escapeHtml(cmd)}</code></div>`;
+      });
+      html += `<p class="hint">${t('inst_start_hint')}</p>`;
+      if(r.start.some(function(s){ return /configurator/.test(s); })) html += `<p class="note">${t('inst_port_hint')}</p>`;
+    }
+    if((r.parts || []).indexOf('script_poller') !== -1) html += `<p class="hint" style="margin-top:8px;">${t('inst_poller_hint')}</p>`;
+    if(r.python && !r.python.ok) html += `<p class="note">${t('inst_py_later')}</p>`;
+    html += `</div>`;
+  }
+  return html + `</div>`;
+}
 
 function renderLogPanel(){
   const L = state.log;
@@ -4811,7 +5127,7 @@ function renderNav(steps){
   ${ state.navError ? `<div class="error" style="text-align:right; font-size:.85rem; margin-top:14px;">${t(state.navError)}</div>` : '' }
   <div class="nav">
     <button class="btn" onclick="back()" ${stepIndex===0?'style="visibility:hidden;"':''}>${t('navBack')}</button>
-    ${ isLast || (steps[stepIndex] === 'start' && (state.mode === 'update' || state.mode === 'log' || state.mode === 'download')) ? "" : `<button class="btn btn-primary" onclick="next()">${t('navNext')}</button>` }
+    ${ isLast || (steps[stepIndex] === 'start' && (state.mode === 'update' || state.mode === 'log' || state.mode === 'download' || state.mode === 'install')) ? "" : `<button class="btn btn-primary" onclick="next()">${t('navNext')}</button>` }
   </div>`;
 }
 
@@ -4838,6 +5154,7 @@ function render(){
   renderStepDots(steps);
   let html = renderStepById(steps[stepIndex]);
   html += renderNav(steps);
+  if(steps[stepIndex] === 'start') html += coffeeHtml();
   document.getElementById('stepContainer').innerHTML = html;
   if(['start', 'products', 'result'].indexOf(steps[stepIndex]) !== -1) detectHelper();
   if(steps[stepIndex] === 'result') loadVersions();

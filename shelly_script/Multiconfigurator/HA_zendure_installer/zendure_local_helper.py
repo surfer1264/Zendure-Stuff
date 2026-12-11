@@ -1137,6 +1137,322 @@ def log_job_status(jid):
     return out
 
 
+# ---------------------------------------------------------------
+# Installation auf diesem Rechner (ab 3.4.0)
+# ---------------------------------------------------------------
+# Laedt zendure_suite.zip aus dem neuesten Release (gebaut von
+# .github/scripts/build_suite.py), prueft die Pruefsummen und entpackt nur
+# die gewaehlten Teile in einen Zielordner. Dazu Start-Dateien fuer
+# Configurator und Dashboard.
+#
+# Sicherheit:
+#  - nur, wenn der Helfer allein auf diesem Rechner lauscht (nicht als
+#    HA-App), und nur fuer die Seite, die der Helfer selbst ausliefert
+#    (nicht githack) - siehe _install_origin_ok()
+#  - Ziel: neu, leer oder eine fruehere Installation (install.json), nie
+#    ein Laufwerk oder Systemordner
+#  - Paket: SHA-256 des ZIP gegen die .sha256 aus dem Release, jede Datei
+#    gegen suite.json; nur dort gelistete Dateien, kein Pfad ausserhalb
+#  - vorhandene .json (eigene Einstellungen) werden nie ueberschrieben
+GITHUB_REPO = "surfer1264/Zendure-Stuff"
+SUITE_ASSET = "zendure_suite.zip"
+SUITE_MAX_BYTES = 20 * 1024 * 1024
+SUITE_FORMAT = 1
+INSTALL_MARKER = "install.json"
+MIN_PYTHON = (3, 7)
+# Zum Testen: Pfad zu einem lokal gebauten Paket (daneben <zip>.sha256)
+SUITE_SOURCE = os.environ.get("ZENDURE_SUITE_SOURCE")
+INSTALL_ALLOWED = not HA_APP and BIND_ADDRESS in ("127.0.0.1", "localhost")
+if INSTALL_ALLOWED:
+    HELPER_FEATURES.append("install")
+# Teil: (Start-Datei, Ordner, Script, feste Parameter). Der Proxy startet mit
+# -q (keine Zeile je Zugriff); weitere Parameter der Start-Datei, z. B. -s,
+# werden angehaengt.
+START_FILES = {"configurator": ("start_configurator", "Multiconfigurator/local_helper", "zendure_local_helper.py", ""),
+               "dashboard": ("start_dashboard", "zendash_watch_API_ZenSDK", "zendure_proxy.py", "-q")}
+_release_cache = {"at": 0.0, "data": None}
+_python_cache = {"at": 0.0, "data": None}
+
+
+def _python_candidates():
+    if sys.platform.startswith("win"):
+        return [["py", "-3"], ["python"], ["python3"]]
+    return [["python3"], ["python"]]
+
+
+def python_check(fresh=False):
+    """Sucht ein Python fuer die installierten Scripte. Liefert
+    {"found", "ok", "cmd", "version", "min"}. Der Microsoft-Store-Platzhalter
+    python.exe liefert keine Version und zaehlt nicht. Eine Minute
+    zwischengespeichert: die Suche startet bis zu drei Prozesse."""
+    import subprocess
+    if not fresh and _python_cache["data"] and time.time() - _python_cache["at"] < 60:
+        return _python_cache["data"]
+    found = _python_search(subprocess)
+    _python_cache.update(at=time.time(), data=found)
+    return found
+
+
+def _python_search(subprocess):
+    flags = 0x08000000 if sys.platform.startswith("win") else 0     # CREATE_NO_WINDOW
+    probe = "import sys;print('%d.%d.%d' % sys.version_info[:3])"
+    first = None
+    for cmd in _python_candidates():
+        try:
+            res = subprocess.run(cmd + ["-c", probe], capture_output=True, text=True,
+                                 timeout=10, creationflags=flags)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        m = re.match(r"^(\d+)\.(\d+)\.(\d+)\s*$", res.stdout or "")
+        if res.returncode != 0 or not m:
+            continue
+        ver = tuple(int(x) for x in m.groups())
+        found = {"found": True, "ok": ver[:2] >= MIN_PYTHON, "cmd": " ".join(cmd),
+                 "version": "%d.%d.%d" % ver, "min": "%d.%d" % MIN_PYTHON}
+        if found["ok"]:
+            return found
+        first = first or found
+    return first or {"found": False, "ok": False, "cmd": None, "version": None,
+                     "min": "%d.%d" % MIN_PYTHON}
+
+
+def _http_bytes(url, limit=SUITE_MAX_BYTES, timeout=30):
+    req = urllib.request.Request(url, headers={"User-Agent": "zendure-local-helper/" + APP_VERSION,
+                                               "Accept": "application/octet-stream, application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = resp.read(limit + 1)
+    if len(data) > limit:
+        raise RpcError("Download zu gross (ueber %d MB)" % (limit // (1024 * 1024)))
+    return data
+
+
+def latest_suite():
+    """{"tag", "zip_url", "sha_url", "size"} des neuesten Releases. Fuenf
+    Minuten zwischengespeichert (GitHub erlaubt ohne Anmeldung 60 Abfragen
+    pro Stunde)."""
+    if SUITE_SOURCE:
+        return {"tag": "lokal", "zip_url": SUITE_SOURCE, "sha_url": SUITE_SOURCE + ".sha256",
+                "size": os.path.getsize(SUITE_SOURCE) if os.path.isfile(SUITE_SOURCE) else None}
+    now = time.time()
+    if _release_cache["data"] and now - _release_cache["at"] < 300:
+        return _release_cache["data"]
+    try:
+        rel = json.loads(_http_bytes("https://api.github.com/repos/%s/releases/latest" % GITHUB_REPO,
+                                     limit=2 * 1024 * 1024, timeout=15).decode("utf-8"))
+    except (OSError, ValueError) as err:
+        raise RpcError("GitHub nicht erreichbar: %s" % err)
+    assets = {a.get("name"): a for a in rel.get("assets") or []}
+    z, s = assets.get(SUITE_ASSET), assets.get(SUITE_ASSET + ".sha256")
+    if not z or not s:
+        raise RpcError("Release %s enthaelt kein %s" % (rel.get("tag_name"), SUITE_ASSET))
+    data = {"tag": rel.get("tag_name"), "zip_url": z["browser_download_url"],
+            "sha_url": s["browser_download_url"], "size": z.get("size")}
+    _release_cache.update(at=now, data=data)
+    return data
+
+
+def default_target():
+    return os.path.join(os.path.expanduser("~"), "Zendure")
+
+
+def _blocked_dirs():
+    env = os.environ
+    names = ["WINDIR", "SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "ProgramData"]
+    out = [env[n] for n in names if env.get(n)]
+    out += ["/bin", "/sbin", "/boot", "/dev", "/etc", "/lib", "/proc", "/sys", "/usr", "/var",
+            "/System", "/Library", "/Applications", "/private"]
+    return [os.path.normcase(os.path.realpath(p)) for p in out]
+
+
+def inspect_target(path):
+    """Zustand eines Zielordners: state "new" | "empty" | "ours" | "foreign"
+    | "invalid". Installiert wird nur bei new, empty oder ours."""
+    if not isinstance(path, str) or not path.strip():
+        return {"state": "invalid", "reason": "kein Pfad"}
+    p = os.path.expanduser(path.strip())
+    if not os.path.isabs(p):
+        return {"state": "invalid", "reason": "Pfad muss vollstaendig sein (z. B. %s)" % default_target()}
+    p = os.path.realpath(p)
+    nc = os.path.normcase(p)
+    if os.path.dirname(p) == p:
+        return {"state": "invalid", "path": p, "reason": "nicht direkt in ein Laufwerk"}
+    for b in _blocked_dirs():
+        if nc == b or nc.startswith(b.rstrip("\\/") + os.sep):
+            return {"state": "invalid", "path": p, "reason": "Systemordner"}
+    if os.path.lexists(p) and not os.path.isdir(p):
+        return {"state": "invalid", "path": p, "reason": "ist eine Datei"}
+    if not os.path.exists(p):
+        parent = p
+        while not os.path.exists(parent):
+            parent = os.path.dirname(parent)
+        if not os.access(parent, os.W_OK):
+            return {"state": "invalid", "path": p, "reason": "keine Schreibrechte"}
+        return {"state": "new", "path": p}
+    if not os.access(p, os.W_OK):
+        return {"state": "invalid", "path": p, "reason": "keine Schreibrechte"}
+    marker = os.path.join(p, INSTALL_MARKER)
+    if os.path.isfile(marker):
+        try:
+            with open(marker, encoding="utf-8") as fh:
+                info = json.load(fh)
+        except (OSError, ValueError):
+            info = {}
+        return {"state": "ours", "path": p, "version": info.get("version"), "parts": info.get("parts") or []}
+    if os.listdir(p):
+        return {"state": "foreign", "path": p, "reason": "Ordner ist nicht leer"}
+    return {"state": "empty", "path": p}
+
+
+def _safe_dest(root, rel):
+    if not rel or rel.startswith(("/", "\\")) or ":" in rel or ".." in re.split(r"[\\/]", rel):
+        raise RpcError("ungueltiger Pfad im Paket: %s" % rel)
+    dest = os.path.realpath(os.path.join(root, *rel.split("/")))
+    if os.path.commonpath([os.path.normcase(dest), os.path.normcase(root)]) != os.path.normcase(root):
+        raise RpcError("Pfad ausserhalb des Ziels: %s" % rel)
+    return dest
+
+
+def _write_atomic(dest, data, mode=None):
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    tmp = dest + ".tmp"
+    with open(tmp, "wb") as fh:
+        fh.write(data)
+    if mode is not None:
+        os.chmod(tmp, mode)
+    os.replace(tmp, dest)
+
+
+def _start_file(part, python_cmd):
+    """(Dateiname, Inhalt, Modus) der Start-Datei fuer part."""
+    name, sub, script, args = START_FILES[part]
+    script = (script + " " + args).strip()
+    if sys.platform.startswith("win"):
+        cmd = python_cmd or "py -3"
+        text = ('@echo off\r\nrem Startet %s - angelegt vom Zendure-Helfer\r\n'
+                'cd /d "%%~dp0%s"\r\n%s %s %%*\r\npause\r\n') % (script, sub.replace("/", "\\"), cmd, script)
+        return name + ".cmd", text.encode("utf-8"), None
+    cmd = python_cmd or "python3"
+    text = ('#!/bin/sh\n# Startet %s - angelegt vom Zendure-Helfer\n'
+            'cd "$(dirname "$0")/%s" || exit 1\nexec %s %s "$@"\n') % (script, sub, cmd, script)
+    ext = ".command" if sys.platform == "darwin" else ".sh"
+    return name + ext, text.encode("utf-8"), 0o755
+
+
+def install_suite(target, parts, progress=lambda **kw: None):
+    """Installiert die Teile parts nach target. Liefert eine Zusammenfassung."""
+    import io
+    import zipfile
+    info = inspect_target(target)
+    if info["state"] not in ("new", "empty", "ours"):
+        raise RpcError("Zielordner nicht moeglich: %s" % info.get("reason", info["state"]))
+    root = info["path"]
+    src = latest_suite()
+    progress(phase="download", tag=src["tag"])
+    if SUITE_SOURCE:
+        with open(src["zip_url"], "rb") as fh:
+            blob = fh.read()
+        with open(src["sha_url"], "rb") as fh:
+            sha_text = fh.read()
+    else:
+        blob = _http_bytes(src["zip_url"])
+        sha_text = _http_bytes(src["sha_url"], limit=4096)
+    want = (sha_text.decode("ascii", "replace").split() or [""])[0].lower()
+    if hashlib.sha256(blob).hexdigest() != want:
+        raise RpcError("Pruefsumme des Pakets stimmt nicht - Download beschaedigt")
+    progress(phase="check")
+    zf = zipfile.ZipFile(io.BytesIO(blob))
+    suite = json.loads(zf.read("suite.json").decode("utf-8"))
+    if suite.get("format") != SUITE_FORMAT:
+        raise RpcError("Paketformat %s unbekannt - Helfer aktualisieren" % suite.get("format"))
+    teile = suite.get("teile") or {}
+    bad = [p for p in parts if p not in teile]
+    if bad or not parts:
+        raise RpcError("Unbekannte Auswahl: %s" % ", ".join(bad) if bad else "nichts ausgewaehlt")
+    py = python_check()
+    written, kept = [], []
+    files = [d for p in parts for d in teile[p]["dateien"]]
+    os.makedirs(root, exist_ok=True)
+    for n, d in enumerate(files, 1):
+        progress(phase="extract", done=n, total=len(files))
+        data = zf.read(d["pfad"])
+        if hashlib.sha256(data).hexdigest() != d["sha256"]:
+            raise RpcError("Pruefsumme falsch: %s" % d["pfad"])
+        dest = _safe_dest(root, d["pfad"])
+        if dest.lower().endswith(".json") and os.path.exists(dest):
+            kept.append(d["pfad"])                       # eigene Einstellungen behalten
+            continue
+        _write_atomic(dest, data, 0o755 if dest.endswith((".sh", ".command")) else None)
+        written.append(d["pfad"])
+    starts = []
+    for p in parts:
+        if p in START_FILES:
+            name, data, mode = _start_file(p, py["cmd"] if py["ok"] else None)
+            _write_atomic(os.path.join(root, name), data, mode)
+            starts.append(name)
+    old = info.get("parts") or []
+    marker = {"version": suite.get("version"), "commit": suite.get("commit"),
+              "parts": sorted(set(old) | set(parts)), "python": py["cmd"],
+              "installed": datetime.datetime.now().isoformat(timespec="seconds")}
+    _write_atomic(os.path.join(root, INSTALL_MARKER),
+                  (json.dumps(marker, indent=1) + "\n").encode("utf-8"))
+    return {"path": root, "version": suite.get("version"), "parts": parts, "written": len(written),
+            "kept": kept, "start": starts, "python": py,
+            "commands": [os.path.join(root, s) for s in starts]}
+
+
+INSTALL_JOBS = {}
+INSTALL_JOBS_LOCK = threading.Lock()
+
+
+def start_install_job(target, parts):
+    with INSTALL_JOBS_LOCK:
+        if any(j["state"] == "running" for j in INSTALL_JOBS.values()):
+            raise RpcError("Es laeuft bereits eine Installation")
+        jid = base64.urlsafe_b64encode(os.urandom(9)).decode("ascii")
+        job = {"state": "running", "created": time.time(), "phase": "start", "result": None, "error": None}
+        INSTALL_JOBS[jid] = job
+
+    def progress(**kw):
+        job.update(kw)
+
+    def run():
+        try:
+            job["result"] = install_suite(target, parts, progress)
+            job["state"] = "done"
+            r = job["result"]
+            print("Installation %s nach %s fertig: %d Dateien, %d Einstellungen behalten"
+                  % (r["version"], r["path"], r["written"], len(r["kept"])))
+        except Exception as err:   # alles an den Browser melden
+            job["error"] = str(err)
+            job["state"] = "error"
+            print("Installation fehlgeschlagen: %s" % err)
+
+    threading.Thread(target=run, daemon=True).start()
+    return jid
+
+
+def install_job_status(jid):
+    job = INSTALL_JOBS.get(jid)
+    if not job:
+        raise RpcError("Installation nicht gefunden (Helfer neu gestartet?)")
+    out = {k: v for k, v in job.items() if k not in ("created", "result")}
+    if job["state"] == "done":
+        out.update(job["result"])
+    return out
+
+
+def install_check(target=None, only_target=False):
+    if only_target:                      # beim Tippen: ohne Python-Suche und GitHub
+        return {"target": inspect_target(target or default_target())}
+    out = {"python": python_check(fresh=True), "default_target": default_target(),
+           "target": inspect_target(target or default_target())}
+    try:
+        out["release"] = latest_suite()
+    except (RpcError, OSError) as err:
+        out["release_error"] = str(err)
+    return out
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
@@ -1155,6 +1471,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if origin == "http://" + host and RE_IP.match(host.rsplit(":", 1)[0]):
                 return True
         return False
+
+    def _install_origin_ok(self):
+        """Installation nur von diesem Rechner und nur fuer die Seite, die
+        der Helfer selbst ausliefert - nicht githack (dort liegen auch fremde
+        Repos), nicht im Netz."""
+        origin = self.headers.get("Origin")
+        return (INSTALL_ALLOWED and self.client_address[0] in ("127.0.0.1", "::1") and
+                origin in (None, "http://127.0.0.1:%d" % PORT, "http://localhost:%d" % PORT))
 
     def _reject(self):
         body = b'{"ok": false, "error": "origin not allowed"}'
@@ -1263,6 +1587,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._handle_ip_call(parsed.query, lambda ip, q: script_state(ip, (q.get("key") or [""])[0]))
         elif parsed.path == "/api/memcheck":
             self._handle_memcheck(parsed.query)
+        elif parsed.path in ("/api/install/check", "/api/install/status"):
+            self._handle_install_get(parsed)
         elif parsed.path == "/api/settings":
             settings, path = load_settings()
             self._json(200, dict({"ok": True, "path": path}, **settings))
@@ -1270,6 +1596,48 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._serve_html()
         else:
             self._json(404, {"ok": False, "error": "not found"})
+
+    def _handle_install_get(self, parsed):
+        if not self._install_origin_ok():
+            self._reject()
+            return
+        params = urllib.parse.parse_qs(parsed.query)
+        try:
+            if parsed.path == "/api/install/check":
+                self._json(200, dict({"ok": True}, **install_check((params.get("path") or [""])[0],
+                                                                   (params.get("only") or [""])[0] == "target")))
+                return
+            st = install_job_status((params.get("job") or [""])[0])
+            self._json(200, dict(st, ok=st["state"] != "error"))
+        except RpcError as err:
+            self._err(err)
+        except Exception as err:
+            self._json(500, {"ok": False, "error": str(err)})
+
+    def _handle_install(self):
+        if not self._install_origin_ok():
+            self._reject()
+            return
+        ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        if ctype != "application/json":
+            self._json(415, {"ok": False, "error": "Content-Type application/json erwartet"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            data = json.loads(self.rfile.read(length).decode("utf-8"))
+            target = data.get("path")
+            parts = data.get("parts")
+            if not isinstance(parts, list) or not all(isinstance(x, str) for x in parts):
+                raise RpcError("parts (Liste) fehlt")
+            info = inspect_target(target)
+            if info["state"] not in ("new", "empty", "ours"):
+                raise RpcError("Zielordner nicht moeglich: %s" % info.get("reason", info["state"]))
+            print("Installation: %s nach %s" % (", ".join(parts), info["path"]))
+            self._json(200, {"ok": True, "job": start_install_job(info["path"], parts)})
+        except RpcError as err:
+            self._err(err)
+        except Exception as err:
+            self._json(500, {"ok": False, "error": str(err)})
 
     def _handle_ip_call(self, query, func):
         params = urllib.parse.parse_qs(query)
@@ -1331,6 +1699,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         if self.path == "/api/script":
             self._handle_script_switch()
+            return
+        if self.path == "/api/install":
+            self._handle_install()
             return
         if self.path != "/api/upload":
             self._json(404, {"ok": False, "error": "not found"})

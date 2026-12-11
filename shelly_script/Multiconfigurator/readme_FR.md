@@ -87,6 +87,8 @@ python3 zendure_local_helper.py
 
 Sous Windows, éventuellement `python` ou `py`. Laisser la fenêtre ouverte, quitter avec `Ctrl+C`. Sur un ordinateur avec écran, le navigateur s'ouvre automatiquement.
 
+Une fois l'assistant lancé, [Installer sur cet ordinateur](#installer-sur-cet-ordinateur) récupère les autres parties Python avec leurs fichiers de démarrage.
+
 ## 3. Première configuration
 
 Lancer l'assistant local, choisir **« Nouvelle configuration ou mise à jour manuelle »** dans la boîte de dialogue de démarrage.
@@ -294,6 +296,23 @@ Page d'accueil → **« Tes Shelly »** : un **interrupteur** avec l'état (« e
 ### Sauvegarder la configuration
 
 Après chaque modification, « 💾 Enregistrer seulement le bloc CONFIG » ou « 🔗 Enregistrer le script complet depuis GitHub » et conserver le fichier (script complet avec la version dans le nom). Restaurer via « 📂 Charger un fichier… », voir [importer](#importer-une-configuration).
+
+### Installer sur cet ordinateur
+
+Récupère le configurateur, le proxy du tableau de bord et Script Poller en version Python depuis la dernière version, dans un dossier, avec des fichiers de démarrage. Uniquement avec l'[assistant local](#assistant-local-recommandé) sur cet ordinateur, en EXE ou en [script Python](#script-python) ; pas dans le configurateur web ni dans l'application Home Assistant. Les parties installées ont besoin de Python, même si l'assistant tourne en EXE – c'est p. ex. le moyen de passer de l'EXE à Script Poller.
+
+1. Dialogue de démarrage → **« Installer sur cet ordinateur »**.
+2. Python est vérifié (3.7 ou plus récent). S'il manque, le configurateur affiche un lien vers python.org ; l'installation fonctionne quand même, le démarrage nécessite Python.
+3. Cocher les parties : **Configurateur avec assistant local**, **Proxy du tableau de bord**, **Script Poller**.
+4. Saisir le dossier cible. Suggestion : `Zendure` dans le dossier utilisateur. Les lecteurs, dossiers système et dossiers étrangers non vides sont refusés.
+5. **« Installer »**.
+
+Ensuite, le configurateur affiche les fichiers de démarrage `start_configurator` et `start_dashboard` (Windows `.cmd`, Mac `.command`, Linux `.sh`) avec un bouton de copie. Le proxy du tableau de bord démarre en mode discret (`-q`) : message de démarrage oui, aucune ligne par accès. Totalement silencieux, erreurs seulement : `start_dashboard -s`.
+
+- **Ajouter des parties et mettre à jour :** réinstaller simplement dans le même dossier. Les parties déjà installées sont présélectionnées.
+- **Vos réglages restent :** les fichiers `.json` existants (configuration de l'assistant, du proxy et du poller) ne sont pas écrasés.
+- **Vérification :** le paquet `zendure_suite.zip` et chaque fichier qu'il contient sont vérifiés par SHA-256. Aucun fichier `.md`.
+- Si un assistant tourne déjà sur le port 8787, celui nouvellement installé ne démarre pas. Quitter l'ancien d'abord.
 
 ### Enregistrer le journal
 

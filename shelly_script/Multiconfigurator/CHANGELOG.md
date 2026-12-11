@@ -1,5 +1,21 @@
 # Changelog Multi-Configurator und lokaler Helfer
 
+## 3.4.0
+
+**Ziel:** Configurator, Dashboard-Proxy und Script Poller lassen sich mit wenigen Klicks auf dem eigenen Rechner installieren, ohne Dateien einzeln herunterzuladen.
+
+- **Neue Wahl auf der Startseite „Auf diesem Rechner installieren“.** Erscheint nur, wenn die Seite vom Helfer auf diesem Rechner kommt, als EXE oder Python-Script (nicht im Web-Configurator, nicht in der Home-Assistant-App). Die installierten Teile brauchen Python, auch wenn der Helfer als EXE läuft.
+- **Ablauf:** Python wird geprüft (ab 3.7), das neueste Release angezeigt, Teile gewählt (Configurator, Dashboard, Script Poller), Zielordner eingetragen (Vorschlag `Zendure` im Benutzerordner), installieren.
+- **Quelle:** `zendure_suite.zip` aus dem neuesten Release. Der Helfer prüft die SHA-256 des Pakets und jeder Datei, keine `.md`-Dateien.
+- **Zielordner wird geprüft:** Laufwerk, Systemordner, Datei statt Ordner und fremde Ordner mit Inhalt werden abgelehnt. Eine vorhandene Installation wird erkannt, ihre Teile sind vorgewählt.
+- **Eigene Einstellungen bleiben:** Vorhandene `.json`-Dateien (z. B. Helfer- und Proxy-Config) werden nicht überschrieben.
+- **Start-Befehle:** Nach der Installation zeigt die Seite die Start-Dateien für Configurator und Dashboard mit Kopierknopf (Windows `.cmd`, sonst `.command`/`.sh`). Der Dashboard-Proxy startet leise (`-q`, keine Zeile je Zugriff). Weitere Parameter werden durchgereicht, z. B. `start_dashboard -s` für ganz still.
+- Helfer: neues Feature `install`, `GET /api/install/check`, `POST /api/install` (nur JSON), `GET /api/install/status`. Nur von der eigenen Seite und nur bei Bindung an 127.0.0.1.
+- **Startseite neu geordnet:** „Speicher prüfen“ steht direkt unter „Deine Shellys“, der Ko-fi-Hinweis ganz unten unter den Knöpfen.
+- DE/EN/FR.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## 3.3.2
 
 **Ziel:** „Updaten“ und die anderen Helfer-Funktionen bleiben verfügbar, auch wenn der Helfer einmal langsam antwortet.

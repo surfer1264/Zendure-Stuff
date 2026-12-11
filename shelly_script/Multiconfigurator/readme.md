@@ -87,6 +87,8 @@ python3 zendure_local_helper.py
 
 Unter Windows ggf. `python` oder `py`. Das Fenster offen lassen, beenden mit `Strg+C`. Auf einem Rechner mit Bildschirm öffnet sich der Browser automatisch.
 
+Läuft der Helfer, holt [Auf diesem Rechner installieren](#auf-diesem-rechner-installieren) die übrigen Python-Teile samt Start-Dateien.
+
 ## 3. Ersteinrichtung
 
 Helfer starten, im Startdialog **„Neu konfigurieren oder manuell updaten“** wählen.
@@ -296,6 +298,23 @@ Startseite → **„Deine Shellys“**: je Shelly ein **Schalter** mit Zustand (
 ### Konfiguration sichern
 
 Nach jeder Änderung „💾 Nur CONFIG-Block speichern“ oder „🔗 Komplettes Script von GitHub speichern“ und die Datei aufbewahren (komplettes Script mit Version im Dateinamen). Wiederherstellen per „📂 Datei laden…“, siehe [einlesen](#konfiguration-einlesen).
+
+### Auf diesem Rechner installieren
+
+Holt Configurator, Dashboard-Proxy und Script Poller als Python-Fassung aus dem neuesten Release in einen Ordner, mit Start-Dateien. Nur mit dem [Helfer](#lokaler-helfer-empfohlen) auf diesem Rechner, als EXE oder [Python-Script](#python-script); nicht im Web-Configurator und nicht in der Home-Assistant-App. Die installierten Teile brauchen Python, auch wenn der Helfer als EXE läuft – so kommt man z. B. von der EXE zum Script Poller.
+
+1. Startdialog → **„Auf diesem Rechner installieren“**.
+2. Python wird geprüft (ab 3.7). Fehlt es, zeigt der Configurator einen Link zu python.org; installieren geht trotzdem, starten erst mit Python.
+3. Teile ankreuzen: **Configurator mit lokalem Helfer**, **Dashboard-Proxy**, **Script Poller**.
+4. Zielordner eintragen. Vorschlag: `Zendure` im Benutzerordner. Laufwerke, Systemordner und fremde Ordner mit Inhalt werden abgelehnt.
+5. **„Installieren“**.
+
+Danach zeigt der Configurator die Start-Dateien `start_configurator` und `start_dashboard` (Windows `.cmd`, Mac `.command`, Linux `.sh`) mit Kopierknopf. Der Dashboard-Proxy startet leise (`-q`): Startmeldung ja, keine Zeile je Zugriff. Ganz still, nur Fehler: `start_dashboard -s`.
+
+- **Nachinstallieren und Aktualisieren:** einfach erneut in denselben Ordner installieren. Bereits installierte Teile sind vorgewählt.
+- **Eigene Einstellungen bleiben:** vorhandene `.json`-Dateien (Helfer-, Proxy- und Poller-Config) werden nicht überschrieben.
+- **Prüfung:** Das Paket `zendure_suite.zip` und jede Datei darin werden per SHA-256 geprüft. `.md`-Dateien sind nicht dabei.
+- Läuft schon ein Helfer auf Port 8787, startet der neu installierte nicht. Den alten vorher beenden.
 
 ### Log aufzeichnen
 

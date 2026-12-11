@@ -87,6 +87,8 @@ python3 zendure_local_helper.py
 
 On Windows possibly `python` or `py`. Keep the window open, quit with `Ctrl+C`. On a computer with a screen the browser opens automatically.
 
+Once the helper is running, [Installing on this computer](#installing-on-this-computer) fetches the other Python parts with start files.
+
 ## 3. Initial setup
 
 Start the helper, choose **"Configure from scratch or update manually"** in the start dialog.
@@ -294,6 +296,23 @@ Start page → **"Your Shellys"**: a **switch** with state ("running"/"stopped")
 ### Backing up the configuration
 
 After every change, "💾 Save CONFIG block only" or "🔗 Save complete script from GitHub" and keep the file (complete script with version in the file name). Restore via "📂 Load file…", see [importing](#importing-a-configuration).
+
+### Installing on this computer
+
+Gets the configurator, dashboard proxy and Script Poller as Python version from the latest release into one folder, with start files. Only with the [helper](#local-helper-recommended) on this computer, as EXE or [Python script](#python-script); not in the web configurator and not in the Home Assistant app. The installed parts need Python, even if the helper runs as EXE – this is e.g. how to get from the EXE to the Script Poller.
+
+1. Start dialog → **"Install on this computer"**.
+2. Python is checked (3.7 or newer). If it is missing, the configurator shows a link to python.org; installing still works, starting needs Python.
+3. Tick the parts: **Configurator with local helper**, **Dashboard proxy**, **Script Poller**.
+4. Enter the target folder. Suggestion: `Zendure` in your user folder. Drives, system folders and other folders with content are rejected.
+5. **"Install"**.
+
+Afterwards the configurator shows the start files `start_configurator` and `start_dashboard` (Windows `.cmd`, Mac `.command`, Linux `.sh`) with a copy button. The dashboard proxy starts quietly (`-q`): start message yes, no line per request. Completely silent, errors only: `start_dashboard -s`.
+
+- **Adding parts and updating:** simply install again into the same folder. Parts already installed are preselected.
+- **Your settings stay:** existing `.json` files (helper, proxy and poller config) are not overwritten.
+- **Check:** the package `zendure_suite.zip` and every file in it are checked by SHA-256. No `.md` files are included.
+- If a helper is already running on port 8787, the newly installed one does not start. Quit the old one first.
 
 ### Recording a log
 
