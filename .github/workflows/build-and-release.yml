@@ -52,17 +52,17 @@ jobs:
             python_arch: x64
             data_sep: ";"
             built_path: dist/zendure_local_helper.exe
-            asset_name: zendure_local_helper-windows.exe
+            asset_name: Installer_smdc.exe
           - os: windows-latest
             python_arch: x86
             data_sep: ";"
             built_path: dist/zendure_local_helper.exe
-            asset_name: zendure_local_helper-windows-x86.exe
+            asset_name: Installer_smdc-x86.exe
           - os: macos-latest
             python_arch: x64
             data_sep: ":"
             built_path: dist/zendure_local_helper
-            asset_name: zendure_local_helper-macos
+            asset_name: Installer_smdc-macos
     runs-on: ${{ matrix.os }}
     env:
       # Bei neuem Release: dessen Tag. Bei manuellem Lauf: der eingegebene Tag

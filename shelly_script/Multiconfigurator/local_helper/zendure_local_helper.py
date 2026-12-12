@@ -1160,6 +1160,7 @@ SUITE_MAX_BYTES = 20 * 1024 * 1024
 SUITE_FORMAT = 1
 INSTALL_MARKER = "install.json"
 MIN_PYTHON = (3, 7)
+STAT_PYTHON = (3, 8)          # Statistik-Auswertung (analyse.py) braucht 3.8 und pandas
 # Zum Testen: Pfad zu einem lokal gebauten Paket (daneben <zip>.sha256)
 SUITE_SOURCE = os.environ.get("ZENDURE_SUITE_SOURCE")
 INSTALL_ALLOWED = not HA_APP and BIND_ADDRESS in ("127.0.0.1", "localhost")
@@ -1182,7 +1183,9 @@ def _python_candidates():
 
 def python_check(fresh=False):
     """Sucht ein Python fuer die installierten Scripte. Liefert
-    {"found", "ok", "cmd", "version", "min"}. Der Microsoft-Store-Platzhalter
+    {"found", "ok", "cmd", "version", "min"}, mit gefundenem Python zusaetzlich
+    "pandas" (Version oder None), "stat_ok" und "stat_min" fuer die
+    Statistik-Auswertung. Der Microsoft-Store-Platzhalter
     python.exe liefert keine Version und zaehlt nicht. Eine Minute
     zwischengespeichert: die Suche startet bis zu drei Prozesse."""
     import subprocess
@@ -1208,12 +1211,28 @@ def _python_search(subprocess):
             continue
         ver = tuple(int(x) for x in m.groups())
         found = {"found": True, "ok": ver[:2] >= MIN_PYTHON, "cmd": " ".join(cmd),
-                 "version": "%d.%d.%d" % ver, "min": "%d.%d" % MIN_PYTHON}
+                 "version": "%d.%d.%d" % ver, "min": "%d.%d" % MIN_PYTHON,
+                 "stat_ok": ver[:2] >= STAT_PYTHON, "stat_min": "%d.%d" % STAT_PYTHON}
         if found["ok"]:
+            found["pandas"] = _pandas_version(subprocess, cmd, flags)
             return found
         first = first or found
+    if first:
+        first["pandas"] = _pandas_version(subprocess, first["cmd"].split(), flags)
     return first or {"found": False, "ok": False, "cmd": None, "version": None,
                      "min": "%d.%d" % MIN_PYTHON}
+
+
+def _pandas_version(subprocess, cmd, flags):
+    """Version von pandas im gefundenen Python oder None. Der Import dauert
+    ein bis zwei Sekunden, daher nur fuer das eine gefundene Python."""
+    try:
+        res = subprocess.run(cmd + ["-c", "import pandas;print(pandas.__version__)"], capture_output=True,
+                             text=True, timeout=30, creationflags=flags)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    out = (res.stdout or "").strip()
+    return out if res.returncode == 0 and re.match(r"^\d+(\.\w+)*$", out) else None
 
 
 def _http_bytes(url, limit=SUITE_MAX_BYTES, timeout=30):
@@ -1379,9 +1398,11 @@ def install_suite(target, parts, progress=lambda **kw: None):
     bad = [p for p in parts if p not in teile]
     if bad:
         raise MissingParts(bad, src["tag"])
+    # Teile mit "immer" (z. B. die Shelly-Scripte) ohne Auswahl mit entpacken
+    always = sorted(p for p, t in teile.items() if t.get("immer") and p not in parts)
     py = python_check()
     written, kept = [], []
-    files = [d for p in parts for d in teile[p]["dateien"]]
+    files = [d for p in list(parts) + always for d in teile[p]["dateien"]]
     os.makedirs(root, exist_ok=True)
     for n, d in enumerate(files, 1):
         progress(phase="extract", done=n, total=len(files))
@@ -1406,7 +1427,8 @@ def install_suite(target, parts, progress=lambda **kw: None):
               "installed": datetime.datetime.now().isoformat(timespec="seconds")}
     _write_atomic(os.path.join(root, INSTALL_MARKER),
                   (json.dumps(marker, indent=1) + "\n").encode("utf-8"))
-    return {"path": root, "version": suite.get("version"), "parts": parts, "written": len(written),
+    return {"path": root, "version": suite.get("version"), "parts": parts, "always": always,
+            "written": len(written),
             "kept": kept, "start": starts, "python": py,
             "commands": [os.path.join(root, s) for s in starts]}
 

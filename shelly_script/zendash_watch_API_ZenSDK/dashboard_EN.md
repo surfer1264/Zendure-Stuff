@@ -316,12 +316,12 @@ Notes: always `http://`, not `https://`. Windows firewall on first start: **"All
 
 Ready-made program with the dashboard page built in:
 
-- [Windows](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-windows.exe)
-- [macOS](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-macos) – Apple Silicon only (M1 or newer)
+- [Windows](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc.exe)
+- [macOS](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc-macos) – Apple Silicon only (M1 or newer)
 
 1. Put it into **its own folder with write access**, e.g. `C:\Users\<name>\zendure\` – not under `C:\Program Files`.
 2. Start with a **double-click**. Keep the console window open; the browser opens the setup page.
-3. Windows SmartScreen: **"More info" → "Run anyway"**. macOS: as for the helper, see the [macOS guide](../Multiconfigurator/local_helper/mcos_helper.md) (file name `zendure_proxy-macos`).
+3. Windows SmartScreen: **"More info" → "Run anyway"**. macOS: as for the helper, see the [macOS guide](../Multiconfigurator/local_helper/mcos_helper.md) (file name `Dashboard_smdc-macos`).
 4. Windows firewall: **"Allow access"** (private network).
 5. Set up as in [Start as a Python process](#start-as-a-python-process), step 4.
 
@@ -377,7 +377,7 @@ For the Python script and the program (started from a console):
 
 Port (`PORT`, default 8000) and interface (`BIND_ADDRESS`) are set at the top of the Python script.
 
-Output only appears in the console window; there is no log file. To keep it, redirect it, e.g. `zendure_proxy-windows.exe -q >> proxy.log 2>&1` (the file grows without limit).
+Output only appears in the console window; there is no log file. To keep it, redirect it, e.g. `Dashboard_smdc.exe -q >> proxy.log 2>&1` (the file grows without limit).
 
 ### Log analysis report
 

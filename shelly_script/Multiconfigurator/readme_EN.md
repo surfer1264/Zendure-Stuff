@@ -46,9 +46,9 @@ Program without installation and without Python. Opens the configurator in the b
 
 👉 **[Current version (latest release)](https://github.com/surfer1264/Zendure-Stuff/releases/latest)**
 
-- [Windows (64-bit)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows.exe)
-- [Windows (32-bit)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows-x86.exe)
-- [macOS](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-macos) – Apple Silicon only (M1 or newer)
+- [Windows (64-bit)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc.exe)
+- [Windows (32-bit)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-x86.exe)
+- [macOS](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-macos) – Apple Silicon only (M1 or newer)
 
 The file is not signed; the operating system warns on first start:
 
@@ -311,7 +311,8 @@ Afterwards the configurator shows the start files `start_configurator` and `star
 
 - **Adding parts and updating:** simply install again into the same folder. Parts already installed are preselected.
 - **Your settings stay:** existing `.json` files (helper, proxy and poller config) are not overwritten.
-- **Statistics analysis:** also needs `pandas` (once: `py -m pip install pandas`, Python 3.8 or newer). Put the logs into the `stat` folder, then start `stat\auswertung\analyse.cmd`. Details in the [analysis guide](../stat/auswertung/readme.md) (German).
+- **Shelly scripts:** Every installation includes `Controller/zerooutput_multi_kvs_mini.js` and `zendash_watch_API_ZenSDK/zendash_watch_mini.js`, without selection. They are templates without your own settings: to adapt them by hand, fill in the CONFIG block, then [upload manually](#uploading-a-script-manually). The configurator creates and uploads fully configured scripts.
+- **Statistics analysis:** also needs `pandas` (Python 3.8 or newer). The configurator shows next to the Python line whether `pandas` is present, otherwise the matching command, e.g. `py -3 -m pip install pandas`. Put the logs into the `stat` folder, then start `stat\auswertung\analyse.cmd`. Details in the [analysis guide](../stat/auswertung/readme.md) (German).
 - **Check:** the package `zendure_suite.zip` and every file in it are checked by SHA-256. No `.md` files are included.
 - If a helper is already running on port 8787, the newly installed one does not start. Quit the old one first.
 
@@ -350,15 +351,15 @@ For every file the [releases page](https://github.com/surfer1264/Zendure-Stuff/r
 **Windows (PowerShell)** – prints `True` or `False`:
 
 ```powershell
-(Get-FileHash .\zendure_local_helper-windows.exe -Algorithm SHA256).Hash -eq (Get-Content .\zendure_local_helper-windows.exe.sha256).Split(' ')[0]
+(Get-FileHash .\Installer_smdc.exe -Algorithm SHA256).Hash -eq (Get-Content .\Installer_smdc.exe.sha256).Split(' ')[0]
 ```
 
-32-bit: use `zendure_local_helper-windows-x86.exe`.
+32-bit: use `Installer_smdc-x86.exe`.
 
 **macOS (Terminal):**
 
 ```bash
-shasum -a 256 -c zendure_local_helper-macos.sha256
+shasum -a 256 -c Installer_smdc-macos.sha256
 ```
 
 `OK` = fine. `FAILED` = do **not** run the file, download it again.
@@ -369,11 +370,11 @@ In the configurator: start dialog → **"Downloads"** (helper, dashboard proxy, 
 
 | What | Links |
 | --- | --- |
-| Helper Windows (64-bit) | [Download](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows.exe.sha256) |
-| Helper Windows (32-bit) | [Download](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows-x86.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows-x86.exe.sha256) |
-| Helper macOS (Apple Silicon) | [Download](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-macos) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-macos.sha256) |
-| Dashboard proxy Windows | [Download](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-windows.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-windows.exe.sha256) |
-| Dashboard proxy macOS | [Download](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-macos) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-macos.sha256) |
+| Helper Windows (64-bit) | [Download](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc.exe.sha256) |
+| Helper Windows (32-bit) | [Download](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-x86.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-x86.exe.sha256) |
+| Helper macOS (Apple Silicon) | [Download](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-macos) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-macos.sha256) |
+| Dashboard proxy Windows | [Download](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc.exe.sha256) |
+| Dashboard proxy macOS | [Download](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc-macos) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc-macos.sha256) |
 | All versions | [Releases page](https://github.com/surfer1264/Zendure-Stuff/releases/latest) |
 | Web configurator | [open in browser](https://raw.githack.com/surfer1264/Zendure-Stuff/main/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html) |
 

@@ -54,11 +54,11 @@ jobs:
           - os: windows-latest
             data_sep: ";"
             built_path: dist/zendure_proxy.exe
-            asset_name: zendure_proxy-windows.exe
+            asset_name: Dashboard_smdc.exe
           - os: macos-latest
             data_sep: ":"
             built_path: dist/zendure_proxy
-            asset_name: zendure_proxy-macos
+            asset_name: Dashboard_smdc-macos
     runs-on: ${{ matrix.os }}
     env:
       # Bei neuem Release: dessen Tag. Bei manuellem Lauf: der eingegebene Tag

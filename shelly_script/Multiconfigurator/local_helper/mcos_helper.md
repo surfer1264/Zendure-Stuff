@@ -6,7 +6,7 @@
 
 **Voraussetzung:** Die macOS-Datei ist ein reines arm64-Programm. Sie läuft nur auf Macs mit **Apple Silicon** (M1 oder neuer), nicht auf älteren Macs mit Intel-Prozessor. Dort bleibt nur der [Web-Configurator](../readme.md#alternative-nur-der-web-configurator).
 
-Die Datei (`zendure_local_helper-macos`) hat keine Dateiendung und wird vom Browser meist ohne Ausführungsrecht gespeichert. Ein Doppelklick allein reicht deshalb oft nicht.
+Die Datei (`Installer_smdc-macos`) hat keine Dateiendung und wird vom Browser meist ohne Ausführungsrecht gespeichert. Ein Doppelklick allein reicht deshalb oft nicht.
 
 ## Mit dem Terminal (am zuverlässigsten)
 
@@ -20,19 +20,19 @@ Die Datei (`zendure_local_helper-macos`) hat keine Dateiendung und wird vom Brow
 3. **Ausführbar machen:**
 
     ```bash
-    chmod +x zendure_local_helper-macos
+    chmod +x Installer_smdc-macos
     ```
 
 4. **Quarantäne-Markierung entfernen** (sonst blockiert Gatekeeper die unsignierte Datei):
 
     ```bash
-    xattr -d com.apple.quarantine zendure_local_helper-macos
+    xattr -d com.apple.quarantine Installer_smdc-macos
     ```
 
 5. **Starten:**
 
     ```bash
-    ./zendure_local_helper-macos
+    ./Installer_smdc-macos
     ```
 
 Der Helfer öffnet dann den Configurator im Browser (`http://127.0.0.1:8787`). Das Terminal-Fenster muss offen bleiben, solange du einrichtest oder aktualisierst. Beenden kannst du ihn mit `Ctrl+C`.
@@ -45,7 +45,7 @@ Erkennt macOS die Datei gar nicht als Programm, brauchst du trotzdem das Ausfüh
 
 ## Dashboard-Proxy
 
-Für den Dashboard-Proxy gelten dieselben Schritte. Setze dort statt `zendure_local_helper-macos` den Dateinamen **`zendure_proxy-macos`** ein. Wie der Helfer läuft auch der Proxy nur auf Macs mit **Apple Silicon** (M1 oder neuer).
+Für den Dashboard-Proxy gelten dieselben Schritte. Setze dort statt `Installer_smdc-macos` den Dateinamen **`Dashboard_smdc-macos`** ein. Wie der Helfer läuft auch der Proxy nur auf Macs mit **Apple Silicon** (M1 oder neuer).
 
 Nach dem Start öffnet der Proxy das Dashboard bzw. beim ersten Mal die Einrichtungsseite unter `http://localhost:8000/`. Das Terminal-Fenster muss offen bleiben, solange das Dashboard genutzt wird.
 
@@ -54,7 +54,7 @@ Nach dem Start öffnet der Proxy das Dashboard bzw. beim ersten Mal die Einricht
 Vor dem ersten Start kannst du die Datei prüfen:
 
 ```bash
-shasum -a 256 -c zendure_local_helper-macos.sha256
+shasum -a 256 -c Installer_smdc-macos.sha256
 ```
 
 Die `.sha256`-Datei von der [Releases-Seite](https://github.com/surfer1264/Zendure-Stuff/releases/latest) muss dafür im selben Ordner liegen. `OK` = alles in Ordnung, `FAILED` = Datei **nicht** ausführen, neu herunterladen.

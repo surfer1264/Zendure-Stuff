@@ -46,9 +46,9 @@ Programme sans installation et sans Python. Ouvre le configurateur dans le navig
 
 👉 **[Version actuelle (latest release)](https://github.com/surfer1264/Zendure-Stuff/releases/latest)**
 
-- [Windows (64 bits)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows.exe)
-- [Windows (32 bits)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows-x86.exe)
-- [macOS](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-macos) – uniquement Apple Silicon (M1 ou plus récent)
+- [Windows (64 bits)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc.exe)
+- [Windows (32 bits)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-x86.exe)
+- [macOS](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-macos) – uniquement Apple Silicon (M1 ou plus récent)
 
 Le fichier n'est pas signé ; le système d'exploitation avertit au premier lancement :
 
@@ -311,7 +311,8 @@ Ensuite, le configurateur affiche les fichiers de démarrage `start_configurator
 
 - **Ajouter des parties et mettre à jour :** réinstaller simplement dans le même dossier. Les parties déjà installées sont présélectionnées.
 - **Vos réglages restent :** les fichiers `.json` existants (configuration de l'assistant, du proxy et du poller) ne sont pas écrasés.
-- **Analyse statistique :** nécessite en plus `pandas` (une fois : `py -m pip install pandas`, Python 3.8 ou plus récent). Placer les journaux dans le dossier `stat`, puis lancer `stat\auswertung\analyse.cmd`. Détails dans le [guide de l’analyse](../stat/auswertung/readme.md) (en allemand).
+- **Scripts Shelly :** chaque installation inclut `Controller/zerooutput_multi_kvs_mini.js` et `zendash_watch_API_ZenSDK/zendash_watch_mini.js`, sans sélection. Ce sont des modèles sans vos propres réglages : pour les adapter à la main, remplir le bloc CONFIG, puis [charger manuellement](#charger-un-script-manuellement). Le configurateur crée et téléverse des scripts entièrement configurés.
+- **Analyse statistique :** nécessite en plus `pandas` (Python 3.8 ou plus récent). Le configurateur indique à côté de la ligne Python si `pandas` est présent, sinon la commande adaptée, p. ex. `py -3 -m pip install pandas`. Placer les journaux dans le dossier `stat`, puis lancer `stat\auswertung\analyse.cmd`. Détails dans le [guide de l’analyse](../stat/auswertung/readme.md) (en allemand).
 - **Vérification :** le paquet `zendure_suite.zip` et chaque fichier qu'il contient sont vérifiés par SHA-256. Aucun fichier `.md`.
 - Si un assistant tourne déjà sur le port 8787, celui nouvellement installé ne démarre pas. Quitter l'ancien d'abord.
 
@@ -350,15 +351,15 @@ Pour chaque fichier, la [page des releases](https://github.com/surfer1264/Zendur
 **Windows (PowerShell)** – affiche `True` ou `False` :
 
 ```powershell
-(Get-FileHash .\zendure_local_helper-windows.exe -Algorithm SHA256).Hash -eq (Get-Content .\zendure_local_helper-windows.exe.sha256).Split(' ')[0]
+(Get-FileHash .\Installer_smdc.exe -Algorithm SHA256).Hash -eq (Get-Content .\Installer_smdc.exe.sha256).Split(' ')[0]
 ```
 
-32 bits : utiliser `zendure_local_helper-windows-x86.exe`.
+32 bits : utiliser `Installer_smdc-x86.exe`.
 
 **macOS (Terminal) :**
 
 ```bash
-shasum -a 256 -c zendure_local_helper-macos.sha256
+shasum -a 256 -c Installer_smdc-macos.sha256
 ```
 
 `OK` = en ordre. `FAILED` = ne **pas** exécuter le fichier, le télécharger à nouveau.
@@ -369,11 +370,11 @@ Dans le configurateur : boîte de dialogue de démarrage → **« Téléchargeme
 
 | Quoi | Liens |
 | --- | --- |
-| Assistant local Windows (64 bits) | [Téléchargement](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows.exe.sha256) |
-| Assistant local Windows (32 bits) | [Téléchargement](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows-x86.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-windows-x86.exe.sha256) |
-| Assistant local macOS (Apple Silicon) | [Téléchargement](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-macos) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_local_helper-macos.sha256) |
-| Proxy du tableau de bord Windows | [Téléchargement](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-windows.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-windows.exe.sha256) |
-| Proxy du tableau de bord macOS | [Téléchargement](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-macos) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-macos.sha256) |
+| Assistant local Windows (64 bits) | [Téléchargement](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc.exe.sha256) |
+| Assistant local Windows (32 bits) | [Téléchargement](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-x86.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-x86.exe.sha256) |
+| Assistant local macOS (Apple Silicon) | [Téléchargement](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-macos) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-macos.sha256) |
+| Proxy du tableau de bord Windows | [Téléchargement](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc.exe.sha256) |
+| Proxy du tableau de bord macOS | [Téléchargement](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc-macos) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc-macos.sha256) |
 | Toutes les versions | [Page des releases](https://github.com/surfer1264/Zendure-Stuff/releases/latest) |
 | Configurateur web | [ouvrir dans le navigateur](https://raw.githack.com/surfer1264/Zendure-Stuff/main/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html) |
 

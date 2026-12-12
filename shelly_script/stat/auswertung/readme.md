@@ -357,6 +357,8 @@ sie enthalten alle Geräte, die der Controller regelt, auch wenn `GERAETE` nur e
 
 ## Änderungen
 
+- **1.9.2**: Fehlt `pandas` oder `numpy`, meldet die Auswertung das mit dem passenden Befehl zum Installieren
+  (mit dem Python, das gerade läuft) statt mit einem Python-Fehler. Ergebnisse unverändert.
 - **1.9.1**: Eigene Einstellungen jetzt in `analyse_config_local.json` (nicht im Git). `analyse_config.json` ist
   die Vorlage zum Kopieren und liegt im Repo; sie wird nur gelesen, wenn die lokale Datei fehlt. Vor dem Update eine
   bestehende `analyse_config.json` in `analyse_config_local.json` umbenennen. Ergebnisse unverändert.

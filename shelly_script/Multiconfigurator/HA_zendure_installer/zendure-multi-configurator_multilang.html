@@ -292,7 +292,7 @@
 // shelly_script/Multiconfigurator/CHANGELOG.md eintragen - der
 // Manifest-Workflow uebernimmt beides (APP_TYPE = fester Bezeichner).
 const APP_TYPE = "zdmc-configurator";
-const APP_VERSION = "3.4.1";
+const APP_VERSION = "3.4.2";
 
 const I18N = {
 de: {
@@ -582,8 +582,15 @@ de: {
   inst_start_dashboard: "Dashboard",
   inst_start_hint: "Doppelklick auf die Datei im Zielordner, oder den Befehl in eine Eingabeaufforderung einfügen.",
   inst_port_hint: "Der installierte Configurator nutzt wie dieser Helfer den Port 8787. Vor dem Start diesen Helfer beenden (Fenster schließen oder Strg+C).",
+  inst_shelly_hint: "Die Shelly-Scripte liegen als Vorlage mit bei: Controller\\zerooutput_multi_kvs_mini.js und zendash_watch_API_ZenSDK\\zendash_watch_mini.js. Ohne eigene Einstellungen – zum Anpassen von Hand den CONFIG-Block ausfüllen. Fertig konfigurierte Scripte erzeugt und lädt der Configurator.",
   inst_err_missing: "{parts} ist im Paket des neuesten Releases ({tag}) noch nicht enthalten. Kommt mit dem nächsten Release – bis dahin abwählen.",
-  inst_stat_hint: "Statistik-Auswertung: einmalig pandas installieren (py -m pip install pandas, Python ab 3.8). Logs (shelly_debug_*.log) in den Ordner stat legen, dann stat\\auswertung\\analyse.cmd starten. Der Bericht entsteht als bericht.html.",
+  inst_stat_hint: "Statistik-Auswertung: {pre}Logs (shelly_debug_*.log) in den Ordner stat legen, dann stat\\auswertung\\analyse.cmd starten. Der Bericht entsteht als bericht.html.",
+  inst_stat_pandas: "Zuerst einmalig pandas installieren: {cmd}.",
+  inst_stat_pandas_generic: "Einmalig pandas installieren, falls noch nicht vorhanden (py -m pip install pandas, Python ab 3.8).",
+  inst_stat_py_old: "Für die Statistik-Auswertung ist Python {v} zu alt, nötig ist {min} oder neuer.",
+  inst_stat_py_old_short: "Python {v} ist dafür zu alt, nötig ist {min} oder neuer.",
+  inst_pandas_ok: "✓ pandas {v} gefunden (für die Statistik-Auswertung)",
+  inst_pandas_missing: "pandas fehlt – nur für die Statistik-Auswertung nötig. Nachinstallieren:",
   inst_poller_hint: "Script Poller: im Ordner Script_poller zuerst die Shelly-IP in config_log_grabber.json bzw. config_status_poller.json eintragen, dann logger.cmd bzw. monitor.cmd starten.",
   inst_err: "Fehler: {msg}",
   dl_h2: "Downloads (neuestes Release)",
@@ -1080,8 +1087,15 @@ en: {
   inst_start_dashboard: "Dashboard",
   inst_start_hint: "Double-click the file in the target folder, or paste the command into a command prompt.",
   inst_port_hint: "The installed configurator uses port 8787 like this helper. Stop this helper before starting it (close the window or Ctrl+C).",
+  inst_shelly_hint: "The Shelly scripts are included as templates: Controller\\zerooutput_multi_kvs_mini.js and zendash_watch_API_ZenSDK\\zendash_watch_mini.js. Without your own settings – to adapt them by hand, fill in the CONFIG block. The configurator creates and uploads fully configured scripts.",
   inst_err_missing: "{parts} is not yet included in the package of the latest release ({tag}). It comes with the next release – untick it until then.",
-  inst_stat_hint: "Statistics analysis: install pandas once (py -m pip install pandas, Python 3.8 or newer). Put the logs (shelly_debug_*.log) into the stat folder, then start stat\\auswertung\\analyse.cmd. The report is written as bericht.html.",
+  inst_stat_hint: "Statistics analysis: {pre}Put the logs (shelly_debug_*.log) into the stat folder, then start stat\\auswertung\\analyse.cmd. The report is written as bericht.html.",
+  inst_stat_pandas: "First install pandas once: {cmd}.",
+  inst_stat_pandas_generic: "Install pandas once if not yet present (py -m pip install pandas, Python 3.8 or newer).",
+  inst_stat_py_old: "Python {v} is too old for the statistics analysis, {min} or newer is needed.",
+  inst_stat_py_old_short: "Python {v} is too old for it, {min} or newer is needed.",
+  inst_pandas_ok: "✓ pandas {v} found (for the statistics analysis)",
+  inst_pandas_missing: "pandas is missing – only needed for the statistics analysis. Install it:",
   inst_poller_hint: "Script Poller: in the Script_poller folder first enter the Shelly IP in config_log_grabber.json or config_status_poller.json, then start logger.cmd or monitor.cmd.",
   inst_err: "Error: {msg}",
   dl_h2: "Downloads (latest release)",
@@ -1578,8 +1592,15 @@ fr: {
   inst_start_dashboard: "Tableau de bord",
   inst_start_hint: "Double-clic sur le fichier dans le dossier cible, ou coller la commande dans une invite de commandes.",
   inst_port_hint: "Le configurateur installé utilise le port 8787 comme cet assistant. Arrêter cet assistant avant de le démarrer (fermer la fenêtre ou Ctrl+C).",
+  inst_shelly_hint: "Les scripts Shelly sont inclus comme modèles\u00a0: Controller\\zerooutput_multi_kvs_mini.js et zendash_watch_API_ZenSDK\\zendash_watch_mini.js. Sans vos propres réglages – pour les adapter à la main, remplir le bloc CONFIG. Le configurateur crée et téléverse des scripts entièrement configurés.",
   inst_err_missing: "{parts} n’est pas encore inclus dans le paquet de la dernière version ({tag}). Arrive avec la prochaine version – le décocher d’ici là.",
-  inst_stat_hint: "Analyse statistique\u00a0: installer pandas une fois (py -m pip install pandas, Python 3.8 ou plus récent). Placer les journaux (shelly_debug_*.log) dans le dossier stat, puis lancer stat\\auswertung\\analyse.cmd. Le rapport est créé sous bericht.html.",
+  inst_stat_hint: "Analyse statistique\u00a0: {pre}Placer les journaux (shelly_debug_*.log) dans le dossier stat, puis lancer stat\\auswertung\\analyse.cmd. Le rapport est créé sous bericht.html.",
+  inst_stat_pandas: "Installer d’abord pandas une fois\u00a0: {cmd}.",
+  inst_stat_pandas_generic: "Installer pandas une fois s’il n’est pas encore présent (py -m pip install pandas, Python 3.8 ou plus récent).",
+  inst_stat_py_old: "Python {v} est trop ancien pour l’analyse statistique, il faut {min} ou plus récent.",
+  inst_stat_py_old_short: "Python {v} est trop ancien pour cela, il faut {min} ou plus récent.",
+  inst_pandas_ok: "✓ pandas {v} trouvé (pour l’analyse statistique)",
+  inst_pandas_missing: "pandas manque – nécessaire uniquement pour l’analyse statistique. L’installer\u00a0:",
   inst_poller_hint: "Script Poller\u00a0: dans le dossier Script_poller, saisir d’abord l’IP du Shelly dans config_log_grabber.json ou config_status_poller.json, puis lancer logger.cmd ou monitor.cmd.",
   inst_err: "Erreur\u00a0: {msg}",
   dl_h2: "Téléchargements (dernière version)",
@@ -4141,9 +4162,9 @@ function renderStart(){
 // Dateinamen wie in build-and-release*.yml (asset_name).
 const DL_BASE = 'https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/';
 const DL_FILES = {
-  proxy:  [['dl_win', 'zendure_proxy-windows.exe', 'win'], ['dl_mac', 'zendure_proxy-macos', 'mac']],
-  helper: [['dl_win', 'zendure_local_helper-windows.exe', 'win'], ['dl_win32', 'zendure_local_helper-windows-x86.exe', 'win32'],
-           ['dl_mac', 'zendure_local_helper-macos', 'mac']]
+  proxy:  [['dl_win', 'Dashboard_smdc.exe', 'win'], ['dl_mac', 'Dashboard_smdc-macos', 'mac']],
+  helper: [['dl_win', 'Installer_smdc.exe', 'win'], ['dl_win32', 'Installer_smdc-x86.exe', 'win32'],
+           ['dl_mac', 'Installer_smdc-macos', 'mac']]
 };
 const HA_REPO_URL = 'https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=' +
   encodeURIComponent('https://github.com/surfer1264/ha-zendure-apps');
@@ -4364,6 +4385,25 @@ function instCopy(i){
   });
 }
 
+// pandas für die Statistik-Auswertung (Helfer ab 3.4.2 meldet py.pandas).
+// Ältere Helfer melden das Feld nicht: dann keine Zeile.
+function instPandasCmd(py){ return (py.cmd || 'python3') + ' -m pip install pandas'; }
+function instPandasLine(py){
+  if(!py.found || !('pandas' in py)) return '';
+  if(py.stat_ok === false) return `<p class="hint" style="margin:0 0 6px;">${escapeHtml(t('inst_stat_py_old', {v: py.version, min: py.stat_min}))}</p>`;
+  if(py.pandas) return `<p class="hint" style="margin:0 0 6px;">${escapeHtml(t('inst_pandas_ok', {v: py.pandas}))}</p>`;
+  return `<p class="hint" style="margin:0 0 6px;">${escapeHtml(t('inst_pandas_missing'))} <code>${escapeHtml(instPandasCmd(py))}</code></p>`;
+}
+function instStatHint(py){
+  py = py || {};
+  let pre = '';
+  if('pandas' in py && py.found){
+    if(py.stat_ok === false) pre = t('inst_stat_py_old_short', {v: py.version, min: py.stat_min}) + ' ';
+    else if(!py.pandas) pre = t('inst_stat_pandas', {cmd: instPandasCmd(py)}) + ' ';
+  } else pre = t('inst_stat_pandas_generic') + ' ';
+  return `<p class="hint" style="margin-top:8px;">${escapeHtml(t('inst_stat_hint', {pre: pre}))}</p>`;
+}
+
 function renderInstallPanel(){
   let html = `<div class="panel"><h2>${t('inst_h2')}</h2><p class="hint">${t('inst_hint')}</p>`;
   if(inst.loading && !inst.check) return html + `<p class="hint">${t('inst_loading')}</p></div>`;
@@ -4377,6 +4417,7 @@ function renderInstallPanel(){
     html += `<div class="note" style="margin:0 0 10px;">${escapeHtml(py.found ? t('inst_py_old', {v: py.version, min: py.min}) : t('inst_py_none', {min: py.min}))}
       ${pyLink} · <a href="#" onclick="instLoad(); return false;" style="color:inherit;">${t('inst_recheck')}</a></div>`;
   }
+  html += instPandasLine(py);
   html += c.release
     ? `<p class="hint">${escapeHtml(t('inst_rel', {tag: c.release.tag}))}</p>`
     : `<p class="error">${escapeHtml(t('inst_rel_err', {msg: c.release_error || '?'}))}</p>`;
@@ -4415,7 +4456,8 @@ function renderInstallPanel(){
       if(r.start.some(function(s){ return /configurator/.test(s); })) html += `<p class="note">${t('inst_port_hint')}</p>`;
     }
     if((r.parts || []).indexOf('script_poller') !== -1) html += `<p class="hint" style="margin-top:8px;">${t('inst_poller_hint')}</p>`;
-    if((r.parts || []).indexOf('stat') !== -1) html += `<p class="hint" style="margin-top:8px;">${t('inst_stat_hint')}</p>`;
+    if((r.always || []).indexOf('shelly_scripte') !== -1) html += `<p class="hint" style="margin-top:8px;">${t('inst_shelly_hint')}</p>`;
+    if((r.parts || []).indexOf('stat') !== -1) html += instStatHint(r.python);
     if(r.python && !r.python.ok) html += `<p class="note">${t('inst_py_later')}</p>`;
     html += `</div>`;
   }

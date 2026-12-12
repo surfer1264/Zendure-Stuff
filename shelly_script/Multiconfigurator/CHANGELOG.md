@@ -1,5 +1,18 @@
 # Changelog Multi-Configurator und lokaler Helfer
 
+## 3.4.2
+
+**Ziel:** Nach „Auf diesem Rechner installieren“ liegen auch die beiden Shelly-Scripte als Vorlage auf dem Rechner, und die Seite zeigt, ob `pandas` für die Statistik-Auswertung vorhanden ist.
+
+- **Shelly-Scripte immer dabei:** `Controller/zerooutput_multi_kvs_mini.js` und `zendash_watch_API_ZenSDK/zendash_watch_mini.js` werden bei jeder Installation mit entpackt, ohne Auswahl auf der Seite. Es sind die minifizierten Fassungen ohne eigene Einstellungen; zum Anpassen von Hand den CONFIG-Block ausfüllen. Fertig konfigurierte Scripte erzeugt und lädt weiter der Configurator.
+- Bei jeder Installation werden sie durch die aktuelle Version ersetzt. Die Ergebnisseite nennt beide Dateien.
+- Paket: Teile mit dem Kennzeichen „immer“ entpackt der Helfer ab 3.4.2 ohne Auswahl. Ältere Helfer lassen sie aus.
+- **pandas wird geprüft:** Der Helfer prüft beim gefundenen Python, ob `pandas` vorhanden ist (etwa 1 s), und ob die Version für die Statistik-Auswertung reicht (ab 3.8). Die Seite zeigt „✓ pandas … gefunden“ oder den Befehl zum Nachinstallieren mit genau diesem Python, z. B. `py -3 -m pip install pandas`. Der Hinweis nach der Installation nennt `pandas` nur noch, wenn es fehlt.
+- **Neue Dateinamen im Release** (ab 11.19): Helfer `Installer_smdc.exe` (Windows 64 Bit), `Installer_smdc-x86.exe` (32 Bit), `Installer_smdc-macos`; Dashboard-Proxy `Dashboard_smdc.exe`, `Dashboard_smdc-macos`. Bisher `zendure_local_helper-…` und `zendure_proxy-…`. Download-Links im Startdialog und in der Doku zeigen auf die neuen Namen. Alte feste Links auf `…/releases/latest/download/zendure_…` funktionieren ab 11.19 nicht mehr. Programm, Einstellungen und Datenordner sind unverändert.
+- DE/EN/FR.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## 3.4.1
 
 **Ziel:** Auch die Statistik-Auswertung lässt sich über „Auf diesem Rechner installieren“ einrichten.

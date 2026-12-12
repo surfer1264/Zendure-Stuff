@@ -316,12 +316,12 @@ Remarques : toujours `http://`, pas `https://`. Pare-feu Windows au premier lanc
 
 Programme prêt à l'emploi avec la page du tableau de bord intégrée :
 
-- [Windows](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-windows.exe)
-- [macOS](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-macos) – Apple Silicon uniquement (M1 ou plus récent)
+- [Windows](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc.exe)
+- [macOS](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc-macos) – Apple Silicon uniquement (M1 ou plus récent)
 
 1. Le placer dans **son propre dossier avec droit d'écriture**, p. ex. `C:\Users\<nom>\zendure\` – pas sous `C:\Program Files`.
 2. Lancer par **double-clic**. Garder la fenêtre de console ouverte ; le navigateur ouvre la page de configuration.
-3. Windows SmartScreen : **« Informations complémentaires » → « Exécuter quand même »**. macOS : comme pour l'assistant, voir le [guide macOS](../Multiconfigurator/local_helper/mcos_helper.md) (nom de fichier `zendure_proxy-macos`).
+3. Windows SmartScreen : **« Informations complémentaires » → « Exécuter quand même »**. macOS : comme pour l'assistant, voir le [guide macOS](../Multiconfigurator/local_helper/mcos_helper.md) (nom de fichier `Dashboard_smdc-macos`).
 4. Pare-feu Windows : **« Autoriser l'accès »** (réseau privé).
 5. Configurer comme dans [Lancer comme processus Python](#lancer-comme-processus-python), étape 4.
 
@@ -377,7 +377,7 @@ Pour le script Python et le programme (lancé depuis une console) :
 
 Le port (`PORT`, 8000 par défaut) et l'interface (`BIND_ADDRESS`) se règlent en haut du script Python.
 
-La sortie n'apparaît que dans la fenêtre de console, il n'y a pas de fichier journal. Pour la garder, la rediriger, p. ex. `zendure_proxy-windows.exe -q >> proxy.log 2>&1` (le fichier grossit sans limite).
+La sortie n'apparaît que dans la fenêtre de console, il n'y a pas de fichier journal. Pour la garder, la rediriger, p. ex. `Dashboard_smdc.exe -q >> proxy.log 2>&1` (le fichier grossit sans limite).
 
 ### Rapport de l'analyse des journaux
 

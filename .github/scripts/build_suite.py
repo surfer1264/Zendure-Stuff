@@ -15,8 +15,10 @@ Was das Script tut:
      Zeilenenden: .cmd immer CRLF (cmd.exe springt mit reinen LF-Zeilen
      nicht zuverlaessig zu Marken wie :fehler), alles andere wie im Repo.
      So ergibt derselbe Commit unter Windows und Linux dasselbe Paket.
-  2. Stellt je Teil (configurator, dashboard, script_poller, stat)
-     die Dateien aus TEILE zusammen. Keine .md-Dateien.
+  2. Stellt je Teil (configurator, dashboard, script_poller, stat,
+     shelly_scripte) die Dateien aus TEILE zusammen. Keine .md-Dateien.
+     Teile mit "immer": True entpackt der Helfer (ab 3.4.2) bei jeder
+     Installation mit, ohne Auswahl auf der Seite.
   3. Behaelt die Ordner wie im Repo unter shelly_script/ bei, damit die
      relativen Pfade der .cmd-Scripte (z. B. ..\\zendure_proxy.py)
      weiter stimmen.
@@ -89,6 +91,15 @@ TEILE = {
             "stat/auswertung/analyse_config.json",
         ],
     },
+    "shelly_scripte": {
+        "titel": "Shelly-Scripte minifiziert, Vorlage ohne eigene Konfiguration",
+        "python": False,
+        "immer": True,
+        "dateien": [
+            "Controller/zerooutput_multi_kvs_mini.js",
+            "zendash_watch_API_ZenSDK/zendash_watch_mini.js",
+        ],
+    },
 }
 
 ZEIT = (2020, 1, 1, 0, 0, 0)          # fester Zeitstempel im ZIP
@@ -150,6 +161,8 @@ def main():
             liste.append({"pfad": rel, "groesse": len(daten),
                           "sha256": hashlib.sha256(daten).hexdigest()})
         teile_out[name] = {"titel": teil["titel"], "python": teil["python"], "dateien": liste}
+        if teil.get("immer"):
+            teile_out[name]["immer"] = True
 
     for w in warnungen:
         print("::warning::" + w)

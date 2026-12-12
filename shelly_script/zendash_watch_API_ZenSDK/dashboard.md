@@ -318,12 +318,12 @@ Hinweise: immer `http://`, nicht `https://`. Windows-Firewall beim ersten Start:
 
 Fertiges Programm mit eingebauter Dashboard-Seite:
 
-- [Windows](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-windows.exe)
-- [macOS](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendure_proxy-macos) – nur Apple Silicon (M1 oder neuer)
+- [Windows](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc.exe)
+- [macOS](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc-macos) – nur Apple Silicon (M1 oder neuer)
 
 1. In einen **eigenen Ordner mit Schreibrecht** legen, z. B. `C:\Users\<name>\zendure\` – nicht unter `C:\Programme`.
 2. Per **Doppelklick** starten. Konsolenfenster offen lassen, der Browser öffnet die Einrichtungsseite.
-3. Windows SmartScreen: **„Weitere Informationen“ → „Trotzdem ausführen“**. macOS: wie beim Helfer, siehe [macOS-Anleitung](../Multiconfigurator/local_helper/mcos_helper.md) (Dateiname `zendure_proxy-macos`).
+3. Windows SmartScreen: **„Weitere Informationen“ → „Trotzdem ausführen“**. macOS: wie beim Helfer, siehe [macOS-Anleitung](../Multiconfigurator/local_helper/mcos_helper.md) (Dateiname `Dashboard_smdc-macos`).
 4. Windows-Firewall: **„Zugriff zulassen“** (privates Netzwerk).
 5. Einrichten wie unter [Als Python-Prozess starten](#als-python-prozess-starten), Schritt 4.
 
@@ -379,7 +379,7 @@ Für Python-Script und Programm (aus einer Konsole gestartet):
 
 Port (`PORT`, Standard 8000) und Schnittstelle (`BIND_ADDRESS`) stehen oben im Python-Script.
 
-Die Ausgabe steht nur im Konsolenfenster, eine Logdatei gibt es nicht. Zum Aufheben umleiten, z. B. `zendure_proxy-windows.exe -q >> proxy.log 2>&1` (die Datei wächst ohne Grenze).
+Die Ausgabe steht nur im Konsolenfenster, eine Logdatei gibt es nicht. Zum Aufheben umleiten, z. B. `Dashboard_smdc.exe -q >> proxy.log 2>&1` (die Datei wächst ohne Grenze).
 
 ### Bericht der Log-Auswertung
 

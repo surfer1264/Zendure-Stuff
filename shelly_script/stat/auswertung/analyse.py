@@ -38,11 +38,16 @@ import sys
 import time
 import unicodedata
 
-import numpy as np
-import pandas as pd
+try:
+    import numpy as np
+    import pandas as pd
+except ImportError as _e:   # klare Meldung statt Traceback; numpy kommt mit pandas
+    sys.exit(f"Für die Auswertung fehlt das Python-Paket {_e.name or 'pandas'}. Einmalig installieren:\n"
+             f"    \"{sys.executable}\" -m pip install pandas\n"
+             "Details: readme.md, Abschnitt Installation")
 
 # Version der Auswertung (analyse.py + bericht.py gemeinsam); erscheint in der Ausgabe und im Bericht
-VERSION = "1.9.1"
+VERSION = "1.9.2"
 # Stand der Tagesberechnung. Nur erhöhen, wenn sich Ergebnisse einzelner Tage ändern: dann werden alle Logs neu gerechnet.
 # Reine Änderungen am Bericht (bericht.py) erhöhen nur VERSION.
 RECHEN_VERSION = "1.7.0"

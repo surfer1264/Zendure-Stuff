@@ -20,7 +20,12 @@ import math
 import os
 import sys
 
-import pandas as pd
+try:
+    import pandas as pd
+except ImportError as _e:   # klare Meldung statt Traceback (wie analyse.py)
+    sys.exit(f"Für den Bericht fehlt das Python-Paket {_e.name or 'pandas'}. Einmalig installieren:\n"
+             f"    \"{sys.executable}\" -m pip install pandas\n"
+             "Details: readme.md, Abschnitt Installation")
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
