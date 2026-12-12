@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-11T20:51:09Z",
+  "generated": "2026-12-12T11:56:41Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -349,18 +349,27 @@
     },
     "zdmc-configurator": {
       "kind": "app",
-      "version": "3.4.1",
+      "version": "3.4.2",
       "file": "shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/2979a30366318ea15f3e11a946a8db67847e4283/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/3ce849eeb76c581ea1a2acb04f36eabd6d94ac5d/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
       "changes": [
-        "**Neuer Teil „Statistik-Auswertung“:** `analyse.py`, `bericht.py`, `analyse.cmd` und die Schriften für den Bericht, Ordner `stat/auswertung`. Eigene Einstellungen (`analyse_config.json`) bleiben bei einer erneuten Installation erhalten.",
-        "Nach der Installation zeigt die Seite, was noch fehlt: einmalig `pandas` installieren (Python ab 3.8), Logs in den Ordner `stat` legen, `analyse.cmd` starten.",
-        "Das Paket `zendure_suite.zip` enthält den Teil ab Release 11.18."
+        "**Shelly-Scripte immer dabei:** `Controller/zerooutput_multi_kvs_mini.js` und `zendash_watch_API_ZenSDK/zendash_watch_mini.js` werden bei jeder Installation mit entpackt, ohne Auswahl auf der Seite. Es sind die minifizierten Fassungen ohne eigene Einstellungen; zum Anpassen von Hand den CONFIG-Block ausfüllen. Fertig konfigurierte Scripte erzeugt und lädt weiter der Configurator.",
+        "Bei jeder Installation werden sie durch die aktuelle Version ersetzt. Die Ergebnisseite nennt beide Dateien.",
+        "Paket: Teile mit dem Kennzeichen „immer“ entpackt der Helfer ab 3.4.2 ohne Auswahl. Ältere Helfer lassen sie aus."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "3.4.1",
+          "changes": [
+            "**Neuer Teil „Statistik-Auswertung“:** `analyse.py`, `bericht.py`, `analyse.cmd` und die Schriften für den Bericht, Ordner `stat/auswertung`. Eigene Einstellungen (`analyse_config.json`) bleiben bei einer erneuten Installation erhalten.",
+            "Nach der Installation zeigt die Seite, was noch fehlt: einmalig `pandas` installieren (Python ab 3.8), Logs in den Ordner `stat` legen, `analyse.cmd` starten.",
+            "Das Paket `zendure_suite.zip` enthält den Teil ab Release 11.18."
+          ],
+          "notice": null
+        },
         {
           "version": "3.4.0",
           "changes": [
@@ -436,15 +445,6 @@
           "changes": [
             "Configurator: Das Regel-Intervall (`interval`) steht im Ergebnis-Schritt immer als eigener Bereich, nicht nur bei Abweichung. Er zeigt den eingestellten Wert und die Empfehlung (3000 ms + 500 ms je Gerät); ändern geht jederzeit (Empfehlung übernehmen oder eigener Wert ab 3000 ms). Weicht ein übernommener Wert ab, steht wie bisher der Hinweis mit „Beibehalten“ dabei",
             "Configurator: Link „Spendier mir einen Kaffee“ ☕ (Ko-fi) im Startdialog"
-          ],
-          "notice": null
-        },
-        {
-          "version": "2.9.3",
-          "changes": [
-            "Configurator: Prüft beim Öffnen still, ob es eine neue Version des Configurators/Helfers gibt, und zeigt das oben auf der Seite an. Bisher stand der Hinweis nur nach „Updates prüfen“. Ohne Internet oder ohne Antwort von GitHub bleibt er weg",
-            "Configurator in der Home-Assistant-App: Statt des Download-Links (für die EXE) steht der Weg zum Update in Home Assistant (Einstellungen → Apps → Aktualisieren)",
-            "Configurator: Neue Auswahl **„Downloads“** im Startdialog (auch ohne Helfer). Direkte Links auf das neueste Release für den Dashboard-Proxy (Windows, macOS) und den Helfer (Windows 64/32 Bit, macOS); das eigene Betriebssystem ist hervorgehoben. Dazu je die aktuelle Version aus dem Manifest, das App-Repository für Home Assistant, die Anleitungen und die Release-Seite mit den Prüfsummen"
           ],
           "notice": null
         }
