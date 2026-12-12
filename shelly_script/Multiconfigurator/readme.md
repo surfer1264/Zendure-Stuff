@@ -208,6 +208,46 @@ Unter Windows `py -3` statt `python3`. Weitere Schalter: `--immer` (auch bei gle
 
 Es bricht ab, ohne etwas zu ändern, wenn ein Eingriff nötig ist: kein oder mehr als ein passendes Script, weitere Scripte ohne `--fremde`, Passwort fehlt, oder die neue Version hat ein anderes `CONFIG_SCHEMA` (dann über den Configurator updaten). Exit-Code: 0 aktuell bzw. aktualisiert, 1 Fehler, 2 Eingriff nötig.
 
+**IPs besser fest angeben.** Die gemerkten IPs stehen in der `zendure_helper_config.json` neben dem Helfer, der zuletzt hochgeladen hat. War das die EXE in einem anderen Ordner, findet der Helfer der Installation sie nicht („Keine Shelly-IP bekannt“). Mit `--ctrl` und `--zdw` gibt es dieses Problem nicht.
+
+#### Windows
+
+Voraussetzung: Python ab 3.7 und die [Installation](#auf-diesem-rechner-installieren) mit dem Teil Configurator. Die Beispiele gehen vom vorgeschlagenen Zielordner `%USERPROFILE%\Zendure` aus.
+
+Von Hand in der Eingabeaufforderung:
+
+```bat
+cd /d "%USERPROFILE%\Zendure\Multiconfigurator\local_helper"
+py -3 auto_update.py --pruefen --ctrl 192.168.1.50 --zdw 192.168.1.51
+py -3 auto_update.py --ctrl 192.168.1.50 --zdw 192.168.1.51
+```
+
+Automatisch über die Aufgabenplanung, hier jeden Sonntag um 3 Uhr, Ausgaben in `auto_update.log`:
+
+```bat
+schtasks /Create /TN "Zendure Auto-Update" /SC WEEKLY /D SUN /ST 03:00 /TR "cmd /c py -3 \"%USERPROFILE%\Zendure\Multiconfigurator\local_helper\auto_update.py\" --ctrl 192.168.1.50 --zdw 192.168.1.51 >> \"%USERPROFILE%\Zendure\auto_update.log\" 2>&1"
+```
+
+- Die Aufgabe läuft, wenn du angemeldet bist und der Rechner an ist. Der Helfer startet ohne Fenster und wird danach beendet.
+- Testlauf sofort: `schtasks /Run /TN "Zendure Auto-Update"`, entfernen: `schtasks /Delete /TN "Zendure Auto-Update"`.
+- Shelly-Passwort, nur falls gesetzt: einmal `setx ZENDURE_SHELLY_PASSWORD "<PASSWORT>"`. Gilt für danach gestartete Programme und steht unverschlüsselt im Benutzerprofil.
+- Im Log nachsehen: Bei „Eingriff noetig“ (Exit-Code 2) einmal über den Configurator updaten. Die Ausgaben sind ohne Umlaute, damit Konsole und Log lesbar bleiben.
+
+#### Linux und Mac (cron)
+
+```bash
+cd ~/Zendure/Multiconfigurator/local_helper
+python3 auto_update.py --pruefen --ctrl 192.168.1.50 --zdw 192.168.1.51
+```
+
+Eintrag mit `crontab -e`, jeden Sonntag um 3 Uhr:
+
+```text
+0 3 * * 0  cd ~/Zendure/Multiconfigurator/local_helper && python3 auto_update.py --ctrl 192.168.1.50 --zdw 192.168.1.51 >> ~/Zendure/auto_update.log 2>&1
+```
+
+Das Shelly-Passwort, falls gesetzt, vor den Befehl schreiben: `ZENDURE_SHELLY_PASSWORD='<PASSWORT>' python3 …`. Die crontab ist nur für dich lesbar.
+
 ## 5. Wechsel eines Shelly oder Speichers
 
 Bei neuem Shelly oder neuer IP-Adresse:

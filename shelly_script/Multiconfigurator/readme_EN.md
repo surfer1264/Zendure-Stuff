@@ -206,6 +206,46 @@ On Windows use `py -3` instead of `python3`. More options: `--immer` (also if th
 
 It stops without changing anything when you need to step in: no or more than one matching script, other scripts without `--fremde`, password missing, or the new version has a different `CONFIG_SCHEMA` (then update via the configurator). Exit code: 0 up to date or updated, 1 error, 2 action needed.
 
+**Better give the IPs explicitly.** The remembered IPs are stored in `zendure_helper_config.json` next to the helper that uploaded last. If that was the EXE in another folder, the helper of the installation does not find them ("Keine Shelly-IP bekannt"). With `--ctrl` and `--zdw` this cannot happen.
+
+#### Windows
+
+Requirements: Python 3.7 or newer and the [installation](#installing-on-this-computer) with the configurator part. The examples assume the suggested target folder `%USERPROFILE%\Zendure`.
+
+Manually in the command prompt:
+
+```bat
+cd /d "%USERPROFILE%\Zendure\Multiconfigurator\local_helper"
+py -3 auto_update.py --pruefen --ctrl 192.168.1.50 --zdw 192.168.1.51
+py -3 auto_update.py --ctrl 192.168.1.50 --zdw 192.168.1.51
+```
+
+Automatically with Task Scheduler, here every Sunday at 3 am, output in `auto_update.log`:
+
+```bat
+schtasks /Create /TN "Zendure Auto-Update" /SC WEEKLY /D SUN /ST 03:00 /TR "cmd /c py -3 \"%USERPROFILE%\Zendure\Multiconfigurator\local_helper\auto_update.py\" --ctrl 192.168.1.50 --zdw 192.168.1.51 >> \"%USERPROFILE%\Zendure\auto_update.log\" 2>&1"
+```
+
+- The task runs while you are logged in and the computer is on. The helper starts without a window and is stopped afterwards.
+- Test run right away: `schtasks /Run /TN "Zendure Auto-Update"`, remove: `schtasks /Delete /TN "Zendure Auto-Update"`.
+- Shelly password, only if set: once `setx ZENDURE_SHELLY_PASSWORD "<PASSWORD>"`. Applies to programs started afterwards and is stored unencrypted in your user profile.
+- Check the log: on "Eingriff noetig" (action needed, exit code 2) update once via the configurator. The output has no umlauts so that console and log stay readable.
+
+#### Linux and Mac (cron)
+
+```bash
+cd ~/Zendure/Multiconfigurator/local_helper
+python3 auto_update.py --pruefen --ctrl 192.168.1.50 --zdw 192.168.1.51
+```
+
+Entry with `crontab -e`, every Sunday at 3 am:
+
+```text
+0 3 * * 0  cd ~/Zendure/Multiconfigurator/local_helper && python3 auto_update.py --ctrl 192.168.1.50 --zdw 192.168.1.51 >> ~/Zendure/auto_update.log 2>&1
+```
+
+Shelly password, if set, in front of the command: `ZENDURE_SHELLY_PASSWORD='<PASSWORD>' python3 …`. Only you can read your crontab.
+
 ## 5. Replacing a Shelly or battery
 
 For a new Shelly or a new IP address:
