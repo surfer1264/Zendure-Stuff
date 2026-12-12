@@ -195,16 +195,20 @@ For Task Scheduler, cron or your own script. `auto_update.py` sits next to the h
 - **Settings:** The CONFIG block is read from the Shelly and kept unchanged. New settings of a new version use their default value; you can see and change them in the configurator.
 - **Backup:** The old code is saved first in the folder `sicherung` next to the script (contains credentials, do not share).
 - **Check:** Afterwards the script must be running and report the new version.
+- **Installation on this computer (`--suite`):** First the Python and HTML files are updated as well, like with "Install on this computer": the installed version (`install.json`) is compared with the latest release and the same parts are reinstalled if needed. Your own `.json` files are kept. A helper started by the script is restarted afterwards, so the Shellys are already updated with the new helper. A running dashboard proxy uses the new files only after its restart.
 
 ```text
 python3 auto_update.py                    both Shellys, IPs from the last upload
 python3 auto_update.py --pruefen          show only, upload nothing
 python3 auto_update.py --nur ctrl --ctrl 192.168.1.50
+python3 auto_update.py --suite           installation first, then both Shellys
+python3 auto_update.py --nur suite       installation only
+python3 auto_update.py --nur suite --ziel ~/Zendure   installation in another folder
 ```
 
-On Windows use `py -3` instead of `python3`. More options: `--immer` (also if the code is the same), `--fremde behalten|loeschen` (keep or delete other scripts on the Shelly), `--sicherung FOLDER`, `--helfer URL`. Shelly password via the environment variable `ZENDURE_SHELLY_PASSWORD`, otherwise it asks in the terminal. Messages are in German.
+On Windows use `py -3` instead of `python3`. More options: `--immer` (also if the code is the same), `--fremde behalten|loeschen` (keep or delete other scripts on the Shelly), `--sicherung FOLDER`, `--helfer URL`, `--ziel FOLDER` (installation for `--suite`, default: the one the script is in). Shelly password via the environment variable `ZENDURE_SHELLY_PASSWORD`, otherwise it asks in the terminal. Messages are in German.
 
-It stops without changing anything when you need to step in: no or more than one matching script, other scripts without `--fremde`, password missing, or the new version has a different `CONFIG_SCHEMA` (then update via the configurator). Exit code: 0 up to date or updated, 1 error, 2 action needed.
+It stops without changing anything when you need to step in: no or more than one matching script, other scripts without `--fremde`, password missing, with `--suite` no installation (`install.json` missing), or the new version has a different `CONFIG_SCHEMA` (then update via the configurator). Exit code: 0 up to date or updated, 1 error, 2 action needed.
 
 **Better give the IPs explicitly.** The remembered IPs are stored in `zendure_helper_config.json` next to the helper that uploaded last. If that was the EXE in another folder, the helper of the installation does not find them ("Keine Shelly-IP bekannt"). With `--ctrl` and `--zdw` this cannot happen.
 
@@ -220,10 +224,10 @@ py -3 auto_update.py --pruefen --ctrl 192.168.1.50 --zdw 192.168.1.51
 py -3 auto_update.py --ctrl 192.168.1.50 --zdw 192.168.1.51
 ```
 
-Automatically with Task Scheduler, here every Sunday at 3 am, output in `auto_update.log`:
+Automatically with Task Scheduler, here every Sunday at 3 am installation and Shellys, output in `auto_update.log`:
 
 ```bat
-schtasks /Create /TN "Zendure Auto-Update" /SC WEEKLY /D SUN /ST 03:00 /TR "cmd /c py -3 \"%USERPROFILE%\Zendure\Multiconfigurator\local_helper\auto_update.py\" --ctrl 192.168.1.50 --zdw 192.168.1.51 >> \"%USERPROFILE%\Zendure\auto_update.log\" 2>&1"
+schtasks /Create /TN "Zendure Auto-Update" /SC WEEKLY /D SUN /ST 03:00 /TR "cmd /c py -3 \"%USERPROFILE%\Zendure\Multiconfigurator\local_helper\auto_update.py\" --suite --ctrl 192.168.1.50 --zdw 192.168.1.51 >> \"%USERPROFILE%\Zendure\auto_update.log\" 2>&1"
 ```
 
 - The task runs while you are logged in and the computer is on. The helper starts without a window and is stopped afterwards.
@@ -238,10 +242,10 @@ cd ~/Zendure/Multiconfigurator/local_helper
 python3 auto_update.py --pruefen --ctrl 192.168.1.50 --zdw 192.168.1.51
 ```
 
-Entry with `crontab -e`, every Sunday at 3 am:
+Entry with `crontab -e`, every Sunday at 3 am, installation and Shellys:
 
 ```text
-0 3 * * 0  cd ~/Zendure/Multiconfigurator/local_helper && python3 auto_update.py --ctrl 192.168.1.50 --zdw 192.168.1.51 >> ~/Zendure/auto_update.log 2>&1
+0 3 * * 0  cd ~/Zendure/Multiconfigurator/local_helper && python3 auto_update.py --suite --ctrl 192.168.1.50 --zdw 192.168.1.51 >> ~/Zendure/auto_update.log 2>&1
 ```
 
 Shelly password, if set, in front of the command: `ZENDURE_SHELLY_PASSWORD='<PASSWORD>' python3 …`. Only you can read your crontab.

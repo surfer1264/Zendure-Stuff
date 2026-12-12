@@ -19,10 +19,19 @@ fuer die Aufgabenplanung oder cron:
      sichtbar und aenderbar werden sie im Configurator.
   5. Prueft, ob das Script laeuft und die neue Version meldet.
 
+Mit --suite zuerst die Installation auf diesem Rechner (Python- und
+HTML-Dateien aus zendure_suite.zip): installierte Version (install.json)
+mit dem neuesten Release vergleichen und bei Bedarf dieselben Teile ueber
+den Helfer neu installieren, wie "Auf diesem Rechner installieren".
+Eigene .json-Dateien bleiben. Ein selbst gestarteter Helfer wird danach
+neu gestartet, damit die Shellys schon mit dem neuen Helfer laufen.
+
 Aufruf:
   python3 auto_update.py                 beide Shellys, IPs aus der Helfer-Config
   python3 auto_update.py --ctrl 192.168.1.50 --zdw 192.168.1.51
   python3 auto_update.py --nur ctrl --pruefen     nur anzeigen, nichts hochladen
+  python3 auto_update.py --suite         erst Installation, dann Shellys
+  python3 auto_update.py --nur suite     nur die Installation
 
 Shelly-Passwort: Umgebungsvariable ZENDURE_SHELLY_PASSWORD, sonst Abfrage
 im Terminal. Nie als Parameter (stuende sonst in der Prozessliste).
@@ -46,7 +55,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 WURZEL = os.path.dirname(os.path.dirname(HIER))      # Installations- bzw. shelly_script-Ordner
@@ -168,8 +177,8 @@ class Helfer:
             except ValueError:
                 raise Abbruch("Helfer: HTTP %s bei %s" % (err.code, path))
 
-    def get(self, path, timeout=60, **params):
-        return self._call(path + ("?" + urllib.parse.urlencode(params) if params else ""), timeout=timeout)
+    def get(self, endpunkt, timeout=60, **params):
+        return self._call(endpunkt + ("?" + urllib.parse.urlencode(params) if params else ""), timeout=timeout)
 
     def post(self, path, data, timeout=60):
         return self._call(path, data, timeout)
@@ -203,6 +212,83 @@ def helfer_starten(url):
             return proc
     proc.terminate()
     return None
+
+
+def helfer_stoppen(proc):
+    proc.terminate()
+    try:
+        proc.wait(5)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+
+
+# ---------------------------------------------------------------
+# Installation auf diesem Rechner (--suite)
+# ---------------------------------------------------------------
+def suite_aktualisieren(helfer, args, eigener_helfer=False):
+    """Aktualisiert die Installation wie 'Auf diesem Rechner installieren'.
+    Liefert True, wenn Dateien neu geschrieben wurden. eigener_helfer:
+    der Helfer wurde von diesem Script gestartet (und wird neu gestartet)."""
+    ziel = os.path.abspath(os.path.expanduser(args.ziel)) if args.ziel else WURZEL
+    print("Installation in %s" % ziel)
+    h = helfer.health() or {}
+    if "install" not in (h.get("features") or []):
+        raise Abbruch("Helfer %s kann nicht installieren (ab 3.4.0, nur auf diesem Rechner, "
+                      "nicht in der Home-Assistant-App)" % h.get("version", "?"))
+    chk = helfer.get("/api/install/check", timeout=90, path=ziel)
+    if not chk.get("ok"):
+        raise Abbruch(chk.get("error") or "Pruefung fehlgeschlagen")
+    tg = chk.get("target") or {}
+    if tg.get("state") != "ours":
+        raise Abbruch("keine Installation der Suite (install.json fehlt) - einmal im Configurator "
+                      "'Auf diesem Rechner installieren' ausfuehren oder --ziel angeben", 2)
+    teile = tg.get("parts") or []
+    print("  installiert: %s (%s)" % (tg.get("version") or "?", ", ".join(teile) or "keine Teile"))
+    if chk.get("release_error"):
+        raise Abbruch("neuestes Release nicht abrufbar: %s" % chk["release_error"])
+    tag = (chk.get("release") or {}).get("tag")
+    print("  neuestes Release: %s" % tag)
+    if not teile:
+        raise Abbruch("in install.json stehen keine Teile - bitte im Configurator installieren", 2)
+    if tg.get("version") == tag and not args.immer:
+        print("  -> aktuell, nichts zu tun")
+        return False
+    if args.pruefen:
+        print("  -> wuerde %s -> %s installieren (--pruefen: nichts geschrieben)" % (tg.get("version"), tag))
+        return False
+
+    r = helfer.post("/api/install", {"path": tg["path"], "parts": teile}, timeout=60)
+    if not r.get("ok"):
+        raise Abbruch(r.get("error") or "Installation nicht gestartet")
+    tty, letzte, ende = sys.stdout.isatty(), None, time.time() + 600
+    while True:
+        time.sleep(0.5)
+        st = helfer.get("/api/install/status", timeout=15, job=r["job"])
+        if st.get("state") == "error":
+            if tty and letzte:
+                sys.stdout.write("\r%-46s\r" % "")
+            raise Abbruch(st.get("error") or "Installation fehlgeschlagen")
+        if st.get("state") == "done":
+            break
+        if time.time() > ende:
+            raise Abbruch("Installation dauert zu lange - Stand im Configurator pruefen")
+        if tty:
+            text = ("entpacke %s/%s" % (st.get("done"), st.get("total")) if st.get("phase") == "extract"
+                    else {"download": "lade Paket", "check": "pruefe Paket"}.get(st.get("phase")))
+            if text and text != letzte:
+                sys.stdout.write("\r    %-40s" % text)
+                sys.stdout.flush()
+                letzte = text
+    if tty and letzte:
+        sys.stdout.write("\r%-46s\r" % "")
+    print("  -> %s -> %s: %d Dateien geschrieben, %d eigene Einstellungen behalten"
+          % (tg.get("version"), st.get("version"), st.get("written", 0), len(st.get("kept") or [])))
+    if "dashboard" in teile:
+        print("  Hinweis: ein laufender Dashboard-Proxy nutzt die neuen Dateien erst nach dem "
+              "Neustart (start_dashboard)")
+    if "configurator" in teile and not eigener_helfer:
+        print("  Hinweis: der laufende Helfer nutzt die neue Version erst nach dem Neustart")
+    return True
 
 
 # ---------------------------------------------------------------
@@ -381,7 +467,12 @@ def main():
                     "aktualisieren. Die Einstellungen (CONFIG-Block) auf dem Shelly bleiben erhalten.")
     ap.add_argument("--ctrl", metavar="IP", help="IP des Controller-Shellys (Standard: aus der Helfer-Config)")
     ap.add_argument("--zdw", metavar="IP", help="IP des Watchdog-Shellys (Standard: aus der Helfer-Config)")
-    ap.add_argument("--nur", choices=("ctrl", "zdw"), help="nur dieses Script")
+    ap.add_argument("--nur", choices=("ctrl", "zdw", "suite"),
+                    help="nur dieses Script bzw. nur die Installation auf diesem Rechner")
+    ap.add_argument("--suite", action="store_true",
+                    help="zuerst die Installation auf diesem Rechner aktualisieren (Python/HTML)")
+    ap.add_argument("--ziel", metavar="ORDNER",
+                    help="Installationsordner fuer --suite (Standard: die Installation dieses Scripts)")
     ap.add_argument("--lokal", action="store_true",
                     help="mini-Scripte aus der Installation statt aus dem Versions-Manifest (offline)")
     ap.add_argument("--pruefen", action="store_true", help="nur pruefen und anzeigen, nichts hochladen")
@@ -394,6 +485,8 @@ def main():
     ap.add_argument("--version", action="version", version="auto_update.py " + VERSION)
     args = ap.parse_args()
 
+    mach_suite = args.suite or args.nur == "suite"
+    mach_shellys = args.nur != "suite"
     helfer = Helfer(args.helfer)
     proc = None
     if not helfer.health():
@@ -403,7 +496,29 @@ def main():
             print("Fehler: Helfer unter %s nicht erreichbar und nicht startbar. "
                   "Bitte zendure_local_helper.py bzw. Installer_smdc starten." % args.helfer)
             return 1
+    code = 0
     try:
+        if mach_suite:
+            try:
+                neu = suite_aktualisieren(helfer, args, eigener_helfer=bool(proc))
+            except Abbruch as err:
+                print("  -> %s: %s" % ("Eingriff noetig" if err.code == 2 else "Fehler", err))
+                code, neu = err.code, False
+            except (OSError, ValueError) as err:
+                print("  -> Fehler: %s" % err)
+                code, neu = 1, False
+            if neu and proc and mach_shellys:
+                # Selbst gestarteter Helfer: neu starten, damit die Shellys
+                # schon mit dem gerade installierten Helfer laufen.
+                print("Helfer wird mit der neuen Version neu gestartet ...")
+                helfer_stoppen(proc)
+                proc = helfer_starten(args.helfer)
+                if not proc:
+                    print("Fehler: neuer Helfer startet nicht - Shellys nicht aktualisiert")
+                    return 1
+            if not mach_shellys:
+                return code
+
         einstellungen = helfer.get("/api/settings", timeout=10)
         ziele = []
         for key in ("ctrl", "zdw"):
@@ -420,7 +535,7 @@ def main():
                   "Configurator hochladen (der Helfer merkt sich die IPs).")
             return 1
 
-        code, manifest_cache = 0, {}
+        manifest_cache = {}
         for key, ip in ziele:
             try:
                 aktualisieren(helfer, key, ip, args, manifest_cache)
@@ -433,11 +548,7 @@ def main():
         return code
     finally:
         if proc:
-            proc.terminate()
-            try:
-                proc.wait(5)
-            except subprocess.TimeoutExpired:
-                proc.kill()
+            helfer_stoppen(proc)
 
 
 if __name__ == "__main__":

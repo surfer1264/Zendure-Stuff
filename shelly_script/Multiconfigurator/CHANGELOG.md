@@ -1,5 +1,17 @@
 # Changelog Multi-Configurator und lokaler Helfer
 
+## auto_update.py 1.1.0
+
+**Ziel:** Ein geplanter Lauf hält auch die Installation auf dem Rechner aktuell, nicht nur die Shelly-Scripte.
+
+- **Neu `--suite`:** aktualisiert vor den Shellys die Python- und HTML-Dateien der Installation, wie „Auf diesem Rechner installieren“. Vergleicht die Version in `install.json` mit dem neuesten Release und installiert bei Bedarf dieselben Teile neu (über `/api/install` des Helfers, Prüfsummen wie gewohnt). Eigene `.json`-Dateien bleiben.
+- **`--nur suite`:** nur die Installation, keine Shellys. **`--ziel ORDNER`:** anderer Installationsordner, Standard ist die Installation, in der das Script liegt.
+- Ein von `auto_update.py` gestarteter Helfer wird nach dem Suite-Update neu gestartet, die Shellys laufen dann schon über den neuen Helfer.
+- Abbruch mit Exit-Code 2, wenn der Ordner keine Installation der Suite ist (`install.json` fehlt). `--pruefen` und `--immer` gelten auch für die Installation.
+- Getestet gegen das echte Release 11.19: 11.18 → 11.19 mit eigener `analyse_config.json` (blieb), zweiter Lauf „aktuell“, fremder Ordner abgelehnt, Gesamtlauf aus einer Installation mit Neustart des Helfers und Shelly-Update.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## auto_update.py 1.0.0
 
 **Ziel:** Shelly-Scripte ohne Browser aktualisieren, z. B. aus der Aufgabenplanung oder cron.
