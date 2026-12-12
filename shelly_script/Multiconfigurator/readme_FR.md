@@ -186,6 +186,26 @@ Met les scripts à la dernière version ; les réglages sont conservés. Uniquem
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/e23c3b85-03a4-4502-9868-81c742d8e7c5" />
 
+### Mise à jour sans navigateur (`auto_update.py`)
+
+Pour le Planificateur de tâches, cron ou un script personnel. `auto_update.py` se trouve à côté de l'assistant (`Multiconfigurator/local_helper/`, aussi dans le [paquet d'installation](#installer-sur-cet-ordinateur)) et fait la même chose que « Mettre à jour » dans le configurateur :
+
+- **Assistant :** s'il n'y en a pas en cours, il lance `zendure_local_helper.py` depuis le même dossier sans navigateur et l'arrête ensuite. Un assistant déjà lancé (y compris l'EXE) est utilisé tel quel.
+- **Nouveau script :** comme dans le configurateur, depuis le manifeste des versions sur GitHub, somme de contrôle vérifiée. Sans internet, avec `--lokal` : les scripts mini de l'installation.
+- **Réglages :** le bloc CONFIG est lu sur le Shelly et repris tel quel. Les nouveaux réglages d'une nouvelle version prennent leur valeur par défaut ; tu peux les voir et les modifier dans le configurateur.
+- **Sauvegarde :** l'ancien code est d'abord enregistré dans le dossier `sicherung` à côté du script (contient des identifiants, ne pas partager).
+- **Contrôle :** ensuite, le script doit tourner et indiquer la nouvelle version.
+
+```text
+python3 auto_update.py                    les deux Shelly, IP du dernier envoi
+python3 auto_update.py --pruefen          afficher seulement, rien envoyer
+python3 auto_update.py --nur ctrl --ctrl 192.168.1.50
+```
+
+Sous Windows, `py -3` au lieu de `python3`. Autres options : `--immer` (même si le code est identique), `--fremde behalten|loeschen` (garder ou supprimer les autres scripts du Shelly), `--sicherung DOSSIER`, `--helfer URL`. Mot de passe du Shelly via la variable d'environnement `ZENDURE_SHELLY_PASSWORD`, sinon il est demandé dans le terminal. Les messages sont en allemand.
+
+Il s'arrête sans rien modifier quand une intervention est nécessaire : aucun ou plus d'un script correspondant, autres scripts sans `--fremde`, mot de passe manquant, ou la nouvelle version a un autre `CONFIG_SCHEMA` (alors mettre à jour avec le configurateur). Code de sortie : 0 à jour ou mis à jour, 1 erreur, 2 intervention nécessaire.
+
 ## 5. Remplacer un Shelly ou une batterie
 
 Pour un nouveau Shelly ou une nouvelle adresse IP :

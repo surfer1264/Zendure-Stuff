@@ -1,5 +1,17 @@
 # Changelog Multi-Configurator und lokaler Helfer
 
+## auto_update.py 1.0.0
+
+**Ziel:** Shelly-Scripte ohne Browser aktualisieren, z. B. aus der Aufgabenplanung oder cron.
+
+- **Neues Script `local_helper/auto_update.py`**, nutzt die vorhandene API des Helfers (`/api/inspect`, `/api/config`, `/api/upload`, `/api/script`). Läuft kein Helfer, startet es ihn ohne Browser und beendet ihn danach.
+- Neues Script aus dem Versions-Manifest (Prüfsumme wird geprüft) oder mit `--lokal` aus der Installation. Der CONFIG-Block vom Shelly bleibt unverändert, der alte Code wird vorher im Ordner `sicherung` abgelegt (nicht im Git).
+- Bricht ohne Änderung ab bei anderem `CONFIG_SCHEMA`, fehlendem oder mehrdeutigem Script, weiteren Scripten ohne `--fremde`, fehlendem Passwort. Exit-Code 0/1/2 für Automatisierung.
+- Im Installationspaket `zendure_suite.zip` im Teil Configurator. Doku: Abschnitt „Update ohne Browser“, DE/EN/FR.
+- Getestet gegen einen nachgebauten Shelly: Update, „aktuell“, Quelle Manifest und lokal, fremde Scripte behalten/löschen, Schema, Passwort, kein Script, nicht erreichbar.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## 3.4.2
 
 **Ziel:** Nach „Auf diesem Rechner installieren“ liegen auch die beiden Shelly-Scripte als Vorlage auf dem Rechner, und die Seite zeigt, ob `pandas` für die Statistik-Auswertung vorhanden ist.

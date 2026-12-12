@@ -54,6 +54,7 @@ TEILE = {
         "dateien": [
             "Multiconfigurator/zendure-multi-configurator_multilang.html",
             "Multiconfigurator/local_helper/zendure_local_helper.py",
+            "Multiconfigurator/local_helper/auto_update.py",
             "Multiconfigurator/local_helper/proxy_start.cmd",
         ],
     },

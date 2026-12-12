@@ -188,6 +188,26 @@ Bringt die Scripte auf die neueste Version, die Einstellungen bleiben erhalten. 
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/e23c3b85-03a4-4502-9868-81c742d8e7c5" />
 
+### Update ohne Browser (`auto_update.py`)
+
+Für die Aufgabenplanung, cron oder ein eigenes Script. `auto_update.py` liegt neben dem Helfer (`Multiconfigurator/local_helper/`, auch im [Installationspaket](#auf-diesem-rechner-installieren)) und macht dasselbe wie „Updaten“ im Configurator:
+
+- **Helfer:** Läuft keiner, startet es `zendure_local_helper.py` aus demselben Ordner ohne Browser und beendet ihn danach. Ein laufender Helfer (auch die EXE) wird mitbenutzt.
+- **Neues Script:** wie im Configurator aus dem Versions-Manifest auf GitHub, Prüfsumme wird geprüft. Ohne Internet mit `--lokal`: die mini-Scripte aus der Installation.
+- **Einstellungen:** Der CONFIG-Block wird vom Shelly gelesen und unverändert übernommen. Neue Einstellungen einer neuen Version gelten mit ihrem Standardwert; sehen und ändern kannst du sie im Configurator.
+- **Sicherung:** Der alte Code landet vorher im Ordner `sicherung` neben dem Script (enthält Zugangsdaten, nicht weitergeben).
+- **Prüfung:** Danach muss das Script laufen und die neue Version melden.
+
+```text
+python3 auto_update.py                    beide Shellys, IPs vom letzten Upload
+python3 auto_update.py --pruefen          nur anzeigen, nichts hochladen
+python3 auto_update.py --nur ctrl --ctrl 192.168.1.50
+```
+
+Unter Windows `py -3` statt `python3`. Weitere Schalter: `--immer` (auch bei gleichem Code), `--fremde behalten|loeschen` (weitere Scripte auf dem Shelly), `--sicherung ORDNER`, `--helfer URL`. Shelly-Passwort über die Umgebungsvariable `ZENDURE_SHELLY_PASSWORD`, sonst Abfrage im Terminal.
+
+Es bricht ab, ohne etwas zu ändern, wenn ein Eingriff nötig ist: kein oder mehr als ein passendes Script, weitere Scripte ohne `--fremde`, Passwort fehlt, oder die neue Version hat ein anderes `CONFIG_SCHEMA` (dann über den Configurator updaten). Exit-Code: 0 aktuell bzw. aktualisiert, 1 Fehler, 2 Eingriff nötig.
+
 ## 5. Wechsel eines Shelly oder Speichers
 
 Bei neuem Shelly oder neuer IP-Adresse:

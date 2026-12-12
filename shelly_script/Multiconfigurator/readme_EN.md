@@ -186,6 +186,26 @@ Brings the scripts to the latest version; settings are kept. Only with the [loca
 
 <img width="800" alt="image" src="https://github.com/user-attachments/assets/e23c3b85-03a4-4502-9868-81c742d8e7c5" />
 
+### Update without a browser (`auto_update.py`)
+
+For Task Scheduler, cron or your own script. `auto_update.py` sits next to the helper (`Multiconfigurator/local_helper/`, also in the [installation package](#installing-on-this-computer)) and does the same as "Update" in the configurator:
+
+- **Helper:** If none is running, it starts `zendure_local_helper.py` from the same folder without a browser and stops it afterwards. A running helper (including the EXE) is used as is.
+- **New script:** as in the configurator, from the version manifest on GitHub, checksum verified. Without internet use `--lokal`: the mini scripts from the installation.
+- **Settings:** The CONFIG block is read from the Shelly and kept unchanged. New settings of a new version use their default value; you can see and change them in the configurator.
+- **Backup:** The old code is saved first in the folder `sicherung` next to the script (contains credentials, do not share).
+- **Check:** Afterwards the script must be running and report the new version.
+
+```text
+python3 auto_update.py                    both Shellys, IPs from the last upload
+python3 auto_update.py --pruefen          show only, upload nothing
+python3 auto_update.py --nur ctrl --ctrl 192.168.1.50
+```
+
+On Windows use `py -3` instead of `python3`. More options: `--immer` (also if the code is the same), `--fremde behalten|loeschen` (keep or delete other scripts on the Shelly), `--sicherung FOLDER`, `--helfer URL`. Shelly password via the environment variable `ZENDURE_SHELLY_PASSWORD`, otherwise it asks in the terminal. Messages are in German.
+
+It stops without changing anything when you need to step in: no or more than one matching script, other scripts without `--fremde`, password missing, or the new version has a different `CONFIG_SCHEMA` (then update via the configurator). Exit code: 0 up to date or updated, 1 error, 2 action needed.
+
 ## 5. Replacing a Shelly or battery
 
 For a new Shelly or a new IP address:

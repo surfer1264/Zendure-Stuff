@@ -18,6 +18,8 @@ shelly_script/stat/auswertung/cache/
 # Statistik-Auswertung: Vorlage ins Git, eigene Einstellungen nur lokal
 !shelly_script/stat/auswertung/analyse_config.json
 shelly_script/stat/auswertung/analyse_config_local.json
+# auto_update.py: Sicherungen enthalten die eigene Config
+shelly_script/Multiconfigurator/local_helper/sicherung/
 zendure_versions_cache.json
 # Laufzeit-Zustand des Zeitplans (zeitplan.py): minSoc-Monat, laufende Kalibrierung
 zendure_*_state.json
