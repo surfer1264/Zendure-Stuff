@@ -208,7 +208,33 @@ python3 auto_update.py --nur suite       nur die Installation
 python3 auto_update.py --nur suite --ziel ~/Zendure   Installation in einem anderen Ordner
 ```
 
-Unter Windows `py -3` statt `python3`. Weitere Schalter: `--immer` (auch bei gleichem Code), `--fremde behalten|loeschen` (weitere Scripte auf dem Shelly), `--sicherung ORDNER`, `--helfer URL`, `--ziel ORDNER` (Installation für `--suite`, Standard: die, in der das Script liegt). Shelly-Passwort über die Umgebungsvariable `ZENDURE_SHELLY_PASSWORD`, sonst Abfrage im Terminal.
+Unter Windows `py -3` statt `python3`.
+
+#### Voraussetzungen
+
+- Python ab 3.7.
+- Helfer: `zendure_local_helper.py` im selben Ordner wie `auto_update.py` oder ein laufender Helfer auf diesem Rechner (auch die EXE).
+- Shellys einmal mit dem Configurator eingerichtet: `auto_update.py` aktualisiert nur, die erste Einrichtung samt CONFIG-Block macht der Configurator.
+- Internet für Versions-Manifest und Release. Ohne Internet nur `--lokal`, kein `--suite`.
+- Für `--suite`: eine Installation mit `install.json`, angelegt über [„Auf diesem Rechner installieren“](#auf-diesem-rechner-installieren). Helfer ab 3.4.0, nicht in der Home-Assistant-App.
+- Shelly-Passwort, falls gesetzt: Umgebungsvariable `ZENDURE_SHELLY_PASSWORD`, sonst Abfrage im Terminal.
+
+#### Optionen
+
+| Option | Werte | Standard | Wirkung |
+| --- | --- | --- | --- |
+| `--ctrl` | IP | gemerkte IP | Controller-Shelly |
+| `--zdw` | IP | gemerkte IP | Shelly mit zenDash-API + Watchdog |
+| `--nur` | `ctrl`, `zdw`, `suite` | beide Shellys | nur dieses Script bzw. nur die Installation |
+| `--suite` | – | aus | vorher die Installation auf diesem Rechner aktualisieren |
+| `--ziel` | Ordner | Installation, in der das Script liegt | Installationsordner für `--suite` |
+| `--lokal` | – | aus | mini-Scripte der Installation statt Versions-Manifest |
+| `--pruefen` | – | aus | nur anzeigen, nichts ändern |
+| `--immer` | – | aus | auch bei gleichem Stand aktualisieren |
+| `--fremde` | `behalten`, `loeschen` | abbrechen | Umgang mit weiteren Scripten auf dem Shelly |
+| `--sicherung` | Ordner | `sicherung` neben dem Script | Ablage des alten Codes |
+| `--helfer` | URL | `http://127.0.0.1:8787` | Adresse des Helfers |
+| `--version` | – | – | Version anzeigen |
 
 Es bricht ab, ohne etwas zu ändern, wenn ein Eingriff nötig ist: kein oder mehr als ein passendes Script, weitere Scripte ohne `--fremde`, Passwort fehlt, bei `--suite` keine Installation (`install.json` fehlt), oder die neue Version hat ein anderes `CONFIG_SCHEMA` (dann über den Configurator updaten). Exit-Code: 0 aktuell bzw. aktualisiert, 1 Fehler, 2 Eingriff nötig.
 

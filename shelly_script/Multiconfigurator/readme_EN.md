@@ -206,7 +206,33 @@ python3 auto_update.py --nur suite       installation only
 python3 auto_update.py --nur suite --ziel ~/Zendure   installation in another folder
 ```
 
-On Windows use `py -3` instead of `python3`. More options: `--immer` (also if the code is the same), `--fremde behalten|loeschen` (keep or delete other scripts on the Shelly), `--sicherung FOLDER`, `--helfer URL`, `--ziel FOLDER` (installation for `--suite`, default: the one the script is in). Shelly password via the environment variable `ZENDURE_SHELLY_PASSWORD`, otherwise it asks in the terminal. Messages are in German.
+On Windows use `py -3` instead of `python3`. Messages are in German.
+
+#### Requirements
+
+- Python 3.7 or newer.
+- Helper: `zendure_local_helper.py` in the same folder as `auto_update.py`, or a helper running on this computer (including the EXE).
+- Shellys set up once with the configurator: `auto_update.py` only updates, the first setup including the CONFIG block is done by the configurator.
+- Internet for the version manifest and the release. Without internet only `--lokal`, no `--suite`.
+- For `--suite`: an installation with `install.json`, created via ["Install on this computer"](#installing-on-this-computer). Helper 3.4.0 or newer, not in the Home Assistant app.
+- Shelly password, if set: environment variable `ZENDURE_SHELLY_PASSWORD`, otherwise it asks in the terminal.
+
+#### Options
+
+| Option | Values | Default | Effect |
+| --- | --- | --- | --- |
+| `--ctrl` | IP | remembered IP | controller Shelly |
+| `--zdw` | IP | remembered IP | Shelly with zenDash API + watchdog |
+| `--nur` | `ctrl`, `zdw`, `suite` | both Shellys | only this script or only the installation |
+| `--suite` | – | off | update the installation on this computer first |
+| `--ziel` | folder | installation the script is in | installation folder for `--suite` |
+| `--lokal` | – | off | mini scripts of the installation instead of the version manifest |
+| `--pruefen` | – | off | show only, change nothing |
+| `--immer` | – | off | update even if already up to date |
+| `--fremde` | `behalten` (keep), `loeschen` (delete) | stop | other scripts on the Shelly |
+| `--sicherung` | folder | `sicherung` next to the script | where the old code is saved |
+| `--helfer` | URL | `http://127.0.0.1:8787` | address of the helper |
+| `--version` | – | – | show version |
 
 It stops without changing anything when you need to step in: no or more than one matching script, other scripts without `--fremde`, password missing, with `--suite` no installation (`install.json` missing), or the new version has a different `CONFIG_SCHEMA` (then update via the configurator). Exit code: 0 up to date or updated, 1 error, 2 action needed.
 

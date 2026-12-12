@@ -206,7 +206,33 @@ python3 auto_update.py --nur suite       seulement l'installation
 python3 auto_update.py --nur suite --ziel ~/Zendure   installation dans un autre dossier
 ```
 
-Sous Windows, `py -3` au lieu de `python3`. Autres options : `--immer` (même si le code est identique), `--fremde behalten|loeschen` (garder ou supprimer les autres scripts du Shelly), `--sicherung DOSSIER`, `--helfer URL`, `--ziel DOSSIER` (installation pour `--suite`, par défaut : celle qui contient le script). Mot de passe du Shelly via la variable d'environnement `ZENDURE_SHELLY_PASSWORD`, sinon il est demandé dans le terminal. Les messages sont en allemand.
+Sous Windows, `py -3` au lieu de `python3`. Les messages sont en allemand.
+
+#### Prérequis
+
+- Python 3.7 ou plus récent.
+- Assistant : `zendure_local_helper.py` dans le même dossier que `auto_update.py`, ou un assistant lancé sur cet ordinateur (y compris l'EXE).
+- Shelly configurés une fois avec le configurateur : `auto_update.py` ne fait que mettre à jour, la première configuration avec le bloc CONFIG se fait dans le configurateur.
+- Internet pour le manifeste des versions et la version publiée. Sans internet, seulement `--lokal`, pas de `--suite`.
+- Pour `--suite` : une installation avec `install.json`, créée via [« Installer sur cet ordinateur »](#installer-sur-cet-ordinateur). Assistant 3.4.0 ou plus récent, pas dans l'app Home Assistant.
+- Mot de passe du Shelly, s'il est défini : variable d'environnement `ZENDURE_SHELLY_PASSWORD`, sinon il est demandé dans le terminal.
+
+#### Options
+
+| Option | Valeurs | Par défaut | Effet |
+| --- | --- | --- | --- |
+| `--ctrl` | IP | IP mémorisée | Shelly du contrôleur |
+| `--zdw` | IP | IP mémorisée | Shelly avec API zenDash + watchdog |
+| `--nur` | `ctrl`, `zdw`, `suite` | les deux Shelly | seulement ce script ou seulement l'installation |
+| `--suite` | – | non | mettre d'abord à jour l'installation sur cet ordinateur |
+| `--ziel` | dossier | installation qui contient le script | dossier d'installation pour `--suite` |
+| `--lokal` | – | non | scripts mini de l'installation au lieu du manifeste |
+| `--pruefen` | – | non | afficher seulement, ne rien modifier |
+| `--immer` | – | non | mettre à jour même si déjà à jour |
+| `--fremde` | `behalten` (garder), `loeschen` (supprimer) | arrêt | autres scripts sur le Shelly |
+| `--sicherung` | dossier | `sicherung` à côté du script | emplacement de l'ancien code |
+| `--helfer` | URL | `http://127.0.0.1:8787` | adresse de l'assistant |
+| `--version` | – | – | afficher la version |
 
 Il s'arrête sans rien modifier quand une intervention est nécessaire : aucun ou plus d'un script correspondant, autres scripts sans `--fremde`, mot de passe manquant, avec `--suite` pas d'installation (`install.json` manquant), ou la nouvelle version a un autre `CONFIG_SCHEMA` (alors mettre à jour avec le configurateur). Code de sortie : 0 à jour ou mis à jour, 1 erreur, 2 intervention nécessaire.
 
