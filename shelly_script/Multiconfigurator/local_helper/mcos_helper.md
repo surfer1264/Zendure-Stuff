@@ -4,7 +4,7 @@
 
 [← zurück zur Configurator-Anleitung](../readme.md) · [← zurück zu Dashboard einrichten](../../zendash_watch_API_ZenSDK/dashboard.md)
 
-**Voraussetzung:** Die macOS-Datei ist ein reines arm64-Programm. Sie läuft nur auf Macs mit **Apple Silicon** (M1 oder neuer), nicht auf älteren Macs mit Intel-Prozessor. Dort bleibt nur der [Web-Configurator](../readme.md#alternative-nur-der-web-configurator).
+**Voraussetzung:** Die macOS-Datei ist ein reines arm64-Programm. Sie läuft nur auf Macs mit **Apple Silicon** (M1 oder neuer), nicht auf älteren Macs mit Intel-Prozessor. Dort läuft der Helfer als [Python-Script](../readme.md#7-python-ohne-exe), ohne Komfort geht der [Web-Configurator](../readme.md#8-web-configurator).
 
 Die Datei (`Installer_smdc-macos`) hat keine Dateiendung und wird vom Browser meist ohne Ausführungsrecht gespeichert. Ein Doppelklick allein reicht deshalb oft nicht.
 

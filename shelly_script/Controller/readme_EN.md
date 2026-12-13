@@ -137,7 +137,7 @@ Open in your browser, replacing `<IP>` with the Shelly's address:
 | Memory usage of a script | `http://<IP>/rpc/Script.GetStatus?id=<number>` |
 | Uptime, RAM of the whole system | `http://<IP>/rpc/Sys.GetStatus` |
 
-More convenient with the helper: "🔍 Check memory" and "Recording a log" in the [Configurator](../Multiconfigurator/readme_EN.md#7-how-tos).
+More convenient with the helper: "🔍 Check memory" and "Recording a log" in the [Configurator](../Multiconfigurator/readme_EN.md#13-how-tos).
 
 ## What else is in the folder
 

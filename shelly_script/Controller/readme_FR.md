@@ -137,7 +137,7 @@ Si la consommation réseau reste stable assez longtemps, le Controller signale �
 | Mémoire utilisée par un script | `http://<IP>/rpc/Script.GetStatus?id=<numéro>` |
 | Temps de fonctionnement, RAM du système | `http://<IP>/rpc/Sys.GetStatus` |
 
-Plus pratique avec l'assistant local : « 🔍 Vérifier la mémoire » et « Enregistrer le journal » dans le [configurateur](../Multiconfigurator/readme_FR.md#7-guides-pratiques).
+Plus pratique avec l'assistant local : « 🔍 Vérifier la mémoire » et « Enregistrer le journal » dans le [configurateur](../Multiconfigurator/readme_FR.md#13-guides-pratiques).
 
 ## Ce que contient encore le dossier
 

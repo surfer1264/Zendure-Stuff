@@ -133,7 +133,7 @@ Im Browser aufrufen, `<IP>` durch die Shelly-Adresse ersetzen:
 | Speicherverbrauch eines Scripts | `http://<IP>/rpc/Script.GetStatus?id=<Nummer>` |
 | Betriebszeit, RAM des Gesamtsystems | `http://<IP>/rpc/Sys.GetStatus` |
 
-Bequemer geht es mit dem Helfer: „🔍 Speicher prüfen“ und „Log aufzeichnen“ im [Configurator](../Multiconfigurator/readme.md#7-how-tos).
+Bequemer geht es mit dem Helfer: „🔍 Speicher prüfen“ und „Log aufzeichnen“ im [Configurator](../Multiconfigurator/readme.md#13-how-tos).
 
 ## Was sonst noch im Ordner liegt
 

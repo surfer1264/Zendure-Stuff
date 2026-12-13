@@ -55,7 +55,7 @@ Diese Fragen stellt dir der Configurator. Alles andere ist sinnvoll voreingestel
 
 ### Dauerhaft, z. B. einen Speicher hinzufügen oder die Leistung ändern
 
-1. [Helfer](../Multiconfigurator/readme.md#lokaler-helfer-empfohlen) starten, **„Neu konfigurieren oder manuell updaten“** wählen.
+1. [Helfer](../Multiconfigurator/readme.md#2-helfer-herunterladen-exe) starten, **„Neu konfigurieren oder manuell updaten“** wählen.
 2. Unter „Funktionen“ **„📡 Vom Controller-Shelly lesen“** – deine aktuelle Konfiguration wird übernommen.
 3. Ändern, z. B. unter „Geräte“ einen Speicher hinzufügen.
 4. Im Ergebnis **„⚡ Direkt hochladen“**. Der Controller startet neu, fertig.
@@ -90,7 +90,7 @@ Helfer starten → **„Updaten“**. Deine Einstellungen bleiben erhalten. Abla
 | Der Controller startet nicht oder stürzt ab | Auf dem Controller-Shelly darf nur dieses eine Script liegen. Mit [Speicher prüfen](../Multiconfigurator/readme.md#speicher-eines-shelly-prüfen) nachsehen, wie viel frei ist. |
 | Netzwert läuft falsch herum | siehe [Läuft alles?](#2-läuft-alles) – Vorzeichen umdrehen |
 | Ein Speicher tut gerade nichts | Im Dashboard steht der Grund in Klartext, z. B. „voll, Laden gesperrt“ oder „leer, Entladen gesperrt“. Meist ist das gewollt. |
-| Du brauchst Hilfe | Mit dem Helfer ein [Log aufzeichnen](../Multiconfigurator/readme.md#log-aufzeichnen) und in den [Discussions](https://github.com/surfer1264/Zendure-Stuff/discussions) fragen. Für mehr Details vorher die Debug-Ausgaben einschalten (Häkchen im Ergebnis-Schritt), danach wieder aus. |
+| Du brauchst Hilfe | Mit dem Helfer ein [Log aufzeichnen](../Multiconfigurator/readme.md#10-log-aufzeichnen) und in den [Discussions](https://github.com/surfer1264/Zendure-Stuff/discussions) fragen. Für mehr Details vorher die Debug-Ausgaben einschalten (Häkchen im Ergebnis-Schritt), danach wieder aus. |
 
 ## 6) Weiter lesen
 

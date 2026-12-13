@@ -276,7 +276,7 @@ Set `debug: true` and restart the script (or tick "Debug output (verbose)" in th
     [DEBUG] SF800: SoC 91%, 26.0C | Packs: CO1234…:91%/3.31V, BO5678…:91%/3.31V
     ```
 
-Switch it off again afterwards. To record: "Record log" in the [Configurator](../Multiconfigurator/readme_EN.md#recording-a-log).
+Switch it off again afterwards. To record: "Record log" in the [Configurator](../Multiconfigurator/readme_EN.md#10-recording-a-log).
 
 ### Common problems
 

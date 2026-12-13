@@ -10,6 +10,19 @@ Configuration, mise à jour et chargement des scripts pour le pilotage local de 
 
 Modifications par version : [Changelog](CHANGELOG.md) (en allemand).
 
+**Comment procéder :**
+
+| Étape | Quoi | Chapitre |
+| --- | --- | --- |
+| 1 | Télécharger l'assistant local (Windows, Mac) | [2](#2-télécharger-lassistant-local-exe) |
+| 2 | Configurer les Shelly | [3](#3-nouvelle-configuration-première-configuration) |
+| ensuite | Mises à jour avec l'EXE, installer le configurateur sur ton ordinateur ou l'app Home Assistant | [4](#4-mise-à-jour), [5](#5-installer-sur-cet-ordinateur), [6](#6-app-home-assistant) |
+| ensuite | mises à jour automatiques sans navigateur (nécessite l'installation du point 5) | [9](#9-mise-à-jour-automatique-auto_updatepy) |
+| au lieu de 1 | sans l'EXE, directement avec Python, p. ex. sur Raspberry Pi ou Synology | [7](#7-python-sans-lexe) |
+| sans confort | configurateur web : produit seulement la configuration, chargement manuel | [8](#8-configurateur-web) |
+
+Le chargement direct, la mise à jour, la vérification de la mémoire, l'interrupteur marche/arrêt et l'enregistrement du journal ne sont disponibles qu'avec l'**assistant local** (`zendure_local_helper.py`). Il fait partie de l'EXE, de l'installation, de l'app Home Assistant et du script Python, et fonctionne partout de la même façon.
+
 ## 1. Fonctionnalités
 
 Le configurateur est un assistant : il demande tes appareils, génère les scripts configurés et les charge sur les Shelly.
@@ -29,18 +42,7 @@ Les fonctions se combinent librement et peuvent être ajoutées plus tard. Les i
 
 Langues : allemand, anglais, français.
 
-## 2. Lancer le configurateur
-
-Le chargement direct, la mise à jour, la vérification de la mémoire, l'interrupteur marche/arrêt et l'enregistrement du journal ne sont disponibles qu'avec l'**assistant local** (`zendure_local_helper.py`). Il fonctionne de la même façon dans toutes les variantes ; seul le lancement diffère :
-
-| Variante | Adapté pour | Lancement | Le navigateur s'ouvre |
-| --- | --- | --- | --- |
-| **Programme prêt à l'emploi** | Windows, Mac avec Apple Silicon | double-clic | oui |
-| **Home Assistant** | Home Assistant OS | en tant qu'app | non |
-| **Script Python** | PC, portable, Raspberry Pi | `python3 zendure_local_helper.py` | oui (uniquement avec un écran) |
-| **Configurateur web** | tout navigateur, sans assistant local | lien | – |
-
-### Assistant local (recommandé)
+## 2. Télécharger l'assistant local (EXE)
 
 Programme sans installation et sans Python. Ouvre le configurateur dans le navigateur et le relie aux Shelly.
 
@@ -61,96 +63,46 @@ Le fichier n'est pas signé ; le système d'exploitation avertit au premier lanc
 - L'assistant local écoute uniquement sur `http://127.0.0.1:8787` et n'est pas accessible depuis le réseau.
 - Après un chargement, il mémorise seulement les **adresses IP** des deux Shelly. Les mots de passe des Shelly restent uniquement en mémoire jusqu'à sa fermeture.
 
-### App Home Assistant
+La boîte de dialogue de démarrage contient les entrées de menu de cette page : « Nouvelle configuration ou mise à jour manuelle » ([3](#3-nouvelle-configuration-première-configuration)), « Mettre à jour » ([4](#4-mise-à-jour)), « Installer sur cet ordinateur » ([5](#5-installer-sur-cet-ordinateur)), « Enregistrer le journal » ([10](#10-enregistrer-le-journal)) et « Téléchargements » ([14](#14-téléchargement)).
 
-Configurateur et assistant local en tant qu'app sous Home Assistant OS, utilisable aussi depuis une tablette ou un téléphone. Toutes les fonctions de l'assistant local.
+## 3. Nouvelle configuration (première configuration)
 
-[![Ajouter le dépôt à Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fsurfer1264%2Fha-zendure-apps)
+Lancer l'assistant local, choisir **« Nouvelle configuration ou mise à jour manuelle »** dans la boîte de dialogue de démarrage. Les étapes inutiles sont sautées.
 
-Ajouter le dépôt `https://github.com/surfer1264/ha-zendure-apps` dans la boutique d'apps, installer l'app « Zendure Multi-Configurator », la démarrer, « Ouvrir l'interface web ».
+| Étape | Contenu |
+| --- | --- |
+| **Fonctions** | choisir Controller, zenDash-API et/ou Watchdog, saisir les **adresses IP des deux Shelly**. [Importer](#importer-une-configuration) ici une configuration existante. |
+| **Appareils** | batteries avec IP, puissance maximale, réserve (`minSoc`), limite de charge (`maxSoc`) et surveillance par le Watchdog. « Tester » ouvre le rapport de la batterie. |
+| **Source réseau** | Controller sur un Shelly Pro 3EM, un autre Pro 3EM du réseau ou un compteur avec interface JSON (modèles : Zendure Smart Meter 3CT, Zendure D0, everHome EcoTracker, Shelly 3EM sans Pro, Tasmota). « Tester » ouvre l'URL, « Comment trouver le nom du champ » aide à trouver le champ. |
+| **Charge depuis le réseau** | appareils qui absorbent le surplus d'autres installations. |
+| **Notifications** | webhook, Signal ou WhatsApp, communes au Controller et au Watchdog. |
+| **Seuils du Watchdog** | valeurs d'alerte et de réarmement pour batterie pleine, tension des cellules, température. Par défaut 99/90 %, 2,9/3,1 V, 45/30 °C. |
+| **Batterie pleine / KVS** | gestion de l'export réseau avec batteries pleines ; réglages en direct (KVS) oui/non. Sans KVS, le tableau de bord ne fait qu'afficher. |
+| **Paramètres de régulation** | consigne, hystérésis, seuils de répartition de la puissance, préremplis à partir de la liste des appareils ou de la configuration importée. Ils ne sont **pas** ajustés si les appareils changent plus tard, voir la [documentation du Controller](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/readme_FR.md). |
+| **Résultat** | scripts terminés, chargement, voir ci-dessous. |
 
-👉 **[Guide de l'app Home Assistant](HA_zendure_installer/INSTALLATION.md)** (allemand)
-
-### Configurateur web
-
-👉 [Ouvrir le configurateur web](https://raw.githack.com/surfer1264/Zendure-Stuff/main/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html)
-
-Configurer et télécharger le script sans rien installer. Chargement [manuel](#charger-un-script-manuellement) ; mise à jour et vérification de la mémoire non disponibles. Si l'assistant local tourne en arrière-plan, le configurateur web active ses fonctions.
-
-### Script Python
-
-Pour Windows, Mac et Linux avec Python 3. Placer les fichiers de [8. Téléchargement](#8-téléchargement) dans un dossier et y ouvrir un terminal :
-
-```bash
-python3 zendure_local_helper.py
-```
-
-Sous Windows, éventuellement `python` ou `py`. Laisser la fenêtre ouverte, quitter avec `Ctrl+C`. Sur un ordinateur avec écran, le navigateur s'ouvre automatiquement.
-
-Une fois l'assistant lancé, [Installer sur cet ordinateur](#installer-sur-cet-ordinateur) récupère les autres parties Python avec leurs fichiers de démarrage.
-
-## 3. Première configuration
-
-Lancer l'assistant local, choisir **« Nouvelle configuration ou mise à jour manuelle »** dans la boîte de dialogue de démarrage.
-
-### Déroulement
-
-1. **Démarrage** – « Nouvelle configuration ou mise à jour manuelle ».
-2. **Fonctions** – choisir Controller, zenDash-API et/ou Watchdog, saisir les **adresses IP des deux Shelly**. [Importer](#importer-une-configuration) ici une configuration existante.
-3. **Appareils** – batteries avec IP, puissance maximale, minSoc/maxSoc et surveillance par le Watchdog. **« Tester »** ouvre le rapport de la batterie (`/properties/report`) dans un nouvel onglet.
-4. **Source réseau** – Controller sur un Shelly Pro 3EM, un autre Pro 3EM du réseau ou un compteur avec interface JSON.
-    - Modèles : Zendure Smart Meter 3CT, Zendure D0, everHome EcoTracker, Shelly 3EM sans Pro, Tasmota.
-    - D0 : activer une fois l'interface locale via HEMS dans l'app Zendure (concerne uniquement le compteur ; les batteries restent retirées du HEMS). EcoTracker : activer « Serveur HTTP local » dans l'app everHome.
-    - IP du compteur dans un champ à part ; elle est reprise dans l'URL. Tasmota : remplacer `<Gerät>` dans le nom du champ.
-    - Champs imbriqués avec des points, par ex. `StatusSNS.DVS7420.power`. « Tester » ouvre l'URL ; « Comment trouver le nom du champ » montre quoi chercher dans la réponse.
-5. **Charge depuis le réseau** – appareils qui absorbent le surplus d'autres installations.
-6. **Notifications** – webhook, Signal ou WhatsApp, communes au Controller et au Watchdog.
-7. **Seuils du Watchdog** – uniquement avec le Watchdog : valeurs d'alerte et de réarmement pour batterie pleine, tension des cellules, température. Par défaut 99/90 %, 2,9/3,1 V, 45/30 °C.
-8. **Batterie pleine / KVS** – gestion de l'export réseau avec batteries pleines ; réglages en direct (KVS) oui/non.
-9. **Paramètres de régulation** – consigne, hystérésis, seuils de répartition de la puissance, préremplis.
-10. **Résultat** – récapitulatif avec numéros de version et scripts terminés.
-
-Les étapes inutiles sont sautées.
-
-- Les **paramètres de régulation** viennent de la configuration importée ou sont calculés à partir de la liste des appareils. Ils ne sont **pas** ajustés si les appareils changent plus tard. Détails : [documentation du Controller](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/readme_FR.md).
-- **Sans KVS**, le tableau de bord ne fait qu'afficher ; les modifications n'agissent pas sur le Controller.
+Remarques sur la source réseau : activer une fois Zendure D0 via HEMS dans l'app Zendure (concerne uniquement le compteur ; les batteries restent retirées du HEMS). EcoTracker : activer « Serveur HTTP local » dans l'app everHome. Tasmota : remplacer `<Gerät>` dans le nom du champ. Champs imbriqués avec des points, par ex. `StatusSNS.DVS7420.power`.
 
 ### Étape Résultat
 
 1. **Vue d'ensemble** – script par Shelly avec version (pour une mise à jour « installée → nouvelle »), « Tes choix » dépliables.
-2. **Avant le chargement** – intervalle de régulation, sorties de débogage, pour une mise à jour « Sauvegarder la version actuelle ».
-3. **Chargement** *(uniquement avec l'assistant local)* – « ⚡ Charger directement » par script, avec deux scripts « ⚡ Charger les deux ».
+2. **Avant le chargement** – intervalle de régulation, **🐞 sorties de débogage** par script (uniquement pour le diagnostic, à désactiver ensuite), pour une mise à jour « Sauvegarder la version actuelle ».
+3. **⚡ Charger directement** *(uniquement avec l'assistant local)* – charge le script sur le Shelly, le démarre et active le démarrage automatique. S'il y a d'autres scripts sur le Shelly, une confirmation suit ([Plusieurs scripts](#plusieurs-scripts-sur-un-shelly)). **« ⚡ Charger les deux »** charge d'abord le Controller, puis zenDash-API + Watchdog. Ensuite, l'assistant local mémorise les IP.
 4. **Proxy du tableau de bord** – liens vers le proxy adapté (uniquement avec tableau de bord).
-5. **Enregistrer le script ou la configuration** – enregistrer ou copier le script complet ou le bloc CONFIG.
+5. **Enregistrer le script ou la configuration** – **🔗 Enregistrer le script complet depuis GitHub** (fichier p. ex. `zerooutput_multi_kvs_mini_v5.4.0.js`, pour le [chargement manuel](#charger-un-script-manuellement)) ou **📋 Copier / 💾 Enregistrer seulement le bloc CONFIG** (bloc `let CONFIG = { ... };` comme sauvegarde). Les deux peuvent être [réimportés](#importer-une-configuration).
 6. **Comment charger le script sur ton Shelly** – instructions pour le chargement manuel, dépliées sans assistant local.
-
-**⚡ Charger directement** *(uniquement avec l'assistant local)*
-
-Charge le script sur le Shelly correspondant, le démarre et active le démarrage automatique. S'il y a d'autres scripts sur le Shelly, une confirmation suit, voir [Plusieurs scripts sur un Shelly](#plusieurs-scripts-sur-un-shelly). **« ⚡ Charger les deux »** charge d'abord le Controller, puis zenDash-API + Watchdog, et s'arrête en cas de confirmation ou d'erreur. Après le premier chargement, l'assistant local remplit lui-même les IP au démarrage suivant.
-
-<img width="800" alt="image" src="https://github.com/user-attachments/assets/5082cdf4-1a6c-43a1-825c-8fc51bf18173" />
-
-**🔗 Enregistrer le script complet depuis GitHub**
-
-Charge le script actuel depuis GitHub (Internet nécessaire), y insère la configuration et l'enregistre dans un fichier, par ex. `zerooutput_multi_kvs_mini_v5.4.0.js` ou `zendash_watch_mini_v4.6.0.js`. Ensuite, [le charger manuellement](#charger-un-script-manuellement). Le fichier peut être [réimporté](#importer-une-configuration).
-
-<img width="800" alt="image" src="https://github.com/user-attachments/assets/d839f5b2-7433-4941-977c-a7c173ab7af2" />
-
-**📋 Copier / 💾 Enregistrer seulement le bloc CONFIG**
-
-Uniquement le bloc `let CONFIG = { ... };` – à insérer dans ton propre script et comme sauvegarde à réimporter.
-
-<img width="800" alt="image" src="https://github.com/user-attachments/assets/1ccd9b90-9d83-42b8-892b-932ad12df4db" />
-
-**🐞 Sorties de débogage**
-
-Case à cocher par script sous « Avant le chargement ». Modifiable aussi via la [mise à jour](#4-mise-à-jour) : choisir Mettre à jour, cocher, charger. Uniquement pour le diagnostic (par ex. avec [Enregistrer le journal](#enregistrer-le-journal)), à désactiver ensuite.
-
-<img width="800" alt="image" src="https://github.com/user-attachments/assets/49d74a5d-cfd2-4541-932f-54c40b60ff5b" />
 
 ## 4. Mise à jour
 
-Met les scripts à la dernière version ; les réglages sont conservés. Uniquement avec l'[assistant local](#assistant-local-recommandé).
+Met les scripts à la dernière version ; les réglages sont conservés. Prérequis : les Shelly ont été [configurés](#3-nouvelle-configuration-première-configuration) une fois.
+
+L'entrée **« Mettre à jour »** est la même partout ; tu peux l'utiliser avec :
+
+- l'**EXE** ([2](#2-télécharger-lassistant-local-exe)),
+- le **configurateur installé** sur ton ordinateur (`start_configurator`, [5](#5-installer-sur-cet-ordinateur)),
+- l'**app Home Assistant** ([6](#6-app-home-assistant)).
+
+Sans navigateur et de façon planifiée : [`auto_update.py`](#9-mise-à-jour-automatique-auto_updatepy).
 
 ### Déroulement de la mise à jour
 
@@ -163,8 +115,8 @@ Met les scripts à la dernière version ; les réglages sont conservés. Uniquem
     | **Mise à jour disponible** | version plus récente, modifications listées en dessous, cochée automatiquement |
     | **à jour** | rien à faire |
     | **plus récent que GitHub** | version de test ou préliminaire, rien à faire |
-    | **non installé** / **pas de script unique** | mise à jour impossible, [« Nouvelle configuration ou mise à jour manuelle »](#3-première-configuration) |
-    | **Shelly injoignable** | voir [Messages d'erreur](#6-messages-derreur) |
+    | **non installé** / **pas de script unique** | mise à jour impossible, [« Nouvelle configuration ou mise à jour manuelle »](#3-nouvelle-configuration-première-configuration) |
+    | **Shelly injoignable** | voir [Messages d'erreur](#12-messages-derreur) |
 
     En dessous figure l'existence d'un nouveau configurateur/assistant local (lien de téléchargement, ou dans l'app Home Assistant le chemin de mise à jour). Cette remarque apparaît aussi en haut à l'ouverture de la page (Internet nécessaire).
 
@@ -172,30 +124,92 @@ Met les scripts à la dernière version ; les réglages sont conservés. Uniquem
 5. **« ⚡ Charger directement »**. Le nouveau script remplace l'ancien sous le même numéro de script et est démarré.
 6. Pour « zenDash-API + Watchdog » : vérifier le **proxy du tableau de bord**. Proxy et script ont des numéros de version distincts ; un nouveau script peut exiger un proxy plus récent. Le tableau de mise à jour et la remarque après le chargement donnent les liens de téléchargement ou le chemin dans Home Assistant.
 
-<img width="800" alt="image" src="https://github.com/user-attachments/assets/fb19b123-4555-4be9-bc5d-39c16310bf12" />
-
 ### Reprise des réglages
 
 - Toutes les valeurs sont reprises, y compris celles que le configurateur ne demande pas (par ex. `dampingFactor`, `interval`, seuils du Watchdog). Les nouveaux réglages reçoivent leur valeur par défaut.
 - **Sauvegarder la version actuelle :** case « Sauvegarder la version actuelle avant le chargement » (cochée par défaut, uniquement avec l'assistant local). Enregistre le script précédent dans un fichier, par ex. `zerooutput_multi_kvs_v5.3.12_backup_261113-0915.js`. Le fichier contient des identifiants (jetons, mots de passe, numéros de téléphone) – ne pas le partager. Retour à l'ancienne version : [charger le fichier manuellement](#charger-un-script-manuellement).
 - **Intervalle de régulation (`interval`) :** recommandé 3000 ms + 500 ms par appareil (1 appareil 3500 ms, 2 appareils 4000 ms, 3 appareils 4500 ms), appliqué lors d'une nouvelle configuration. La page Résultat affiche la valeur et la recommandation ; modifiable vers la recommandation ou une valeur propre d'au moins 3000 ms. Si une valeur reprise diffère, « Conserver » est aussi proposé ; sans choix, l'ancienne valeur reste.
+- **Activer/désactiver les sorties de débogage :** choisir « Mettre à jour », cocher ou décocher la case, charger.
 
 ### Mise à jour sans assistant local
 
 **« Nouvelle configuration ou mise à jour manuelle »** → [importer](#importer-une-configuration) la configuration → parcourir les étapes → enregistrer le script → [le charger manuellement](#charger-un-script-manuellement).
 
-<img width="800" alt="image" src="https://github.com/user-attachments/assets/e23c3b85-03a4-4502-9868-81c742d8e7c5" />
+## 5. Installer sur cet ordinateur
 
-### Mise à jour sans navigateur (`auto_update.py`)
+Récupère le configurateur, le proxy du tableau de bord, Script Poller et l’analyse statistique en version Python depuis la dernière version, dans un dossier, avec des fichiers de démarrage pour Windows, Mac et Linux. Ensuite, l'EXE n'est plus nécessaire. Uniquement avec l'assistant local sur cet ordinateur, en [EXE](#2-télécharger-lassistant-local-exe) ou en [script Python](#7-python-sans-lexe) ; pas dans le configurateur web ni dans l'application Home Assistant. Les parties installées ont besoin de Python, même si l'assistant tourne en EXE – c'est p. ex. le moyen de passer de l'EXE à Script Poller.
 
-Pour le Planificateur de tâches, cron ou un script personnel. `auto_update.py` se trouve à côté de l'assistant (`Multiconfigurator/local_helper/`, aussi dans le [paquet d'installation](#installer-sur-cet-ordinateur)) et fait la même chose que « Mettre à jour » dans le configurateur :
+1. Dialogue de démarrage → **« Installer sur cet ordinateur »**.
+2. Python est vérifié (3.7 ou plus récent). S'il manque, le configurateur affiche un lien vers python.org ; l'installation fonctionne quand même, le démarrage nécessite Python.
+3. Cocher les parties : **Configurateur avec assistant local**, **Proxy du tableau de bord**, **Script Poller**, **Analyse statistique**.
+4. Saisir le dossier cible. Suggestion : `Zendure` dans le dossier utilisateur. Les lecteurs, dossiers système et dossiers étrangers non vides sont refusés.
+5. **« Installer »**.
+
+Ensuite, le configurateur affiche les fichiers de démarrage `start_configurator` et `start_dashboard` (Windows `.cmd`, Mac `.command`, Linux `.sh`) avec un bouton de copie. `start_configurator` lance l'assistant local de l'installation, pour les mises à jour comme au point [4](#4-mise-à-jour). Le proxy du tableau de bord démarre en mode discret (`-q`) : message de démarrage oui, aucune ligne par accès. Totalement silencieux, erreurs seulement : `start_dashboard -s`.
+
+- **Ajouter des parties et mettre à jour :** réinstaller simplement dans le même dossier. Les parties déjà installées sont présélectionnées. Automatiquement : [`auto_update.py --suite`](#9-mise-à-jour-automatique-auto_updatepy).
+- **Vos réglages restent :** les fichiers `.json` existants (configuration de l'assistant, du proxy et du poller) ne sont pas écrasés.
+- **Scripts Shelly :** chaque installation inclut `Controller/zerooutput_multi_kvs_mini.js` et `zendash_watch_API_ZenSDK/zendash_watch_mini.js`, sans sélection. Ce sont des modèles sans vos propres réglages : pour les adapter à la main, remplir le bloc CONFIG, puis [charger manuellement](#charger-un-script-manuellement). Le configurateur crée et téléverse des scripts entièrement configurés.
+- **Analyse statistique :** nécessite en plus `pandas` (Python 3.8 ou plus récent). Le configurateur indique à côté de la ligne Python si `pandas` est présent, sinon la commande adaptée, p. ex. `py -3 -m pip install pandas`. Placer les journaux dans le dossier `stat`, puis lancer `stat\auswertung\analyse.cmd`. Détails dans le [guide de l’analyse](../stat/auswertung/readme.md) (en allemand).
+- **Vérification :** le paquet `zendure_suite.zip` et chaque fichier qu'il contient sont vérifiés par SHA-256. Aucun fichier `.md`.
+- Si un assistant tourne déjà sur le port 8787, celui nouvellement installé ne démarre pas. Quitter l'ancien d'abord.
+
+## 6. App Home Assistant
+
+Configurateur et assistant local en tant qu'app sous Home Assistant OS, utilisable aussi depuis une tablette ou un téléphone. Toutes les fonctions de l'assistant local, y compris la première configuration – l'EXE n'est pas nécessaire. Non disponibles : « Installer sur cet ordinateur » et `auto_update.py`.
+
+[![Ajouter le dépôt à Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fsurfer1264%2Fha-zendure-apps)
+
+Ajouter le dépôt `https://github.com/surfer1264/ha-zendure-apps` dans la boutique d'apps, installer l'app « Zendure Multi-Configurator », la démarrer, « Ouvrir l'interface web ».
+
+👉 **[Guide de l'app Home Assistant](HA_zendure_installer/INSTALLATION.md)** (allemand)
+
+## 7. Python sans l'EXE
+
+Pour les ordinateurs où l'EXE ne tourne pas ou qui sont allumés en permanence : Linux, Mac Intel, Raspberry Pi, Synology avec Python 3. L'assistant local est le même programme que dans l'EXE, simplement en script Python.
+
+Placer les fichiers de [14. Téléchargement](#14-téléchargement) dans un dossier et y ouvrir un terminal :
+
+```bash
+python3 zendure_local_helper.py
+```
+
+Sous Windows, éventuellement `python` ou `py`. Laisser la fenêtre ouverte, quitter avec `Ctrl+C`. Sur un ordinateur avec écran, le navigateur s'ouvre automatiquement.
+
+**Sans écran** (Raspberry Pi, Synology) : l'assistant local n'accepte que les requêtes du même appareil. Se connecter depuis le PC par un tunnel SSH, puis ouvrir `http://127.0.0.1:8787` dans le navigateur du PC :
+
+```bash
+ssh -L 8787:127.0.0.1:8787 utilisateur@<IP-de-l-appareil>
+ZENDURE_HELPER_NO_BROWSER=1 python3 zendure_local_helper.py
+```
+
+Une fois l'assistant lancé, [Installer sur cet ordinateur](#5-installer-sur-cet-ordinateur) récupère les autres parties Python avec leurs fichiers de démarrage. Sur un appareil allumé en permanence, le proxy du tableau de bord et la [mise à jour automatique](#9-mise-à-jour-automatique-auto_updatepy) via cron sont tout indiqués.
+
+## 8. Configurateur web
+
+👉 [Ouvrir le configurateur web](https://raw.githack.com/surfer1264/Zendure-Stuff/main/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html)
+
+Sans téléchargement ni assistant local, mais aussi sans confort : il produit seulement la configuration ou le script terminé. Le chargement se fait [manuellement](#charger-un-script-manuellement) ; mise à jour, vérification de la mémoire, interrupteur marche/arrêt et enregistrement du journal ne sont pas disponibles. Si l'assistant local tourne en arrière-plan, le configurateur web active ses fonctions.
+
+## 9. Mise à jour automatique (`auto_update.py`)
+
+Met à jour les scripts sur les Shelly sans navigateur, p. ex. chaque semaine via le Planificateur de tâches ou cron. Fait la même chose que « Mettre à jour » dans le configurateur.
+
+**Prérequis :**
+
+1. **Première configuration** ([3](#3-nouvelle-configuration-première-configuration)) : `auto_update.py` ne fait que mettre à jour, la première configuration avec le bloc CONFIG se fait dans le configurateur.
+2. **Installation sur cet ordinateur** ([5](#5-installer-sur-cet-ordinateur)) avec la partie configurateur : `auto_update.py` s'y trouve dans `Multiconfigurator/local_helper/` à côté de l'assistant.
+3. Python 3.7 ou plus récent et internet (sans internet, seulement `--lokal`).
+4. Mot de passe du Shelly, s'il est défini : variable d'environnement `ZENDURE_SHELLY_PASSWORD`, sinon il est demandé dans le terminal.
+
+Fonctionnement :
 
 - **Assistant :** s'il n'y en a pas en cours, il lance `zendure_local_helper.py` depuis le même dossier sans navigateur et l'arrête ensuite. Un assistant déjà lancé (y compris l'EXE) est utilisé tel quel.
 - **Nouveau script :** comme dans le configurateur, depuis le manifeste des versions sur GitHub, somme de contrôle vérifiée. Sans internet, avec `--lokal` : les scripts mini de l'installation.
 - **Réglages :** le bloc CONFIG est lu sur le Shelly et repris tel quel. Les nouveaux réglages d'une nouvelle version prennent leur valeur par défaut ; tu peux les voir et les modifier dans le configurateur.
 - **Sauvegarde :** l'ancien code est d'abord enregistré dans le dossier `sicherung` à côté du script (contient des identifiants, ne pas partager).
 - **Contrôle :** ensuite, le script doit tourner et indiquer la nouvelle version.
-- **Installation sur cet ordinateur (`--suite`) :** avant, les fichiers Python et HTML sont aussi mis à jour, comme avec « Installer sur cet ordinateur » : la version installée (`install.json`) est comparée à la dernière version publiée et les mêmes parties sont réinstallées si besoin. Tes fichiers `.json` sont conservés. Un assistant lancé par le script est redémarré ensuite, pour que les Shelly soient déjà mis à jour avec le nouvel assistant. Un proxy du tableau de bord en cours d'exécution n'utilise les nouveaux fichiers qu'après son redémarrage.
+- **Mettre aussi à jour l'installation (`--suite`) :** avant, les fichiers Python et HTML de l'installation sont aussi mis à jour, comme avec « Installer sur cet ordinateur » : la version installée (`install.json`) est comparée à la dernière version publiée et les mêmes parties sont réinstallées si besoin. Tes fichiers `.json` sont conservés. Un assistant lancé par le script est redémarré ensuite, pour que les Shelly soient déjà mis à jour avec le nouvel assistant. Un proxy du tableau de bord en cours d'exécution n'utilise les nouveaux fichiers qu'après son redémarrage.
 
 ```text
 python3 auto_update.py                    les deux Shelly, IP du dernier envoi
@@ -208,16 +222,7 @@ python3 auto_update.py --nur suite --ziel ~/Zendure   installation dans un autre
 
 Sous Windows, `py -3` au lieu de `python3`. Les messages sont en allemand.
 
-#### Prérequis
-
-- Python 3.7 ou plus récent.
-- Assistant : `zendure_local_helper.py` dans le même dossier que `auto_update.py`, ou un assistant lancé sur cet ordinateur (y compris l'EXE).
-- Shelly configurés une fois avec le configurateur : `auto_update.py` ne fait que mettre à jour, la première configuration avec le bloc CONFIG se fait dans le configurateur.
-- Internet pour le manifeste des versions et la version publiée. Sans internet, seulement `--lokal`, pas de `--suite`.
-- Pour `--suite` : une installation avec `install.json`, créée via [« Installer sur cet ordinateur »](#installer-sur-cet-ordinateur). Assistant 3.4.0 ou plus récent, pas dans l'app Home Assistant.
-- Mot de passe du Shelly, s'il est défini : variable d'environnement `ZENDURE_SHELLY_PASSWORD`, sinon il est demandé dans le terminal.
-
-#### Options
+### Options
 
 | Option | Valeurs | Par défaut | Effet |
 | --- | --- | --- | --- |
@@ -238,9 +243,9 @@ Il s'arrête sans rien modifier quand une intervention est nécessaire : aucun o
 
 **Mieux vaut indiquer les IP.** Les IP mémorisées sont enregistrées dans `zendure_helper_config.json` à côté de l'assistant qui a fait le dernier envoi. Si c'était l'EXE dans un autre dossier, l'assistant de l'installation ne les trouve pas (« Keine Shelly-IP bekannt »). Avec `--ctrl` et `--zdw`, ce problème n'existe pas.
 
-#### Windows
+### Windows
 
-Prérequis : Python 3.7 ou plus récent et l'[installation](#installer-sur-cet-ordinateur) avec la partie configurateur. Les exemples partent du dossier cible proposé `%USERPROFILE%\Zendure`.
+Les exemples partent du dossier cible proposé `%USERPROFILE%\Zendure`.
 
 À la main dans l'invite de commandes :
 
@@ -261,7 +266,7 @@ schtasks /Create /TN "Zendure Auto-Update" /SC WEEKLY /D SUN /ST 03:00 /TR "cmd 
 - Mot de passe du Shelly, seulement s'il est défini : une fois `setx ZENDURE_SHELLY_PASSWORD "<MOT_DE_PASSE>"`. Vaut pour les programmes lancés ensuite et est stocké en clair dans le profil utilisateur.
 - Consulter le journal : en cas de « Eingriff noetig » (intervention nécessaire, code 2), mettre à jour une fois avec le configurateur. Les sorties sont sans accents pour que la console et le journal restent lisibles.
 
-#### Linux et Mac (cron)
+### Linux et Mac (cron)
 
 ```bash
 cd ~/Zendure/Multiconfigurator/local_helper
@@ -276,7 +281,26 @@ Entrée avec `crontab -e`, chaque dimanche à 3 h, installation et Shelly :
 
 Mot de passe du Shelly, s'il est défini, devant la commande : `ZENDURE_SHELLY_PASSWORD='<MOT_DE_PASSE>' python3 …`. Toi seul peux lire ta crontab.
 
-## 5. Remplacer un Shelly ou une batterie
+## 10. Enregistrer le journal
+
+Enregistre les messages d'un Shelly. Uniquement avec l'assistant local.
+
+1. Boîte de dialogue de démarrage → **« Enregistrer le journal »**.
+2. Saisir l'IP (ou cliquer sur Shelly Controller/Dashboard) → **« Afficher les scripts »**.
+3. Choisir le script.
+4. Durée : **140 s** ou **900 s** (15 min).
+5. **« Démarrer l'enregistrement »**.
+
+L'assistant local redémarre le script, enregistre et sauvegarde le journal dans un fichier, par ex. `zerooutput_multi_kvs_v5.4.0_261010-1432.log`. Le configurateur affiche les dernières lignes ainsi qu'une remarque si le script ne tourne pas ensuite.
+
+- **Filtré (par défaut) :** « Enregistrer uniquement les sorties du script choisi » – sorties du script uniquement.
+- **Sans filtre :** décocher – messages système en plus (nécessaire si le script ne démarre pas ou si la mémoire manque). Les lignes du script sont marquées `[Script 8]`.
+- **Taille :** 900 s ≈ 225 cycles de régulation pour le Controller, filtré environ 150 à 450 Ko.
+- **Masquage :** ID de webhook, jetons, clés d'API, mots de passe et numéros de téléphone remplacés par `***`, numéros de série sauf les 4 derniers caractères. Les adresses IP restent. Relire tout de même avant de partager.
+- ⚠️ Pour le Controller, la régulation s'interrompt quelques secondes pendant le redémarrage. Laisser la page et l'assistant local ouverts. Un journal de débogage désactivé n'est activé par l'assistant local que pendant l'enregistrement.
+- Plus de détails : activer auparavant les [sorties de débogage](#étape-résultat). Enregistrements sur plusieurs heures : [WebSocket Log Grabber](https://github.com/surfer1264/Zendure-Stuff/tree/main/shelly_script/Script_poller) (allemand).
+
+## 11. Remplacer un Shelly ou une batterie
 
 Pour un nouveau Shelly ou une nouvelle adresse IP :
 
@@ -300,7 +324,7 @@ Pour un nouveau Shelly ou une nouvelle adresse IP :
 | **Batteries réordonnées, remplacées par un autre appareil ou retirées :** les réglages en direct dépendent de la **position dans la liste des appareils, pas de l'appareil**. Supprimer les clés de ces positions, **sinon la réserve, les blocages et « dernière charge complète » s'appliquent à la mauvaise batterie**. |
 | Comment faire : [Quand supprimer les clés KVS](../Controller/gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen) (en allemand) |
 
-## 6. Messages d'erreur
+## 12. Messages d'erreur
 
 ### Plusieurs scripts sur un Shelly
 
@@ -318,12 +342,12 @@ Avec plusieurs scripts **du même type** (par ex. deux Controller), « garder »
 
 | Message | Cause | Solution |
 | --- | --- | --- |
-| « Mettre à jour » grisé : *Possible uniquement avec l'assistant local* | assistant local non lancé | lancer l'[assistant local](#assistant-local-recommandé) |
+| « Mettre à jour » grisé : *Possible uniquement avec l'assistant local* | assistant local non lancé | lancer l'[assistant local](#2-télécharger-lassistant-local-exe) |
 | *Ton assistant local est plus ancien que cette page …* | ancienne version de l'assistant local | fermer l'assistant local, lancer la version actuelle |
 | *Shelly injoignable* | le Shelly ne répond pas | vérifier IP, alimentation et réseau (pas le Wi-Fi invité) |
 | Fenêtre *Mot de passe du Shelly …* | protection par mot de passe active | saisir le mot de passe, utilisateur `admin`. Sans assistant local : désactiver brièvement la protection, charger manuellement, réactiver |
 | *Mot de passe incorrect* | le mot de passe ne correspond pas | saisir le mot de passe de l'appli Shelly ou de l'interface web |
-| *non installé – choisis « Nouvelle configuration ou mise à jour manuelle »* | aucun script correspondant | [« Nouvelle configuration ou mise à jour manuelle »](#3-première-configuration) |
+| *non installé – choisis « Nouvelle configuration ou mise à jour manuelle »* | aucun script correspondant | [« Nouvelle configuration ou mise à jour manuelle »](#3-nouvelle-configuration-première-configuration) |
 | *pas de script unique – choisis « Nouvelle configuration ou mise à jour manuelle »* | plusieurs scripts du même type | « Nouvelle configuration ou mise à jour manuelle », supprimer les autres lors du chargement |
 | *Impossible de lire la config depuis le Shelly* | bloc CONFIG introuvable | « Nouvelle configuration ou mise à jour manuelle », importer la sauvegarde |
 | *Impossible de charger les versions depuis GitHub* / *version GitHub inconnue* | pas de connexion à GitHub | vérifier Internet, relancer « Vérifier les versions » |
@@ -343,10 +367,10 @@ Avec plusieurs scripts **du même type** (par ex. deux Controller), « garder »
 | --- | --- |
 | La fenêtre se ferme aussitôt ou *n'a pas pu écouter sur 127.0.0.1:8787* | l'assistant local tourne déjà – utiliser la fenêtre existante ou la fermer et relancer |
 | Le navigateur ne s'ouvre pas | ouvrir `http://127.0.0.1:8787` |
-| Windows/macOS bloque le lancement | voir [Assistant local](#assistant-local-recommandé) |
+| Windows/macOS bloque le lancement | voir [Télécharger l'assistant local](#2-télécharger-lassistant-local-exe) |
 | Mauvaises IP de Shelly proposées | écraser l'IP ou [réinitialiser](#réinitialiser-les-ip-mémorisées) |
 
-## 7. Guides pratiques
+## 13. Guides pratiques
 
 ### Importer une configuration
 
@@ -387,44 +411,6 @@ Page d'accueil → **« Tes Shelly »** : un **interrupteur** avec l'état (« e
 
 Après chaque modification, « 💾 Enregistrer seulement le bloc CONFIG » ou « 🔗 Enregistrer le script complet depuis GitHub » et conserver le fichier (script complet avec la version dans le nom). Restaurer via « 📂 Charger un fichier… », voir [importer](#importer-une-configuration).
 
-### Installer sur cet ordinateur
-
-Récupère le configurateur, le proxy du tableau de bord, Script Poller et l’analyse statistique en version Python depuis la dernière version, dans un dossier, avec des fichiers de démarrage. Uniquement avec l'[assistant local](#assistant-local-recommandé) sur cet ordinateur, en EXE ou en [script Python](#script-python) ; pas dans le configurateur web ni dans l'application Home Assistant. Les parties installées ont besoin de Python, même si l'assistant tourne en EXE – c'est p. ex. le moyen de passer de l'EXE à Script Poller.
-
-1. Dialogue de démarrage → **« Installer sur cet ordinateur »**.
-2. Python est vérifié (3.7 ou plus récent). S'il manque, le configurateur affiche un lien vers python.org ; l'installation fonctionne quand même, le démarrage nécessite Python.
-3. Cocher les parties : **Configurateur avec assistant local**, **Proxy du tableau de bord**, **Script Poller**, **Analyse statistique**.
-4. Saisir le dossier cible. Suggestion : `Zendure` dans le dossier utilisateur. Les lecteurs, dossiers système et dossiers étrangers non vides sont refusés.
-5. **« Installer »**.
-
-Ensuite, le configurateur affiche les fichiers de démarrage `start_configurator` et `start_dashboard` (Windows `.cmd`, Mac `.command`, Linux `.sh`) avec un bouton de copie. Le proxy du tableau de bord démarre en mode discret (`-q`) : message de démarrage oui, aucune ligne par accès. Totalement silencieux, erreurs seulement : `start_dashboard -s`.
-
-- **Ajouter des parties et mettre à jour :** réinstaller simplement dans le même dossier. Les parties déjà installées sont présélectionnées.
-- **Vos réglages restent :** les fichiers `.json` existants (configuration de l'assistant, du proxy et du poller) ne sont pas écrasés.
-- **Scripts Shelly :** chaque installation inclut `Controller/zerooutput_multi_kvs_mini.js` et `zendash_watch_API_ZenSDK/zendash_watch_mini.js`, sans sélection. Ce sont des modèles sans vos propres réglages : pour les adapter à la main, remplir le bloc CONFIG, puis [charger manuellement](#charger-un-script-manuellement). Le configurateur crée et téléverse des scripts entièrement configurés.
-- **Analyse statistique :** nécessite en plus `pandas` (Python 3.8 ou plus récent). Le configurateur indique à côté de la ligne Python si `pandas` est présent, sinon la commande adaptée, p. ex. `py -3 -m pip install pandas`. Placer les journaux dans le dossier `stat`, puis lancer `stat\auswertung\analyse.cmd`. Détails dans le [guide de l’analyse](../stat/auswertung/readme.md) (en allemand).
-- **Vérification :** le paquet `zendure_suite.zip` et chaque fichier qu'il contient sont vérifiés par SHA-256. Aucun fichier `.md`.
-- Si un assistant tourne déjà sur le port 8787, celui nouvellement installé ne démarre pas. Quitter l'ancien d'abord.
-
-### Enregistrer le journal
-
-Enregistre les messages d'un Shelly. Uniquement avec l'[assistant local](#assistant-local-recommandé).
-
-1. Boîte de dialogue de démarrage → **« Enregistrer le journal »**.
-2. Saisir l'IP (ou cliquer sur Shelly Controller/Dashboard) → **« Afficher les scripts »**.
-3. Choisir le script.
-4. Durée : **140 s** ou **900 s** (15 min).
-5. **« Démarrer l'enregistrement »**.
-
-L'assistant local redémarre le script, enregistre et sauvegarde le journal dans un fichier, par ex. `zerooutput_multi_kvs_v5.4.0_261010-1432.log`. Le configurateur affiche les dernières lignes ainsi qu'une remarque si le script ne tourne pas ensuite.
-
-- **Filtré (par défaut) :** « Enregistrer uniquement les sorties du script choisi » – sorties du script uniquement.
-- **Sans filtre :** décocher – messages système en plus (nécessaire si le script ne démarre pas ou si la mémoire manque). Les lignes du script sont marquées `[Script 8]`.
-- **Taille :** 900 s ≈ 225 cycles de régulation pour le Controller, filtré environ 150 à 450 Ko.
-- **Masquage :** ID de webhook, jetons, clés d'API, mots de passe et numéros de téléphone remplacés par `***`, numéros de série sauf les 4 derniers caractères. Les adresses IP restent. Relire tout de même avant de partager.
-- ⚠️ Pour le Controller, la régulation s'interrompt quelques secondes pendant le redémarrage. Laisser la page et l'assistant local ouverts. Un journal de débogage désactivé n'est activé par l'assistant local que pendant l'enregistrement.
-- Plus de détails : activer auparavant les [sorties de débogage](#étape-résultat). Enregistrements sur plusieurs heures : [WebSocket Log Grabber](https://github.com/surfer1264/Zendure-Stuff/tree/main/shelly_script/Script_poller) (allemand).
-
 ### Réinitialiser les IP mémorisées
 
 Les IP sont enregistrées dans `zendure_helper_config.json` à côté du fichier de l'assistant local ou, sans droit d'écriture à cet endroit, dans :
@@ -454,7 +440,7 @@ shasum -a 256 -c Installer_smdc-macos.sha256
 
 `OK` = en ordre. `FAILED` = ne **pas** exécuter le fichier, le télécharger à nouveau.
 
-## 8. Téléchargement
+## 14. Téléchargement
 
 Dans le configurateur : boîte de dialogue de démarrage → **« Téléchargements »** (assistant local, proxy du tableau de bord, apps Home Assistant ; ton système d'exploitation mis en évidence).
 

@@ -274,7 +274,7 @@ Seit Version 3.4 liegt die Grundlast etwa 0,9 kB niedriger; in der Spitze bleibe
     [DEBUG] SF800: SoC 91%, 26.0C | Packs: CO1234…:91%/3.31V, BO5678…:91%/3.31V
     ```
 
-Danach wieder ausschalten. Mitschneiden: „Log aufzeichnen“ im [Configurator](../Multiconfigurator/readme.md#log-aufzeichnen).
+Danach wieder ausschalten. Mitschneiden: „Log aufzeichnen“ im [Configurator](../Multiconfigurator/readme.md#10-log-aufzeichnen).
 
 ### Häufige Probleme
 

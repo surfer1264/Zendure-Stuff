@@ -66,9 +66,9 @@ Two Shellys (ideally one of them a **Shelly Pro 3EM**, which measures the grid p
 
 All programs are on the **[releases page](https://github.com/surfer1264/Zendure-Stuff/releases/latest)**. What you need for what, and how to allow the files on first start:
 
-- **Helper with configurator** – sets everything up, uploads the scripts to the Shellys, runs updates: [Configurator → download](../Multiconfigurator/readme_EN.md#local-helper-recommended)
+- **Helper with configurator** – sets everything up, uploads the scripts to the Shellys, runs updates: [Configurator → download](../Multiconfigurator/readme_EN.md#2-downloading-the-helper-exe)
 - **Dashboard proxy** – opens the dashboard in your browser, no Python installation needed: [Dashboard → as a program](../zendash_watch_API_ZenSDK/dashboard_EN.md#as-a-program-on-windows-or-macos)
-- **Without the helper:** the [web configurator](../Multiconfigurator/readme_EN.md#web-configurator) in your browser – you then upload the script yourself.
+- **Without the helper:** the [web configurator](../Multiconfigurator/readme_EN.md#8-web-configurator) in your browser – you then upload the script yourself.
 
 ## Update
 

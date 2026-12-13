@@ -276,7 +276,7 @@ Mettre `debug: true` et redémarrer le script (ou cocher « Sorties de débogage
     [DEBUG] SF800: SoC 91%, 26.0C | Packs: CO1234…:91%/3.31V, BO5678…:91%/3.31V
     ```
 
-La désactiver ensuite. Pour enregistrer : « Enregistrer le journal » dans le [Configurator](../Multiconfigurator/readme_FR.md#enregistrer-le-journal).
+La désactiver ensuite. Pour enregistrer : « Enregistrer le journal » dans le [Configurator](../Multiconfigurator/readme_FR.md#10-enregistrer-le-journal).
 
 ### Problèmes fréquents
 

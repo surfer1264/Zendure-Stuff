@@ -10,6 +10,19 @@ Einrichtung, Update und Upload der Scripte für die lokale Steuerung deiner Zend
 
 Änderungen je Version: [Changelog](CHANGELOG.md).
 
+**So gehst du vor:**
+
+| Schritt | Was | Kapitel |
+| --- | --- | --- |
+| 1 | Helfer herunterladen (Windows, Mac) | [2](#2-helfer-herunterladen-exe) |
+| 2 | Shellys einrichten | [3](#3-neu-konfigurieren-erstkonfiguration) |
+| danach | Updates mit der EXE, Configurator auf dem eigenen Rechner installieren oder Home-Assistant-App | [4](#4-update), [5](#5-auf-diesem-rechner-installieren), [6](#6-home-assistant-app) |
+| danach | automatische Updates ohne Browser (braucht die Installation aus 5) | [9](#9-auto-update-auto_updatepy) |
+| statt 1 | ohne EXE direkt mit Python, z. B. auf Raspberry Pi oder Synology | [7](#7-python-ohne-exe) |
+| ohne Komfort | Web-Configurator: erzeugt nur die Konfiguration, hochladen von Hand | [8](#8-web-configurator) |
+
+Direkt-Upload, Update, Speicherprüfung, Ein/Aus-Schalter und Log-Aufzeichnung gibt es nur mit dem **lokalen Helfer** (`zendure_local_helper.py`). Er steckt in der EXE, in der Installation, in der Home-Assistant-App und im Python-Script und arbeitet überall gleich.
+
 ## 1. Funktionsumfang
 
 Der Configurator ist ein Assistent: Er fragt deine Geräte ab, erzeugt die konfigurierten Scripte und lädt sie auf die Shellys.
@@ -29,18 +42,7 @@ Die Funktionen sind frei kombinierbar und auch nachträglich einrichtbar. Gemein
 
 Sprachen: Deutsch, Englisch, Französisch.
 
-## 2. Start des Configurators
-
-Direkt-Upload, Update, Speicherprüfung, Ein/Aus-Schalter und Log-Aufzeichnung gibt es nur mit dem **lokalen Helfer** (`zendure_local_helper.py`). Er läuft in allen Varianten gleich, nur der Start unterscheidet sich:
-
-| Variante | Geeignet für | Start | Browser öffnet sich |
-| --- | --- | --- | --- |
-| **Fertiges Programm** | Windows, Mac mit Apple Silicon | Doppelklick | ja |
-| **Home Assistant** | Home Assistant OS | als App | nein |
-| **Python-Script** | PC, Laptop, Raspberry Pi | `python3 zendure_local_helper.py` | ja (nur mit Bildschirm) |
-| **Web-Configurator** | jeder Browser, ohne Helfer | Link | – |
-
-### Lokaler Helfer (empfohlen)
+## 2. Helfer herunterladen (EXE)
 
 Programm ohne Installation und ohne Python. Startet den Configurator im Browser und verbindet ihn mit den Shellys.
 
@@ -61,98 +63,46 @@ Download [prüfen](#integrität-des-downloads-prüfen) (optional).
 - Der Helfer läuft nur unter `http://127.0.0.1:8787` und ist aus dem Netzwerk nicht erreichbar.
 - Er speichert nach einem Upload nur die **IP-Adressen** der beiden Shellys. Shelly-Passwörter hält er nur im Arbeitsspeicher, bis er beendet wird.
 
-### Home-Assistant-App
+Im Startdialog stehen die Menüpunkte dieser Seite: „Neu konfigurieren oder manuell updaten“ ([3](#3-neu-konfigurieren-erstkonfiguration)), „Updaten“ ([4](#4-update)), „Auf diesem Rechner installieren“ ([5](#5-auf-diesem-rechner-installieren)), „Log aufzeichnen“ ([10](#10-log-aufzeichnen)) und „Downloads“ ([14](#14-download)).
 
-Configurator und Helfer als App unter Home Assistant OS, nutzbar auch von Tablet oder Handy. Alle Funktionen des Helfers.
+## 3. Neu konfigurieren (Erstkonfiguration)
 
-[![Repository zu Home Assistant hinzufügen](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fsurfer1264%2Fha-zendure-apps)
+Helfer starten, im Startdialog **„Neu konfigurieren oder manuell updaten“** wählen. Nicht benötigte Schritte werden übersprungen.
 
-Repository `https://github.com/surfer1264/ha-zendure-apps` im App Store hinzufügen, App „Zendure Multi-Configurator“ installieren, starten, „Web-UI öffnen“.
+| Schritt | Inhalt |
+| --- | --- |
+| **Funktionen** | Controller, zenDash-API und/oder Watchdog wählen, **IP-Adressen beider Shellys** eintragen. Vorhandene Konfiguration hier [einlesen](#konfiguration-einlesen). |
+| **Geräte** | Speicher mit IP, maximaler Leistung, Reserve (`minSoc`), Ladegrenze (`maxSoc`) und Watchdog-Überwachung. „Testen“ öffnet den Report des Speichers. |
+| **Netzquelle** | Controller auf einem Shelly Pro 3EM, ein anderer Pro 3EM im Netz oder ein Messgerät mit JSON-Schnittstelle (Vorlagen: Zendure Smart Meter 3CT, Zendure D0, everHome EcoTracker, Shelly 3EM ohne Pro, Tasmota). „Testen“ öffnet die URL, „So findest du den Feldnamen“ hilft beim Feld. |
+| **Laden vom Netz** | Geräte, die Überschuss aus anderen Anlagen aufnehmen. |
+| **Benachrichtigungen** | Webhook, Signal oder WhatsApp, gemeinsam für Controller und Watchdog. |
+| **Watchdog-Schwellen** | Melde- und Rücksetzwerte für Akku voll, Zellspannung, Temperatur. Standard 99/90 %, 2,9/3,1 V, 45/30 °C. |
+| **Bei vollem Akku / KVS** | Umgang mit Netzexport bei vollen Akkus; Live-Einstellungen (KVS) ein/aus. Ohne KVS zeigt das Dashboard nur an. |
+| **Regelparameter** | Sollwert, Hysterese, Schwellen für die Leistungsverteilung, vorausgefüllt aus der Geräteliste oder der eingelesenen Konfiguration. Bei späteren Geräteänderungen werden sie **nicht** angepasst, siehe [Controller-Dokumentation](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/readme.md). |
+| **Ergebnis** | fertige Scripte, Upload, siehe unten. |
 
-👉 **[Anleitung für die Home-Assistant-App](HA_zendure_installer/INSTALLATION.md)**
-
-### Web-Configurator
-
-👉 [Web-Configurator öffnen](https://raw.githack.com/surfer1264/Zendure-Stuff/main/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html)
-
-Konfigurieren und Script herunterladen ohne Download. Hochladen [von Hand](#script-von-hand-hochladen); Update und Speicherprüfung nicht verfügbar. Läuft der Helfer im Hintergrund, schaltet der Web-Configurator dessen Funktionen frei.
-
-### Python-Script
-
-Für Windows, Mac und Linux mit Python 3. Dateien laut [8. Download](#8-download) in einen Ordner legen, dort ein Terminal öffnen:
-
-```bash
-python3 zendure_local_helper.py
-```
-
-Unter Windows ggf. `python` oder `py`. Das Fenster offen lassen, beenden mit `Strg+C`. Auf einem Rechner mit Bildschirm öffnet sich der Browser automatisch.
-
-Läuft der Helfer, holt [Auf diesem Rechner installieren](#auf-diesem-rechner-installieren) die übrigen Python-Teile samt Start-Dateien.
-
-## 3. Ersteinrichtung
-
-Helfer starten, im Startdialog **„Neu konfigurieren oder manuell updaten“** wählen.
-
-### Ablauf
-
-<img width="800" alt="image" src="https://github.com/user-attachments/assets/342a4c15-b6f3-4cdc-8656-769a4402ec4d" />
-
-1. **Start** – „Neu konfigurieren oder manuell updaten“.
-2. **Funktionen** – Controller, zenDash-API und/oder Watchdog wählen, **IP-Adressen beider Shellys** eintragen. Vorhandene Konfiguration hier [einlesen](#konfiguration-einlesen).
-3. **Geräte** – Speicher mit IP, maximaler Leistung, minSoc/maxSoc und Watchdog-Überwachung. **„Testen“** öffnet den Report des Speichers (`/properties/report`) in einem neuen Tab.
-4. **Netzquelle** – Controller auf einem Shelly Pro 3EM, ein anderer Pro 3EM im Netz oder ein Messgerät mit JSON-Schnittstelle.
-    - Vorlagen: Zendure Smart Meter 3CT, Zendure D0, everHome EcoTracker, Shelly 3EM ohne Pro, Tasmota.
-    - D0: lokale Schnittstelle einmalig über HEMS in der Zendure-App freischalten (betrifft nur den Zähler, die Speicher bleiben aus dem HEMS entfernt). EcoTracker: „Lokaler HTTP-Server“ in der everHome-App einschalten.
-    - IP des Messgeräts im eigenen Feld, sie wird in die URL übernommen. Tasmota: `<Gerät>` im Feldnamen ersetzen.
-    - Verschachtelte Felder mit Punkten, z. B. `StatusSNS.DVS7420.power`. „Testen“ öffnet die URL, „So findest du den Feldnamen“ zeigt die Suche in der Antwort.
-5. **Laden vom Netz** – Geräte, die Überschuss aus anderen Anlagen aufnehmen.
-6. **Benachrichtigungen** – Webhook, Signal oder WhatsApp, gemeinsam für Controller und Watchdog.
-7. **Watchdog-Schwellen** – nur mit Watchdog: Melde- und Rücksetzwerte für Akku voll, Zellspannung, Temperatur. Standard 99/90 %, 2,9/3,1 V, 45/30 °C.
-8. **Bei vollem Akku / KVS** – Umgang mit Netzexport bei vollen Akkus; Live-Einstellungen (KVS) ein/aus.
-9. **Regelparameter** – Sollwert, Hysterese, Schwellen für die Leistungsverteilung, vorausgefüllt.
-10. **Ergebnis** – Zusammenfassung mit Versionsnummern und fertige Scripte.
-
-Nicht benötigte Schritte werden übersprungen.
-
-- **Regelparameter** stammen aus der eingelesenen Konfiguration oder werden aus der Geräteliste berechnet. Bei späteren Geräteänderungen werden sie **nicht** angepasst. Details: [Controller-Dokumentation](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/readme.md).
-- **Ohne KVS** zeigt das Dashboard nur an; Änderungen wirken nicht auf den Controller.
+Hinweise zur Netzquelle: Zendure D0 einmalig über HEMS in der Zendure-App freischalten (betrifft nur den Zähler, die Speicher bleiben aus dem HEMS entfernt). EcoTracker: „Lokaler HTTP-Server“ in der everHome-App einschalten. Tasmota: `<Gerät>` im Feldnamen ersetzen. Verschachtelte Felder mit Punkten, z. B. `StatusSNS.DVS7420.power`.
 
 ### Ergebnis-Schritt
 
 1. **Übersicht** – Script je Shelly mit Version (beim Update „installiert → neu“), „Deine Entscheidungen“ aufklappbar.
-2. **Vor dem Hochladen** – Regel-Intervall, Debug-Ausgaben, beim Update „Alten Stand sichern“.
-3. **Hochladen** *(nur mit Helfer)* – „⚡ Direkt hochladen“ je Script, bei zwei Scripten „⚡ Beide hochladen“.
+2. **Vor dem Hochladen** – Regel-Intervall, **🐞 Debug-Ausgaben** je Script (nur zur Fehlersuche, danach wieder aus), beim Update „Alten Stand sichern“.
+3. **⚡ Direkt hochladen** *(nur mit Helfer)* – lädt das Script auf den Shelly, startet es und aktiviert den Autostart. Liegen weitere Scripte auf dem Shelly, folgt eine Rückfrage ([Mehrere Scripte](#mehrere-scripte-auf-einem-shelly)). **„⚡ Beide hochladen“** lädt erst den Controller, dann zenDash-API + Watchdog. Danach merkt sich der Helfer die IPs.
 4. **Dashboard-Proxy** – Links zum passenden Proxy (nur mit Dashboard).
-5. **Script oder Konfiguration sichern** – komplettes Script oder CONFIG-Block speichern bzw. kopieren.
+5. **Script oder Konfiguration sichern** – **🔗 Komplettes Script von GitHub speichern** (Datei z. B. `zerooutput_multi_kvs_mini_v5.4.0.js`, zum [Hochladen von Hand](#script-von-hand-hochladen)) oder **📋 Kopieren / 💾 Nur CONFIG-Block speichern** (Block `let CONFIG = { ... };` als Sicherung). Beides lässt sich wieder [einlesen](#konfiguration-einlesen).
 6. **So lädst du das Script auf den Shelly hoch** – Anleitung für den Upload von Hand, ohne Helfer aufgeklappt.
-
-**⚡ Direkt hochladen** *(nur mit Helfer)*
-
-Lädt das Script auf den zugehörigen Shelly, startet es und aktiviert den Autostart. Bei weiteren Scripten auf dem Shelly folgt eine Rückfrage, siehe [Mehrere Scripte auf einem Shelly](#mehrere-scripte-auf-einem-shelly). **„⚡ Beide hochladen“** lädt erst den Controller, dann zenDash-API + Watchdog, und hält bei Rückfrage oder Fehler an. Nach dem ersten Upload trägt der Helfer die IPs beim nächsten Start selbst ein.
-
-<img width="800" alt="image" src="https://github.com/user-attachments/assets/5082cdf4-1a6c-43a1-825c-8fc51bf18173" />
-
-**🔗 Komplettes Script von GitHub speichern**
-
-Lädt das aktuelle Script von GitHub (Internet nötig), setzt die Konfiguration ein und speichert es als Datei, z. B. `zerooutput_multi_kvs_mini_v5.4.0.js` oder `zendash_watch_mini_v4.6.0.js`. Danach [von Hand hochladen](#script-von-hand-hochladen). Die Datei lässt sich wieder [einlesen](#konfiguration-einlesen).
-
-<img width="800" alt="image" src="https://github.com/user-attachments/assets/d839f5b2-7433-4941-977c-a7c173ab7af2" />
-
-**📋 Kopieren / 💾 Nur CONFIG-Block speichern**
-
-Nur der Block `let CONFIG = { ... };` – zum Einsetzen in ein eigenes Script und als Sicherung zum Wiedereinlesen.
-
-<img width="800" alt="image" src="https://github.com/user-attachments/assets/1ccd9b90-9d83-42b8-892b-932ad12df4db" />
-
-**🐞 Debug-Ausgaben**
-
-Häkchen je Script unter „Vor dem Hochladen“. Auch per [Update](#4-update) umschaltbar: Update wählen, Häkchen setzen, hochladen. Nur für die Fehlersuche (z. B. mit [Log aufzeichnen](#log-aufzeichnen)), danach wieder ausschalten.
-
-<img width="800" alt="image" src="https://github.com/user-attachments/assets/49d74a5d-cfd2-4541-932f-54c40b60ff5b" />
 
 ## 4. Update
 
-Bringt die Scripte auf die neueste Version, die Einstellungen bleiben erhalten. Nur mit dem [lokalen Helfer](#lokaler-helfer-empfohlen).
+Bringt die Scripte auf die neueste Version, die Einstellungen bleiben erhalten. Voraussetzung: Die Shellys wurden einmal [eingerichtet](#3-neu-konfigurieren-erstkonfiguration).
+
+Der Menüpunkt **„Updaten“** ist überall derselbe, du kannst ihn nutzen mit:
+
+- der **EXE** ([2](#2-helfer-herunterladen-exe)),
+- dem **installierten Configurator** auf deinem Rechner (`start_configurator`, [5](#5-auf-diesem-rechner-installieren)),
+- der **Home-Assistant-App** ([6](#6-home-assistant-app)).
+
+Ohne Browser und zeitgesteuert geht es mit [`auto_update.py`](#9-auto-update-auto_updatepy).
 
 ### Ablauf beim Update
 
@@ -165,8 +115,8 @@ Bringt die Scripte auf die neueste Version, die Einstellungen bleiben erhalten. 
     | **Update verfügbar** | neuere Version, Änderungen darunter aufgelistet, automatisch angehakt |
     | **aktuell** | nichts zu tun |
     | **neuer als GitHub** | Test- oder Vorabversion, nichts zu tun |
-    | **nicht installiert** / **kein eindeutiges Script** | Update nicht möglich, [„Neu konfigurieren oder manuell updaten“](#3-ersteinrichtung) |
-    | **Shelly nicht erreichbar** | siehe [Fehlermeldungen](#6-fehlermeldungen) |
+    | **nicht installiert** / **kein eindeutiges Script** | Update nicht möglich, [„Neu konfigurieren oder manuell updaten“](#3-neu-konfigurieren-erstkonfiguration) |
+    | **Shelly nicht erreichbar** | siehe [Fehlermeldungen](#12-fehlermeldungen) |
 
     Darunter steht, ob es einen neuen Configurator/Helfer gibt (Download-Link bzw. in der Home-Assistant-App der Weg zum Update). Beim Öffnen der Seite erscheint dieser Hinweis auch oben (nur mit Internet).
 
@@ -174,30 +124,92 @@ Bringt die Scripte auf die neueste Version, die Einstellungen bleiben erhalten. 
 5. **„⚡ Direkt hochladen“**. Das neue Script ersetzt das alte unter derselben Script-Nummer und wird gestartet.
 6. Bei „zenDash-API + Watchdog“: **Dashboard-Proxy** prüfen. Proxy und Script haben eigene Versionsnummern; ein neues Script kann einen neueren Proxy voraussetzen. Update-Tabelle und Hinweis nach dem Upload nennen die Download-Links bzw. den Weg in Home Assistant.
 
-<img width="800" alt="image" src="https://github.com/user-attachments/assets/fb19b123-4555-4be9-bc5d-39c16310bf12" />
-
 ### Übernahme der Einstellungen
 
 - Alle Werte werden übernommen, auch solche, die der Assistent nicht abfragt (z. B. `dampingFactor`, `interval`, Watchdog-Schwellen). Neue Einstellungen erhalten ihren Standardwert.
 - **Alten Stand sichern:** Häkchen „Vor dem Hochladen alten Stand sichern“ (Standard an, nur mit Helfer). Speichert das bisherige Script als Datei, z. B. `zerooutput_multi_kvs_v5.3.12_backup_261113-0915.js`. Die Datei enthält Zugangsdaten (Tokens, Passwörter, Telefonnummern) – nicht weitergeben. Zurück zum alten Stand: Datei [von Hand hochladen](#script-von-hand-hochladen).
 - **Regel-Intervall (`interval`):** Empfehlung 3000 ms + 500 ms je Gerät (1 Gerät 3500 ms, 2 Geräte 4000 ms, 3 Geräte 4500 ms), bei Neueinrichtung gesetzt. Die Ergebnisseite zeigt Wert und Empfehlung; änderbar auf die Empfehlung oder einen eigenen Wert ab 3000 ms. Bei abweichendem übernommenem Wert gibt es zusätzlich „Beibehalten“; ohne Auswahl bleibt der bisherige Wert.
+- **Debug-Ausgaben umschalten:** „Updaten“ wählen, Häkchen setzen bzw. entfernen, hochladen.
 
 ### Update ohne Helfer
 
 **„Neu konfigurieren oder manuell updaten“** → Konfiguration [einlesen](#konfiguration-einlesen) → durchklicken → Script speichern → [von Hand hochladen](#script-von-hand-hochladen).
 
-<img width="800" alt="image" src="https://github.com/user-attachments/assets/e23c3b85-03a4-4502-9868-81c742d8e7c5" />
+## 5. Auf diesem Rechner installieren
 
-### Update ohne Browser (`auto_update.py`)
+Holt Configurator, Dashboard-Proxy, Script Poller und Statistik-Auswertung als Python-Fassung aus dem neuesten Release in einen Ordner, mit Start-Dateien für Windows, Mac und Linux. Danach brauchst du die EXE nicht mehr. Nur mit dem Helfer auf diesem Rechner, als [EXE](#2-helfer-herunterladen-exe) oder [Python-Script](#7-python-ohne-exe); nicht im Web-Configurator und nicht in der Home-Assistant-App. Die installierten Teile brauchen Python, auch wenn der Helfer als EXE läuft – so kommt man z. B. von der EXE zum Script Poller.
 
-Für die Aufgabenplanung, cron oder ein eigenes Script. `auto_update.py` liegt neben dem Helfer (`Multiconfigurator/local_helper/`, auch im [Installationspaket](#auf-diesem-rechner-installieren)) und macht dasselbe wie „Updaten“ im Configurator:
+1. Startdialog → **„Auf diesem Rechner installieren“**.
+2. Python wird geprüft (ab 3.7). Fehlt es, zeigt der Configurator einen Link zu python.org; installieren geht trotzdem, starten erst mit Python.
+3. Teile ankreuzen: **Configurator mit lokalem Helfer**, **Dashboard-Proxy**, **Script Poller**, **Statistik-Auswertung**.
+4. Zielordner eintragen. Vorschlag: `Zendure` im Benutzerordner. Laufwerke, Systemordner und fremde Ordner mit Inhalt werden abgelehnt.
+5. **„Installieren“**.
+
+Danach zeigt der Configurator die Start-Dateien `start_configurator` und `start_dashboard` (Windows `.cmd`, Mac `.command`, Linux `.sh`) mit Kopierknopf. `start_configurator` startet den Helfer aus der Installation, für Updates wie in [4](#4-update). Der Dashboard-Proxy startet leise (`-q`): Startmeldung ja, keine Zeile je Zugriff. Ganz still, nur Fehler: `start_dashboard -s`.
+
+- **Nachinstallieren und Aktualisieren:** einfach erneut in denselben Ordner installieren. Bereits installierte Teile sind vorgewählt. Automatisch: [`auto_update.py --suite`](#9-auto-update-auto_updatepy).
+- **Eigene Einstellungen bleiben:** vorhandene `.json`-Dateien (Helfer-, Proxy- und Poller-Config) werden nicht überschrieben.
+- **Shelly-Scripte:** Bei jeder Installation kommen `Controller/zerooutput_multi_kvs_mini.js` und `zendash_watch_API_ZenSDK/zendash_watch_mini.js` mit, ohne Auswahl. Es sind Vorlagen ohne eigene Einstellungen: Zum Anpassen von Hand den CONFIG-Block ausfüllen, dann [von Hand hochladen](#script-von-hand-hochladen). Fertig konfigurierte Scripte erzeugt und lädt der Configurator.
+- **Statistik-Auswertung:** braucht zusätzlich `pandas` (Python ab 3.8). Der Configurator zeigt bei der Python-Zeile, ob `pandas` vorhanden ist, und sonst den passenden Befehl, z. B. `py -3 -m pip install pandas`. Logs in den Ordner `stat` legen, dann `stat\auswertung\analyse.cmd` starten. Details in der [Anleitung der Auswertung](../stat/auswertung/readme.md).
+- **Prüfung:** Das Paket `zendure_suite.zip` und jede Datei darin werden per SHA-256 geprüft. `.md`-Dateien sind nicht dabei.
+- Läuft schon ein Helfer auf Port 8787, startet der neu installierte nicht. Den alten vorher beenden.
+
+## 6. Home-Assistant-App
+
+Configurator und Helfer als App unter Home Assistant OS, nutzbar auch von Tablet oder Handy. Alle Funktionen des Helfers, auch die Erstkonfiguration – die EXE brauchst du dafür nicht. Nicht möglich: „Auf diesem Rechner installieren“ und `auto_update.py`.
+
+[![Repository zu Home Assistant hinzufügen](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fsurfer1264%2Fha-zendure-apps)
+
+Repository `https://github.com/surfer1264/ha-zendure-apps` im App Store hinzufügen, App „Zendure Multi-Configurator“ installieren, starten, „Web-UI öffnen“.
+
+👉 **[Anleitung für die Home-Assistant-App](HA_zendure_installer/INSTALLATION.md)**
+
+## 7. Python ohne EXE
+
+Für Rechner, auf denen die EXE nicht läuft oder die ohnehin dauerhaft an sind: Linux, Mac mit Intel, Raspberry Pi, Synology mit Python 3. Der Helfer ist dasselbe Programm wie in der EXE, nur als Python-Script.
+
+Dateien laut [14. Download](#14-download) in einen Ordner legen, dort ein Terminal öffnen:
+
+```bash
+python3 zendure_local_helper.py
+```
+
+Unter Windows ggf. `python` oder `py`. Das Fenster offen lassen, beenden mit `Strg+C`. Auf einem Rechner mit Bildschirm öffnet sich der Browser automatisch.
+
+**Ohne Bildschirm** (Raspberry Pi, Synology): Der Helfer nimmt nur Anfragen vom selben Gerät an. Vom PC aus per SSH-Tunnel verbinden und dann im Browser des PCs `http://127.0.0.1:8787` öffnen:
+
+```bash
+ssh -L 8787:127.0.0.1:8787 benutzer@<IP-des-Geräts>
+ZENDURE_HELPER_NO_BROWSER=1 python3 zendure_local_helper.py
+```
+
+Läuft der Helfer, holt [Auf diesem Rechner installieren](#5-auf-diesem-rechner-installieren) die übrigen Python-Teile samt Start-Dateien. Auf einem dauerhaft laufenden Gerät bieten sich danach Dashboard-Proxy und [Auto-Update](#9-auto-update-auto_updatepy) per cron an.
+
+## 8. Web-Configurator
+
+👉 [Web-Configurator öffnen](https://raw.githack.com/surfer1264/Zendure-Stuff/main/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html)
+
+Ohne Download und ohne Helfer, dafür ohne Komfort: Er erzeugt nur die Konfiguration bzw. das fertige Script. Hochladen musst du es [von Hand](#script-von-hand-hochladen); Update, Speicherprüfung, Ein/Aus-Schalter und Log-Aufzeichnung gibt es nicht. Läuft der Helfer im Hintergrund, schaltet der Web-Configurator dessen Funktionen frei.
+
+## 9. Auto-Update (`auto_update.py`)
+
+Aktualisiert die Scripte auf den Shellys ohne Browser, z. B. jede Woche über die Aufgabenplanung oder cron. Macht dasselbe wie „Updaten“ im Configurator.
+
+**Voraussetzungen:**
+
+1. **Erstkonfiguration** ([3](#3-neu-konfigurieren-erstkonfiguration)): `auto_update.py` aktualisiert nur, die erste Einrichtung samt CONFIG-Block macht der Configurator.
+2. **Installation auf diesem Rechner** ([5](#5-auf-diesem-rechner-installieren)) mit dem Teil Configurator: `auto_update.py` liegt dort in `Multiconfigurator/local_helper/` neben dem Helfer.
+3. Python ab 3.7 und Internet (ohne Internet nur `--lokal`).
+4. Shelly-Passwort, falls gesetzt: Umgebungsvariable `ZENDURE_SHELLY_PASSWORD`, sonst Abfrage im Terminal.
+
+So arbeitet es:
 
 - **Helfer:** Läuft keiner, startet es `zendure_local_helper.py` aus demselben Ordner ohne Browser und beendet ihn danach. Ein laufender Helfer (auch die EXE) wird mitbenutzt.
 - **Neues Script:** wie im Configurator aus dem Versions-Manifest auf GitHub, Prüfsumme wird geprüft. Ohne Internet mit `--lokal`: die mini-Scripte aus der Installation.
 - **Einstellungen:** Der CONFIG-Block wird vom Shelly gelesen und unverändert übernommen. Neue Einstellungen einer neuen Version gelten mit ihrem Standardwert; sehen und ändern kannst du sie im Configurator.
 - **Sicherung:** Der alte Code landet vorher im Ordner `sicherung` neben dem Script (enthält Zugangsdaten, nicht weitergeben).
 - **Prüfung:** Danach muss das Script laufen und die neue Version melden.
-- **Installation auf diesem Rechner (`--suite`):** Vorher werden auch die Python- und HTML-Dateien aktualisiert, wie mit „Auf diesem Rechner installieren“: installierte Version (`install.json`) mit dem neuesten Release vergleichen, bei Bedarf dieselben Teile neu installieren. Eigene `.json`-Dateien bleiben. Ein selbst gestarteter Helfer wird danach neu gestartet, damit die Shellys schon mit dem neuen Helfer aktualisiert werden. Ein laufender Dashboard-Proxy nutzt die neuen Dateien erst nach seinem Neustart.
+- **Installation mit aktualisieren (`--suite`):** Vorher werden auch die Python- und HTML-Dateien der Installation aktualisiert, wie mit „Auf diesem Rechner installieren“: installierte Version (`install.json`) mit dem neuesten Release vergleichen, bei Bedarf dieselben Teile neu installieren. Eigene `.json`-Dateien bleiben. Ein selbst gestarteter Helfer wird danach neu gestartet, damit die Shellys schon mit dem neuen Helfer aktualisiert werden. Ein laufender Dashboard-Proxy nutzt die neuen Dateien erst nach seinem Neustart.
 
 ```text
 python3 auto_update.py                    beide Shellys, IPs vom letzten Upload
@@ -210,16 +222,7 @@ python3 auto_update.py --nur suite --ziel ~/Zendure   Installation in einem ande
 
 Unter Windows `py -3` statt `python3`.
 
-#### Voraussetzungen
-
-- Python ab 3.7.
-- Helfer: `zendure_local_helper.py` im selben Ordner wie `auto_update.py` oder ein laufender Helfer auf diesem Rechner (auch die EXE).
-- Shellys einmal mit dem Configurator eingerichtet: `auto_update.py` aktualisiert nur, die erste Einrichtung samt CONFIG-Block macht der Configurator.
-- Internet für Versions-Manifest und Release. Ohne Internet nur `--lokal`, kein `--suite`.
-- Für `--suite`: eine Installation mit `install.json`, angelegt über [„Auf diesem Rechner installieren“](#auf-diesem-rechner-installieren). Helfer ab 3.4.0, nicht in der Home-Assistant-App.
-- Shelly-Passwort, falls gesetzt: Umgebungsvariable `ZENDURE_SHELLY_PASSWORD`, sonst Abfrage im Terminal.
-
-#### Optionen
+### Optionen
 
 | Option | Werte | Standard | Wirkung |
 | --- | --- | --- | --- |
@@ -240,9 +243,9 @@ Es bricht ab, ohne etwas zu ändern, wenn ein Eingriff nötig ist: kein oder meh
 
 **IPs besser fest angeben.** Die gemerkten IPs stehen in der `zendure_helper_config.json` neben dem Helfer, der zuletzt hochgeladen hat. War das die EXE in einem anderen Ordner, findet der Helfer der Installation sie nicht („Keine Shelly-IP bekannt“). Mit `--ctrl` und `--zdw` gibt es dieses Problem nicht.
 
-#### Windows
+### Windows
 
-Voraussetzung: Python ab 3.7 und die [Installation](#auf-diesem-rechner-installieren) mit dem Teil Configurator. Die Beispiele gehen vom vorgeschlagenen Zielordner `%USERPROFILE%\Zendure` aus.
+Die Beispiele gehen vom vorgeschlagenen Zielordner `%USERPROFILE%\Zendure` aus.
 
 Von Hand in der Eingabeaufforderung:
 
@@ -263,7 +266,7 @@ schtasks /Create /TN "Zendure Auto-Update" /SC WEEKLY /D SUN /ST 03:00 /TR "cmd 
 - Shelly-Passwort, nur falls gesetzt: einmal `setx ZENDURE_SHELLY_PASSWORD "<PASSWORT>"`. Gilt für danach gestartete Programme und steht unverschlüsselt im Benutzerprofil.
 - Im Log nachsehen: Bei „Eingriff noetig“ (Exit-Code 2) einmal über den Configurator updaten. Die Ausgaben sind ohne Umlaute, damit Konsole und Log lesbar bleiben.
 
-#### Linux und Mac (cron)
+### Linux und Mac (cron)
 
 ```bash
 cd ~/Zendure/Multiconfigurator/local_helper
@@ -278,7 +281,26 @@ Eintrag mit `crontab -e`, jeden Sonntag um 3 Uhr, mit Installation und Shellys:
 
 Das Shelly-Passwort, falls gesetzt, vor den Befehl schreiben: `ZENDURE_SHELLY_PASSWORD='<PASSWORT>' python3 …`. Die crontab ist nur für dich lesbar.
 
-## 5. Wechsel eines Shelly oder Speichers
+## 10. Log aufzeichnen
+
+Zeichnet die Meldungen eines Shelly auf. Nur mit Helfer.
+
+1. Startdialog → **„Log aufzeichnen“**.
+2. IP eintragen (oder Controller-/Dashboard-Shelly anklicken) → **„Scripte anzeigen“**.
+3. Script auswählen.
+4. Dauer: **140 s** oder **900 s** (15 Min.).
+5. **„Aufzeichnung starten“**.
+
+Der Helfer startet das Script neu, zeichnet auf und speichert das Log als Datei, z. B. `zerooutput_multi_kvs_v5.4.0_261010-1432.log`. Die letzten Zeilen zeigt der Configurator an, ebenso einen Hinweis, wenn das Script danach nicht läuft.
+
+- **Gefiltert (Standard):** „Nur Ausgaben des gewählten Scripts aufzeichnen“ – nur Script-Ausgaben.
+- **Ungefiltert:** Häkchen entfernen – zusätzlich Systemmeldungen (nötig, wenn das Script nicht startet oder Speicher fehlt). Script-Zeilen sind mit `[Script 8]` markiert.
+- **Größe:** 900 s ≈ 225 Regelzyklen beim Controller, gefiltert etwa 150–450 KB.
+- **Maskierung:** Webhook-IDs, Tokens, API-Keys, Passwörter und Telefonnummern werden durch `***` ersetzt, Seriennummern bis auf die letzten 4 Zeichen. IP-Adressen bleiben. Vor dem Teilen trotzdem durchsehen.
+- ⚠️ Beim Controller pausiert die Regelung während des Neustarts einige Sekunden. Seite und Helfer offen lassen. Ein ausgeschaltetes Debug-Log schaltet der Helfer nur für die Aufzeichnung ein.
+- Mehr Details: vorher [Debug-Ausgaben](#ergebnis-schritt) einschalten. Aufzeichnungen über Stunden: [Websocket-Log-Grabber](https://github.com/surfer1264/Zendure-Stuff/tree/main/shelly_script/Script_poller).
+
+## 11. Wechsel eines Shelly oder Speichers
 
 Bei neuem Shelly oder neuer IP-Adresse:
 
@@ -302,7 +324,7 @@ Zusätzlich beachten:
 | **Speicher umsortiert, gegen ein anderes Gerät getauscht oder entfernt:** Die Live-Einstellungen hängen an der **Position in der Geräteliste, nicht am Gerät**. Die Keys dieser Positionen löschen, **sonst gelten Reserve, Sperren und „zuletzt voll“ für den falschen Speicher**. |
 | Wie das geht: [Wann KVS-Keys gelöscht werden müssen](../Controller/gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen) |
 
-## 6. Fehlermeldungen
+## 12. Fehlermeldungen
 
 ### Mehrere Scripte auf einem Shelly
 
@@ -320,12 +342,12 @@ Bei mehreren Scripten **desselben Typs** (z. B. zwei Controller) ist „Behalten
 
 | Meldung | Ursache | Abhilfe |
 | --- | --- | --- |
-| „Updaten“ ausgegraut: *Nur mit dem lokalen Helfer möglich* | Helfer läuft nicht | [Helfer](#lokaler-helfer-empfohlen) starten |
+| „Updaten“ ausgegraut: *Nur mit dem lokalen Helfer möglich* | Helfer läuft nicht | [Helfer](#2-helfer-herunterladen-exe) starten |
 | *Dein lokaler Helfer ist älter als diese Seite …* | alte Helfer-Version | Helfer schließen, aktuelle Version starten |
 | *Shelly nicht erreichbar* / *Shelly … nicht erreichbar* | Shelly antwortet nicht | IP, Stromversorgung und Netz prüfen (nicht Gast-WLAN) |
 | Fenster *Passwort für Shelly …* | Passwortschutz aktiv | Passwort eingeben, Benutzer `admin`. Ohne Helfer: Schutz kurz ausschalten, von Hand hochladen, wieder einschalten |
 | *Passwort falsch* | Passwort passt nicht | Passwort aus Shelly-App bzw. Weboberfläche eingeben |
-| *nicht installiert – bitte „Neu konfigurieren oder manuell updaten“* | kein passendes Script | [„Neu konfigurieren oder manuell updaten“](#3-ersteinrichtung) |
+| *nicht installiert – bitte „Neu konfigurieren oder manuell updaten“* | kein passendes Script | [„Neu konfigurieren oder manuell updaten“](#3-neu-konfigurieren-erstkonfiguration) |
 | *kein eindeutiges Script – bitte „Neu konfigurieren oder manuell updaten“* | mehrere Scripte desselben Typs | „Neu konfigurieren oder manuell updaten“, beim Upload andere löschen |
 | *Config konnte nicht vom Shelly gelesen werden* | CONFIG-Block nicht auffindbar | „Neu konfigurieren oder manuell updaten“, Sicherung einlesen |
 | *Versionen auf GitHub nicht abrufbar* / *GitHub-Version unbekannt* | keine Verbindung zu GitHub | Internet prüfen, erneut „Versionen prüfen“ |
@@ -345,10 +367,10 @@ Bei mehreren Scripten **desselben Typs** (z. B. zwei Controller) ist „Behalten
 | --- | --- |
 | Fenster schließt sofort bzw. *konnte nicht auf 127.0.0.1:8787 lauschen* | Helfer läuft bereits – vorhandenes Fenster nutzen oder schließen und neu starten |
 | Browser öffnet sich nicht | `http://127.0.0.1:8787` aufrufen |
-| Windows/macOS blockiert den Start | siehe [Lokaler Helfer](#lokaler-helfer-empfohlen) |
+| Windows/macOS blockiert den Start | siehe [Helfer herunterladen](#2-helfer-herunterladen-exe) |
 | Falsche Shelly-IPs vorgeschlagen | IP überschreiben oder [zurücksetzen](#gemerkte-ips-zurücksetzen) |
 
-## 7. How-Tos
+## 13. How-Tos
 
 ### Konfiguration einlesen
 
@@ -389,44 +411,6 @@ Startseite → **„Deine Shellys“**: je Shelly ein **Schalter** mit Zustand (
 
 Nach jeder Änderung „💾 Nur CONFIG-Block speichern“ oder „🔗 Komplettes Script von GitHub speichern“ und die Datei aufbewahren (komplettes Script mit Version im Dateinamen). Wiederherstellen per „📂 Datei laden…“, siehe [einlesen](#konfiguration-einlesen).
 
-### Auf diesem Rechner installieren
-
-Holt Configurator, Dashboard-Proxy, Script Poller und Statistik-Auswertung als Python-Fassung aus dem neuesten Release in einen Ordner, mit Start-Dateien. Nur mit dem [Helfer](#lokaler-helfer-empfohlen) auf diesem Rechner, als EXE oder [Python-Script](#python-script); nicht im Web-Configurator und nicht in der Home-Assistant-App. Die installierten Teile brauchen Python, auch wenn der Helfer als EXE läuft – so kommt man z. B. von der EXE zum Script Poller.
-
-1. Startdialog → **„Auf diesem Rechner installieren“**.
-2. Python wird geprüft (ab 3.7). Fehlt es, zeigt der Configurator einen Link zu python.org; installieren geht trotzdem, starten erst mit Python.
-3. Teile ankreuzen: **Configurator mit lokalem Helfer**, **Dashboard-Proxy**, **Script Poller**, **Statistik-Auswertung**.
-4. Zielordner eintragen. Vorschlag: `Zendure` im Benutzerordner. Laufwerke, Systemordner und fremde Ordner mit Inhalt werden abgelehnt.
-5. **„Installieren“**.
-
-Danach zeigt der Configurator die Start-Dateien `start_configurator` und `start_dashboard` (Windows `.cmd`, Mac `.command`, Linux `.sh`) mit Kopierknopf. Der Dashboard-Proxy startet leise (`-q`): Startmeldung ja, keine Zeile je Zugriff. Ganz still, nur Fehler: `start_dashboard -s`.
-
-- **Nachinstallieren und Aktualisieren:** einfach erneut in denselben Ordner installieren. Bereits installierte Teile sind vorgewählt.
-- **Eigene Einstellungen bleiben:** vorhandene `.json`-Dateien (Helfer-, Proxy- und Poller-Config) werden nicht überschrieben.
-- **Shelly-Scripte:** Bei jeder Installation kommen `Controller/zerooutput_multi_kvs_mini.js` und `zendash_watch_API_ZenSDK/zendash_watch_mini.js` mit, ohne Auswahl. Es sind Vorlagen ohne eigene Einstellungen: Zum Anpassen von Hand den CONFIG-Block ausfüllen, dann [von Hand hochladen](#script-von-hand-hochladen). Fertig konfigurierte Scripte erzeugt und lädt der Configurator.
-- **Statistik-Auswertung:** braucht zusätzlich `pandas` (Python ab 3.8). Der Configurator zeigt bei der Python-Zeile, ob `pandas` vorhanden ist, und sonst den passenden Befehl, z. B. `py -3 -m pip install pandas`. Logs in den Ordner `stat` legen, dann `stat\auswertung\analyse.cmd` starten. Details in der [Anleitung der Auswertung](../stat/auswertung/readme.md).
-- **Prüfung:** Das Paket `zendure_suite.zip` und jede Datei darin werden per SHA-256 geprüft. `.md`-Dateien sind nicht dabei.
-- Läuft schon ein Helfer auf Port 8787, startet der neu installierte nicht. Den alten vorher beenden.
-
-### Log aufzeichnen
-
-Zeichnet die Meldungen eines Shelly auf. Nur mit [Helfer](#lokaler-helfer-empfohlen).
-
-1. Startdialog → **„Log aufzeichnen“**.
-2. IP eintragen (oder Controller-/Dashboard-Shelly anklicken) → **„Scripte anzeigen“**.
-3. Script auswählen.
-4. Dauer: **140 s** oder **900 s** (15 Min.).
-5. **„Aufzeichnung starten“**.
-
-Der Helfer startet das Script neu, zeichnet auf und speichert das Log als Datei, z. B. `zerooutput_multi_kvs_v5.4.0_261010-1432.log`. Die letzten Zeilen zeigt der Configurator an, ebenso einen Hinweis, wenn das Script danach nicht läuft.
-
-- **Gefiltert (Standard):** „Nur Ausgaben des gewählten Scripts aufzeichnen“ – nur Script-Ausgaben.
-- **Ungefiltert:** Häkchen entfernen – zusätzlich Systemmeldungen (nötig, wenn das Script nicht startet oder Speicher fehlt). Script-Zeilen sind mit `[Script 8]` markiert.
-- **Größe:** 900 s ≈ 225 Regelzyklen beim Controller, gefiltert etwa 150–450 KB.
-- **Maskierung:** Webhook-IDs, Tokens, API-Keys, Passwörter und Telefonnummern werden durch `***` ersetzt, Seriennummern bis auf die letzten 4 Zeichen. IP-Adressen bleiben. Vor dem Teilen trotzdem durchsehen.
-- ⚠️ Beim Controller pausiert die Regelung während des Neustarts einige Sekunden. Seite und Helfer offen lassen. Ein ausgeschaltetes Debug-Log schaltet der Helfer nur für die Aufzeichnung ein.
-- Mehr Details: vorher [Debug-Ausgaben](#ergebnis-schritt) einschalten. Aufzeichnungen über Stunden: [Websocket-Log-Grabber](https://github.com/surfer1264/Zendure-Stuff/tree/main/shelly_script/Script_poller).
-
 ### Gemerkte IPs zurücksetzen
 
 Die IPs stehen in `zendure_helper_config.json` neben der Helfer-Datei oder, ohne Schreibrecht dort, unter:
@@ -456,7 +440,7 @@ shasum -a 256 -c Installer_smdc-macos.sha256
 
 `OK` = in Ordnung. `FAILED` = Datei **nicht** ausführen, neu herunterladen.
 
-## 8. Download
+## 14. Download
 
 Im Configurator: Startdialog → **„Downloads“** (Helfer, Dashboard-Proxy, Home-Assistant-Apps; eigenes Betriebssystem hervorgehoben).
 
