@@ -8,6 +8,19 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 7.7.0
+
+**Ziel:** Die Auto-Kalibrierung kann zum Sonnenuntergang starten statt zu einer festen Uhrzeit.
+
+- **Neues Häkchen „zum Sonnenuntergang“** unter „Start ab“ auf `/zeitplan`: Fällige Geräte starten ab dem Sonnenuntergang am Standort des Shellys (dieselbe Berechnung wie beim täglichen Abgleich der Reserve). DE/EN/FR.
+- **Ohne Standort im Shelly** gilt die eingestellte Uhrzeit als Ersatz; das Feld heißt dann „Ohne Standort ab“. Die Seite zeigt, welche Zeit heute gilt („Heute ab 16:38 (Sonnenuntergang …)“ bzw. „Kein Standort im Shelly – Start ab 01:00.“), das Proxy-Log meldet den fehlenden Standort einmal am Tag.
+- Der Hinweistext nennt Vor- und Nachteil: abends ist der Akku meist am vollsten, dafür entlädt das Gerät am Abend nicht, solange es kalibriert.
+- Plan-Datei: neues Feld `calib.sun` (Vorgabe `false`). Bestehende Pläne laufen unverändert weiter.
+- Tests: `test_calib.py` um Start mit und ohne Standort und die Prüfung von `sun` ergänzt.
+- Home-Assistant-App 7.7.0.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 7.6.0
 
 **Ziel:** In den technischen Details steht jedes Akkupack einzeln.

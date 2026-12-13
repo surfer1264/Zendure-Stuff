@@ -139,10 +139,13 @@ def dash_stop(i):
     return act
 
 
-def cplan(enabled=False, windows=(), outside="locked", start="01:00", serial=False, devs=((0, True, 14),)):
+def cplan(enabled=False, windows=(), outside="locked", start="01:00", serial=False, devs=((0, True, 14),), sun=None):
+    cb = {"enabled": True, "start": start, "serial": serial}
+    if sun is not None:
+        cb["sun"] = sun
     return {"enabled": enabled, "outside": outside, "excluded": [], "windows": list(windows),
-            "calib": {"enabled": True, "start": start, "serial": serial,
-                      "devices": [{"id": i, "on": o, "days": d} for i, o, d in devs]}}
+            "calib": dict(cb, **{
+                      "devices": [{"id": i, "on": o, "days": d} for i, o, d in devs]})}
 
 
 def hm(m):
@@ -339,7 +342,43 @@ for m in range(0, 5 * 24 * 60 + 120, 1):
 cal = [c[0] for c in sh.log if c[1] == "calib"]
 check("11 ohne lastFull: Start am 5. Tag nach dem Einschalten, 01:00", cal[:1] == [5 * 24 * 60 + 60], cal[:2])
 
+# ---------------------------------------------------------------- 13) Start zum Sonnenuntergang (ab 7.7.0)
+LOC = {"lat": 52.5, "lon": 13.4}
+SUN = z.sunset_minute(TODAY, LOC["lat"], LOC["lon"])
+for loc in (LOC, None):
+    CLK.m = 0
+    z._location = (lambda l=loc: dict(l) if l else {"lat": None, "lon": None})
+    z._ms["sun"] = None
+    z._cal_sun_note.clear()
+    sh, log = reset(1, cplan(sun=True, start="03:00"), rate=0.5)
+    sh.soc[0] = 40
+    sh.lastFull[0] = dnum(TODAY - datetime.timedelta(days=14))
+    started = None
+    for m in range(0, SUN + 30):
+        CLK.m = m
+        step(sh)
+        if started is None and sh.manual(0):
+            started = m
+    cs = z.state()["calib"]
+    if loc:
+        check("13a mit Standort: Start zum Sonnenuntergang %s, nicht 03:00" % hm(SUN), started == SUN, hm(started or 0))
+        check("13a Status startAt = Sonnenuntergang", cs["sun"] is True and cs["startBySun"] is True and
+              cs["startAt"] == hm(SUN), cs)
+        check("13a kein Log 'kein Standort'", not lines(log, "kein Standort"))
+    else:
+        check("13b ohne Standort: Start zur Ersatzzeit 03:00", started == 180, hm(started or 0))
+        check("13b einmal gemeldet", len(lines(log, "Kalibrierung: kein Standort")) == 1, lines(log, "Standort"))
+        check("13b Status startAt = 03:00, nicht aus Sonne", cs["startBySun"] is False and cs["startAt"] == "03:00", cs)
+z._location = None
+z._ms["sun"] = None
+
 # ---------------------------------------------------------------- 12) Validierung
+p, e = z.validate(cplan(sun="ja"))
+check("12 sun kein bool abgelehnt", p is None and "sun" in e, e)
+p, e = z.validate(cplan())
+check("12 calib ohne sun: sun False", p is not None and p["calib"]["sun"] is False)
+p, e = z.validate(cplan(sun=True))
+check("12 sun True gespeichert", p is not None and p["calib"]["sun"] is True)
 p, e = z.validate(cplan(devs=((0, True, 4),)))
 check("12 Abstand 4 abgelehnt", p is None and "5 bis 29" in e)
 p, e = z.validate(cplan(devs=((0, True, 30),)))

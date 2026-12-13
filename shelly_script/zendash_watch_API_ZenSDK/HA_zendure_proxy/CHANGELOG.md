@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 7.7.0.0
+
+- Zeitplan: Auto-Kalibrierung wahlweise ab Sonnenuntergang, ohne Standort zur eingestellten Uhrzeit (siehe Changelog Dashboard und Proxy 7.7.0)
+
 ## 7.6.0.0
 
 - Dashboard: in „Technische Details“ je Akkupack Temperatur und schwächste Zelle (siehe Changelog Dashboard und Proxy 7.6.0, braucht zendash 4.9.0)

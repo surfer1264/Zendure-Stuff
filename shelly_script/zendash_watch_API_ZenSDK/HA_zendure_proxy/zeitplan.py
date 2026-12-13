@@ -131,7 +131,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "7.6.0"
+VERSION = "7.7.0"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -201,7 +201,7 @@ _thread = None
 
 PLAN = {"enabled": False, "outside": "locked", "windows": [], "excluded": [],
         "minSoc": {"enabled": False, "values": list(MINSOC_DEFAULT)},
-        "calib": {"enabled": False, "start": "01:00", "serial": False, "devices": []},
+        "calib": {"enabled": False, "start": "01:00", "sun": False, "serial": False, "devices": []},
         "coldKick": {"enabled": False, "inputLimit": COLD_POWER_W, "maxHours": COLD_MAX_H,
                      "sunOffset": COLD_SUN_OFFSET_MIN, "devices": []}}
 
@@ -507,6 +507,9 @@ def validate(data):
         serial = cb.get("serial", False)
         if not isinstance(serial, bool):
             return None, "Kalibrierung: serial ungueltig"
+        sun = cb.get("sun", False)                   # ab 7.7.0: Start zum Sonnenuntergang
+        if not isinstance(sun, bool):
+            return None, "Kalibrierung: sun ungueltig"
         devs = cb.get("devices", [])
         if not isinstance(devs, list) or len(devs) > MAX_DEVICES:
             return None, "Kalibrierung: Geraeteliste ungueltig"
@@ -523,7 +526,7 @@ def validate(data):
             seen.add(i)
             dv_out.append({"id": i, "on": x["on"], "days": dd})
         dv_out.sort(key=lambda x: x["id"])
-        cb_out = {"enabled": cb["enabled"], "start": st, "serial": serial, "devices": dv_out}
+        cb_out = {"enabled": cb["enabled"], "start": st, "sun": sun, "serial": serial, "devices": dv_out}
     ck = data.get("coldKick")
     if ck is None:
         ck_out = cold_default()
@@ -1579,12 +1582,13 @@ def sun_minute(day, lat, lon, rise=False):
     return loc.hour * 60 + loc.minute
 
 
-def _sunset_today(today):
-    """(Minute, aus Standort?) fuer heute. Der Proxy haelt den Standort einen
-    Tag im Speicher; ein Fehlschlag wird im naechsten Takt neu versucht."""
+def _sunset_loc(today):
+    """Sonnenuntergang heute aus dem Standort des Shellys (Minute), None ohne
+    Standort. Der Proxy haelt den Standort einen Tag im Speicher (einen
+    Fehlschlag 10 min); ein Fehlschlag wird im naechsten Takt neu versucht."""
     sun = _ms["sun"]
     if sun and sun[0] == today:
-        return sun[1], True
+        return sun[1]
     lat = lon = None
     if _location is not None:
         try:
@@ -1596,7 +1600,15 @@ def _sunset_today(today):
         m = sunset_minute(today, lat, lon)
         if m is not None:
             _ms["sun"] = (today, m)
-            return m, True
+            return m
+    return None
+
+
+def _sunset_today(today):
+    """(Minute, aus Standort?) fuer heute, ohne Standort SUNSET_FALLBACK_MIN."""
+    m = _sunset_loc(today)
+    if m is not None:
+        return m, True
     if _ms["sun_note"] != today:
         _ms["sun_note"] = today
         _log("minSoc-Reserve: kein Standort im Shelly - taeglicher Abgleich um {}".format(_fmt(SUNSET_FALLBACK_MIN)))
@@ -1736,7 +1748,9 @@ def _minsoc_state(cfg):
 # ---------------------------------------------------------------
 # Je Geraet: liegt die letzte echte Vollladung (lastFull aus zendash) N Tage
 # zurueck, wird ab der Startzeit aus dem Netz mit Max-Leistung bis 100 %
-# geladen. Solange das laeuft, ist das Geraet fuer alle anderen Plaene
+# geladen. Startzeit: fest (start) oder ab 7.7.0 mit sun der Sonnenuntergang
+# am Standort des Shellys, ohne Standort dann start als Ersatzzeit.
+# Solange das laeuft, ist das Geraet fuer alle anderen Plaene
 # "nicht vorhanden" (wie ausgenommen). Der Zustand liegt in CALIB_FILE, damit
 # ein Proxy-Neustart die Kalibrierung fortsetzt statt sie zu vergessen.
 # Laeuft unabhaengig davon, ob der Zeitplan an ist.
@@ -1783,7 +1797,24 @@ def _cal_save():
 
 
 def calib_default():
-    return {"enabled": False, "start": "01:00", "serial": False, "devices": []}
+    return {"enabled": False, "start": "01:00", "sun": False, "serial": False, "devices": []}
+
+
+def calib_start(cb, today):
+    """(Startminute, aus Sonnenuntergang?) der Kalibrierung fuer heute (ab 7.7.0).
+    Mit sun der Sonnenuntergang, ohne Standort die eingestellte Zeit start.
+    Ausserhalb des Locks aufrufen (evtl. Netz)."""
+    if cb.get("sun") and cb.get("enabled"):
+        m = _sunset_loc(today)
+        if m is not None:
+            return m, True
+        if _cal_sun_note.get("d") != today:
+            _cal_sun_note["d"] = today
+            _log("Kalibrierung: kein Standort im Shelly - Start ab {} statt Sonnenuntergang".format(cb["start"]))
+    return _to_min(cb["start"]), False
+
+
+_cal_sun_note = {}   # Datum, an dem "ohne Standort" gemeldet wurde
 
 
 def calib_ids():
@@ -1818,7 +1849,8 @@ def calib_describe(plan=None):
     if not cb["enabled"]:
         return "aus"
     on = ["dev{} alle {} Tage".format(x["id"], x["days"]) for x in cb["devices"] if x["on"]]
-    return "an, ab {}{} - {}".format(cb["start"], ", nacheinander" if cb["serial"] else "",
+    at = "Sonnenuntergang (ohne Standort {})".format(cb["start"]) if cb.get("sun") else cb["start"]
+    return "an, ab {}{} - {}".format(at, ", nacheinander" if cb["serial"] else "",
                                     ", ".join(on) if on else "kein Geraet")
 
 
@@ -1829,16 +1861,19 @@ def _cal_full(hub):
     return hub.get("socLimit") == 1 or (s is not None and s >= 100)
 
 
-def calib_decide(cb, cfg, status, today, minute, hand, run, tried, act, rc, notes, noted=None):
+def calib_decide(cb, cfg, status, today, minute, hand, run, tried, act, rc, notes, noted=None,
+                 start_min=None):
     """Reine Entscheidung (auch fuer Tests). Aendert run/tried (und rc bei der
-    Uebergabe aus einem Ladefenster) und gibt Aufrufe zurueck:
+    Uebergabe aus einem Ladefenster) und gibt Aufrufe zurueck.
+    start_min: Startminute von calib_start() (ab 7.7.0), sonst cb["start"]:
     [(art, id, felder)], art "start" | "stop". notes: (id, art, info).
     Zurueck in den Plan: in notes mit art "back"."""
     calls = []
     noted = {} if noted is None else noted
     tiso = today.isoformat()
     on = {x["id"]: x["days"] for x in cb["devices"] if x["on"]} if cb["enabled"] else {}
-    start_min = _to_min(cb["start"])
+    if start_min is None:
+        start_min = _to_min(cb["start"])
     wd = bool((cfg.get("watchdog") or {}).get("enabled"))
     devs = {d.get("id"): d for d in cfg.get("devices") or [] if isinstance(d.get("id"), int)}
     hubs = {h.get("id"): h for h in ((status or {}).get("hubs") or []) if isinstance(h, dict)}
@@ -1970,7 +2005,12 @@ def calib_tick():
     today = now.date()
     tiso = today.isoformat()
     with _lock:
+        cb0 = PLAN.get("calib") or calib_default()
+    start_min = calib_start(cb0, today)[0]           # ausserhalb des Locks (evtl. Netz)
+    with _lock:
         cb = PLAN.get("calib") or calib_default()
+        if cb is not cb0:
+            return                                   # Plan eben geaendert: im naechsten Takt
         on = set(x["id"] for x in cb["devices"] if x["on"]) if cb["enabled"] else set()
         changed = False
         for i in on:
@@ -1982,7 +2022,7 @@ def calib_tick():
                 del _cal["act"][i]
                 changed = True
         busy = bool(_cal["run"])
-        check = busy or (on and minute >= _to_min(cb["start"]) and
+        check = busy or (on and minute >= start_min and
                          any(_cal["tried"].get(i) != tiso for i in on))
     if changed:
         _cal_save()
@@ -1999,7 +2039,7 @@ def calib_tick():
         hand = set(i for i, t in _rt["hand_at"].items() if nowm - t < HAND_S)
         before = json.dumps([sorted(_cal["run"]), sorted(_cal["tried"].items())])
         calls = calib_decide(cb, cfg, status, today, minute, hand, _cal["run"], _cal["tried"],
-                             _cal["act"], _rt["charge"], notes, _cal["noted"])
+                             _cal["act"], _rt["charge"], notes, _cal["noted"], start_min)
         for i, kind, _info in notes:
             if kind == "back":
                 _rt["calib_back"].add(i)
@@ -2088,8 +2128,11 @@ def _calib_state(cfg):
                     "sinceDate": time.strftime("%Y-%m-%d", time.localtime(r["since"])) if r else None,
                     "soc": _soc(hub), "socSet": _num(hub.get("socSet")),
                     "triedToday": _cal["tried"].get(i) == today.isoformat()})
-    return {"enabled": cb["enabled"], "start": cb["start"], "serial": cb["serial"],
-            "maxHours": CALIB_MAX_H, "devices": out}
+    sun = _ms["sun"]
+    by_sun = bool(cb.get("sun") and sun and sun[0] == today)
+    return {"enabled": cb["enabled"], "start": cb["start"], "sun": bool(cb.get("sun")),
+            "startAt": _fmt(sun[1]) if by_sun else cb["start"], "startBySun": by_sun,
+            "serial": cb["serial"], "maxHours": CALIB_MAX_H, "devices": out}
 
 
 
@@ -2770,6 +2813,8 @@ _PAGE = r"""<!DOCTYPE html>
   .cb-ctl{ display:flex; align-items:center; gap:.5rem; flex-shrink:0; }
   .cb-ctl select, .cb-time{ min-height:var(--tap); padding:0 .5rem; font:inherit; font-size:.95rem; color:var(--text); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); }
   .power input.cb-time{ width:8.5rem; }
+  .cb-chk{ display:flex; align-items:center; gap:.5rem; min-height:var(--tap); margin-top:.25rem; font-size:.9rem; cursor:pointer; }
+  .cb-chk input{ width:1.15rem; height:1.15rem; margin:0; accent-color:var(--teal-deep); }
   .power label{ white-space:nowrap; }
   #ckOpts .power label{ flex:1; min-width:0; white-space:normal; }
   #ckOpts .power input{ width:5.5rem; flex:none; }
@@ -2831,7 +2876,9 @@ _PAGE = r"""<!DOCTYPE html>
       <button type="button" class="sw-btn" id="cbSw" role="switch" aria-checked="false" aria-labelledby="cbLbl"></button>
     </div>
     <div class="cb-opts" id="cbOpts">
-      <div class="power"><label for="cbStart" data-t="cbStart"></label><input type="time" id="cbStart" class="cb-time"></div>
+      <div class="power"><label for="cbStart" id="cbStartLbl"></label><input type="time" id="cbStart" class="cb-time"></div>
+      <label class="cb-chk"><input type="checkbox" id="cbSun"><span data-t="cbSun"></span></label>
+      <div class="hint" id="cbSunInfo"></div>
       <span class="sublbl" id="cbSerLbl" data-t="cbSerLbl"></span>
       <div class="seg-sw two" role="radiogroup" aria-labelledby="cbSerLbl" id="cbSer"><button type="button" role="radio" data-ser="0" data-out="zero" data-t="cbPar"></button><button type="button" role="radio" data-ser="1" data-out="zero" data-t="cbSerial"></button></div>
     </div>
@@ -3022,34 +3069,34 @@ _PAGE = r"""<!DOCTYPE html>
   var TC = {
     de: { cbTitle:'Auto-Kalibrierung', cbActive:'Auto-Kalibrierung aktiv',
       cbHint:'Lädt ein Gerät aus dem Netz auf 100 %, wenn es seit der gewählten Zahl von Tagen nicht mehr voll war. Läuft unabhängig vom Zeitplan und hat Vorrang.',
-      cbStart:'Start ab', cbSerLbl:'Mehrere Geräte fällig', cbPar:'Gleichzeitig', cbSerial:'Nacheinander',
+      cbStart:'Start ab', cbSun:'zum Sonnenuntergang', cbStartFix:'Ohne Standort ab', cbSunAt:'Heute ab {t} (Sonnenuntergang am Standort des Shellys).', cbSunFix:'Kein Standort im Shelly – Start ab {t}.', cbSerLbl:'Mehrere Geräte fällig', cbPar:'Gleichzeitig', cbSerial:'Nacheinander',
       cbDays:'alle {n} Tage', cbDaysAria:'Abstand für {d}', cbOnAria:'Auto-Kalibrierung für {d}',
       cbOff:'Aus', cbRun:'Kalibrierung läuft – lädt auf 100 % (seit {t}{s})', cbSoc:', jetzt {v} %',
       cbLast:'zuletzt voll {d}', cbNever:'noch nie voll erfasst – gezählt ab Einschalten', cbDue:'fällig am {d}',
       cbDueNow:'fällig – Start ab {t}', cbTried:'heute schon versucht – nächster Versuch morgen ab {t}',
       cbSocSet:'nicht möglich: Ladegrenze am Gerät (socSet) {v} % statt 100 %', cbDirty:'Wird nach dem Speichern übernommen.',
       cbErrStart:'Startzeit angeben (HH:MM).', stCalib:'Kalibrierung läuft – Pläne pausiert',
-      cbNote:'Geladen wird mit voller Leistung (maxInputPower), bis zendash bei 100 % stoppt. Solange die Kalibrierung läuft, schalten Zeitplan, Ladefenster und Entladeplan das Gerät nicht – danach gilt sofort wieder der Plan. Gezählt wird ab der letzten echten Vollladung, auch per Solar. Abbrechen: im Dashboard „Manuelles Laden“ beenden, neuer Versuch am nächsten Tag. Nach 12 Stunden ohne 100 % bricht der Proxy ab. Läuft gerade ein manuelles Laden, wartet die Kalibrierung, bis es endet. Voraussetzung: Watchdog an, Gerät überwacht (watch: true), Ladegrenze 100 %. Jeder Schritt steht im Proxy-Log.' },
+      cbNote:'Geladen wird mit voller Leistung (maxInputPower), bis zendash bei 100 % stoppt. Solange die Kalibrierung läuft, schalten Zeitplan, Ladefenster und Entladeplan das Gerät nicht – danach gilt sofort wieder der Plan. Gezählt wird ab der letzten echten Vollladung, auch per Solar. Abbrechen: im Dashboard „Manuelles Laden“ beenden, neuer Versuch am nächsten Tag. Nach 12 Stunden ohne 100 % bricht der Proxy ab. Läuft gerade ein manuelles Laden, wartet die Kalibrierung, bis es endet. Voraussetzung: Watchdog an, Gerät überwacht (watch: true), Ladegrenze 100 %. Zum Sonnenuntergang ist der Akku nach einem Sonnentag meist am vollsten und braucht am wenigsten Netzstrom – dafür entlädt das Gerät am Abend nicht, solange es kalibriert. Jeder Schritt steht im Proxy-Log.' },
     en: { cbTitle:'Auto calibration', cbActive:'Auto calibration active',
       cbHint:'Charges a device from the grid to 100 % if it hasn’t been full for the chosen number of days. Runs independently of the schedule and takes precedence.',
-      cbStart:'Start from', cbSerLbl:'Several devices due', cbPar:'At the same time', cbSerial:'One after another',
+      cbStart:'Start from', cbSun:'at sunset', cbStartFix:'Without location from', cbSunAt:'Today from {t} (sunset at the Shelly’s location).', cbSunFix:'No location in the Shelly – starts from {t}.', cbSerLbl:'Several devices due', cbPar:'At the same time', cbSerial:'One after another',
       cbDays:'every {n} days', cbDaysAria:'Interval for {d}', cbOnAria:'Auto calibration for {d}',
       cbOff:'Off', cbRun:'Calibration running – charging to 100 % (since {t}{s})', cbSoc:', now {v} %',
       cbLast:'last full {d}', cbNever:'never recorded full – counted from switching on', cbDue:'due {d}',
       cbDueNow:'due – starts from {t}', cbTried:'already tried today – next try tomorrow from {t}',
       cbSocSet:'not possible: charge limit on the device (socSet) {v} % instead of 100 %', cbDirty:'Applied after saving.',
       cbErrStart:'Enter a start time (HH:MM).', stCalib:'Calibration running – schedules paused',
-      cbNote:'Charging uses full power (maxInputPower) until zendash stops at 100 %. While calibration runs, the schedule, charge windows and discharge plan leave the device alone – afterwards the schedule applies again right away. The count starts at the last real full charge, solar included. To cancel: stop “Manual charging” in the dashboard; next try the following day. After 12 hours without 100 % the proxy cancels. If manual charging is running, calibration waits until it ends. Requires: watchdog on, device monitored (watch: true), charge limit 100 %. Every step is in the proxy log.' },
+      cbNote:'Charging uses full power (maxInputPower) until zendash stops at 100 %. While calibration runs, the schedule, charge windows and discharge plan leave the device alone – afterwards the schedule applies again right away. The count starts at the last real full charge, solar included. To cancel: stop “Manual charging” in the dashboard; next try the following day. After 12 hours without 100 % the proxy cancels. If manual charging is running, calibration waits until it ends. Requires: watchdog on, device monitored (watch: true), charge limit 100 %. At sunset the battery is usually fullest after a sunny day and needs the least grid power – but the device does not discharge in the evening while it calibrates. Every step is in the proxy log.' },
     fr: { cbTitle:'Calibrage automatique', cbActive:'Calibrage automatique actif',
       cbHint:'Charge un appareil sur le réseau jusqu’à 100 % s’il n’a pas été plein depuis le nombre de jours choisi. Fonctionne indépendamment du planning et a la priorité.',
-      cbStart:'Début à partir de', cbSerLbl:'Plusieurs appareils à calibrer', cbPar:'En même temps', cbSerial:'L’un après l’autre',
+      cbStart:'Début à partir de', cbSun:'au coucher du soleil', cbStartFix:'Sans position, à partir de', cbSunAt:'Aujourd’hui à partir de {t} (coucher du soleil à la position du Shelly).', cbSunFix:'Pas de position dans le Shelly – début à partir de {t}.', cbSerLbl:'Plusieurs appareils à calibrer', cbPar:'En même temps', cbSerial:'L’un après l’autre',
       cbDays:'tous les {n} jours', cbDaysAria:'Intervalle pour {d}', cbOnAria:'Calibrage automatique pour {d}',
       cbOff:'Arrêt', cbRun:'Calibrage en cours – charge jusqu’à 100 % (depuis {t}{s})', cbSoc:', maintenant {v} %',
       cbLast:'plein le {d}', cbNever:'jamais plein enregistré – compté depuis l’activation', cbDue:'prévu le {d}',
       cbDueNow:'à faire – début à partir de {t}', cbTried:'déjà essayé aujourd’hui – nouvel essai demain à partir de {t}',
       cbSocSet:'impossible : limite de charge de l’appareil (socSet) {v} % au lieu de 100 %', cbDirty:'Appliqué après l’enregistrement.',
       cbErrStart:'Indique une heure de début (HH:MM).', stCalib:'Calibrage en cours – plannings en pause',
-      cbNote:'La charge se fait à pleine puissance (maxInputPower) jusqu’à ce que zendash s’arrête à 100 %. Pendant le calibrage, le planning, les plages de charge et le plan de décharge ne commutent pas l’appareil – ensuite le planning s’applique à nouveau aussitôt. Le décompte part de la dernière vraie charge complète, solaire compris. Pour annuler : arrêter la « Charge manuelle » dans le tableau de bord, nouvel essai le lendemain. Après 12 heures sans 100 %, le proxy annule. Si une charge manuelle est en cours, le calibrage attend qu’elle se termine. Conditions : watchdog actif, appareil surveillé (watch: true), limite de charge 100 %. Chaque étape figure dans le journal du proxy.' }
+      cbNote:'La charge se fait à pleine puissance (maxInputPower) jusqu’à ce que zendash s’arrête à 100 %. Pendant le calibrage, le planning, les plages de charge et le plan de décharge ne commutent pas l’appareil – ensuite le planning s’applique à nouveau aussitôt. Le décompte part de la dernière vraie charge complète, solaire compris. Pour annuler : arrêter la « Charge manuelle » dans le tableau de bord, nouvel essai le lendemain. Après 12 heures sans 100 %, le proxy annule. Si une charge manuelle est en cours, le calibrage attend qu’elle se termine. Conditions : watchdog actif, appareil surveillé (watch: true), limite de charge 100 %. Au coucher du soleil, la batterie est en général la plus pleine après une journée ensoleillée et demande le moins d’électricité du réseau – en revanche, l’appareil ne se décharge pas le soir tant qu’il calibre. Chaque étape figure dans le journal du proxy.' }
   };
   var TK = {
     de: { ckTitle:'Kälte-Weckruf (experimentell)', ckActive:'Kälte-Weckruf aktiv',
@@ -3358,7 +3405,7 @@ _PAGE = r"""<!DOCTYPE html>
     $('msNote').textContent = rng + ' ' + t('msRule');
   }
   // ---- Auto-Kalibrierung (ab 6.7.0) ----
-  function cbDefault(){ return { enabled:false, start:'01:00', serial:false, devices:[] }; }
+  function cbDefault(){ return { enabled:false, start:'01:00', sun:false, serial:false, devices:[] }; }
   function cbDev(id){
     if (!plan.calib) plan.calib = cbDefault();
     for (var k = 0; k < plan.calib.devices.length; k++) if (plan.calib.devices[k].id === id) return plan.calib.devices[k];
@@ -3374,7 +3421,8 @@ _PAGE = r"""<!DOCTYPE html>
     if (typeof st.socSet === 'number' && st.socSet < 100) return ['dev-state st-warn', t('cbSocSet', { v:st.socSet })];
     var last = st.lastFull ? t('cbLast', { d:dmy(st.lastFull) }) : t('cbNever');
     var today = S && S.today, due = st.due;
-    if (due && today && due <= today) return ['dev-state st-pause', last + ' · ' + (st.triedToday ? t('cbTried', { t:cb.start }) : t('cbDueNow', { t:cb.start }))];
+    var at = (S && S.calib && S.calib.startAt) || cb.start;
+    if (due && today && due <= today) return ['dev-state st-pause', last + ' · ' + (st.triedToday ? t('cbTried', { t:at }) : t('cbDueNow', { t:at }))];
     return ['dev-state st-ok', last + (due ? ' · ' + t('cbDue', { d:dmy(due) }) : '')];
   }
   function renderCalib(){
@@ -3383,6 +3431,11 @@ _PAGE = r"""<!DOCTYPE html>
     $('cbSw').setAttribute('aria-checked', String(!!cb.enabled));
     $('cbOpts').hidden = !cb.enabled;
     if (document.activeElement !== $('cbStart')) $('cbStart').value = cb.start;
+    $('cbSun').checked = !!cb.sun;
+    $('cbStartLbl').textContent = t(cb.sun ? 'cbStartFix' : 'cbStart');
+    var sc = S && S.calib, si = '';
+    if (cb.sun && !dirty && sc && sc.sun && sc.startAt) si = t(sc.startBySun ? 'cbSunAt' : 'cbSunFix', { t:sc.startAt });
+    $('cbSunInfo').textContent = si;
     document.querySelectorAll('#cbSer [data-ser]').forEach(function(b){ b.setAttribute('aria-checked', String((b.getAttribute('data-ser') === '1') === !!cb.serial)); });
     var box = $('cbDevs');
     if (box.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;
@@ -3484,6 +3537,7 @@ _PAGE = r"""<!DOCTYPE html>
     $('msErr').textContent = ''; setDirty(true); renderMinSoc();
   });
   $('cbSw').addEventListener('click', function(){ if (!plan) return; if (!plan.calib) plan.calib = cbDefault(); plan.calib.enabled = !plan.calib.enabled; $('cbErr').textContent = ''; setDirty(true); render(); });
+  $('cbSun').addEventListener('change', function(e){ if (!plan) return; if (!plan.calib) plan.calib = cbDefault(); plan.calib.sun = e.target.checked; $('cbErr').textContent = ''; setDirty(true); render(); });
   $('cbStart').addEventListener('input', function(e){ if (!plan) return; if (!plan.calib) plan.calib = cbDefault(); plan.calib.start = e.target.value; $('cbErr').textContent = ''; setDirty(true); });
   $('cbSer').addEventListener('click', function(e){
     var b = e.target.closest('[data-ser]'); if (!b || !plan) return;

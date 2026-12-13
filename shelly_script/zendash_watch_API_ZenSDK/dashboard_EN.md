@@ -186,9 +186,10 @@ Open via **View → Schedule**, key **Z** or `http://<proxy-address>:8000/zeitpl
 
 **Auto calibration** (from 6.7.0):
 
-- Own section on `/zeitplan`: switch, **start from** (time), with several devices due **at the same time** or **one after another**, and per device a switch and the interval **5 to 29 days**.
+- Own section on `/zeitplan`: switch, **start from** (time, from 7.7.0 optionally **at sunset**), with several devices due **at the same time** or **one after another**, and per device a switch and the interval **5 to 29 days**.
 - A device is **due** when it hasn't really been at 100 % for that interval (`lastFull` from zendash; a full charge from solar counts too). Without a recorded full charge the proxy counts from switching on. The page shows "last full" and "due" per device.
 - On the due day, from the start time, the proxy charges the device from the grid at full power (`maxInputPower`) until zendash stops at 100 %. If the proxy isn't running at the start time, it starts later the same day.
+- **At sunset** (tick box below "start from", from 7.7.0): starts from sunset at the Shelly's location, like the daily check of the reserve (minSoc). If the Shelly has no location, the set time is used instead; `/zeitplan` shows which time applies today. Advantage: after a sunny day the battery is usually fullest in the evening and needs the least grid power. Drawback: while calibrating, the device does not discharge in the evening.
 - **Precedence:** while calibration runs, the device doesn't exist for the schedule, charge windows and discharge plan – like an excluded device. If a charge window is charging, calibration takes over without a break and charges at full power to 100 %. Afterwards whatever the schedule says for that time applies right away. Calibration also runs with the schedule switched off.
 - **Dashboard:** the device card clearly shows "Calibration running – charging to 100 % (since …)", `/zeitplan` shows "Calibration running – schedules paused".
 - **Cancel:** stop "Manual charging" in the dashboard. Next try the following day from the start time. After 12 hours without 100 % the proxy cancels by itself.

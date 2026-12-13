@@ -188,9 +188,10 @@ Betriebsart je Fenster:
 
 **Auto-Kalibrierung** (ab 6.7.0):
 
-- Eigener Abschnitt auf `/zeitplan`: Schalter, **Start ab** (Uhrzeit), bei mehreren fälligen Geräten **gleichzeitig** oder **nacheinander**, je Gerät ein Schalter und der Abstand **5 bis 29 Tage**.
+- Eigener Abschnitt auf `/zeitplan`: Schalter, **Start ab** (Uhrzeit, ab 7.7.0 wahlweise **zum Sonnenuntergang**), bei mehreren fälligen Geräten **gleichzeitig** oder **nacheinander**, je Gerät ein Schalter und der Abstand **5 bis 29 Tage**.
 - **Fällig** ist ein Gerät, wenn es seit dem Abstand nicht mehr wirklich bei 100 % war (`lastFull` aus zendash, auch eine Vollladung per Solar zählt). Ohne erfasste Vollladung zählt der Proxy ab dem Einschalten. Die Seite zeigt je Gerät „zuletzt voll“ und „fällig am“.
 - Am Tag der Fälligkeit ab der Startzeit lädt der Proxy das Gerät aus dem Netz mit voller Leistung (`maxInputPower`), bis zendash bei 100 % selbst stoppt. Läuft der Proxy zur Startzeit nicht, startet er später am selben Tag.
+- **Zum Sonnenuntergang** (Häkchen unter „Start ab“, ab 7.7.0): Start ab dem Sonnenuntergang am Standort des Shellys, wie beim täglichen Abgleich der Reserve (minSoc). Kennt der Shelly keinen Standort, gilt die eingestellte Uhrzeit als Ersatz; `/zeitplan` zeigt, welche Zeit heute gilt. Vorteil: Nach einem Sonnentag ist der Akku am Abend meist am vollsten und braucht am wenigsten Netzstrom. Nachteil: Solange kalibriert wird, entlädt das Gerät am Abend nicht.
 - **Vorrang:** Solange die Kalibrierung läuft, ist das Gerät für Zeitplan, Ladefenster und Entladeplan nicht vorhanden – wie ein ausgenommenes Gerät. Lädt ein Ladefenster gerade, übernimmt die Kalibrierung ohne Unterbrechung und lädt mit voller Leistung bis 100 %. Danach gilt sofort wieder, was der Plan für diese Zeit vorsieht. Die Kalibrierung läuft auch bei ausgeschaltetem Zeitplan.
 - **Dashboard:** Auf der Gerätekarte steht deutlich „Kalibrierung läuft – lädt auf 100 % (seit …)“, auf `/zeitplan` „Kalibrierung läuft – Pläne pausiert“.
 - **Abbrechen:** im Dashboard „Manuelles Laden“ beenden. Neuer Versuch am nächsten Tag ab der Startzeit. Nach 12 Stunden ohne 100 % bricht der Proxy selbst ab.
