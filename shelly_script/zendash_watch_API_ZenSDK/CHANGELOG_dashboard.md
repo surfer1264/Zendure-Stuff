@@ -8,6 +8,17 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 7.7.1
+
+**Ziel:** Die Diagnose zeigt, ob der Shelly einen Standort hat.
+
+- **Selbstcheck:** neuer Hinweis „Kein Standort im Shelly – Sonnenauf- und -untergang nach Ersatzzeiten“, nur wenn eine Funktion ihn braucht (Reserve, Auto-Kalibrierung zum Sonnenuntergang, Kälte-Weckruf). Der Text nennt die betroffenen Funktionen und wo man den Standort im Shelly einträgt. DE/EN/FR.
+- **Diagnosepaket:** Im Abschnitt „Zeitplan“ steht „Standort im Shelly: vorhanden / fehlt / unbekannt (Shelly nicht erreichbar)“ und die heutigen Sonnenzeiten mit Herkunft (aus dem Standort oder Ersatzzeiten). Die Koordinaten selbst stehen nicht drin.
+- Die Diagnose fragt den Standort neu, wenn der Proxy sich „kein Standort“ gemerkt hat. Ein eben im Shelly eingetragener Standort gilt damit sofort, bisher erst nach bis zu 24 Stunden.
+- Home-Assistant-App 7.7.1.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 7.7.0
 
 **Ziel:** Die Auto-Kalibrierung kann zum Sonnenuntergang starten statt zu einer festen Uhrzeit.

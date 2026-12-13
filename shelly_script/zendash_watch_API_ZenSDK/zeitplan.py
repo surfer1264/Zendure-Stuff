@@ -131,7 +131,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "7.7.0"
+VERSION = "7.7.1"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -1602,6 +1602,20 @@ def _sunset_loc(today):
             _ms["sun"] = (today, m)
             return m
     return None
+
+
+def sun_info(loc, today=None):
+    """Sonnenzeiten heute fuer die Diagnose (ab 7.7.1): {"rise", "set" (HH:MM),
+    "fromLocation"}. Ohne Standort bzw. bei Polartag/-nacht die Ersatzzeiten."""
+    today = today or _now()[2].date()
+    loc = loc or {}
+    lat, lon = _num(loc.get("lat")), _num(loc.get("lon"))
+    a = b = None
+    if lat is not None and lon is not None:
+        a, b = sun_minute(today, lat, lon, True), sun_minute(today, lat, lon)
+    if a is None or b is None:
+        return {"rise": _fmt(COLD_SUNRISE_FALLBACK_MIN), "set": _fmt(SUNSET_FALLBACK_MIN), "fromLocation": False}
+    return {"rise": _fmt(a), "set": _fmt(b), "fromLocation": True}
 
 
 def _sunset_today(today):
