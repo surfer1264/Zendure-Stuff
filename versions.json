@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-13T16:36:42Z",
+  "generated": "2026-12-13T16:58:06Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -349,18 +349,27 @@
     },
     "zdmc-configurator": {
       "kind": "app",
-      "version": "3.4.2",
+      "version": "3.4.3",
       "file": "shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/3ce849eeb76c581ea1a2acb04f36eabd6d94ac5d/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/f34b288235956b2db21f572aaacd90f69bfe3b65/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
       "changes": [
-        "**Shelly-Scripte immer dabei:** `Controller/zerooutput_multi_kvs_mini.js` und `zendash_watch_API_ZenSDK/zendash_watch_mini.js` werden bei jeder Installation mit entpackt, ohne Auswahl auf der Seite. Es sind die minifizierten Fassungen ohne eigene Einstellungen; zum Anpassen von Hand den CONFIG-Block ausfüllen. Fertig konfigurierte Scripte erzeugt und lädt weiter der Configurator.",
-        "Bei jeder Installation werden sie durch die aktuelle Version ersetzt. Die Ergebnisseite nennt beide Dateien.",
-        "Paket: Teile mit dem Kennzeichen „immer“ entpackt der Helfer ab 3.4.2 ohne Auswahl. Ältere Helfer lassen sie aus."
+        "**Neue Start-Datei `start_auto_update`** im Zielordner (Windows `.cmd`, Mac `.command`, Linux `.sh`), angelegt mit dem Teil Configurator. Sie startet `auto_update.py --suite` mit dem gefundenen Python, weitere Optionen werden angehängt (z. B. `--ctrl`, `--zdw`, `--pruefen`).",
+        "**Windows:** Beim Doppelklick wartet das Fenster am Ende auf eine Taste. Mit `/auto` als erstem Parameter wartet es nicht und gibt den Exit-Code von `auto_update.py` weiter – für die Aufgabenplanung, die sonst am Tastendruck hängen bliebe.",
+        "Die Ergebnisseite der Installation zeigt die Datei als „Auto-Update (Shellys und Installation)“ mit Kopierknopf und Hinweis auf `/auto` bzw. cron. DE/EN/FR."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "3.4.2",
+          "changes": [
+            "**Shelly-Scripte immer dabei:** `Controller/zerooutput_multi_kvs_mini.js` und `zendash_watch_API_ZenSDK/zendash_watch_mini.js` werden bei jeder Installation mit entpackt, ohne Auswahl auf der Seite. Es sind die minifizierten Fassungen ohne eigene Einstellungen; zum Anpassen von Hand den CONFIG-Block ausfüllen. Fertig konfigurierte Scripte erzeugt und lädt weiter der Configurator.",
+            "Bei jeder Installation werden sie durch die aktuelle Version ersetzt. Die Ergebnisseite nennt beide Dateien.",
+            "Paket: Teile mit dem Kennzeichen „immer“ entpackt der Helfer ab 3.4.2 ohne Auswahl. Ältere Helfer lassen sie aus."
+          ],
+          "notice": null
+        },
         {
           "version": "3.4.1",
           "changes": [
@@ -437,14 +446,6 @@
             "Abschluss der 2.x-Reihe: Diese Version fasst alle Änderungen seit 2.0 zusammen und finalisiert die Entwicklung auf diesem Stand",
             "Einrichtung und Update: Neu konfigurieren oder Update mit übernommenen Einstellungen, Einlesen aus Text, Datei oder direkt vom Shelly, Regel-Intervall nach Geräteanzahl",
             "Helfer und Home-Assistant-App: Direkt-Upload mit Fortschrittsanzeige, passwortgeschützte Shellys, Log aufzeichnen, Downloads im Startdialog"
-          ],
-          "notice": null
-        },
-        {
-          "version": "2.9.4",
-          "changes": [
-            "Configurator: Das Regel-Intervall (`interval`) steht im Ergebnis-Schritt immer als eigener Bereich, nicht nur bei Abweichung. Er zeigt den eingestellten Wert und die Empfehlung (3000 ms + 500 ms je Gerät); ändern geht jederzeit (Empfehlung übernehmen oder eigener Wert ab 3000 ms). Weicht ein übernommener Wert ab, steht wie bisher der Hinweis mit „Beibehalten“ dabei",
-            "Configurator: Link „Spendier mir einen Kaffee“ ☕ (Ko-fi) im Startdialog"
           ],
           "notice": null
         }
