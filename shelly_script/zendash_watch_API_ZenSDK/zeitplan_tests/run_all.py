@@ -29,6 +29,7 @@ TESTS = [
     "test_calib.py",      # Auto-Kalibrierung (ab 6.7.0)
     "test_voltlock.py",   # Spannungssperre des Watchdogs (ab 6.8.0)
     "test_cold.py",       # Kaelte-Weckruf (ab 7.4.0)
+    "test_soclog.py",     # SoC-Aufzeichnung zum Sonnenuntergang (ab 7.8.0)
 ]
 
 

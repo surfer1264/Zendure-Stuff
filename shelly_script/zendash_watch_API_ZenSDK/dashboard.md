@@ -198,6 +198,7 @@ Betriebsart je Fenster:
 - **Nicht gestartet** wird bei Ladegrenze am Gerät (`socSet`) unter 100 %, ohne Watchdog bzw. ohne `watch: true` und bei schon vollem Akku. Läuft gerade ein manuelles Laden, wartet die Kalibrierung, bis es endet.
 - Der Zustand liegt in `zendure_calib_state.json`. Nach einem Proxy-Neustart setzt der Proxy eine laufende Kalibrierung fort (bzw. startet sie neu, wenn das Gerät zwischendurch aufgehört hat zu laden).
 - Jeder Schritt steht im Proxy-Protokoll, z. B. `[zeitplan] SF800: Kalibrierung faellig (zuletzt voll vor 14 Tagen) - aus dem Plan genommen, Laden mit 800 W` und `… Kalibrierung fertig (Akku voll nach 5 h 12 min) - zurueck im Plan`.
+- **SoC-Aufzeichnung** (ab 7.8.0): Der Proxy merkt sich je Gerät einmal am Tag zum Sonnenuntergang + 10 min den SoC und die Tage seit der letzten Vollladung, immer die letzten 30 Tage, für alle Geräte – auch ohne eingeschaltete Kalibrierung. Ohne Standort im Shelly gilt 18:10. Die Werte liegen in `zendure_calib_state.json` und stehen im Diagnosepaket. Sie steuern nichts, sondern dienen einer späteren Auswertung, wann sich eine Kalibrierung mit wenig Netzstrom lohnt.
 
 **Kälte-Weckruf** (experimentell, ab 7.4.0, braucht zendash 4.8.0):
 
@@ -422,7 +423,7 @@ Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an di
 **Erster Schritt: Diagnose** (ab 7.0.0) – in der Fußzeile des Dashboards neben „Hilfe“, oder direkt `http://<Proxy>:8000/diagnose`.
 
 - **Selbstcheck:** prüft Versionen (ab 7.1.0 mit zendash 4.7.1 auch die des Controllers und ob sein Script läuft), Erreichbarkeit des Shellys und der KVS, Geräte offline, Watchdog, Zeitplan, gesperrtes Entladen samt Grund, Zellen unter der Warn- und unter der Freigabeschwelle, Geräte und Akkupacks unter 5 °C, Fehler beim Zugriff und (ab 7.7.1) einen fehlenden Standort im Shelly, wenn Reserve, Kalibrierung zum Sonnenuntergang oder Kälte-Weckruf ihn brauchen. Rot = Fehler, gelb = Warnung, blau = Hinweis.
-- **Diagnose für den Support:** fasst Versionen, Befunde, Gerätewerte, Zeitplan (ab 7.7.1 mit „Standort vorhanden/fehlt“ und den heutigen Sonnenzeiten, ohne Koordinaten), `config_api`, `status_api`, (ab 7.2.0) Speicher, Fehler und Laufzeit von zendash- und Controller-Script und die letzten 300 Zeilen des Proxy-Protokolls in einer Textdatei zusammen. Adressen, Seriennummern, Schlüssel, Mailadressen und Benutzernamen in Pfaden werden ersetzt, Gerätenamen wahlweise auch. Vor dem Weitergeben lesen – die Seite zeigt den ganzen Text.
+- **Diagnose für den Support:** fasst Versionen, Befunde, Gerätewerte, Zeitplan (ab 7.7.1 mit „Standort vorhanden/fehlt“ und den heutigen Sonnenzeiten, ohne Koordinaten; ab 7.8.0 mit dem SoC zum Sonnenuntergang der letzten 30 Tage), `config_api`, `status_api`, (ab 7.2.0) Speicher, Fehler und Laufzeit von zendash- und Controller-Script und die letzten 300 Zeilen des Proxy-Protokolls in einer Textdatei zusammen. Adressen, Seriennummern, Schlüssel, Mailadressen und Benutzernamen in Pfaden werden ersetzt, Gerätenamen wahlweise auch. Vor dem Weitergeben lesen – die Seite zeigt den ganzen Text.
 - **Frage stellen:** öffnet eine neue Frage in den [GitHub-Diskussionen](https://github.com/surfer1264/Zendure-Stuff/discussions) mit Vorlage. Die Diagnosedatei dort anhängen.
 
 | Symptom | Lösung |

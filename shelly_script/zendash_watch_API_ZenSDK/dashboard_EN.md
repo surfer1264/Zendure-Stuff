@@ -196,6 +196,7 @@ Open via **View → Schedule**, key **Z** or `http://<proxy-address>:8000/zeitpl
 - **Not started** with a charge limit on the device (`socSet`) below 100 %, without watchdog or `watch: true`, and with a full battery. If manual charging is running, calibration waits until it ends.
 - The state is kept in `zendure_calib_state.json`. After a proxy restart a running calibration continues (or restarts if the device stopped charging in between).
 - Every step is in the proxy log, e.g. `[zeitplan] SF800: Kalibrierung faellig (zuletzt voll vor 14 Tagen) - aus dem Plan genommen, Laden mit 800 W` and `… Kalibrierung fertig (Akku voll nach 5 h 12 min) - zurueck im Plan`.
+- **SoC recording** (from 7.8.0): once a day at sunset + 10 min the proxy stores the SoC of every device and the days since the last full charge, always for the last 30 days – for all devices, even without calibration switched on. Without a location in the Shelly, 18:10 is used. The values are kept in `zendure_calib_state.json` and appear in the diagnostics. They control nothing; they are for a later evaluation of when a calibration needs little grid power.
 
 **Cold wake-up** (experimental, from 7.4.0, needs zendash 4.8.0):
 
@@ -420,7 +421,7 @@ All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant 
 **First step: diagnostics** (from 7.0.0) – in the dashboard footer next to "Help", or directly `http://<proxy>:8000/diagnose`.
 
 - **Self-check:** checks versions (from 7.1.0 with zendash 4.7.1 also the Controller's, and whether its script is running), reachability of the Shelly and the KVS, devices offline, watchdog, schedule, disabled discharging with its reason, cells below the warning and below the release threshold, devices and battery packs below 5 °C, access errors and (from 7.7.1) a missing location in the Shelly when the reserve, calibration at sunset or the cold wake-up needs it. Red = error, amber = warning, blue = note.
-- **Diagnostics for support:** collects versions, findings, device values, schedule (from 7.7.1 with "location present/missing" and today's sun times, without coordinates), `config_api`, `status_api`, (from 7.2.0) memory, errors and uptime of the zendash and Controller scripts and the last 300 lines of the proxy log in one text file. Addresses, serial numbers, keys, e-mail addresses and user names in paths are replaced, device names optionally too. Read it before passing it on – the page shows the full text.
+- **Diagnostics for support:** collects versions, findings, device values, schedule (from 7.7.1 with "location present/missing" and today's sun times, without coordinates; from 7.8.0 with the SoC at sunset for the last 30 days), `config_api`, `status_api`, (from 7.2.0) memory, errors and uptime of the zendash and Controller scripts and the last 300 lines of the proxy log in one text file. Addresses, serial numbers, keys, e-mail addresses and user names in paths are replaced, device names optionally too. Read it before passing it on – the page shows the full text.
 - **Ask a question:** opens a new question in the [GitHub discussions](https://github.com/surfer1264/Zendure-Stuff/discussions) with a template. Attach the diagnostics file there.
 
 | Symptom | Solution |

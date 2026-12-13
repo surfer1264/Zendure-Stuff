@@ -8,6 +8,20 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 7.8.0
+
+**Ziel:** Der Proxy sammelt den SoC zum Sonnenuntergang, damit sich später auswerten lässt, wann eine Kalibrierung mit wenig Netzstrom möglich ist.
+
+- **SoC-Aufzeichnung:** einmal am Tag zum Sonnenuntergang + 10 min je Gerät SoC, Tage seit der letzten Vollladung und ein Merker. Alle Geräte, unabhängig von Zeitplan und Kalibrierung. Ohne Standort im Shelly gilt 18:10 (Merker „Ersatzzeit“). Lief gerade Kalibrierung, Kälte-Weckruf oder manuelles Laden, ist der Wert markiert.
+- Immer die letzten 30 Tage: pro Tag höchstens ein Wert, ältere fallen weg. Lücken (Proxy aus, Gerät offline) bleiben Lücken; bis 30 min nach der Zeit wird nachgeholt.
+- Gespeichert in `zendure_calib_state.json` (übersteht einen Neustart), keine eigene Logdatei, keine täglichen Zeilen im Proxy-Log. Keine zusätzliche Last auf dem Shelly (gemerkter `status_api`-Stand).
+- **Diagnosepaket:** neuer Abschnitt „SoC zum Sonnenuntergang +10 min“ mit einer Zeile je Gerät und min/Median/max.
+- Steuert nichts – die Kalibrierung arbeitet unverändert.
+- Tests: neues `test_soclog.py`.
+- Home-Assistant-App 7.8.0.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 7.7.1
 
 **Ziel:** Die Diagnose zeigt, ob der Shelly einen Standort hat.

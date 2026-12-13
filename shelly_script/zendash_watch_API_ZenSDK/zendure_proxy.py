@@ -96,7 +96,7 @@ except ImportError:
 # ts_bridge.py und zeitplan.py tragen dieselbe Nummer als VERSION (ab
 # 6.2.2) - bei jeder neuen Version alle drei mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "7.7.1"
+APP_VERSION = "7.8.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1694,6 +1694,29 @@ def _diag_wann(zeit, tage):
     return "{} (in {} Tagen)".format(zeit, tage)
 
 
+def diag_soclog():
+    return zeitplan.soclog_data() if zeitplan is not None else {}
+
+
+def diag_soclog_zeile(rows):
+    """Eine Zeile je Geraet: "14.11. 54/d3, 15.11. 61/d4~ ... (n Werte, min 22, Median 47, max 91)"."""
+    if not rows:
+        return "noch keine Werte"
+    teile, gut = [], []
+    for datum, soc, tage, merker in rows:
+        merker = merker or ""
+        teile.append("{}.{}. {}/d{}{}{}".format(datum[8:10], datum[5:7], soc, "?" if tage is None else tage,
+                                                "~" if "e" in merker else "", "*" if "k" in merker else ""))
+        if "k" not in merker and isinstance(soc, (int, float)):
+            gut.append(soc)
+    zus = ""
+    if gut:
+        g = sorted(gut)
+        med = g[len(g) // 2] if len(g) % 2 else (g[len(g) // 2 - 1] + g[len(g) // 2]) / 2
+        zus = " ({} Werte, min {:g}, Median {:g}, max {:g})".format(len(g), g[0], med, g[-1])
+    return ", ".join(teile) + zus
+
+
 def diag_sammeln(namen_behalten=False):
     """Selbstcheck + Diagnosepaket. Gibt {"checks": [...], "report": text}."""
     checks = []
@@ -1957,6 +1980,18 @@ def diag_sammeln(namen_behalten=False):
                     "vorhanden" if sonne["fromLocation"] else
                     ("fehlt" if sonne["gelesen"] else "unbekannt (Shelly nicht erreichbar)"),
                     sonne["rise"], sonne["set"], "aus dem Standort" if sonne["fromLocation"] else "Ersatzzeiten"))
+        except Exception as e:
+            L.append("nicht lesbar: {}".format(e))
+    if zeitplan is not None and hasattr(zeitplan, "soclog_data"):
+        L.append("")
+        L.append("== SoC zum Sonnenuntergang +{} min (letzte {} Tage, ab 7.8.0) ==".format(
+            zeitplan.SOCLOG_OFFSET_MIN, zeitplan.SOCLOG_DAYS))
+        L.append("Je Tag: Datum SoC/Tage seit voll. ~ = Ersatzzeit (kein Standort), "
+                 "* = Kalibrierung/Weckruf/manuelles Laden lief (nicht in min/Median/max)")
+        try:
+            for i, rows in sorted(diag_soclog().items()):
+                d = next((x for x in devs if x.get("id") == i), {"id": i})
+                L.append("{}: {}".format(nm(d), diag_soclog_zeile(rows)))
         except Exception as e:
             L.append("nicht lesbar: {}".format(e))
     L.append("")

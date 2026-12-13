@@ -131,7 +131,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "7.7.1"
+VERSION = "7.8.0"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -190,6 +190,9 @@ SOC_GAP = 5            # Mindestabstand minSoc/maxSoc, wie im Regel-Script
 MINSOC_TRIES = 5       # Versuche je Geraet und Monatswechsel
 MINSOC_DEFAULT = [15] * 12
 SUNSET_FALLBACK_MIN = 18 * 60   # taeglicher Abgleich ohne Standort
+SOCLOG_OFFSET_MIN = 10          # SoC-Aufzeichnung: Sonnenuntergang + so viele Minuten (ab 7.8.0)
+SOCLOG_LATE_MIN = 30            # ... spaeter am Tag nicht mehr nachholen
+SOCLOG_DAYS = 30                # ... so viele Tage behalten
 MONTHS = ("Januar", "Februar", "Maerz", "April", "Mai", "Juni", "Juli",
           "August", "September", "Oktober", "November", "Dezember")
 
@@ -231,6 +234,7 @@ _cal = {
     "tried": {},            # id -> "JJJJ-MM-TT": heute schon gestartet/abgebrochen/gepruefte Huerde
     "act": {},              # id -> "JJJJ-MM-TT": eingeschaltet am (Zaehlbeginn ohne lastFull)
     "noted": {},            # id -> "JJJJ-MM-TT": "wartet" schon gemeldet (nur im Speicher)
+    "soc": {},              # id -> [[Datum, SoC, Tage seit voll, Merker], ...] (ab 7.8.0, SOCLOG_DAYS Tage)
 }
 
 # Kaelte-Weckruf (ab 7.4.0): run und days werden gespeichert
@@ -1785,6 +1789,10 @@ def _cal_load():
             for k, v in (data.get(name) or {}).items():
                 if isinstance(v, str) and re.match(r"^\d{4}-\d{2}-\d{2}$", v):
                     _cal[name][int(k)] = v
+        for k, rows in (data.get("soc") or {}).items():
+            if isinstance(rows, list):
+                _cal["soc"][int(k)] = [r for r in rows if isinstance(r, list) and len(r) == 4
+                                       and isinstance(r[0], str) and re.match(r"^\d{4}-\d{2}-\d{2}$", r[0])]
     except FileNotFoundError:
         pass
     except (OSError, ValueError, AttributeError, TypeError) as e:
@@ -1799,7 +1807,8 @@ def _cal_save():
             run[str(i)]["calib"] = True
         data = {"run": run,
                 "tried": {str(i): v for i, v in _cal["tried"].items()},
-                "act": {str(i): v for i, v in _cal["act"].items()}}
+                "act": {str(i): v for i, v in _cal["act"].items()},
+                "soc": {str(i): v for i, v in _cal["soc"].items()}}
         tmp = _cal_path() + ".tmp"
         with open(tmp, "w", encoding="utf-8") as fh:
             json.dump(data, fh, indent=1)
@@ -2077,6 +2086,75 @@ def calib_tick():
                 r["tries"] = 0
         if kind == "stop":
             _note(calib_note(cfg, cb, i, "stopped", ""))
+
+
+# ---------------------------------------------------------------
+# SoC-Aufzeichnung (ab 7.8.0)
+# ---------------------------------------------------------------
+# Je Geraet einmal am Tag zum Sonnenuntergang + SOCLOG_OFFSET_MIN der SoC,
+# dazu die Tage seit der letzten Vollladung (lastFull) und ein Merker:
+# "e" = Ersatzzeit (kein Standort), "k" = Kalibrierung, Kaelte-Weckruf oder
+# manuelles Laden lief (SoC verfaelscht). Nur Aufzeichnung fuer eine spaetere
+# Auswertung (Diagnose), steuert nichts. Liegt in CALIB_FILE, behalten werden
+# SOCLOG_DAYS Tage; Luecken (Proxy aus, Geraet offline) bleiben Luecken.
+def soclog_add(rows, today, soc, days, flag):
+    """Wert von heute eintragen (hoechstens einer je Tag), Altes kuerzen."""
+    tiso = today.isoformat()
+    first = (today - datetime.timedelta(days=SOCLOG_DAYS - 1)).isoformat()
+    out = [r for r in rows if first <= r[0] < tiso]
+    out.append([tiso, soc, days, flag])
+    return out
+
+
+def soclog_tick():
+    """Ein Durchlauf der SoC-Aufzeichnung, nach calib_tick() im selben Thread."""
+    _d, minute, now = _now()
+    today = now.date()
+    tiso = today.isoformat()
+    if minute < 12 * 60:
+        return                                       # Sonnenuntergang nie vor Mittag: kein Netz noetig
+    with _lock:
+        if _cal.get("soc_day") == tiso:
+            return
+    sun = _sunset_loc(today)                         # ausserhalb des Locks (evtl. Netz)
+    at = (sun if sun is not None else SUNSET_FALLBACK_MIN) + SOCLOG_OFFSET_MIN
+    if minute < at:
+        return
+    if minute > at + SOCLOG_LATE_MIN:
+        with _lock:
+            _cal["soc_day"] = tiso                   # verpasst: heute keine Werte
+        return
+    try:
+        cfg = _config()
+        status = _status()
+    except Exception:
+        return                                       # naechster Takt
+    hubs = {h.get("id"): h for h in ((status or {}).get("hubs") or []) if isinstance(h, dict)}
+    with _lock:
+        busy = set(_cal["run"]) | set(_cold["run"])
+        n = 0
+        for d in cfg.get("devices") or []:
+            i = d.get("id")
+            hub = hubs.get(i) or {}
+            s = _soc(hub)
+            if not isinstance(i, int) or hub.get("online") is False or s is None:
+                continue
+            rows = _cal["soc"].get(i) or []
+            if rows and rows[-1][0] == tiso:
+                continue                             # nach Neustart schon erfasst
+            lf = _lf_date(d.get("lastFull"))
+            flag = ("" if sun is not None else "e") + ("k" if i in busy or _manual(d) else "")
+            _cal["soc"][i] = soclog_add(rows, today, s, (today - lf).days if lf else None, flag)
+            n += 1
+        _cal["soc_day"] = tiso
+    if n:
+        _cal_save()
+
+
+def soclog_data():
+    """{id: [[Datum, SoC, Tage seit voll, Merker], ...]} fuer die Diagnose."""
+    with _lock:
+        return {i: [list(r) for r in rows] for i, rows in _cal["soc"].items()}
 
 
 def calib_note(cfg, cb, i, kind, info):
@@ -2538,6 +2616,10 @@ def _loop(stop):
             cold_tick()
         except Exception as e:
             _err("Fehler im Kaelte-Weckruf: {}".format(e))
+        try:
+            soclog_tick()
+        except Exception as e:
+            _err("Fehler in der SoC-Aufzeichnung: {}".format(e))
         try:
             tick()
         except Exception as e:                       # nie den Thread verlieren
