@@ -2,6 +2,14 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 7.6.0.0
+
+- Dashboard: in „Technische Details“ je Akkupack Temperatur und schwächste Zelle (siehe Changelog Dashboard und Proxy 7.6.0, braucht zendash 4.9.0)
+
+## 7.5.1.0
+
+- Zeitplan: Kälte-Weckruf zeigt bei der Kältewarnung die Temperatur des kühlsten Akkupacks, der Beginn heißt jetzt „Kickstart“ (siehe Changelog Dashboard und Proxy 7.5.1)
+
 ## 7.5.0.0
 
 - Zeitplan: Beim Kälte-Weckruf ist der früheste Start nach Sonnenaufgang einstellbar, Vorgabe 60 min wie bisher (siehe Changelog Dashboard und Proxy 7.5.0)

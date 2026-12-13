@@ -92,7 +92,7 @@ La bascule **Appareils | Flux d'énergie** change de vue. Le bouton rond **Déta
 | **Remarques** | seulement les écarts : pleine ou vide bloquée, `socSet`/`minSoc` différents, export interdit, décharge bloquée, charge manuelle active. Sinon « Aucune remarque ». À partir de 6.8.0 avec zendash 4.7.0, la raison s'affiche : « décharge désactivée · blocage tension / planning / à la main / externe (p. ex. Home Assistant) ». Si la cellule la plus faible passe sous le seuil d'alerte du watchdog (`minVoltWarn`), « cellule sous le seuil d'alerte » s'affiche en rouge, même si la décharge est autorisée |
 | **Planning** | seulement avec un [planning](#planning) actif : état et prochain changement, p. ex. « Planning · bloqué jusqu'à 17:00 », en dessous une barre pour aujourd'hui (turquoise = injection zéro, orange = décharge fixe, bleu = charge, trait rouge = maintenant). Un appui ouvre le planning |
 | **Réglages** | onglets **Régulation · Hors réseau · Charge**, seulement déverrouillé. « Hors réseau » seulement pour les appareils avec sortie hors réseau. Après le chargement de la page et après le déverrouillage, chaque carte est sur « Régulation » ; les brouillons non appliqués sont abandonnés |
-| **Détails techniques** | valeurs brutes, seulement avec **Détails** |
+| **Détails techniques** | valeurs brutes, seulement avec **Détails**. À partir de zendash_watch 4.9.0, aussi par pack « Batterie 1 », « Batterie 2 » … : valeur la plus chaude et cellule la plus faible |
 
 ### Flux d'énergie
 
@@ -200,7 +200,7 @@ Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du
 
 - **Expérimental :** pas encore testé sur un appareil réel par temps de gel. Reste à voir si les 50 W par défaut suffisent. À surveiller au début.
 - **Utilité :** certains appareils, observé sur le SolarFlow 2400 Pro, n'acceptent pas de solaire en protection contre le froid et ne chauffent donc pas non plus. Une courte charge sur le réseau réveille le chauffage et le solaire. Les appareils qui chauffent d'eux-mêmes dès le premier soleil n'en ont pas besoin.
-- Section dédiée sur `/zeitplan`, **arrêtée par défaut** : interrupteur, puissance de charge (50 W par défaut), durée maximale (4 h par défaut), début après le lever du soleil (0 à 60 min, 60 par défaut, à partir de 7.5.0) et un interrupteur par appareil. Fonctionne aussi planning arrêté.
+- Section dédiée sur `/zeitplan`, **arrêtée par défaut** : interrupteur, puissance de charge (50 W par défaut), durée maximale (4 h par défaut), kickstart après le lever du soleil (0 à 60 min, 60 par défaut, à partir de 7.5.0) et un interrupteur par appareil. Fonctionne aussi planning arrêté.
 - **Début :** quand l'appareil est en protection contre le froid (`is_error` = 1 et pack le plus froid sous 10 °C, comme pour le flocon), au plus tôt après le délai réglé suivant le lever du soleil et seulement jusqu'au coucher. Sans position dans le Shelly, le délai compte à partir de 08:00 (donc 09:00 par défaut), fin à 18:00.
 - **Fin :** quand l'erreur et le chauffage sont absents depuis 2 min sans interruption, au plus tard après la durée maximale. Si la protection est encore active, un deuxième réveil suit après 30 min. Jamais plus de deux par appareil et par jour.
 - **Priorité :** pendant ce temps, aucun planning ne commute l'appareil et il n'injecte rien dans la maison, pas même le solaire. Ensuite, le planning s'applique à nouveau aussitôt.

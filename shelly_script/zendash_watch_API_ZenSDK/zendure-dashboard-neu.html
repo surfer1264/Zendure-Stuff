@@ -1237,7 +1237,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "7.5.0";
+  const APP_VERSION = "7.6.0";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -1720,7 +1720,7 @@
     chipOff: 'Aus', chipMax: 'Max',
     ogOff: 'Aus', ogOn: 'Ein', ogEco: 'Öko', ogOffDesc: 'Steckdose stromlos', ogOnDesc: 'Dauerhaft eingeschaltet', ogEcoDesc: 'Soll sich bei Leerlauf selbst abschalten',
     ogHw: 'Am Gerät: {m}', ogNoKvs: 'noch nicht in der KVS – das Regel-Script ändert am Gerät nichts',
-    plainOg: 'Offgrid am Gerät {m}', flagOgDiff: 'abweichend, KVS {kvs}', techOg: 'Offgrid KVS / Gerät', techPackLow: 'Kühlstes Pack', frostOn: 'Kältewarnung', heatOn: 'Heizung an', heatOff: 'Heizung aus',
+    plainOg: 'Offgrid am Gerät {m}', flagOgDiff: 'abweichend, KVS {kvs}', techOg: 'Offgrid KVS / Gerät', techPackLow: 'Kühlstes Pack', techPack: 'Akku {n}', techPackSleep: 'schläft', frostOn: 'Kältewarnung', heatOn: 'Heizung an', heatOff: 'Heizung aus',
     diagLink: 'Diagnose', diagTitle: 'Selbstcheck und Diagnose für den Support',
     flagDischargeOff: 'Entladen gesperrt', byVolt: 'Spannungssperre', byPlan: 'Zeitplan', byDash: 'von Hand', byExt: 'extern (z. B. Home Assistant)',
     flagCellLow: 'Zelle unter Warnschwelle ({v} V < {w} V)', planVoltLock: 'Plan · Spannungssperre',
@@ -1760,7 +1760,7 @@
     chipOff: 'Off', chipMax: 'Max',
     ogOff: 'Off', ogOn: 'On', ogEco: 'Eco', ogOffDesc: 'Socket without power', ogOnDesc: 'Always on', ogEcoDesc: 'Should switch itself off when idle',
     ogHw: 'On device: {m}', ogNoKvs: 'not in the KVS yet – the control script leaves the device unchanged',
-    plainOg: 'Off-grid on device {m}', flagOgDiff: 'differs, KVS {kvs}', techOg: 'Off-grid KVS / device', techPackLow: 'Coolest pack', frostOn: 'cold warning', heatOn: 'heater on', heatOff: 'heater off',
+    plainOg: 'Off-grid on device {m}', flagOgDiff: 'differs, KVS {kvs}', techOg: 'Off-grid KVS / device', techPackLow: 'Coolest pack', techPack: 'Battery {n}', techPackSleep: 'asleep', frostOn: 'cold warning', heatOn: 'heater on', heatOff: 'heater off',
     diagLink: 'Diagnostics', diagTitle: 'Self-check and diagnostics for support',
     flagDischargeOff: 'discharge disabled', byVolt: 'voltage lock', byPlan: 'schedule', byDash: 'by hand', byExt: 'external (e.g. Home Assistant)',
     flagCellLow: 'cell below warning threshold ({v} V < {w} V)', planVoltLock: 'Schedule · voltage lock',
@@ -1800,7 +1800,7 @@
     chipOff: 'Arrêt', chipMax: 'Max',
     ogOff: 'Arrêt', ogOn: 'Marche', ogEco: 'Éco', ogOffDesc: 'Prise hors tension', ogOnDesc: 'Toujours allumée', ogEcoDesc: 'Devrait s’éteindre d’elle-même en l’absence de charge',
     ogHw: 'Sur l’appareil\u00a0: {m}', ogNoKvs: 'pas encore dans la KVS – le script de régulation ne modifie pas l’appareil',
-    plainOg: 'Hors réseau sur l’appareil {m}', flagOgDiff: 'différent, KVS {kvs}', techOg: 'Hors réseau KVS / appareil', techPackLow: 'Pack le plus frais', frostOn: 'alerte de froid', heatOn:'chauffage activé', heatOff: 'chauffage désactivé',
+    plainOg: 'Hors réseau sur l’appareil {m}', flagOgDiff: 'différent, KVS {kvs}', techOg: 'Hors réseau KVS / appareil', techPackLow: 'Pack le plus frais', techPack: 'Batterie {n}', techPackSleep: 'en veille', frostOn: 'alerte de froid', heatOn:'chauffage activé', heatOff: 'chauffage désactivé',
     diagLink: 'Diagnostic', diagTitle: 'Autocontrôle et diagnostic pour le support',
     flagDischargeOff: 'décharge désactivée', byVolt: 'blocage tension', byPlan: 'planning', byDash: 'à la main', byExt: 'externe (p. ex. Home Assistant)',
     flagCellLow: 'cellule sous le seuil d’alerte ({v}\u00a0V < {w}\u00a0V)', planVoltLock: 'Planning · blocage tension',
@@ -3673,7 +3673,7 @@
         minSocHw: null, minSocDiffKey: '', minSocDiffSince: 0,
         // ab Script 4.1.0: Offgrid-Modus aus der KVS (null = kein Key) und am Geraet
         gridOffMode: ogNum(d.gridOffMode), gridOffModeHw: null, ogDiffKey: '', ogDiffSince: 0,
-        heatState: null, packTempLow: null, isError: null,
+        heatState: null, packTempLow: null, isError: null, packs: null,
         watch: d.watch === true,
         lastFull: Number(d.lastFull || 0), showFullDate: false
       };
@@ -3965,6 +3965,8 @@
           d.packTempLow = (h.packTempLow === undefined) ? null : h.packTempLow;
           // ab Script 4.8.0
           d.isError = (h.isError === undefined) ? null : h.isError;
+          // ab Script 4.9.0: je Akkupack [maxTemp °C, minVol roh]
+          d.packs = Array.isArray(h.packs) ? h.packs : null;
           applyMinSocCeiling(d);
         } else {
           d.online = false;
@@ -4230,6 +4232,19 @@
     }
     if (hubs.some(function(h){ return h.packTempLow !== null; })) {
       rows.push([t('techPackLow'), d.packTempLow === null ? '–' : d.packTempLow + ' °C']);
+    }
+    // Je Akkupack waermster Wert und schwaechste Zelle (ab Script 4.9.0).
+    // Gleich viele Zeilen auf allen Karten: fehlende Packs mit "–".
+    const nPacks = hubs.reduce(function(m, h){ return Math.max(m, h.packs ? h.packs.length : 0); }, 0);
+    for (let i = 0; i < nPacks; i++){
+      const pk = d.packs && d.packs[i];
+      let txt = '–';
+      if (pk){
+        const temp = typeof pk[0] === 'number' ? pk[0] + ' °C' : '–';
+        const volt = typeof pk[1] !== 'number' ? '–' : (pk[1] > 0 ? fmtVolt(pk[1] / 100) + ' V' : t('techPackSleep'));
+        txt = temp + ' · ' + volt;
+      }
+      rows.push([t('techPack', { n: i + 1 }), txt]);
     }
     if (hubs.some(function(h){ return h.heatState !== null; })) {
       rows.push(['heatState', v(d.heatState) + (d.heatState === 1 ? ' · ' + t('heatOn') : (d.heatState === 0 ? ' · ' + t('heatOff') : ''))]);

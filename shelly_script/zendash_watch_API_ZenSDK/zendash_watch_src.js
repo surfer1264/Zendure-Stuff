@@ -28,7 +28,7 @@
 //                               gridReverse,pv,minVol,online,
 //                               home,gridIn,packIn,packOut,socSet,
 //                               minSocHw,temp,offGrid,gridOffModeHw,heatState,
-//                               packTempLow,isError}] }
+//                               packTempLow,isError,packs}] }
 //                      ?bg=wake: ein einzelner Poll (Cloud-Upload), ?bg=read: nur lesen
 //   GET kvs_set_api?data={"zdmc_...":wert} -> { success, written }
 //
@@ -48,7 +48,7 @@
 // Aenderungen je Version: CHANGELOG.md in diesem Ordner.
 // =====================================================================
 let SCRIPT_TYPE = "zdmc-zendash-watch";
-let VERSION = "4.8.0";
+let VERSION = "4.9.0";
 let CONFIG_SCHEMA = 1;
 let CONFIG = {
   // ------------------------------------------------------------------
@@ -1060,6 +1060,11 @@ function updateGridPowerStatus(callback) {
 //            Zelle kann also darunter liegen (seit 4.3.0).
 //            isError: Report is_error der Geraeteebene (1 = Fehlerzustand),
 //            null = Feld fehlt (seit 4.8.0).
+//            packs: je Akkupack [maxTemp in ganzen C, minVol roh], Reihenfolge
+//            wie packData, z. B. [[12,331],[11,330]]. Kompakt ohne Schluessel
+//            (spart Bytes in status_api), keine Seriennummern. Fehlender
+//            Wert = null, minVol 0 = Pack schlaeft. null = keine packData
+//            (seit 4.9.0).
 // WSTATE[i]- Zusatzfelder und Merker des Watchdogs.
 // Beide werden einmal angelegt und danach nur ueberschrieben - kein neues
 // Objekt je Poll.
@@ -1073,7 +1078,7 @@ for (let hi = 0; hi < CONFIG.devices.length; hi++) {
     gridReverse: null, pv: null, minVol: null, online: false,
     home: null, gridIn: null, packIn: null, packOut: null, socSet: null,
     minSocHw: null, temp: null, offGrid: null, gridOffModeHw: null,
-    heatState: null, packTempLow: null, isError: null
+    heatState: null, packTempLow: null, isError: null, packs: null
   };
   WSTATE[hi] = {
     hyperTemp: null,
@@ -1106,7 +1111,7 @@ function setHubOffline(index) {
   h.home = null; h.gridIn = null; h.packIn = null; h.packOut = null;
   h.socSet = null; h.minSocHw = null; h.temp = null; h.offGrid = null;
   h.gridOffModeHw = null; h.heatState = null; h.packTempLow = null;
-  h.isError = null;
+  h.isError = null; h.packs = null;
 }
 
 // Laeuft ueber alle Packs in packData (Array aus FLACHEN Objekten), jede
@@ -1122,12 +1127,14 @@ function scanPacks(index, body, checkVolt, logPacks) {
 
   hub.minVol = null;
   hub.packTempLow = null;
+  hub.packs = null;
 
   let p = jsonValuePos(body, "packData", 0, -1);
   if (p < 0 || body.charAt(p) !== "[") return logPacks ? "keine packData" : "";
   let arrEnd = body.indexOf("]", p);
   if (arrEnd < 0) return logPacks ? "packData unvollstaendig" : "";
   let packLog = "";
+  let packs = [];      // je Pack [maxTemp C, minVol roh] fuer status_api
 
   let pos = p + 1;
   let count = 0;
@@ -1181,9 +1188,13 @@ function scanPacks(index, body, checkVolt, logPacks) {
     if (mt !== null && mt > 0) {
       mt = Math.round((mt - 2731) / 10);
       if (hub.packTempLow === null || mt < hub.packTempLow) hub.packTempLow = mt;
+    } else {
+      mt = null;
     }
+    packs.push([mt, raw]);
     pos = objEnd + 1;
   }
+  if (count > 0) hub.packs = packs;
   return packLog;
 }
 

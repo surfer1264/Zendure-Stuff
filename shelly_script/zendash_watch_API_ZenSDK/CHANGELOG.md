@@ -8,6 +8,17 @@ Es gibt drei Changelogs:
 
 Ab Dashboard/Proxy 5.0.0 zählt das Script unabhängig von Dashboard und Proxy. Welche Script-Version das Dashboard mindestens braucht, steht in dessen Changelog. Bis 3.5.12 stand alles gemeinsam hier.
 
+## Changelog 4.9.0
+
+**Ziel:** Das Dashboard kann in den technischen Details jedes Akkupack einzeln zeigen.
+
+- **Neues API-Feld `packs`:** je Akkupack `[maxTemp, minVol]` in der Reihenfolge von `packData`, z. B. `[[14,321],[13,321]]`. `maxTemp` in ganzen °C, `minVol` als Rohwert (0,01 V), `0` = Pack schläft, fehlender Wert `null`. Kompakt ohne Schlüssel und ohne Seriennummern. `null`, wenn der Report keine `packData` hat oder das Gerät offline ist.
+- Die Werte liest `scanPacks()` ohnehin schon, es kommt keine weitere Auswertung des Reports dazu. `minVol` und `packTempLow` bleiben unverändert.
+- `status_api` wird je Pack etwa 10 Byte länger, das mini-Script 89 Byte.
+- Geprüft mit den echten Reports aus `CLAUDE.md` (SolarFlow 800 mit 2 Packs, 800 Pro mit 3 Packs, 2400 Pro mit 1 Pack, Report-Version 3 und 4) sowie schlafendem Pack und fehlendem `maxTemp`.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 4.8.0
 
 **Ziel:** Das Dashboard kann anzeigen, wenn ein Akku gefroren ist.

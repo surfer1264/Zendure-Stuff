@@ -70,7 +70,8 @@ Die Antwort ist in allen drei Fällen der zuletzt abgefragte Stand.
       "gridOffModeHw": 0,
       "heatState": 0,
       "packTempLow": 17,
-      "isError": 0
+      "isError": 0,
+      "packs": [[17, 325], [18, 326]]
     }
   ]
 }
@@ -100,6 +101,7 @@ Die Antwort ist in allen drei Fällen der zuletzt abgefragte Stand.
 | `gridOffModeHw` | Am Gerät eingestellter Offgrid-Modus (Report `gridOffMode`): `0` = EIN, `1` = Öko, `2` = AUS. Das Regel-Script schreibt nur Änderungen von `zdmc_dev{id}_gridOffMode` auf das Gerät; eine Änderung in der App wird erst über dieses Feld sichtbar |
 | `heatState` | Wert `heatState` aus dem Report des Geräts (nicht der Akkupacks), `1` = Heizung an, `0` = aus |
 | `packTempLow` | Kühlstes Pack in ganzen °C: der kleinste `maxTemp`-Wert aller Akkupacks. Die Packs melden nur ihren wärmsten Wert, die kälteste Zelle kann also darunter liegen; als Kälteschutz ist der Wert deshalb nicht geeignet. `null`, wenn kein Pack einen Wert meldet |
+| `packs` | Je Akkupack `[maxTemp, minVol]` in der Reihenfolge von `packData` (ab 4.9.0): `maxTemp` in ganzen °C wie bei `packTempLow`, `minVol` als Rohwert wie oben, `0` = Pack schläft. Fehlt ein Wert, steht `null`. Ohne Seriennummern. `null`, wenn der Report keine `packData` hat |
 | `isError` | Wert `is_error` aus dem Report des Geräts, `1` = Fehlerzustand, `0` = kein Fehler (ab 4.8.0). Zusammen mit `packTempLow` unter 10 °C zeigt das Dashboard eine Schneeflocke: Kälteschutz, ein Akku war unter 0 °C. Das Gerät hält den Fehler, bis die Akkus wieder warm sind |
 
 Liefert ein Gerät ein Feld nicht, steht dort `null`, ebenso bei einem Hub, der offline ist.

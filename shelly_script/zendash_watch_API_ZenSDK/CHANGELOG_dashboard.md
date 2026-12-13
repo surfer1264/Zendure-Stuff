@@ -8,6 +8,28 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 7.6.0
+
+**Ziel:** In den technischen Details steht jedes Akkupack einzeln.
+
+- **Neue Zeilen „Akku 1“, „Akku 2“ …** in „Technische Details“ (nur dort): wärmster Messwert und schwächste Zelle je Pack, z. B. „14 °C · 3,21 V“. Ein schlafendes Pack zeigt „schläft“. Hat ein Gerät weniger Packs als ein anderes, stehen bei ihm „–“, damit alle Karten gleich hoch bleiben. DE/EN/FR.
+- Braucht zendash_watch 4.9.0 (API-Feld `packs`). Mit einem älteren Script erscheinen die Zeilen nicht, sonst ändert sich nichts.
+- Proxy: nur die Versionsnummer.
+- Home-Assistant-App 7.6.0.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
+## Changelog 7.5.1
+
+**Ziel:** Die Zeile je Gerät beim Kälte-Weckruf auf `/zeitplan` ist verständlicher.
+
+- **Kältewarnung mit Temperatur:** Liegt der Kälteschutz an, steht jetzt das kühlste Akkupack dabei, z. B. „Kältewarnung (kühlstes Akkupack 0 °C) – heute kein Kickstart mehr (nach Sonnenuntergang)“. Bisher stand nur „Kältewarnung.“ und der Grund klein dahinter.
+- **„Kickstart“ statt „Start“:** Der Beginn eines Weckrufs heißt auf `/zeitplan` und in der Anleitung jetzt „Kickstart“ – im Feld „Kickstart nach Sonnenaufgang“, in den Wartegründen und im Hinweistext. DE/EN/FR.
+- An der Logik ändert sich nichts.
+- Home-Assistant-App 7.5.1.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 7.5.0
 
 **Ziel:** Der früheste Start des Kälte-Weckrufs lässt sich an den eigenen Standort anpassen.

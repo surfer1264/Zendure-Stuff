@@ -92,7 +92,7 @@ Der Umschalter **Geräte | Energiefluss** wechselt die Ansicht. Der runde Knopf 
 | **Hinweise** | nur Abweichungen: voll oder leer gesperrt, `socSet`/`minSoc` abweichend, Export verboten, Entladen gesperrt, manuelles Laden aktiv. Sonst „Keine Hinweise“. Ab 6.8.0 mit zendash 4.7.0 steht der Grund dabei: „Entladen gesperrt · Spannungssperre / Zeitplan / von Hand / extern (z. B. Home Assistant)“. Liegt die schwächste Zelle unter der Warnschwelle des Watchdogs (`minVoltWarn`), erscheint rot „Zelle unter Warnschwelle“, auch wenn Entladen erlaubt ist |
 | **Zeitplan** | nur bei aktivem [Zeitplan](#zeitplan): Zustand und nächster Wechsel, z. B. „Plan · gesperrt bis 17:00“, darunter eine Leiste für heute (türkis = Nulleinspeisung, orange = Entladen fix, blau = Laden, roter Strich = jetzt). Antippen öffnet den Zeitplan |
 | **Einstellungen** | Reiter **Regelung · Offgrid · Laden**, nur im entsperrten Zustand. „Offgrid“ nur bei Geräten mit Offgrid-Ausgang. Beim Laden der Seite und beim Entsperren steht jede Karte auf „Regelung“; nicht übernommene Entwürfe werden verworfen |
-| **Technische Details** | Rohwerte, nur mit **Details** |
+| **Technische Details** | Rohwerte, nur mit **Details**. Ab zendash_watch 4.9.0 auch je Akkupack „Akku 1“, „Akku 2“ …: wärmster Messwert und schwächste Zelle |
 
 ### Energiefluss
 
@@ -202,7 +202,7 @@ Betriebsart je Fenster:
 
 - **Experimentell:** An einem echten Gerät bei Frost noch nicht getestet. Ob die voreingestellten 50 W reichen, ist offen. Bitte am Anfang beobachten.
 - **Wofür:** Einige Geräte, beobachtet am SolarFlow 2400 Pro, nehmen im Kälteschutz keinen Solarstrom an und heizen deshalb auch nicht. Ein kurzes Laden aus dem Netz weckt Heizung und Solar. Geräte, die mit der ersten Sonne von selbst heizen, brauchen das nicht.
-- Eigener Abschnitt auf `/zeitplan`, **ab Werk aus**: Schalter, Ladeleistung (Vorgabe 50 W), Höchstdauer (Vorgabe 4 h), Start nach Sonnenaufgang (0 bis 60 min, Vorgabe 60, ab 7.5.0) und je Gerät ein Schalter. Läuft auch bei ausgeschaltetem Zeitplan.
+- Eigener Abschnitt auf `/zeitplan`, **ab Werk aus**: Schalter, Ladeleistung (Vorgabe 50 W), Höchstdauer (Vorgabe 4 h), Kickstart nach Sonnenaufgang (0 bis 60 min, Vorgabe 60, ab 7.5.0) und je Gerät ein Schalter. Läuft auch bei ausgeschaltetem Zeitplan.
 - **Start:** wenn das Gerät im Kälteschutz ist (`is_error` = 1 und kühlstes Akkupack unter 10 °C, wie bei der Schneeflocke), frühestens zur eingestellten Zeit nach Sonnenaufgang und nur bis Sonnenuntergang. Ohne Standort im Shelly zählt die Zeit ab 08:00 (mit der Vorgabe also ab 09:00), Schluss ist dann um 18:00.
 - **Ende:** wenn Fehler und Heizung 2 min durchgehend aus sind, spätestens nach der Höchstdauer. Liegt der Kälteschutz dann noch an, folgt nach 30 min ein zweiter Weckruf. Mehr als zwei je Gerät und Tag gibt es nicht.
 - **Vorrang:** Solange er läuft, schaltet kein Plan das Gerät, und es speist nichts ins Haus ein, auch keinen Solarstrom. Danach gilt sofort wieder der Plan.

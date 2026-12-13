@@ -92,7 +92,7 @@ The **Devices | Energy flow** switch changes the view. The round **Details** but
 | **Notices** | deviations only: full or empty blocked, `socSet`/`minSoc` differing, export blocked, discharge disabled (from 6.8.0 with zendash 4.7.0 with the reason: voltage lock / schedule / by hand / external, e.g. Home Assistant; a weakest cell below the watchdog warning threshold `minVoltWarn` shows in red as "cell below warning threshold", even if discharging is allowed), manual charging active. Otherwise "No notices" |
 | **Schedule** | only with an active [schedule](#schedule): state and next change, e.g. "Schedule · blocked until 17:00", below it a bar for today (teal = zero feed-in, orange = fixed discharge, blue = charge, red line = now). Tap opens the schedule |
 | **Settings** | tabs **Control · Off-grid · Charge**, only when unlocked. "Off-grid" only for devices with an off-grid output. After loading the page and after unlocking each card shows "Control"; drafts not applied are discarded |
-| **Technical details** | raw values, only with **Details** |
+| **Technical details** | raw values, only with **Details**. From zendash_watch 4.9.0 also per battery pack "Battery 1", "Battery 2" …: warmest reading and weakest cell |
 
 ### Energy flow
 
@@ -200,7 +200,7 @@ Open via **View → Schedule**, key **Z** or `http://<proxy-address>:8000/zeitpl
 
 - **Experimental:** not yet tested on a real device in frost. Whether the default 50 W is enough is still open. Please keep an eye on it at first.
 - **What for:** some devices, observed on the SolarFlow 2400 Pro, accept no solar power in cold protection and therefore don't heat either. A short charge from the grid wakes heater and solar. Devices that start heating by themselves with the first sun don't need it.
-- Own section on `/zeitplan`, **off by default**: switch, charging power (default 50 W), maximum duration (default 4 h), start after sunrise (0 to 60 min, default 60, from 7.5.0) and a switch per device. Also runs with the schedule switched off.
+- Own section on `/zeitplan`, **off by default**: switch, charging power (default 50 W), maximum duration (default 4 h), kickstart after sunrise (0 to 60 min, default 60, from 7.5.0) and a switch per device. Also runs with the schedule switched off.
 - **Start:** when the device is in cold protection (`is_error` = 1 and coolest battery pack below 10 °C, same as the snowflake), at the earliest the set time after sunrise and only until sunset. Without a location in the Shelly the time counts from 08:00 (so from 09:00 with the default), ending at 18:00.
 - **End:** when error and heater have been off for 2 min without a break, at the latest after the maximum duration. If cold protection is still active then, a second wake-up follows after 30 min. There are never more than two per device and day.
 - **Precedence:** while it runs, no schedule switches the device and it feeds nothing into the house, not even solar power. Afterwards the schedule applies again right away.
