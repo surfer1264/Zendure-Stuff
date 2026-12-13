@@ -142,7 +142,7 @@ Récupère le configurateur, le proxy du tableau de bord, Script Poller et l’a
 1. Dialogue de démarrage → **« Installer sur cet ordinateur »**.
 2. Python est vérifié (3.7 ou plus récent). S'il manque, le configurateur affiche un lien vers python.org ; l'installation fonctionne quand même, le démarrage nécessite Python.
 3. Cocher les parties : **Configurateur avec assistant local**, **Proxy du tableau de bord**, **Script Poller**, **Analyse statistique**.
-4. Saisir le dossier cible. Suggestion : `Zendure` dans le dossier utilisateur. Les lecteurs, dossiers système et dossiers étrangers non vides sont refusés.
+4. Saisir le dossier cible. Suggestion : le dossier de la dernière installation (à partir de 3.4.4, l'assistant local le retient dans le dossier utilisateur) ; si l'assistant tourne lui-même depuis une installation, ce dossier ; sinon `Zendure` dans le dossier utilisateur. Les lecteurs, dossiers système et dossiers étrangers non vides sont refusés.
 5. **« Installer »**.
 
 Ensuite, le configurateur affiche les fichiers de démarrage `start_configurator`, `start_dashboard` et (à partir de 3.4.3, avec le configurateur) `start_auto_update` (Windows `.cmd`, Mac `.command`, Linux `.sh`) avec un bouton de copie. `start_auto_update` lance [`auto_update.py --suite`](#9-mise-à-jour-automatique-auto_updatepy) ; d'autres options sont ajoutées à la suite. `start_configurator` lance l'assistant local de l'installation, pour les mises à jour comme au point [4](#4-mise-à-jour). Le proxy du tableau de bord démarre en mode discret (`-q`) : message de démarrage oui, aucune ligne par accès. Totalement silencieux, erreurs seulement : `start_dashboard -s`.
@@ -230,7 +230,7 @@ Sous Windows, `py -3` au lieu de `python3`. Les messages sont en allemand.
 | `--zdw` | IP | IP mémorisée | Shelly avec API zenDash + watchdog |
 | `--nur` | `ctrl`, `zdw`, `suite` | les deux Shelly | seulement ce script ou seulement l'installation |
 | `--suite` | – | non | mettre d'abord à jour l'installation sur cet ordinateur |
-| `--ziel` | dossier | installation qui contient le script | dossier d'installation pour `--suite` |
+| `--ziel` | dossier | installation qui contient le script, sinon celle retenue par l'assistant local (à partir de 1.2.0) | dossier d'installation pour `--suite` |
 | `--lokal` | – | non | scripts mini de l'installation au lieu du manifeste |
 | `--pruefen` | – | non | afficher seulement, ne rien modifier |
 | `--immer` | – | non | mettre à jour même si déjà à jour |

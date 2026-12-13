@@ -1,5 +1,18 @@
 # Changelog Multi-Configurator und lokaler Helfer
 
+## 3.4.4 / auto_update.py 1.2.0
+
+**Ziel:** Der Configurator schlägt bei „Auf diesem Rechner installieren“ den Ordner vor, in dem schon installiert ist, statt jedes Mal `~/Zendure`.
+
+- **Vorschlag für den Zielordner**, in dieser Reihenfolge: die Installation, aus der der Helfer selbst läuft (`start_configurator`), sonst der zuletzt erfolgreich installierte Ordner, sonst wie bisher `Zendure` im Benutzerordner. Der gemerkte Ordner zählt nur, wenn dort noch eine `install.json` liegt.
+- **Gemerkt im Benutzerordner** (`zendure_helper_config.json`, Schlüssel `install_path`; Windows `%APPDATA%\ZendureHelper`, Mac `~/Library/Application Support/ZendureHelper`, Linux `~/.config/zendure-helper`), nicht neben der EXE. So findet jede EXE, egal wo sie liegt, und der installierte Helfer denselben Ordner. Nur der Pfad, keine Zugangsdaten.
+- Gemerkte Shelly-IPs und der Pfad überschreiben sich nicht gegenseitig, wenn sie in derselben Datei liegen.
+- **`auto_update.py` 1.2.0:** Liegt das Script nicht in einer Installation (z. B. im Repo) und ist kein `--ziel` angegeben, nimmt `--suite` den vom Helfer gemerkten Ordner.
+- Getestet mit dem Paket von Release 11.21: Installation in einen Testordner, Vorschlag danach dieser Ordner, Rückfall ohne `install.json`, Helfer aus der Installation, IP und Pfad in derselben Datei, `auto_update.py --nur suite --pruefen` aus dem Repo findet die gemerkte Installation.
+- Home-Assistant-App 3.4.4.0 (dort ist die Installation ausgeschaltet, sonst unverändert).
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## 3.4.3
 
 **Ziel:** Für das Auto-Update gibt es nach „Auf diesem Rechner installieren“ eine eigene Start-Datei je Plattform, auch für die Aufgabenplanung und cron.

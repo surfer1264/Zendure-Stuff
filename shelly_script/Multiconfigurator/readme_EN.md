@@ -142,7 +142,7 @@ Gets the configurator, dashboard proxy, Script Poller and statistics analysis as
 1. Start dialog → **"Install on this computer"**.
 2. Python is checked (3.7 or newer). If it is missing, the configurator shows a link to python.org; installing still works, starting needs Python.
 3. Tick the parts: **Configurator with local helper**, **Dashboard proxy**, **Script Poller**, **Statistics analysis**.
-4. Enter the target folder. Suggestion: `Zendure` in your user folder. Drives, system folders and other folders with content are rejected.
+4. Enter the target folder. Suggestion: the folder of the last installation (from 3.4.4, the helper remembers it in your user folder); if the helper itself runs from an installation, that folder; otherwise `Zendure` in your user folder. Drives, system folders and other folders with content are rejected.
 5. **"Install"**.
 
 Afterwards the configurator shows the start files `start_configurator`, `start_dashboard` and (from 3.4.3, with the configurator) `start_auto_update` (Windows `.cmd`, Mac `.command`, Linux `.sh`) with a copy button. `start_auto_update` runs [`auto_update.py --suite`](#9-auto-update-auto_updatepy); further options are appended. `start_configurator` starts the helper from the installation, for updates as in [4](#4-update). The dashboard proxy starts quietly (`-q`): start message yes, no line per request. Completely silent, errors only: `start_dashboard -s`.
@@ -230,7 +230,7 @@ On Windows use `py -3` instead of `python3`. Messages are in German.
 | `--zdw` | IP | remembered IP | Shelly with zenDash API + watchdog |
 | `--nur` | `ctrl`, `zdw`, `suite` | both Shellys | only this script or only the installation |
 | `--suite` | – | off | update the installation on this computer first |
-| `--ziel` | folder | installation the script is in | installation folder for `--suite` |
+| `--ziel` | folder | installation the script is in, otherwise the one remembered by the helper (from 1.2.0) | installation folder for `--suite` |
 | `--lokal` | – | off | mini scripts of the installation instead of the version manifest |
 | `--pruefen` | – | off | show only, change nothing |
 | `--immer` | – | off | update even if already up to date |

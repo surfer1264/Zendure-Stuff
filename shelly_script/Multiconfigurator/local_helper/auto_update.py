@@ -55,7 +55,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 WURZEL = os.path.dirname(os.path.dirname(HIER))      # Installations- bzw. shelly_script-Ordner
@@ -230,11 +230,18 @@ def suite_aktualisieren(helfer, args, eigener_helfer=False):
     Liefert True, wenn Dateien neu geschrieben wurden. eigener_helfer:
     der Helfer wurde von diesem Script gestartet (und wird neu gestartet)."""
     ziel = os.path.abspath(os.path.expanduser(args.ziel)) if args.ziel else WURZEL
-    print("Installation in %s" % ziel)
     h = helfer.health() or {}
     if "install" not in (h.get("features") or []):
         raise Abbruch("Helfer %s kann nicht installieren (ab 3.4.0, nur auf diesem Rechner, "
                       "nicht in der Home-Assistant-App)" % h.get("version", "?"))
+    if not args.ziel and not os.path.isfile(os.path.join(ziel, "install.json")):
+        # nicht aus einer Installation gestartet (z. B. aus dem Repo): den vom
+        # Helfer gemerkten Ordner nehmen (Helfer ab 3.4.4)
+        vor = (helfer.get("/api/install/check", timeout=30, only="target") or {}).get("target") or {}
+        if vor.get("state") == "ours" and vor.get("path"):
+            ziel = vor["path"]
+            print("Gemerkte Installation des Helfers")
+    print("Installation in %s" % ziel)
     chk = helfer.get("/api/install/check", timeout=90, path=ziel)
     if not chk.get("ok"):
         raise Abbruch(chk.get("error") or "Pruefung fehlgeschlagen")

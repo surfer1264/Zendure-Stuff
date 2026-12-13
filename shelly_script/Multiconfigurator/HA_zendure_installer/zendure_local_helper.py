@@ -150,8 +150,10 @@ def resource_path(filename):
 # Gemerkte Shelly-IPs (zendure_helper_config.json)
 #
 # Vorbild: zendure_proxy_config.json des Dashboard-Proxys. Gespeichert
-# werden NUR die beiden IPs (runtime-Rollen ctr_kvs / apidash_watch),
-# keine Config, keine Zugangsdaten. Geschrieben wird nach jedem
+# werden NUR die beiden IPs (runtime-Rollen ctr_kvs / apidash_watch) und
+# ab 3.4.4 der zuletzt installierte Ordner (install_path, immer im
+# Benutzerordner, siehe remember_install_path()), keine Config, keine
+# Zugangsdaten. Geschrieben wird nach jedem
 # erfolgreichen Upload fuer die Rolle des hochgeladenen Scripts.
 #
 # Ablageort: neben der exe bzw. diesem Script (app_dir) - NICHT in
@@ -226,14 +228,52 @@ def save_settings(updates):
             try:
                 os.makedirs(os.path.dirname(path), exist_ok=True)
                 tmp = path + ".tmp"
+                data = dict(_read_settings_raw(path), **merged)   # andere Schluessel (install_path) behalten
                 with open(tmp, "w", encoding="utf-8") as fh:
-                    json.dump(merged, fh, indent=2)
+                    json.dump(data, fh, indent=2)
                     fh.write("\n")
                 os.replace(tmp, path)
                 return path
             except OSError:
                 continue
     return None
+
+
+def _read_settings_raw(path):
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def install_path_file():
+    """Ablage von install_path (ab 3.4.4): im Benutzerordner, damit jede EXE
+    (egal wo sie liegt) und der installierte Helfer denselben Ordner finden.
+    HA-App bzw. Tests: ZENDURE_HELPER_DATA_DIR."""
+    data_dir = os.environ.get("ZENDURE_HELPER_DATA_DIR")
+    return os.path.join(data_dir or user_dir(), SETTINGS_FILENAME)
+
+
+def remember_install_path(path):
+    """Merkt sich den zuletzt erfolgreich installierten Ordner. Fehler beim
+    Schreiben sind nie ein Fehler fuer die Installation."""
+    dest = install_path_file()
+    with _settings_lock:
+        data = _read_settings_raw(dest)
+        if data.get("install_path") == path:
+            return
+        data["install_path"] = path
+        try:
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            tmp = dest + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(data, fh, indent=2)
+                fh.write("\n")
+            os.replace(tmp, dest)
+        except OSError:
+            pass
 
 
 def app_version():
@@ -1284,8 +1324,27 @@ def latest_suite():
     return data
 
 
+def own_install_root():
+    """Ordner der Installation, aus der dieser Helfer laeuft (start_configurator),
+    sonst None. Erkannt an install.json zwei Ebenen ueber local_helper."""
+    if getattr(sys, "frozen", False):
+        return None
+    root = os.path.dirname(os.path.dirname(app_dir()))
+    return root if os.path.isfile(os.path.join(root, INSTALL_MARKER)) else None
+
+
+def remembered_install_path():
+    """Zuletzt installierter Ordner, nur wenn dort noch eine Installation liegt."""
+    p = _read_settings_raw(install_path_file()).get("install_path")
+    if isinstance(p, str) and p and os.path.isfile(os.path.join(p, INSTALL_MARKER)):
+        return p
+    return None
+
+
 def default_target():
-    return os.path.join(os.path.expanduser("~"), "Zendure")
+    """Vorschlag fuer den Zielordner (ab 3.4.4): eigene Installation, sonst der
+    zuletzt installierte Ordner, sonst ~/Zendure."""
+    return own_install_root() or remembered_install_path() or os.path.join(os.path.expanduser("~"), "Zendure")
 
 
 def _blocked_dirs():
@@ -1443,6 +1502,7 @@ def install_suite(target, parts, progress=lambda **kw: None):
               "installed": datetime.datetime.now().isoformat(timespec="seconds")}
     _write_atomic(os.path.join(root, INSTALL_MARKER),
                   (json.dumps(marker, indent=1) + "\n").encode("utf-8"))
+    remember_install_path(root)
     return {"path": root, "version": suite.get("version"), "parts": parts, "always": always,
             "written": len(written),
             "kept": kept, "start": starts, "python": py,

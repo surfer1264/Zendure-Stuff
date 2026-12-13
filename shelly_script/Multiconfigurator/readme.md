@@ -142,7 +142,7 @@ Holt Configurator, Dashboard-Proxy, Script Poller und Statistik-Auswertung als P
 1. Startdialog → **„Auf diesem Rechner installieren“**.
 2. Python wird geprüft (ab 3.7). Fehlt es, zeigt der Configurator einen Link zu python.org; installieren geht trotzdem, starten erst mit Python.
 3. Teile ankreuzen: **Configurator mit lokalem Helfer**, **Dashboard-Proxy**, **Script Poller**, **Statistik-Auswertung**.
-4. Zielordner eintragen. Vorschlag: `Zendure` im Benutzerordner. Laufwerke, Systemordner und fremde Ordner mit Inhalt werden abgelehnt.
+4. Zielordner eintragen. Vorschlag: der Ordner der letzten Installation (ab 3.4.4, der Helfer merkt ihn sich im Benutzerordner), läuft der Helfer selbst aus einer Installation dieser Ordner, sonst `Zendure` im Benutzerordner. Laufwerke, Systemordner und fremde Ordner mit Inhalt werden abgelehnt.
 5. **„Installieren“**.
 
 Danach zeigt der Configurator die Start-Dateien `start_configurator`, `start_dashboard` und (ab 3.4.3, mit dem Configurator) `start_auto_update` (Windows `.cmd`, Mac `.command`, Linux `.sh`) mit Kopierknopf. `start_auto_update` ruft [`auto_update.py --suite`](#9-auto-update-auto_updatepy) auf, weitere Optionen werden angehängt. `start_configurator` startet den Helfer aus der Installation, für Updates wie in [4](#4-update). Der Dashboard-Proxy startet leise (`-q`): Startmeldung ja, keine Zeile je Zugriff. Ganz still, nur Fehler: `start_dashboard -s`.
@@ -230,7 +230,7 @@ Unter Windows `py -3` statt `python3`.
 | `--zdw` | IP | gemerkte IP | Shelly mit zenDash-API + Watchdog |
 | `--nur` | `ctrl`, `zdw`, `suite` | beide Shellys | nur dieses Script bzw. nur die Installation |
 | `--suite` | – | aus | vorher die Installation auf diesem Rechner aktualisieren |
-| `--ziel` | Ordner | Installation, in der das Script liegt | Installationsordner für `--suite` |
+| `--ziel` | Ordner | Installation, in der das Script liegt, sonst die vom Helfer gemerkte (ab 1.2.0) | Installationsordner für `--suite` |
 | `--lokal` | – | aus | mini-Scripte der Installation statt Versions-Manifest |
 | `--pruefen` | – | aus | nur anzeigen, nichts ändern |
 | `--immer` | – | aus | auch bei gleichem Stand aktualisieren |
