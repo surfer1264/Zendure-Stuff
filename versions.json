@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-12T11:56:41Z",
+  "generated": "2026-12-13T09:46:39Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -179,12 +179,12 @@
       ]
     },
     "zdmc-zendash-watch": {
-      "version": "4.8.0",
+      "version": "4.9.0",
       "schema": 1,
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/4267540f4d273e37f3a5c5ed74a9de8d808e5336/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
-      "size": 39293,
-      "codeHash": "sha256:b9c4dc473b7e4aa289c928ce7ab6da302f9ee93418a83d0fa357a11e9d5cd03b",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/d36140bf015d1670de848777a0f726b266f840ff/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js",
+      "size": 39382,
+      "codeHash": "sha256:8dc8f2b5da62520a89a3fdff3823734f0111264f1a20bd9a0a4f49b01949d985",
       "configKeys": [
         "api",
         "apiEvents",
@@ -231,13 +231,24 @@
         "webhookUrl"
       ],
       "changes": [
-        "**Neues API-Feld `isError`:** Wert `is_error` aus dem Report des Geräts (nicht der Akkupacks), `1` = Fehlerzustand, `null` = Feld fehlt. Gelesen wird nur vor `packData`, wie bei `heatState`.",
-        "Zusammen mit `packTempLow` bei 0 °C oder darunter zeigt das Dashboard (ab 7.3.0) eine Schneeflocke hinter dem Gerätenamen."
+        "**Neues API-Feld `packs`:** je Akkupack `[maxTemp, minVol]` in der Reihenfolge von `packData`, z. B. `[[14,321],[13,321]]`. `maxTemp` in ganzen °C, `minVol` als Rohwert (0,01 V), `0` = Pack schläft, fehlender Wert `null`. Kompakt ohne Schlüssel und ohne Seriennummern. `null`, wenn der Report keine `packData` hat oder das Gerät offline ist.",
+        "Die Werte liest `scanPacks()` ohnehin schon, es kommt keine weitere Auswertung des Reports dazu. `minVol` und `packTempLow` bleiben unverändert.",
+        "`status_api` wird je Pack etwa 10 Byte länger, das mini-Script 89 Byte."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "4.8.0",
+          "schema": 1,
+          "codeHash": "sha256:b9c4dc473b7e4aa289c928ce7ab6da302f9ee93418a83d0fa357a11e9d5cd03b",
+          "changes": [
+            "**Neues API-Feld `isError`:** Wert `is_error` aus dem Report des Geräts (nicht der Akkupacks), `1` = Fehlerzustand, `null` = Feld fehlt. Gelesen wird nur vor `packData`, wie bei `heatState`.",
+            "Zusammen mit `packTempLow` bei 0 °C oder darunter zeigt das Dashboard (ab 7.3.0) eine Schneeflocke hinter dem Gerätenamen."
+          ],
+          "notice": null
+        },
         {
           "version": "4.7.2",
           "schema": 1,
@@ -331,17 +342,6 @@
             "**`status_api`:** neue Felder `mem_used_current` (belegter Speicher beim Erzeugen der Antwort) und `mem_max` (höchster gemessener Wert seit dem Start), jeweils in Byte.",
             "**Messung:** an den acht Stellen, die bisher nur im Debug-Modus den Speicher ins Log schrieben – beim Empfang der Geräte-Reports, beim Bau von `config_api` und am Ende einer Abfrage. Gemessen wird jetzt immer, ins Log geschrieben weiterhin nur mit Debug. Den Log-Text baut das Script nur bei Debug, damit er die Spitze nicht verfälscht.",
             "**Grenze:** `mem_max` ist eine Untergrenze. Was die Firmware intern belegt, bevor das Script die Antwort bekommt, sieht es nicht."
-          ],
-          "notice": null
-        },
-        {
-          "version": "4.4.2",
-          "schema": 1,
-          "codeHash": "sha256:c934ac486c31aba9eecd8f5715d7993ba6be419971717fb788c5cb1f2e81c6b0",
-          "changes": [
-            "**Startmeldung:** Im Log steht jetzt „zenDash-API + Watchdog v4.4.2 (Dashboard/Proxy ab v5.0.0)“. Bisher hieß es „Dashboard muss ebenfalls v… sein“ – das stimmt seit Dashboard 5.0.0 nicht mehr, Dashboard und Proxy haben eigene Versionsnummern.",
-            "**Standardwert `api.dischargeStartupPower`:** 40 statt 35, wie `dischargeStartupPower` im Controller ab 5.4.0. Der Wert ist die Untergrenze für die Fix-Entladung im Dashboard (0 oder mindestens dieser Wert). Bestehende Konfigurationen behalten ihren Wert.",
-            "Regelverhalten unverändert."
           ],
           "notice": null
         }
@@ -452,13 +452,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "7.5.0",
+      "version": "7.6.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/e8c2920b68274cf88d52bc8645121ca3c95c241b/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/d36140bf015d1670de848777a0f726b266f840ff/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Neu auf `/zeitplan` beim Kälte-Weckruf: „Start nach Sonnenaufgang“**, 0 bis 60 min, Vorgabe 60 min wie bisher. Ein kleinerer Wert ist sinnvoll, wenn die Module früh Sonne bekommen. Eine Änderung gilt sofort nach dem Speichern.",
-        "Ohne Standort im Shelly zählt die Zeit ab 08:00, mit der Vorgabe bleibt es also bei 09:00.",
-        "Gespeicherte Pläne bleiben gültig und bekommen 60 min."
+        "**Neue Zeilen „Akku 1“, „Akku 2“ …** in „Technische Details“ (nur dort): wärmster Messwert und schwächste Zelle je Pack, z. B. „14 °C · 3,21 V“. Ein schlafendes Pack zeigt „schläft“. Hat ein Gerät weniger Packs als ein anderes, stehen bei ihm „–“, damit alle Karten gleich hoch bleiben. DE/EN/FR.",
+        "Braucht zendash_watch 4.9.0 (API-Feld `packs`). Mit einem älteren Script erscheinen die Zeilen nicht, sonst ändert sich nichts.",
+        "Proxy: nur die Versionsnummer."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -467,6 +467,15 @@
       },
       "history": [
         {
+          "version": "7.5.0",
+          "changes": [
+            "**Neu auf `/zeitplan` beim Kälte-Weckruf: „Start nach Sonnenaufgang“**, 0 bis 60 min, Vorgabe 60 min wie bisher. Ein kleinerer Wert ist sinnvoll, wenn die Module früh Sonne bekommen. Eine Änderung gilt sofort nach dem Speichern.",
+            "Ohne Standort im Shelly zählt die Zeit ab 08:00, mit der Vorgabe bleibt es also bei 09:00.",
+            "Gespeicherte Pläne bleiben gültig und bekommen 60 min."
+          ],
+          "notice": null
+        },
+        {
           "version": "7.4.0",
           "changes": [
             "**Neu: Kälte-Weckruf** auf `/zeitplan`. Ist ein Gerät im Kälteschutz (`is_error` = 1, kühlstes Akkupack unter 10 °C), lädt der Proxy es kurz mit kleiner Leistung aus dem Netz. Das weckt Heizung und Solar; `acMode` 1 mit 0 W reicht dafür nicht. **Standard: aus, kein Gerät gewählt.**",
@@ -544,15 +553,6 @@
             "**Außerhalb der Fenster:** neue Einstellung unter der Fensterliste, **Gesperrt** (Standard, wie bisher) oder **Nulleinspeisung**. Mit Nulleinspeisung braucht es keine eigenen Fenster mehr für die Zeit zwischen Laden und Entladen fix.",
             "**Neue Betriebsart „Gesperrt“** für Fenster: kein Entladen. Damit lassen sich bei „außerhalb: Nulleinspeisung“ gezielt Sperrzeiten festlegen.",
             "Wechselminute wie bisher: Folgt Laden direkt auf Entladen oder umgekehrt – jetzt auch auf Nulleinspeisung außerhalb der Fenster –, bleibt die erste Minute gesperrt."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.5.1",
-          "changes": [
-            "Fenster mit Ende 00:00 (z. B. 23:00–00:00) erscheinen in der Fensterliste als „23:00 – 24:00“, ohne den Zusatz „über Mitternacht“. Auch der Hinweis im Formular entfällt.",
-            "Gerätekarte und Planzeile im Dashboard zeigen dafür „bis 24:00“ statt „bis morgen 00:00“.",
-            "Nur Anzeige: Speicherung (weiter `\"to\": \"00:00\"`), Regelverhalten und Prüfung auf Überschneidung unverändert. Ein Fenster bis 00:00 ließ sich schon vorher anlegen und endete um Mitternacht."
           ],
           "notice": null
         }
@@ -560,18 +560,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "7.5.0",
+      "version": "7.6.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/e8c2920b68274cf88d52bc8645121ca3c95c241b/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/d36140bf015d1670de848777a0f726b266f840ff/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Neu auf `/zeitplan` beim Kälte-Weckruf: „Start nach Sonnenaufgang“**, 0 bis 60 min, Vorgabe 60 min wie bisher. Ein kleinerer Wert ist sinnvoll, wenn die Module früh Sonne bekommen. Eine Änderung gilt sofort nach dem Speichern.",
-        "Ohne Standort im Shelly zählt die Zeit ab 08:00, mit der Vorgabe bleibt es also bei 09:00.",
-        "Gespeicherte Pläne bleiben gültig und bekommen 60 min."
+        "**Neue Zeilen „Akku 1“, „Akku 2“ …** in „Technische Details“ (nur dort): wärmster Messwert und schwächste Zelle je Pack, z. B. „14 °C · 3,21 V“. Ein schlafendes Pack zeigt „schläft“. Hat ein Gerät weniger Packs als ein anderes, stehen bei ihm „–“, damit alle Karten gleich hoch bleiben. DE/EN/FR.",
+        "Braucht zendash_watch 4.9.0 (API-Feld `packs`). Mit einem älteren Script erscheinen die Zeilen nicht, sonst ändert sich nichts.",
+        "Proxy: nur die Versionsnummer."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "7.5.0",
+          "changes": [
+            "**Neu auf `/zeitplan` beim Kälte-Weckruf: „Start nach Sonnenaufgang“**, 0 bis 60 min, Vorgabe 60 min wie bisher. Ein kleinerer Wert ist sinnvoll, wenn die Module früh Sonne bekommen. Eine Änderung gilt sofort nach dem Speichern.",
+            "Ohne Standort im Shelly zählt die Zeit ab 08:00, mit der Vorgabe bleibt es also bei 09:00.",
+            "Gespeicherte Pläne bleiben gültig und bekommen 60 min."
+          ],
+          "notice": null
+        },
         {
           "version": "7.4.0",
           "changes": [
@@ -650,15 +659,6 @@
             "**Außerhalb der Fenster:** neue Einstellung unter der Fensterliste, **Gesperrt** (Standard, wie bisher) oder **Nulleinspeisung**. Mit Nulleinspeisung braucht es keine eigenen Fenster mehr für die Zeit zwischen Laden und Entladen fix.",
             "**Neue Betriebsart „Gesperrt“** für Fenster: kein Entladen. Damit lassen sich bei „außerhalb: Nulleinspeisung“ gezielt Sperrzeiten festlegen.",
             "Wechselminute wie bisher: Folgt Laden direkt auf Entladen oder umgekehrt – jetzt auch auf Nulleinspeisung außerhalb der Fenster –, bleibt die erste Minute gesperrt."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.5.1",
-          "changes": [
-            "Fenster mit Ende 00:00 (z. B. 23:00–00:00) erscheinen in der Fensterliste als „23:00 – 24:00“, ohne den Zusatz „über Mitternacht“. Auch der Hinweis im Formular entfällt.",
-            "Gerätekarte und Planzeile im Dashboard zeigen dafür „bis 24:00“ statt „bis morgen 00:00“.",
-            "Nur Anzeige: Speicherung (weiter `\"to\": \"00:00\"`), Regelverhalten und Prüfung auf Überschneidung unverändert. Ein Fenster bis 00:00 ließ sich schon vorher anlegen und endete um Mitternacht."
           ],
           "notice": null
         }
