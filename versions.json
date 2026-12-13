@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-13T15:43:06Z",
+  "generated": "2026-12-13T16:10:47Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -452,13 +452,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "7.7.0",
+      "version": "7.7.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/ac8e8d2eb140816286bbfaf255ddd99cd2c02446/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/069ac6f08109a038ed6c44ffbfa92b3487f26b65/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Neues Häkchen „zum Sonnenuntergang“** unter „Start ab“ auf `/zeitplan`: Fällige Geräte starten ab dem Sonnenuntergang am Standort des Shellys (dieselbe Berechnung wie beim täglichen Abgleich der Reserve). DE/EN/FR.",
-        "**Ohne Standort im Shelly** gilt die eingestellte Uhrzeit als Ersatz; das Feld heißt dann „Ohne Standort ab“. Die Seite zeigt, welche Zeit heute gilt („Heute ab 16:38 (Sonnenuntergang …)“ bzw. „Kein Standort im Shelly – Start ab 01:00.“), das Proxy-Log meldet den fehlenden Standort einmal am Tag.",
-        "Der Hinweistext nennt Vor- und Nachteil: abends ist der Akku meist am vollsten, dafür entlädt das Gerät am Abend nicht, solange es kalibriert."
+        "**Selbstcheck:** neuer Hinweis „Kein Standort im Shelly – Sonnenauf- und -untergang nach Ersatzzeiten“, nur wenn eine Funktion ihn braucht (Reserve, Auto-Kalibrierung zum Sonnenuntergang, Kälte-Weckruf). Der Text nennt die betroffenen Funktionen und wo man den Standort im Shelly einträgt. DE/EN/FR.",
+        "**Diagnosepaket:** Im Abschnitt „Zeitplan“ steht „Standort im Shelly: vorhanden / fehlt / unbekannt (Shelly nicht erreichbar)“ und die heutigen Sonnenzeiten mit Herkunft (aus dem Standort oder Ersatzzeiten). Die Koordinaten selbst stehen nicht drin.",
+        "Die Diagnose fragt den Standort neu, wenn der Proxy sich „kein Standort“ gemerkt hat. Ein eben im Shelly eingetragener Standort gilt damit sofort, bisher erst nach bis zu 24 Stunden."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -467,6 +467,15 @@
       },
       "history": [
         {
+          "version": "7.7.0",
+          "changes": [
+            "**Neues Häkchen „zum Sonnenuntergang“** unter „Start ab“ auf `/zeitplan`: Fällige Geräte starten ab dem Sonnenuntergang am Standort des Shellys (dieselbe Berechnung wie beim täglichen Abgleich der Reserve). DE/EN/FR.",
+            "**Ohne Standort im Shelly** gilt die eingestellte Uhrzeit als Ersatz; das Feld heißt dann „Ohne Standort ab“. Die Seite zeigt, welche Zeit heute gilt („Heute ab 16:38 (Sonnenuntergang …)“ bzw. „Kein Standort im Shelly – Start ab 01:00.“), das Proxy-Log meldet den fehlenden Standort einmal am Tag.",
+            "Der Hinweistext nennt Vor- und Nachteil: abends ist der Akku meist am vollsten, dafür entlädt das Gerät am Abend nicht, solange es kalibriert."
+          ],
+          "notice": null
+        },
+        {
           "version": "7.6.0",
           "changes": [
             "**Neue Zeilen „Akku 1“, „Akku 2“ …** in „Technische Details“ (nur dort): wärmster Messwert und schwächste Zelle je Pack, z. B. „14 °C · 3,21 V“. Ein schlafendes Pack zeigt „schläft“. Hat ein Gerät weniger Packs als ein anderes, stehen bei ihm „–“, damit alle Karten gleich hoch bleiben. DE/EN/FR.",
@@ -544,15 +553,6 @@
             "**Auto-Kalibrierung** auf `/zeitplan`: Schalter, Startzeit, „gleichzeitig“ oder „nacheinander“, je Gerät ein Schalter und der Abstand 5 bis 29 Tage.",
             "**Fällig** nach dem Abstand seit der letzten echten Vollladung (`lastFull` aus zendash, Solar zählt mit). Ohne erfasste Vollladung ab dem Einschalten gezählt.",
             "**Laden** ab der Startzeit mit voller Leistung (`maxInputPower`), bis zendash bei 100 % stoppt."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.6.1",
-          "changes": [
-            "**Fehler behoben:** Lieferte `config_api` einmal falsche Werte – etwa weil zendash die KVS bei einer Netzstörung nicht lesen konnte und still die CONFIG-Vorgaben meldete –, hielt der Zeitplan das für „Laden von Hand beendet“ und gab das Gerät ab. Das Laden lief dann bis 100 % weiter, Ziel-SoC und Fensterende wurden nicht mehr beachtet.",
-            "**Antworten ohne KVS auslassen:** Meldet zendash ab 4.6.2 `kvs: false`, wartet der Zeitplan und schaltet nichts. Protokoll einmal `[zeitplan] zendash kann die KVS nicht lesen …`, danach `[zeitplan] KVS wieder lesbar nach … s`.",
-            "**Eindeutige Signale gelten sofort:** Akku voll (`socLimit` 1, Gerät online) beendet das Laden für den Plan sofort, ebenso eine Eingabe im Dashboard (der Proxy sieht sie; gilt 3 Minuten für dieses Gerät) – beim Laden wie beim Entladen-Schalter."
           ],
           "notice": null
         }
@@ -560,18 +560,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "7.7.0",
+      "version": "7.7.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/ac8e8d2eb140816286bbfaf255ddd99cd2c02446/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/069ac6f08109a038ed6c44ffbfa92b3487f26b65/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Neues Häkchen „zum Sonnenuntergang“** unter „Start ab“ auf `/zeitplan`: Fällige Geräte starten ab dem Sonnenuntergang am Standort des Shellys (dieselbe Berechnung wie beim täglichen Abgleich der Reserve). DE/EN/FR.",
-        "**Ohne Standort im Shelly** gilt die eingestellte Uhrzeit als Ersatz; das Feld heißt dann „Ohne Standort ab“. Die Seite zeigt, welche Zeit heute gilt („Heute ab 16:38 (Sonnenuntergang …)“ bzw. „Kein Standort im Shelly – Start ab 01:00.“), das Proxy-Log meldet den fehlenden Standort einmal am Tag.",
-        "Der Hinweistext nennt Vor- und Nachteil: abends ist der Akku meist am vollsten, dafür entlädt das Gerät am Abend nicht, solange es kalibriert."
+        "**Selbstcheck:** neuer Hinweis „Kein Standort im Shelly – Sonnenauf- und -untergang nach Ersatzzeiten“, nur wenn eine Funktion ihn braucht (Reserve, Auto-Kalibrierung zum Sonnenuntergang, Kälte-Weckruf). Der Text nennt die betroffenen Funktionen und wo man den Standort im Shelly einträgt. DE/EN/FR.",
+        "**Diagnosepaket:** Im Abschnitt „Zeitplan“ steht „Standort im Shelly: vorhanden / fehlt / unbekannt (Shelly nicht erreichbar)“ und die heutigen Sonnenzeiten mit Herkunft (aus dem Standort oder Ersatzzeiten). Die Koordinaten selbst stehen nicht drin.",
+        "Die Diagnose fragt den Standort neu, wenn der Proxy sich „kein Standort“ gemerkt hat. Ein eben im Shelly eingetragener Standort gilt damit sofort, bisher erst nach bis zu 24 Stunden."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "7.7.0",
+          "changes": [
+            "**Neues Häkchen „zum Sonnenuntergang“** unter „Start ab“ auf `/zeitplan`: Fällige Geräte starten ab dem Sonnenuntergang am Standort des Shellys (dieselbe Berechnung wie beim täglichen Abgleich der Reserve). DE/EN/FR.",
+            "**Ohne Standort im Shelly** gilt die eingestellte Uhrzeit als Ersatz; das Feld heißt dann „Ohne Standort ab“. Die Seite zeigt, welche Zeit heute gilt („Heute ab 16:38 (Sonnenuntergang …)“ bzw. „Kein Standort im Shelly – Start ab 01:00.“), das Proxy-Log meldet den fehlenden Standort einmal am Tag.",
+            "Der Hinweistext nennt Vor- und Nachteil: abends ist der Akku meist am vollsten, dafür entlädt das Gerät am Abend nicht, solange es kalibriert."
+          ],
+          "notice": null
+        },
         {
           "version": "7.6.0",
           "changes": [
@@ -650,15 +659,6 @@
             "**Auto-Kalibrierung** auf `/zeitplan`: Schalter, Startzeit, „gleichzeitig“ oder „nacheinander“, je Gerät ein Schalter und der Abstand 5 bis 29 Tage.",
             "**Fällig** nach dem Abstand seit der letzten echten Vollladung (`lastFull` aus zendash, Solar zählt mit). Ohne erfasste Vollladung ab dem Einschalten gezählt.",
             "**Laden** ab der Startzeit mit voller Leistung (`maxInputPower`), bis zendash bei 100 % stoppt."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.6.1",
-          "changes": [
-            "**Fehler behoben:** Lieferte `config_api` einmal falsche Werte – etwa weil zendash die KVS bei einer Netzstörung nicht lesen konnte und still die CONFIG-Vorgaben meldete –, hielt der Zeitplan das für „Laden von Hand beendet“ und gab das Gerät ab. Das Laden lief dann bis 100 % weiter, Ziel-SoC und Fensterende wurden nicht mehr beachtet.",
-            "**Antworten ohne KVS auslassen:** Meldet zendash ab 4.6.2 `kvs: false`, wartet der Zeitplan und schaltet nichts. Protokoll einmal `[zeitplan] zendash kann die KVS nicht lesen …`, danach `[zeitplan] KVS wieder lesbar nach … s`.",
-            "**Eindeutige Signale gelten sofort:** Akku voll (`socLimit` 1, Gerät online) beendet das Laden für den Plan sofort, ebenso eine Eingabe im Dashboard (der Proxy sieht sie; gilt 3 Minuten für dieses Gerät) – beim Laden wie beim Entladen-Schalter."
           ],
           "notice": null
         }
