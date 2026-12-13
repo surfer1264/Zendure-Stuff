@@ -4,17 +4,21 @@
 
 # Comment les éléments fonctionnent ensemble
 
-La suite distingue cinq domaines – chacun a sa propre couleur dans le schéma :
+La suite distingue sept domaines – chacun a sa propre couleur dans le schéma :
 
 | Couleur | Domaine | Ce qui en fait partie |
 |---|---|---|
 | Ambre | **Matériel piloté** | vos batteries Zendure |
 | Bleu | **Matériel de fonctionnement** | Shelly 1, Shelly 2, compteur |
 | Turquoise | **Logiciel de fonctionnement** | script Controller, script zendash_watch |
+| Rose | **Logiciel de planning** | planning dans le proxy : fenêtres de charge et décharge, réserve minSoc, calibrage auto, réveil par grand froid |
 | Violet | **Logiciel de pilotage** | tableau de bord, proxy, Home Assistant, statistiques, notifications |
-| Gris | **Logiciel d'installation** | Configurator avec assistant local |
+| Gris | **Logiciel d'installation** | Configurator avec assistant local, `auto_update.py` |
+| Vert | **Logiciel d'analyse** | Script Poller, analyse des logs, simplemon |
 
-La régulation n'a besoin que de l'ambre, du bleu et du turquoise. Tout ce qui est violet relève du confort et peut tomber en panne. Le gris ne sert qu'à l'installation et aux mises à jour. Tout tourne dans votre réseau local – aucun cloud n'est nécessaire.
+La régulation n'a besoin que de l'ambre, du bleu et du turquoise. Le violet relève du confort et peut tomber en panne. Le rose commute selon l'heure sans vous – pour cela, le proxy doit tourner en permanence. Le gris ne sert qu'à l'installation et aux mises à jour, le vert seulement au dépannage. Tout tourne dans votre réseau local – aucun cloud n'est nécessaire.
+
+Le cadre pointillé montre que le proxy du tableau de bord et le planning sont **un seul programme**. Par son serveur web, il fait partie du pilotage ; par le planning, de l'automatisme.
 
 ![Architecture de la Shelly Suite](../img/architektur_FR.svg)
 
@@ -53,13 +57,26 @@ Conseil : attribuez des adresses IP fixes aux batteries et aux Shelly dans votre
 
 Le **script Controller** (sur le Shelly 1) régule. Toutes les quelques secondes, il lit la puissance réseau sur le compteur et répartit charge et décharge entre vos batteries, de sorte que le moins possible soit injecté ou prélevé. Il fonctionne de manière totalement autonome.
 
-**KVS** – Les réglages que vous modifiez en fonctionnement (consigne, réserve, décharge autorisée …) sont stockés dans le KVS du Shelly 1. Le script Controller les lit à chaque cycle de régulation – les modifications prennent donc effet en quelques secondes, sans redémarrage. Le KVS est le seul point par lequel le pilotage agit sur la régulation.
+**KVS** – Les réglages que vous modifiez en fonctionnement (consigne, réserve, décharge autorisée …) sont stockés dans le KVS du Shelly 1. Le script Controller les lit à chaque cycle de régulation – les modifications prennent donc effet en quelques secondes, sans redémarrage. Le KVS est le seul point par lequel le pilotage et le planning agissent sur la régulation.
 
 Le **script zendash_watch** (sur le Shelly 2) affiche et surveille. Il lit les reports des batteries, fournit les données du tableau de bord et écrit les modifications faites dans le tableau de bord dans le KVS du Controller (`KVS.Set`). En tant que watchdog, il surveille vos batteries et signale batterie pleine, surchauffe, sous-tension ou panne. Si la tension des cellules passe sous le seuil, il bloque en plus la décharge.
 
+## Logiciel de planning
+
+Le **[planning](../zendash_watch_API_ZenSDK/dashboard_FR.md#planning)** fait partie du proxy du tableau de bord (`zeitplan.py`). Il commute selon l'heure, sans que personne n'ait le tableau de bord ouvert :
+
+- **Fenêtres de charge et de décharge** – par fenêtre : injection zéro, décharge à puissance fixe, charge depuis le réseau ou bloqué ; hors fenêtres : bloqué ou injection zéro.
+- **Réserve minSoc par mois** – p. ex. plus de réserve en hiver qu'en été.
+- **Calibrage auto** – charge un appareil à 100 % s'il n'a pas été plein depuis trop longtemps.
+- **Réveil par grand froid** (expérimental) – charge brièvement depuis le réseau un appareil en protection contre le froid, pour qu'il se remette à chauffer.
+
+Le planning n'écrit jamais directement sur les Shelly ou les batteries. Via le script zendash_watch (`kvs_set_api`), il règle les mêmes valeurs KVS que vous modifiez dans le tableau de bord. Il nécessite le watchdog et ne commute que les appareils surveillés (`watch: true`).
+
+**Important :** le planning tourne dans le proxy, pas sur les Shelly. Si le proxy est arrêté, le dernier état écrit reste – p. ex. « décharge bloquée » ou une charge depuis le réseau qui ne s'arrête alors qu'à 100 %. Si vous utilisez le planning, faites tourner le proxy en permanence (application Home Assistant, NAS, Raspberry Pi ou [vieux téléphone Android](../zendash_watch_API_ZenSDK/termux_FR.md)).
+
 ## Logiciel de pilotage
 
-**Proxy du tableau de bord** – un petit programme sur PC, Raspberry Pi, NAS ou en tant qu'application Home Assistant. Il fournit le [tableau de bord](../zendash_watch_API_ZenSDK/dashboard_FR.md) et transmet ses requêtes au script zendash_watch. Le navigateur ne communique donc jamais directement avec les Shelly.
+**Proxy du tableau de bord** – un petit programme sur PC, Mac, Raspberry Pi, NAS, téléphone Android ou en tant qu'application Home Assistant. Il fournit le [tableau de bord](../zendash_watch_API_ZenSDK/dashboard_FR.md) et transmet ses requêtes au script zendash_watch. Le navigateur ne communique donc jamais directement avec les Shelly. Le planning, l'envoi des statistiques et l'affichage du rapport d'analyse tournent dans le même programme.
 
 **Tableau de bord (SMDC)** – la page web dans le navigateur ou en application sur l'écran d'accueil du téléphone : valeurs en direct, consigne, réserve, charge manuelle.
 
@@ -71,17 +88,28 @@ Le **script zendash_watch** (sur le Shelly 2) affiche et surveille. Il lit les r
 
 ## Logiciel d'installation
 
-Le **[Configurator](../Multiconfigurator/readme_FR.md)** avec l'assistant local tourne sur votre ordinateur. Il vérifie la mémoire libre des Shelly, crée les réglages, télécharge les scripts depuis GitHub et les installe sur les deux Shelly. Pour les mises à jour, il compare les versions présentes sur les Shelly avec les versions actuelles sur GitHub. Il n'est pas nécessaire au quotidien.
+Le **[Configurator](../Multiconfigurator/readme_FR.md)** avec l'assistant local tourne sur votre ordinateur (EXE, Python ou application Home Assistant). Il vérifie la mémoire libre des Shelly, crée les réglages, télécharge les scripts depuis GitHub et les installe sur les deux Shelly. Pour les mises à jour, il compare les versions présentes sur les Shelly avec les versions actuelles sur GitHub. Il n'est pas nécessaire au quotidien.
+
+- **Installer sur cet ordinateur** – rassemble Configurator, proxy du tableau de bord, Script Poller et analyse des logs dans un dossier, avec des fichiers de démarrage.
+- **[`auto_update.py`](../Multiconfigurator/readme_FR.md#9-mise-à-jour-automatique-auto_updatepy)** – fait la même chose que « Mettre à jour », mais sans navigateur, p. ex. chaque semaine via le planificateur de tâches ou cron. Avec `--suite`, l'installation sur l'ordinateur est aussi mise à jour.
+
+## Logiciel d'analyse
+
+La régulation n'a pas besoin de ces outils. Ils aident au dépannage et au réglage fin.
+
+- **[Script Poller](../Script_poller/readme.md)** (allemand) – mesure la mémoire et le CPU des scripts Shelly et enregistre leur log pendant des heures. Les enregistrements courts jusqu'à 15 minutes se font aussi avec le Configurator.
+- **[Analyse des logs](../stat/auswertung/readme.md)** (allemand) – analyse statistique des logs du Controller (qualité de régulation). Le proxy affiche le rapport sous `/bericht_zendure`.
+- **[simplemon](../simplemon/readme.md)** (allemand) – logger autonome : lit les batteries directement via zenSDK et écrit dans une base de données, un CSV ou ThingsBoard. Ne nécessite aucun Shelly et ne pilote rien.
 
 ## Que se passe-t-il en cas de panne ?
 
 | En panne … | Domaine | Conséquence |
 |---|---|---|
-| Proxy ou PC | pilotage | Pas de tableau de bord, pas de statistiques. **La régulation continue.** |
+| Proxy ou PC | pilotage, planning | Pas de tableau de bord, pas de statistiques. Le planning ne commute plus, le dernier état reste. **La régulation continue.** |
 | Internet | – | Pas de statistiques, pas de notifications Signal/WhatsApp. Régulation et tableau de bord continuent. |
-| Shelly 2 (zendash_watch) | fonctionnement | Pas de tableau de bord, pas de notifications. **La régulation continue.** |
+| Shelly 2 (zendash_watch) | fonctionnement | Pas de tableau de bord, pas de notifications, pas de planning. **La régulation continue.** |
 | Une batterie | piloté | Le Controller continue avec les autres, le watchdog signale la panne. |
-| Shelly 1 (Controller) | fonctionnement | Plus de régulation. Le tableau de bord ne peut plus modifier les réglages. |
+| Shelly 1 (Controller) | fonctionnement | Plus de régulation. Tableau de bord et planning ne peuvent plus modifier les réglages. |
 
 ## Pour aller plus loin
 

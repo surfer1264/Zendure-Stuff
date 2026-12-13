@@ -4,17 +4,21 @@
 
 # So arbeiten die Teile zusammen
 
-Die Suite trennt fünf Bereiche – im Bild hat jeder seine eigene Farbe:
+Die Suite trennt sieben Bereiche – im Bild hat jeder seine eigene Farbe:
 
 | Farbe | Bereich | Was gehört dazu |
 |---|---|---|
 | Bernstein | **Hardware, die gesteuert wird** | deine Zendure-Speicher |
 | Blau | **Hardware für den Betrieb** | Shelly 1, Shelly 2, Smartmeter |
 | Türkis | **Software für den Betrieb** | Controller-Script, zendash_watch-Script |
+| Rosa | **Software für den Zeitplan** | Zeitplan im Proxy: Lade- und Entladefenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf |
 | Lila | **Software zur Bedienung** | Dashboard, Dashboard-Proxy, Home Assistant, Statistik, Meldungen |
-| Grau | **Software zur Installation** | Configurator mit Helfer |
+| Grau | **Software zur Installation** | Configurator mit Helfer, `auto_update.py` |
+| Grün | **Software zur Analyse** | Script Poller, Log-Auswertung, simplemon |
 
-Für die Regelung braucht es nur Bernstein, Blau und Türkis. Alles Lilane ist Komfort und darf ausfallen. Grau wird nur beim Einrichten und bei Updates gebraucht. Alles läuft in deinem Heimnetz – eine Cloud brauchst du nicht.
+Für die Regelung braucht es nur Bernstein, Blau und Türkis. Lila ist Komfort und darf ausfallen. Rosa schaltet ohne dein Zutun nach Uhrzeit – dafür muss der Proxy dauerhaft laufen. Grau wird nur beim Einrichten und bei Updates gebraucht, Grün nur bei der Fehlersuche. Alles läuft in deinem Heimnetz – eine Cloud brauchst du nicht.
+
+Der gepunktete Rahmen zeigt: Dashboard-Proxy und Zeitplan sind **ein Programm**. Es gehört mit dem Webserver zur Bedienung und mit dem Zeitplan zur Automatik.
 
 ![Architektur der Shelly Suite](../img/architektur.svg)
 
@@ -53,13 +57,26 @@ Tipp: Gib Speichern und Shellys im Router feste IP-Adressen.
 
 **Controller-Script** (auf Shelly 1) regelt. Es liest alle paar Sekunden die Netzleistung vom Smartmeter und verteilt Laden und Entladen auf deine Speicher, sodass möglichst nichts eingespeist und nichts bezogen wird. Es arbeitet völlig selbstständig.
 
-**KVS** – Die Einstellungen, die du im laufenden Betrieb änderst (Sollwert, Reserve, Entladen erlaubt …), liegen in der KVS von Shelly 1. Das Controller-Script liest sie in jedem Regelzyklus – Änderungen wirken also nach wenigen Sekunden, ohne Neustart. Die KVS ist die einzige Stelle, an der die Bedienung in die Regelung eingreift.
+**KVS** – Die Einstellungen, die du im laufenden Betrieb änderst (Sollwert, Reserve, Entladen erlaubt …), liegen in der KVS von Shelly 1. Das Controller-Script liest sie in jedem Regelzyklus – Änderungen wirken also nach wenigen Sekunden, ohne Neustart. Die KVS ist die einzige Stelle, an der Bedienung und Zeitplan in die Regelung eingreifen.
 
 **zendash_watch-Script** (auf Shelly 2) zeigt an und passt auf. Es liest die Reports der Speicher, liefert die Daten fürs Dashboard und schreibt Änderungen aus dem Dashboard in die KVS des Controllers (`KVS.Set`). Als Watchdog überwacht es deine Speicher und meldet Akku voll, Übertemperatur, Unterspannung oder Ausfall. Fällt die Zellspannung unter die Schwelle, sperrt es zusätzlich das Entladen.
 
+## Software für den Zeitplan
+
+Der **[Zeitplan](../zendash_watch_API_ZenSDK/dashboard.md#zeitplan)** ist ein Teil des Dashboard-Proxys (`zeitplan.py`). Er schaltet nach Uhrzeit, ohne dass jemand das Dashboard offen hat:
+
+- **Lade- und Entladefenster** – je Fenster Nulleinspeisung, Entladen mit fester Leistung, Laden aus dem Netz oder gesperrt; außerhalb der Fenster gesperrt oder Nulleinspeisung.
+- **minSoc-Reserve je Monat** – z. B. im Winter mehr Reserve als im Sommer.
+- **Auto-Kalibrierung** – lädt ein Gerät auf 100 %, wenn es zu lange nicht voll war.
+- **Kälte-Weckruf** (experimentell) – lädt ein Gerät im Kälteschutz kurz aus dem Netz, damit es wieder heizt.
+
+Der Zeitplan schreibt nie direkt auf Shellys oder Speicher. Er setzt über das zendash_watch-Script (`kvs_set_api`) dieselben KVS-Werte, die du auch im Dashboard umstellst. Er braucht den Watchdog und schaltet nur überwachte Geräte (`watch: true`).
+
+**Wichtig:** Der Zeitplan läuft im Proxy, nicht auf den Shellys. Ist der Proxy aus, bleibt der zuletzt geschriebene Zustand stehen – z. B. „Entladen gesperrt“ oder ein Laden aus dem Netz, das dann erst bei 100 % endet. Wer den Zeitplan nutzt, betreibt den Proxy dauerhaft (Home-Assistant-App, NAS, Raspberry Pi oder [altes Android-Handy](../zendash_watch_API_ZenSDK/termux.md)).
+
 ## Software zur Bedienung
 
-**Dashboard-Proxy** – ein kleines Programm auf PC, Raspberry Pi, NAS oder als Home-Assistant-App. Es stellt das [Dashboard](../zendash_watch_API_ZenSDK/dashboard.md) bereit und leitet dessen Anfragen an das zendash_watch-Script weiter. Der Browser spricht also nie direkt mit den Shellys.
+**Dashboard-Proxy** – ein kleines Programm auf PC, Mac, Raspberry Pi, NAS, Android-Handy oder als Home-Assistant-App. Es stellt das [Dashboard](../zendash_watch_API_ZenSDK/dashboard.md) bereit und leitet dessen Anfragen an das zendash_watch-Script weiter. Der Browser spricht also nie direkt mit den Shellys. Im selben Programm laufen der Zeitplan, der Statistik-Upload und die Anzeige des Log-Berichts.
 
 **Dashboard (SMDC)** – die Webseite im Browser oder als App auf dem Handy-Startbildschirm: Live-Werte, Sollwert, Reserve, manuelles Laden.
 
@@ -71,21 +88,33 @@ Tipp: Gib Speichern und Shellys im Router feste IP-Adressen.
 
 ## Software zur Installation
 
-Der **[Configurator](../Multiconfigurator/readme.md)** mit Helfer läuft auf deinem Rechner. Er prüft den freien Speicher der Shellys, erzeugt die Einstellungen, lädt die Scripte von GitHub und spielt sie auf beide Shellys. Für Updates vergleicht er die Versionen auf den Shellys mit den aktuellen auf GitHub. Im Alltag wird er nicht gebraucht.
+Der **[Configurator](../Multiconfigurator/readme.md)** mit Helfer läuft auf deinem Rechner (EXE, Python oder Home-Assistant-App). Er prüft den freien Speicher der Shellys, erzeugt die Einstellungen, lädt die Scripte von GitHub und spielt sie auf beide Shellys. Für Updates vergleicht er die Versionen auf den Shellys mit den aktuellen auf GitHub. Im Alltag wird er nicht gebraucht.
+
+- **Auf diesem Rechner installieren** – holt Configurator, Dashboard-Proxy, Script Poller und Log-Auswertung in einen Ordner, mit Start-Dateien.
+- **[`auto_update.py`](../Multiconfigurator/readme.md#9-auto-update-auto_updatepy)** – macht dasselbe wie „Updaten“, aber ohne Browser, z. B. jede Woche über Aufgabenplanung oder cron. Mit `--suite` wird auch die Installation auf dem Rechner aktualisiert.
+
+## Software zur Analyse
+
+Diese Werkzeuge braucht die Regelung nicht. Sie helfen bei Fehlersuche und Feinabstimmung.
+
+- **[Script Poller](../Script_poller/readme.md)** – misst Speicher und CPU der Shelly-Scripte und zeichnet ihr Log über Stunden auf. Kurze Mitschnitte bis 15 Minuten macht auch der Configurator.
+- **[Log-Auswertung](../stat/auswertung/readme.md)** – wertet die Logs des Controllers statistisch aus (Regelgüte). Den Bericht zeigt der Proxy unter `/bericht_zendure`.
+- **[simplemon](../simplemon/readme.md)** – eigenständiger Logger: liest die Speicher direkt per zenSDK und schreibt in Datenbank, CSV oder ThingsBoard. Braucht keinen Shelly und steuert nichts.
 
 ## Was passiert, wenn etwas ausfällt?
 
 | Fällt aus … | Bereich | Folge |
 |---|---|---|
-| Proxy oder PC | Bedienung | Kein Dashboard, keine Statistik. **Die Regelung läuft weiter.** |
+| Proxy oder PC | Bedienung, Zeitplan | Kein Dashboard, keine Statistik. Der Zeitplan schaltet nicht mehr, der letzte Zustand bleibt stehen. **Die Regelung läuft weiter.** |
 | Internet | – | Keine Statistik, keine Meldungen per Signal/WhatsApp. Regelung und Dashboard laufen weiter. |
-| Shelly 2 (zendash_watch) | Betrieb | Kein Dashboard, keine Meldungen. **Die Regelung läuft weiter.** |
+| Shelly 2 (zendash_watch) | Betrieb | Kein Dashboard, keine Meldungen, kein Zeitplan. **Die Regelung läuft weiter.** |
 | Ein Speicher | gesteuert | Der Controller regelt mit den übrigen weiter, der Watchdog meldet den Ausfall. |
-| Shelly 1 (Controller) | Betrieb | Keine Regelung mehr. Das Dashboard kann keine Einstellungen mehr ändern. |
+| Shelly 1 (Controller) | Betrieb | Keine Regelung mehr. Dashboard und Zeitplan können keine Einstellungen mehr ändern. |
 
 ## Weiterlesen
 
 - [Was die Suite kann](szscs.md)
 - [Controller](../Controller/readme.md) · [Controller im Alltag](../Controller/benutzerdoku.md)
 - [zenDash-API + Watchdog](../zendash_watch_API_ZenSDK/readme.md) · [API-Referenz](../zendash_watch_API_ZenSDK/API.md)
+- [Dashboard und Zeitplan](../zendash_watch_API_ZenSDK/dashboard.md) · [Configurator](../Multiconfigurator/readme.md)
 - [Kompatible Geräte](kompatible_geraete.md) · [Speicherbedarf](zendash_speichermodell.md)

@@ -1,176 +1,167 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 740" width="1050" height="740" role="img" aria-label="Architecture de la Shelly Suite : matériel, fonctionnement, pilotage, installation">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 830" width="1200" height="830" role="img" aria-label="Architecture de la Shelly Suite : matériel, fonctionnement, planning, pilotage, installation, analyse">
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5F5E5A"/></marker>
     <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888780"/></marker>
+    <marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#639922"/></marker>
     <style>
       text{font-family:Inter,"Segoe UI",Helvetica,Arial,sans-serif}
       .t{font-size:14px;font-weight:600;text-anchor:middle}
+      .t2{font-size:13px;font-weight:600}
       .s{font-size:12px;text-anchor:middle}
+      .s2{font-size:11.5px}
       .l{font-size:11px;fill:#5F5E5A}
       .lc{font-size:11px;fill:#5F5E5A;text-anchor:middle}
       .ln{font-size:13px;font-weight:700}
       .lk{font-size:11px;letter-spacing:.06em}
       .f{stroke:#5F5E5A;stroke-width:1.4;fill:none}
       .d{stroke:#888780;stroke-width:1.4;fill:none;stroke-dasharray:6 4}
+      .v{stroke:#639922;stroke-width:1.4;fill:none;stroke-dasharray:8 3 2 3}
       .o{stroke:#888780;stroke-width:1.4;fill:none;stroke-dasharray:1.5 3.5;stroke-linecap:round}
     </style>
   </defs>
-
-  <rect x="0" y="0" width="1050" height="740" rx="14" fill="#FCFCFA"/>
-
-  <!-- ===== Spuren (Lanes) ===== -->
-  <!-- Bedienung SW -->
-  <rect x="14" y="20" width="1022" height="192" rx="10" fill="#F6F5FE" stroke="#D8D5F7"/>
+  <rect x="0" y="0" width="1200" height="830" rx="14" fill="#FCFCFA"/>
+  <rect x="14" y="20" width="1172" height="192" rx="10" fill="#F6F5FE" stroke="#D8D5F7"/>
   <rect x="14" y="20" width="6" height="192" rx="3" fill="#7F77DD"/>
-  <text x="32" y="106" class="ln" fill="#3C3489">Pilotage</text>
-  <text x="32" y="124" class="lk" fill="#534AB7">LOGICIEL</text>
-
-  <!-- Betrieb SW -->
-  <rect x="14" y="226" width="832" height="144" rx="10" fill="#F0FAF6" stroke="#C4E9DA"/>
-  <rect x="14" y="226" width="6" height="144" rx="3" fill="#1D9E75"/>
-  <text x="32" y="292" class="ln" fill="#085041">Fonctionnement</text>
-  <text x="32" y="310" class="lk" fill="#0F6E56">LOGICIEL</text>
-
-  <!-- Betrieb HW -->
-  <rect x="14" y="384" width="832" height="110" rx="10" fill="#F2F7FD" stroke="#C9DEF4"/>
-  <rect x="14" y="384" width="6" height="110" rx="3" fill="#378ADD"/>
-  <text x="32" y="434" class="ln" fill="#0C447C">Fonctionnement</text>
-  <text x="32" y="452" class="lk" fill="#185FA5">MATÉRIEL</text>
-
-  <!-- Gesteuerte HW -->
-  <rect x="14" y="508" width="832" height="104" rx="10" fill="#FDF7EC" stroke="#F0DDB8"/>
-  <rect x="14" y="508" width="6" height="104" rx="3" fill="#BA7517"/>
-  <text x="32" y="556" class="ln" fill="#633806">Piloté</text>
-  <text x="32" y="574" class="lk" fill="#854F0B">MATÉRIEL</text>
-
-  <!-- Installation SW -->
-  <rect x="860" y="226" width="176" height="386" rx="10" fill="#F7F6F2" stroke="#B4B2A9" stroke-dasharray="6 4"/>
-  <text x="948" y="252" class="ln" fill="#444441" text-anchor="middle">Installation</text>
-  <text x="948" y="270" class="lk" fill="#5F5E5A" text-anchor="middle">LOGICIEL</text>
-
-  <!-- ===== Bedienung ===== -->
-  <rect x="340" y="40" width="220" height="52" rx="8" fill="#EEEDFE" stroke="#7F77DD"/>
-  <text x="450" y="62" class="t" fill="#3C3489">Statistiques cloud</text>
-  <text x="450" y="80" class="s" fill="#534AB7">ThingSpeak / ThingsBoard, option</text>
-
-  <rect x="620" y="40" width="220" height="52" rx="8" fill="#EEEDFE" stroke="#7F77DD"/>
-  <text x="730" y="62" class="t" fill="#3C3489">Dashboard (SMDC)</text>
-  <text x="730" y="80" class="s" fill="#534AB7">navigateur ou appli mobile</text>
-
-  <rect x="340" y="140" width="220" height="52" rx="8" fill="#EEEDFE" stroke="#7F77DD"/>
-  <text x="450" y="162" class="t" fill="#3C3489">Home Assistant</text>
-  <text x="450" y="180" class="s" fill="#534AB7">option, automatisations</text>
-
-  <rect x="620" y="140" width="220" height="52" rx="8" fill="#EEEDFE" stroke="#7F77DD"/>
-  <text x="730" y="162" class="t" fill="#3C3489">Proxy du tableau de bord</text>
-  <text x="730" y="180" class="s" fill="#534AB7">PC, NAS ou appli HA</text>
-
-  <rect x="878" y="140" width="140" height="52" rx="8" fill="#EEEDFE" stroke="#7F77DD"/>
-  <text x="948" y="162" class="t" fill="#3C3489">Notifications</text>
-  <text x="948" y="180" class="s" fill="#534AB7">Signal, WhatsApp …</text>
-
-  <!-- ===== Betrieb Software ===== -->
-  <rect x="340" y="252" width="220" height="92" rx="8" fill="#E1F5EE" stroke="#1D9E75"/>
-  <text x="450" y="276" class="t" fill="#085041">Script Controller</text>
-  <text x="450" y="294" class="s" fill="#0F6E56">maintient le réseau à ≈ 0 W</text>
-  <rect x="362" y="308" width="176" height="24" rx="5" fill="#FFFFFF" stroke="#5DCAA5"/>
-  <text x="450" y="324" class="s" fill="#0F6E56">KVS : consigne, réserve …</text>
-
-  <rect x="620" y="252" width="220" height="92" rx="8" fill="#E1F5EE" stroke="#1D9E75"/>
-  <text x="730" y="276" class="t" fill="#085041">Script zendash_watch</text>
-  <text x="730" y="294" class="s" fill="#0F6E56">données du tableau de bord</text>
-  <rect x="642" y="308" width="176" height="24" rx="5" fill="#FFFFFF" stroke="#5DCAA5"/>
-  <text x="730" y="324" class="s" fill="#0F6E56">watchdog des batteries</text>
-
-  <!-- ===== Installation ===== -->
-  <rect x="878" y="300" width="140" height="92" rx="8" fill="#F1EFE8" stroke="#888780" stroke-dasharray="6 4"/>
-  <text x="948" y="324" class="t" fill="#444441">Configurator</text>
-  <text x="948" y="342" class="s" fill="#5F5E5A">+ assistant sur le PC</text>
-  <text x="948" y="364" class="s" fill="#5F5E5A">installation et</text>
-  <text x="948" y="380" class="s" fill="#5F5E5A">mises à jour</text>
-
-  <!-- ===== Betrieb Hardware ===== -->
-  <rect x="150" y="404" width="160" height="70" rx="8" fill="#E6F1FB" stroke="#378ADD"/>
-  <text x="230" y="426" class="t" fill="#0C447C">Compteur</text>
-  <text x="230" y="444" class="s" fill="#185FA5">Shelly Pro 3EM ou</text>
-  <text x="230" y="460" class="s" fill="#185FA5">autre compteur</text>
-
-  <rect x="385" y="404" width="150" height="70" rx="8" fill="#E6F1FB" stroke="#378ADD"/>
-  <text x="460" y="430" class="t" fill="#0C447C">Shelly 1</text>
-  <text x="460" y="448" class="s" fill="#185FA5">Shelly contrôleur</text>
-  <text x="460" y="464" class="s" fill="#185FA5" font-style="italic">év. = Pro 3EM</text>
-
-  <rect x="665" y="404" width="150" height="70" rx="8" fill="#E6F1FB" stroke="#378ADD"/>
-  <text x="740" y="430" class="t" fill="#0C447C">Shelly 2</text>
-  <text x="740" y="448" class="s" fill="#185FA5">Shelly tableau de bord</text>
-
-  <!-- ===== Gesteuerte Hardware ===== -->
-  <rect x="352" y="524" width="488" height="60" rx="8" fill="#FAEEDA" stroke="#EF9F27" opacity=".55"/>
-  <rect x="346" y="528" width="488" height="60" rx="8" fill="#FAEEDA" stroke="#EF9F27" opacity=".8"/>
-  <rect x="340" y="532" width="488" height="60" rx="8" fill="#FAEEDA" stroke="#BA7517"/>
-  <text x="584" y="556" class="t" fill="#633806">Batteries Zendure 1 … n</text>
-  <text x="584" y="575" class="s" fill="#854F0B">en local via zenSDK, accès Internet bloquable</text>
-
-  <!-- ===== "tourne sur" ===== -->
-  <path class="o" d="M460,344 V404"/>
-  <text x="468" y="378" class="l" font-style="italic">tourne sur</text>
-  <path class="o" d="M740,344 V404"/>
-  <text x="748" y="378" class="l" font-style="italic">tourne sur</text>
-
-  <!-- ===== Datenflüsse im Betrieb ===== -->
-  <!-- Dashboard <-> Proxy -->
-  <path class="f" d="M730,94 V138" marker-start="url(#a)" marker-end="url(#a)"/>
-  <!-- Proxy -> Cloud -->
-  <path class="f" d="M660,140 V116 H450 V94" marker-end="url(#a)"/>
-  <text x="555" y="110" class="lc">mesures 1×/min</text>
-  <!-- HA <-> Controller -->
-  <path class="f" d="M450,194 V250" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="458" y="222" class="l">REST · KVS</text>
-  <!-- Proxy <-> zendash_watch -->
-  <path class="f" d="M730,194 V250" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="738" y="222" class="l">HTTP</text>
-  <!-- zendash_watch -> Meldungen -->
-  <path class="f" d="M820,252 V219 H948 V194" marker-end="url(#a)"/>
-  <!-- zendash_watch -> Controller KVS -->
-  <path class="f" d="M620,298 H562" marker-end="url(#a)"/>
-  <text x="591" y="290" class="lc">KVS.Set</text>
-  <!-- Smartmeter -> Controller -->
-  <path class="f" d="M230,404 V290 H338" marker-end="url(#a)"/>
-  <text x="240" y="282" class="l">puissance réseau</text>
-  <!-- Controller <-> Speicher -->
-  <path class="f" d="M360,344 V530" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="352" y="518" class="l" text-anchor="end">consignes + report</text>
-  <!-- zendash_watch <- Speicher -->
-  <path class="f" d="M640,524 V346" marker-end="url(#a)"/>
-  <text x="648" y="518" class="l">lit le report</text>
-
-  <!-- ===== Installation (gestrichelt) ===== -->
-  <path class="d" d="M900,392 V439 H817" marker-end="url(#ag)"/>
-  <path class="d" d="M960,392 V500 H460 V476" marker-end="url(#ag)"/>
-  <text x="948" y="532" class="lc">installe scripts</text>
-  <text x="948" y="546" class="lc">et réglages sur</text>
-  <text x="948" y="560" class="lc">les deux Shelly</text>
-
-  <!-- ===== Legende ===== -->
-  <g transform="translate(24,636)">
+  <text x="32" y="112" class="ln" fill="#3C3489">Pilotage</text>
+  <text x="32" y="130" class="lk" fill="#534AB7">LOGICIEL</text>
+  <rect x="14" y="226" width="884" height="104" rx="10" fill="#FDF3F7" stroke="#F2C9D8"/>
+  <rect x="14" y="226" width="6" height="104" rx="3" fill="#D4537E"/>
+  <text x="32" y="274" class="ln" fill="#72243E">Planning</text>
+  <text x="32" y="292" class="lk" fill="#993556">LOGICIEL</text>
+  <rect x="14" y="344" width="884" height="126" rx="10" fill="#F0FAF6" stroke="#C4E9DA"/>
+  <rect x="14" y="344" width="6" height="126" rx="3" fill="#1D9E75"/>
+  <text x="32" y="403" class="ln" fill="#085041">Fonctionnement</text>
+  <text x="32" y="421" class="lk" fill="#0F6E56">LOGICIEL</text>
+  <rect x="14" y="484" width="884" height="100" rx="10" fill="#F2F7FD" stroke="#C9DEF4"/>
+  <rect x="14" y="484" width="6" height="100" rx="3" fill="#378ADD"/>
+  <text x="32" y="530" class="ln" fill="#0C447C">Fonctionnement</text>
+  <text x="32" y="548" class="lk" fill="#185FA5">MATÉRIEL</text>
+  <rect x="14" y="598" width="884" height="104" rx="10" fill="#FDF7EC" stroke="#F0DDB8"/>
+  <rect x="14" y="598" width="6" height="104" rx="3" fill="#BA7517"/>
+  <text x="32" y="646" class="ln" fill="#633806">Piloté</text>
+  <text x="32" y="664" class="lk" fill="#854F0B">MATÉRIEL</text>
+  <rect x="912" y="226" width="274" height="244" rx="10" fill="#F7F6F2" stroke="#B4B2A9" stroke-dasharray="6 4"/>
+  <text x="1049" y="250" class="ln" fill="#444441" text-anchor="middle">Installation</text>
+  <text x="1049" y="266" class="lk" fill="#5F5E5A" text-anchor="middle">LOGICIEL</text>
+  <rect x="912" y="484" width="274" height="218" rx="10" fill="#F5F9EE" stroke="#D3E6BA"/>
+  <text x="1049" y="508" class="ln" fill="#27500A" text-anchor="middle">Analyse</text>
+  <text x="1049" y="524" class="lk" fill="#3B6D11" text-anchor="middle">LOGICIEL</text>
+  <rect x="350" y="40" width="230" height="52" rx="8" fill="#EEEDFE" stroke="#7F77DD"/>
+  <text x="465" y="62" class="t" fill="#3C3489">Statistiques</text>
+  <text x="465" y="80" class="s" fill="#534AB7">ThingSpeak / ThingsBoard, option</text>
+  <rect x="640" y="40" width="240" height="52" rx="8" fill="#EEEDFE" stroke="#7F77DD"/>
+  <text x="760" y="62" class="t" fill="#3C3489">Dashboard (SMDC)</text>
+  <text x="760" y="80" class="s" fill="#534AB7">navigateur ou appli mobile</text>
+  <rect x="350" y="140" width="230" height="52" rx="8" fill="#EEEDFE" stroke="#7F77DD"/>
+  <text x="465" y="162" class="t" fill="#3C3489">Home Assistant</text>
+  <text x="465" y="180" class="s" fill="#534AB7">option, vos automatisations</text>
+  <rect x="926" y="140" width="246" height="52" rx="8" fill="#EEEDFE" stroke="#7F77DD"/>
+  <text x="1049" y="162" class="t" fill="#3C3489">Notifications</text>
+  <text x="1049" y="180" class="s" fill="#534AB7">Signal, WhatsApp, webhook</text>
+  <rect x="628" y="130" width="264" height="194" rx="10" fill="none" stroke="#993556" stroke-width="1.2" stroke-dasharray="2 3"/>
+  <rect x="640" y="140" width="240" height="52" rx="8" fill="#EEEDFE" stroke="#7F77DD"/>
+  <text x="760" y="162" class="t" fill="#3C3489">Proxy du tableau de bord</text>
+  <text x="760" y="180" class="s" fill="#534AB7">PC, NAS, appli HA, Raspi, Android</text>
+  <rect x="640" y="238" width="216" height="80" rx="8" fill="#FBEAF0" stroke="#D4537E"/>
+  <text x="748" y="258" class="t" fill="#72243E">Planning dans le proxy</text>
+  <text x="748" y="274" class="s" fill="#993556">fenêtres de charge/décharge</text>
+  <text x="748" y="292" class="s" fill="#993556">réserve minSoc par mois</text>
+  <text x="748" y="308" class="s" fill="#993556">calibrage auto, réveil froid</text>
+  <text x="150" y="258" class="t2" fill="#72243E">Commute selon l’heure, sans intervention</text>
+  <text x="150" y="277" class="s2" fill="#993556">– uniquement via le KVS du Controller</text>
+  <text x="150" y="294" class="s2" fill="#993556">– nécessite le watchdog et un</text>
+  <text x="150" y="311" class="s2" fill="#993556">&#160;&#160;proxy qui tourne en permanence</text>
+  <rect x="350" y="362" width="230" height="92" rx="8" fill="#E1F5EE" stroke="#1D9E75"/>
+  <text x="465" y="386" class="t" fill="#085041">Script Controller</text>
+  <text x="465" y="404" class="s" fill="#0F6E56">maintient le réseau à ≈ 0 W</text>
+  <rect x="364" y="418" width="202" height="24" rx="5" fill="#FFFFFF" stroke="#5DCAA5"/>
+  <text x="465" y="434" class="s" fill="#0F6E56">KVS : consigne, réserve …</text>
+  <rect x="640" y="362" width="240" height="92" rx="8" fill="#E1F5EE" stroke="#1D9E75"/>
+  <text x="760" y="386" class="t" fill="#085041">Script zendash_watch</text>
+  <text x="760" y="404" class="s" fill="#0F6E56">données du tableau de bord, API</text>
+  <rect x="654" y="418" width="212" height="24" rx="5" fill="#FFFFFF" stroke="#5DCAA5"/>
+  <text x="760" y="434" class="s" fill="#0F6E56">watchdog des batteries</text>
+  <rect x="926" y="272" width="246" height="128" rx="8" fill="#F1EFE8" stroke="#888780" stroke-dasharray="6 4"/>
+  <text x="1049" y="307" class="t" fill="#444441">Configurator + assistant</text>
+  <text x="1049" y="324" class="s" fill="#5F5E5A">configuration et mises à jour</text>
+  <text x="1049" y="341" class="s" fill="#5F5E5A">auto_update.py : mise à jour cron</text>
+  <text x="1049" y="358" class="s" fill="#5F5E5A">installe le proxy et les outils</text>
+  <text x="1049" y="375" class="s" fill="#5F5E5A" font-style="italic">EXE, Python ou appli HA</text>
+  <rect x="926" y="534" width="246" height="44" rx="8" fill="#EAF3DE" stroke="#639922"/>
+  <text x="1049" y="552" class="t" fill="#27500A">Script Poller</text>
+  <text x="1049" y="570" class="s" fill="#3B6D11">mémoire, CPU et log des scripts</text>
+  <rect x="926" y="588" width="246" height="44" rx="8" fill="#EAF3DE" stroke="#639922"/>
+  <text x="1049" y="606" class="t" fill="#27500A">Analyse des logs</text>
+  <text x="1049" y="624" class="s" fill="#3B6D11">qualité de régulation, rapport</text>
+  <rect x="926" y="642" width="246" height="44" rx="8" fill="#EAF3DE" stroke="#639922"/>
+  <text x="1049" y="660" class="t" fill="#27500A">simplemon</text>
+  <text x="1049" y="678" class="s" fill="#3B6D11">logger autonome, lit les batteries</text>
+  <rect x="150" y="502" width="170" height="70" rx="8" fill="#E6F1FB" stroke="#378ADD"/>
+  <text x="235" y="525" class="t" fill="#0C447C">Compteur</text>
+  <text x="235" y="542" class="s" fill="#185FA5">Shelly Pro 3EM ou</text>
+  <text x="235" y="559" class="s" fill="#185FA5">autre compteur</text>
+  <rect x="390" y="502" width="150" height="70" rx="8" fill="#E6F1FB" stroke="#378ADD"/>
+  <text x="465" y="525" class="t" fill="#0C447C">Shelly 1</text>
+  <text x="465" y="542" class="s" fill="#185FA5">Shelly contrôleur</text>
+  <text x="465" y="559" class="s" fill="#185FA5" font-style="italic">év. = Pro 3EM</text>
+  <rect x="685" y="502" width="150" height="70" rx="8" fill="#E6F1FB" stroke="#378ADD"/>
+  <text x="760" y="534" class="t" fill="#0C447C">Shelly 2</text>
+  <text x="760" y="550" class="s" fill="#185FA5">Shelly tableau de bord</text>
+  <rect x="362" y="614" width="518" height="62" rx="8" fill="#FAEEDA" stroke="#EF9F27" opacity=".55"/>
+  <rect x="356" y="618" width="518" height="62" rx="8" fill="#FAEEDA" stroke="#EF9F27" opacity=".8"/>
+  <rect x="350" y="622" width="518" height="62" rx="8" fill="#FAEEDA" stroke="#BA7517"/>
+  <text x="609" y="647" class="t" fill="#633806">Batteries Zendure 1 … n</text>
+  <text x="609" y="666" class="s" fill="#854F0B">en local via zenSDK, accès Internet bloquable</text>
+  <path class="o" d="M465,454 V502"/>
+  <text x="473" y="482" class="l" font-style="italic">tourne sur</text>
+  <path class="o" d="M760,454 V502"/>
+  <text x="768" y="482" class="l" font-style="italic">tourne sur</text>
+  <path class="f" d="M760,94 V138" marker-start="url(#a)" marker-end="url(#a)"/>
+  <path class="f" d="M670,140 V116 H465 V94" marker-end="url(#a)"/>
+  <text x="567" y="110" class="lc">mesures 1×/min</text>
+  <path class="f" d="M465,194 V360" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="473" y="226" class="l" dy="-4">REST · KVS</text>
+  <path class="f" d="M868,194 V360" marker-start="url(#a)" marker-end="url(#a)"/>
+  <path class="f" d="M748,318 V360" marker-end="url(#a)"/>
+  <text x="756" y="344" class="l">kvs_set_api</text>
+  <path class="f" d="M640,408 H582" marker-end="url(#a)"/>
+  <text x="611" y="400" class="lc">KVS.Set</text>
+  <path class="f" d="M880,372 H900 V166 H924" marker-end="url(#a)"/>
+  <path class="f" d="M235,502 V408 H348" marker-end="url(#a)"/>
+  <text x="243" y="400" class="l">puissance réseau</text>
+  <path class="f" d="M370,454 V620" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="362" y="612" class="l" text-anchor="end">consignes + report</text>
+  <path class="f" d="M660,614 V456" marker-end="url(#a)"/>
+  <text x="668" y="610" class="l">lit le report</text>
+  <path class="d" d="M926,388 H906 V537 H837" marker-end="url(#ag)"/>
+  <path class="d" d="M926,396 H896 V591 H465 V574" marker-end="url(#ag)"/>
+  <text x="1049" y="428" class="lc">installe les scripts sur les Shelly</text>
+  <path class="v" d="M926,664 H886" marker-end="url(#av)"/>
+  <g transform="translate(24,722)">
     <rect x="0" y="0" width="14" height="14" rx="3" fill="#FAEEDA" stroke="#BA7517"/>
     <text x="20" y="12" class="l">Matériel piloté</text>
     <rect x="130" y="0" width="14" height="14" rx="3" fill="#E6F1FB" stroke="#378ADD"/>
-    <text x="150" y="12" class="l">Matériel de fonctionnement (Shelly, compteur)</text>
-    <rect x="420" y="0" width="14" height="14" rx="3" fill="#E1F5EE" stroke="#1D9E75"/>
-    <text x="440" y="12" class="l">Logiciel de fonctionnement</text>
-    <rect x="610" y="0" width="14" height="14" rx="3" fill="#EEEDFE" stroke="#7F77DD"/>
-    <text x="630" y="12" class="l">Logiciel de pilotage</text>
-    <rect x="770" y="0" width="14" height="14" rx="3" fill="#F1EFE8" stroke="#888780" stroke-dasharray="3 2"/>
-    <text x="790" y="12" class="l">Logiciel d’installation</text>
-
+    <text x="150" y="12" class="l">Matériel de fonctionnement</text>
+    <rect x="325" y="0" width="14" height="14" rx="3" fill="#E1F5EE" stroke="#1D9E75"/>
+    <text x="345" y="12" class="l">Logiciel de fonctionnement</text>
+    <rect x="520" y="0" width="14" height="14" rx="3" fill="#FBEAF0" stroke="#D4537E"/>
+    <text x="540" y="12" class="l">Logiciel de planning</text>
+    <rect x="680" y="0" width="14" height="14" rx="3" fill="#EEEDFE" stroke="#7F77DD"/>
+    <text x="700" y="12" class="l">Logiciel de pilotage</text>
+    <rect x="840" y="0" width="14" height="14" rx="3" fill="#F1EFE8" stroke="#888780" stroke-dasharray="3 2"/>
+    <text x="860" y="12" class="l">Logiciel d’installation</text>
+    <rect x="1017" y="0" width="14" height="14" rx="3" fill="#EAF3DE" stroke="#639922"/>
+    <text x="1037" y="12" class="l">Logiciel d’analyse</text>
     <path class="f" d="M0,42 H36" marker-end="url(#a)"/>
     <text x="44" y="46" class="l">données en fonctionnement</text>
-    <path class="d" d="M240,42 H276" marker-end="url(#ag)"/>
-    <text x="284" y="46" class="l">installation / mise à jour seulement</text>
-    <path class="o" d="M480,42 H516"/>
-    <text x="524" y="46" class="l">script tourne sur l’appareil · un seul script par Shelly</text>
-
-    <text x="0" y="80" class="l">Tout tourne dans le réseau local. Si le pilotage tombe, le Controller continue de réguler. Internet seulement pour statistiques, notifications et téléchargements du Configurator.</text>
+    <path class="d" d="M219,42 H255" marker-end="url(#ag)"/>
+    <text x="263" y="46" class="l">installation / mise à jour</text>
+    <path class="v" d="M444,42 H480" marker-end="url(#av)"/>
+    <text x="488" y="46" class="l">analyse, à la demande</text>
+    <path class="o" d="M639,42 H675"/>
+    <text x="683" y="46" class="l">script tourne sur l’appareil</text>
+    <rect x="876" y="34" width="36" height="16" rx="4" fill="none" stroke="#993556" stroke-width="1.2" stroke-dasharray="2 3"/>
+    <text x="920" y="46" class="l">un seul programme</text>
+    <text x="0" y="84" class="l">Régulation et watchdog tournent seuls sur les Shelly. Si le proxy tombe, le dernier état du planning reste. Internet seulement pour statistiques, notifications et mises à jour.</text>
   </g>
 </svg>
