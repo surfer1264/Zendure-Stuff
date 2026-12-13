@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-13T17:06:30Z",
+  "generated": "2026-12-13T17:13:54Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -349,18 +349,27 @@
     },
     "zdmc-configurator": {
       "kind": "app",
-      "version": "3.4.4",
+      "version": "3.4.5",
       "file": "shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/45d490adda131909662d1060c11de763fb02fd0c/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/2dbbe81ebf1a1c82cdd123fbbb9340d224ebb19b/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
       "changes": [
-        "**Vorschlag für den Zielordner**, in dieser Reihenfolge: die Installation, aus der der Helfer selbst läuft (`start_configurator`), sonst der zuletzt erfolgreich installierte Ordner, sonst wie bisher `Zendure` im Benutzerordner. Der gemerkte Ordner zählt nur, wenn dort noch eine `install.json` liegt.",
-        "**Gemerkt im Benutzerordner** (`zendure_helper_config.json`, Schlüssel `install_path`; Windows `%APPDATA%\\ZendureHelper`, Mac `~/Library/Application Support/ZendureHelper`, Linux `~/.config/zendure-helper`), nicht neben der EXE. So findet jede EXE, egal wo sie liegt, und der installierte Helfer denselben Ordner. Nur der Pfad, keine Zugangsdaten.",
-        "Gemerkte Shelly-IPs und der Pfad überschreiben sich nicht gegenseitig, wenn sie in derselben Datei liegen."
+        "**Port exklusiv:** Unter Windows konnte sich ein zweiter Helfer ohne Fehler auf Port 8787 setzen (`SO_REUSEADDR`, Standard des Python-Webservers). Dann beantwortete zufällig der eine oder der andere die Anfragen – z. B. ein alter Helfer aus der Installation und einer aus dem Repo. Jetzt belegt der Helfer den Port unter Windows exklusiv (`SO_EXCLUSIVEADDRUSE`); Linux und Mac verhielten sich schon richtig.",
+        "**Klare Meldung:** Läuft dort schon ein Helfer, meldet der neue „Auf Port 8787 laeuft schon ein Helfer (Version …)“, öffnet dessen Seite im Browser und beendet sich. Die EXE lässt das Fenster dafür 15 s offen. Ist der Port von einem anderen Programm belegt, nennt die Meldung `ZENDURE_HELPER_PORT`.",
+        "Gilt auch gegenüber älteren Helfern: Ein neuer startet nicht neben einem alten, ein alter nicht neben einem neuen."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "3.4.4",
+          "changes": [
+            "**Vorschlag für den Zielordner**, in dieser Reihenfolge: die Installation, aus der der Helfer selbst läuft (`start_configurator`), sonst der zuletzt erfolgreich installierte Ordner, sonst wie bisher `Zendure` im Benutzerordner. Der gemerkte Ordner zählt nur, wenn dort noch eine `install.json` liegt.",
+            "**Gemerkt im Benutzerordner** (`zendure_helper_config.json`, Schlüssel `install_path`; Windows `%APPDATA%\\ZendureHelper`, Mac `~/Library/Application Support/ZendureHelper`, Linux `~/.config/zendure-helper`), nicht neben der EXE. So findet jede EXE, egal wo sie liegt, und der installierte Helfer denselben Ordner. Nur der Pfad, keine Zugangsdaten.",
+            "Gemerkte Shelly-IPs und der Pfad überschreiben sich nicht gegenseitig, wenn sie in derselben Datei liegen."
+          ],
+          "notice": null
+        },
         {
           "version": "3.4.3",
           "changes": [
@@ -437,15 +446,6 @@
           "changes": [
             "**Neue Controller-Standardwerte:** Neue Konfigurationen bekommen jetzt die Standardwerte von Controller 5.4.0 (`dischargeStartupPower`/`reverseStartupPower` 40 W, `dischargeStopPower`/`reverseStopPower` 30 W, `rebalance.socMargin` 6, `idleSkip.cyclesUnchanged` 3). Bisher setzte der Configurator noch die alten Werte ein. Beim Update bleiben die eigenen Werte erhalten.",
             "**Dashboard-Shelly:** Standard für `api.dischargeStartupPower` 40 statt 35, passend zum Controller."
-          ],
-          "notice": null
-        },
-        {
-          "version": "3.1.0",
-          "changes": [
-            "**Alten Stand sichern:** Beim Update steht im Ergebnis über „⚡ Direkt hochladen“ das Häkchen „Vor dem Hochladen alten Stand sichern“, standardmäßig an. Vor dem ersten Upload speichert der Browser dann das Script, das bisher auf dem Shelly lief, als Datei (z. B. `zerooutput_multi_kvs_v5.3.12_backup_261113-0915.js`). Die Datei enthält die Zugangsdaten aus dem CONFIG-Block. Nur mit dem lokalen Helfer bzw. der Home-Assistant-App ab 3.1.0.",
-            "**Log aufzeichnen:** bis 15 Minuten (900 s) statt 10 Minuten. Zur Wahl stehen 140 s und 900 s.",
-            "**Ergebnis ohne „Speicher prüfen“:** Die Speicherprüfung gibt es nur noch auf der Startseite (eingeklappt)."
           ],
           "notice": null
         }
