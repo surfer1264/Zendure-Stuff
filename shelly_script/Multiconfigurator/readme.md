@@ -38,7 +38,7 @@ Der Configurator ist ein Assistent: Er fragt deine Geräte ab, erzeugt die konfi
 
 Die Funktionen sind frei kombinierbar und auch nachträglich einrichtbar. Gemeinsame Angaben (Geräteliste, Netzquelle, Benachrichtigungen) werden einmal abgefragt und in beide Scripte eingetragen.
 
-<img width="886" height="1010" alt="image" src="https://github.com/user-attachments/assets/31852329-c7b9-41fd-9217-4a42eca938d9" />
+<img width="800" alt="Startseite des Configurators" src="../img/start_de.png" />
 
 Sprachen: Deutsch, Englisch, Französisch.
 

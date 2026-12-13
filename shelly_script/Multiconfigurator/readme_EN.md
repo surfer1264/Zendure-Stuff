@@ -38,7 +38,7 @@ The configurator is a wizard: it asks for your devices, generates the configured
 
 The functions can be combined freely and added later. Shared input (device list, grid source, notifications) is asked for once and written into both scripts.
 
-<img width="892" height="978" alt="image" src="https://github.com/user-attachments/assets/86350077-8c76-42a8-8348-90ed8662dd67" />
+<img width="800" alt="Configurator start page" src="../img/start_en.png" />
 
 Languages: German, English, French.
 

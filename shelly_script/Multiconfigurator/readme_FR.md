@@ -38,7 +38,7 @@ Le configurateur est un assistant : il demande tes appareils, génère les scrip
 
 Les fonctions se combinent librement et peuvent être ajoutées plus tard. Les informations communes (liste des appareils, source réseau, notifications) sont demandées une seule fois et reportées dans les deux scripts.
 
-<img width="907" height="1022" alt="image" src="https://github.com/user-attachments/assets/ba6ca290-07b9-4ab0-a26d-c24dddfad992" />
+<img width="800" alt="Page d’accueil du configurateur" src="../img/start_fr.png" />
 
 Langues : allemand, anglais, français.
 
