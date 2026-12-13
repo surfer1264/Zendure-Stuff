@@ -18,7 +18,7 @@ The suite separates seven areas – each has its own colour in the diagram:
 
 Regulation needs only amber, blue and teal. Purple is convenience and may fail. Pink switches by time of day without you – for that the proxy must run permanently. Grey is only needed for setup and updates, green only for troubleshooting. Everything runs in your home network – no cloud needed.
 
-The dotted frame shows that dashboard proxy and schedule are **one program**. With its web server it belongs to the user interface, with the schedule to automation.
+The dotted frame shows that dashboard page, proxy and schedule are **one program**. With its web server it belongs to the user interface, with the schedule to automation. The label "also as HA app" marks the two programs that exist as a Home Assistant app – see [Home Assistant](#home-assistant).
 
 ![Shelly Suite architecture](../img/architektur_EN.svg)
 
@@ -84,7 +84,7 @@ The schedule never writes directly to Shellys or batteries. Via the zendash_watc
 
 **Cloud statistics (optional)** – On request, the proxy sends the readings every minute to [ThingSpeak](../zendash_watch_API_ZenSDK/thingspeak.md) and/or [ThingsBoard](../zendash_watch_API_ZenSDK/thingsboard.md) (German) – also self-hosted in your home network. Only readings are transferred, no names, addresses or serial numbers. If no upload is enabled, the proxy does not poll anything. For gap-free history it must run permanently (NAS or Home Assistant).
 
-**Home Assistant (optional)** – reads and writes the Controller's KVS directly via REST (`KVS.GetMany`, `KVS.Set`). This lets you control setpoint, reserve and more from automations.
+**Home Assistant · REST (optional)** – Home Assistant itself reads and writes the Controller's KVS directly via REST (`KVS.GetMany`, `KVS.Set`). This lets you control setpoint, reserve and more from your own automations. This has nothing to do with the two HA apps, see [Home Assistant](#home-assistant).
 
 ## Software for installation
 
@@ -100,6 +100,23 @@ Regulation does not need these tools. They help with troubleshooting and fine-tu
 - **[Script Poller](../Script_poller/readme.md)** (German) – measures memory and CPU of the Shelly scripts and records their log for hours. Short recordings up to 15 minutes can also be made with the Configurator.
 - **[Log analysis](../stat/auswertung/readme.md)** (German) – statistical analysis of the Controller logs (control quality). The proxy shows the report at `/bericht_zendure`.
 - **[simplemon](../simplemon/readme.md)** (German) – standalone logger: reads the batteries directly via zenSDK and writes to a database, CSV or ThingsBoard. Needs no Shelly and controls nothing.
+
+## Home Assistant
+
+Home Assistant plays two separate roles in the suite.
+
+![Home Assistant in the Shelly Suite](../img/architektur_ha_EN.svg)
+
+**As a platform for two apps** – the main focus. Each app bundles what otherwise runs separately on the PC:
+
+| App | contains | runs |
+|---|---|---|
+| **[Zendure Dashboard Proxy](../zendash_watch_API_ZenSDK/dashboard_EN.md#as-an-app-in-home-assistant)** | dashboard page and proxy in one, plus schedule and statistics upload | permanently (automatic start) – so the schedule is covered |
+| **[Zendure Multi-Configurator](../Multiconfigurator/readme_EN.md#6-home-assistant-app)** | Configurator page and helper in one | only when needed; stop it afterwards, the scripts keep running |
+
+You open both via **"Open Web UI"** in Home Assistant (Ingress) – in the browser or in the HA Companion app, with your Home Assistant sign-in. You do not need ports 8000 or 8787 for this. The Configurator's port 8787 is off on purpose: without HA sign-in, anyone in the home network could otherwise write scripts to the Shellys.
+
+**Via REST on the KVS** – independent of this. Home Assistant itself reads and writes the Controller's KVS with REST commands, e.g. in your own automations. Neither app is needed for this.
 
 ## What happens if something fails?
 

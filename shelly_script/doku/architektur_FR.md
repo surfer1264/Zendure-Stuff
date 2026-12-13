@@ -18,7 +18,7 @@ La suite distingue sept domaines – chacun a sa propre couleur dans le schéma 
 
 La régulation n'a besoin que de l'ambre, du bleu et du turquoise. Le violet relève du confort et peut tomber en panne. Le rose commute selon l'heure sans vous – pour cela, le proxy doit tourner en permanence. Le gris ne sert qu'à l'installation et aux mises à jour, le vert seulement au dépannage. Tout tourne dans votre réseau local – aucun cloud n'est nécessaire.
 
-Le cadre pointillé montre que le proxy du tableau de bord et le planning sont **un seul programme**. Par son serveur web, il fait partie du pilotage ; par le planning, de l'automatisme.
+Le cadre pointillé montre que la page du tableau de bord, le proxy et le planning sont **un seul programme**. Par son serveur web, il fait partie du pilotage ; par le planning, de l'automatisme. L'étiquette « aussi en appli HA » marque les deux programmes qui existent comme application Home Assistant – voir [Home Assistant](#home-assistant).
 
 ![Architecture de la Shelly Suite](../img/architektur_FR.svg)
 
@@ -84,7 +84,7 @@ Le planning n'écrit jamais directement sur les Shelly ou les batteries. Via le 
 
 **Statistiques cloud (option)** – Sur demande, le proxy envoie chaque minute les mesures à [ThingSpeak](../zendash_watch_API_ZenSDK/thingspeak.md) et/ou [ThingsBoard](../zendash_watch_API_ZenSDK/thingsboard.md) (allemand) – y compris auto-hébergé dans votre réseau local. Seules des mesures sont transmises, aucun nom, adresse ou numéro de série. Si aucun envoi n'est activé, le proxy n'interroge rien. Pour un historique sans trous, il doit tourner en permanence (NAS ou Home Assistant).
 
-**Home Assistant (option)** – lit et écrit directement le KVS du Controller via REST (`KVS.GetMany`, `KVS.Set`). Vous pouvez ainsi piloter consigne, réserve, etc. depuis des automatisations.
+**Home Assistant · REST (option)** – Home Assistant lui-même lit et écrit directement le KVS du Controller via REST (`KVS.GetMany`, `KVS.Set`). Vous pouvez ainsi piloter consigne, réserve, etc. depuis vos propres automatisations. Cela n'a rien à voir avec les deux applications HA, voir [Home Assistant](#home-assistant).
 
 ## Logiciel d'installation
 
@@ -100,6 +100,23 @@ La régulation n'a pas besoin de ces outils. Ils aident au dépannage et au rég
 - **[Script Poller](../Script_poller/readme.md)** (allemand) – mesure la mémoire et le CPU des scripts Shelly et enregistre leur log pendant des heures. Les enregistrements courts jusqu'à 15 minutes se font aussi avec le Configurator.
 - **[Analyse des logs](../stat/auswertung/readme.md)** (allemand) – analyse statistique des logs du Controller (qualité de régulation). Le proxy affiche le rapport sous `/bericht_zendure`.
 - **[simplemon](../simplemon/readme.md)** (allemand) – logger autonome : lit les batteries directement via zenSDK et écrit dans une base de données, un CSV ou ThingsBoard. Ne nécessite aucun Shelly et ne pilote rien.
+
+## Home Assistant
+
+Home Assistant joue deux rôles distincts dans la suite.
+
+![Home Assistant dans la Shelly Suite](../img/architektur_ha_FR.svg)
+
+**Comme plateforme pour deux applications** – l'usage principal. Chaque application regroupe ce qui tourne sinon séparément sur le PC :
+
+| Application | contient | fonctionne |
+|---|---|---|
+| **[Zendure Dashboard Proxy](../zendash_watch_API_ZenSDK/dashboard_FR.md#en-tant-quapp-dans-home-assistant)** | page du tableau de bord et proxy en un, plus planning et envoi des statistiques | en permanence (démarrage automatique) – le planning est ainsi assuré |
+| **[Zendure Multi-Configurator](../Multiconfigurator/readme_FR.md#6-app-home-assistant)** | page du Configurator et assistant en un | seulement au besoin ; l'arrêter ensuite, les scripts continuent de tourner |
+
+Vous ouvrez les deux via **« Ouvrir l'interface web »** dans Home Assistant (Ingress) – dans le navigateur ou dans l'appli HA Companion, avec la connexion Home Assistant. Les ports 8000 et 8787 ne sont pas nécessaires pour cela. Le port 8787 du Configurator est fermé exprès : sans connexion HA, n'importe qui dans le réseau local pourrait sinon écrire des scripts sur les Shelly.
+
+**Via REST sur le KVS** – indépendamment de cela. Home Assistant lui-même lit et écrit le KVS du Controller avec des commandes REST, p. ex. dans vos automatisations. Aucune des deux applications n'est nécessaire pour cela.
 
 ## Que se passe-t-il en cas de panne ?
 
