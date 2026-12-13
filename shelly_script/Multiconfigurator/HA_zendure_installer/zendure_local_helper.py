@@ -1169,8 +1169,13 @@ if INSTALL_ALLOWED:
 # Teil: (Start-Datei, Ordner, Script, feste Parameter). Der Proxy startet mit
 # -q (keine Zeile je Zugriff); weitere Parameter der Start-Datei, z. B. -s,
 # werden angehaengt.
+# auto_update (ab 3.4.3): auto_update.py --suite, kommt mit dem Configurator
+# (START_PARTS). Unter Windows wartet sie am Ende auf eine Taste, mit /auto
+# (Aufgabenplanung) nicht.
 START_FILES = {"configurator": ("start_configurator", "Multiconfigurator/local_helper", "zendure_local_helper.py", ""),
-               "dashboard": ("start_dashboard", "zendash_watch_API_ZenSDK", "zendure_proxy.py", "-q")}
+               "dashboard": ("start_dashboard", "zendash_watch_API_ZenSDK", "zendure_proxy.py", "-q"),
+               "auto_update": ("start_auto_update", "Multiconfigurator/local_helper", "auto_update.py", "--suite")}
+START_PARTS = {"configurator": ("configurator", "auto_update"), "dashboard": ("dashboard",)}
 _release_cache = {"at": 0.0, "data": None}
 _python_cache = {"at": 0.0, "data": None}
 
@@ -1351,11 +1356,22 @@ def _write_atomic(dest, data, mode=None):
 
 
 def _start_file(part, python_cmd):
-    """(Dateiname, Inhalt, Modus) der Start-Datei fuer part."""
+    """(Dateiname, Inhalt, Modus) der Start-Datei fuer part (Schluessel in START_FILES)."""
     name, sub, script, args = START_FILES[part]
     script = (script + " " + args).strip()
     if sys.platform.startswith("win"):
         cmd = python_cmd or "py -3"
+        if part == "auto_update":
+            # Doppelklick: Ausgabe lesen, dann Taste. Aufgabenplanung: /auto,
+            # sonst bliebe die Aufgabe am "pause" haengen. Exit-Code bleibt.
+            text = ('@echo off\r\nrem Startet %s - angelegt vom Zendure-Helfer\r\n'
+                    'rem Fuer die Aufgabenplanung mit /auto aufrufen (wartet am Ende nicht)\r\n'
+                    'cd /d "%%~dp0%s"\r\nif /i "%%~1"=="/auto" goto auto\r\n'
+                    '%s %s %%*\r\nset RC=%%errorlevel%%\r\npause\r\nexit /b %%RC%%\r\n'
+                    ':auto\r\nshift\r\nset ARGS=\r\n:arg\r\nif "%%~1"=="" goto run\r\nset ARGS=%%ARGS%% %%1\r\n'
+                    'shift\r\ngoto arg\r\n:run\r\n%s %s%%ARGS%%\r\nexit /b %%errorlevel%%\r\n') % (
+                script, sub.replace("/", "\\"), cmd, script, cmd, script)
+            return name + ".cmd", text.encode("utf-8"), None
         text = ('@echo off\r\nrem Startet %s - angelegt vom Zendure-Helfer\r\n'
                 'cd /d "%%~dp0%s"\r\n%s %s %%*\r\npause\r\n') % (script, sub.replace("/", "\\"), cmd, script)
         return name + ".cmd", text.encode("utf-8"), None
@@ -1417,8 +1433,8 @@ def install_suite(target, parts, progress=lambda **kw: None):
         written.append(d["pfad"])
     starts = []
     for p in parts:
-        if p in START_FILES:
-            name, data, mode = _start_file(p, py["cmd"] if py["ok"] else None)
+        for k in START_PARTS.get(p, ()):
+            name, data, mode = _start_file(k, py["cmd"] if py["ok"] else None)
             _write_atomic(os.path.join(root, name), data, mode)
             starts.append(name)
     old = info.get("parts") or []

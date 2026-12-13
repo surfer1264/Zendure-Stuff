@@ -3,6 +3,10 @@
 Ausführliche Historie inklusive EXE:
 https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md
 
+## 3.4.3.0
+
+- Multi-Configurator 3.4.3: Die Installation legt zusätzlich die Start-Datei `start_auto_update` an. In der App ausgeschaltet, sonst unverändert
+
 ## 3.4.2.0
 
 - Multi-Configurator 3.4.2: Die Installation entpackt die beiden Shelly-Scripte immer mit und prüft pandas für die Statistik-Auswertung. In der App ausgeschaltet, sonst unverändert

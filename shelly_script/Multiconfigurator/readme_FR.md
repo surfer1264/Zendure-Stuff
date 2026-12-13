@@ -145,7 +145,7 @@ Récupère le configurateur, le proxy du tableau de bord, Script Poller et l’a
 4. Saisir le dossier cible. Suggestion : `Zendure` dans le dossier utilisateur. Les lecteurs, dossiers système et dossiers étrangers non vides sont refusés.
 5. **« Installer »**.
 
-Ensuite, le configurateur affiche les fichiers de démarrage `start_configurator` et `start_dashboard` (Windows `.cmd`, Mac `.command`, Linux `.sh`) avec un bouton de copie. `start_configurator` lance l'assistant local de l'installation, pour les mises à jour comme au point [4](#4-mise-à-jour). Le proxy du tableau de bord démarre en mode discret (`-q`) : message de démarrage oui, aucune ligne par accès. Totalement silencieux, erreurs seulement : `start_dashboard -s`.
+Ensuite, le configurateur affiche les fichiers de démarrage `start_configurator`, `start_dashboard` et (à partir de 3.4.3, avec le configurateur) `start_auto_update` (Windows `.cmd`, Mac `.command`, Linux `.sh`) avec un bouton de copie. `start_auto_update` lance [`auto_update.py --suite`](#9-mise-à-jour-automatique-auto_updatepy) ; d'autres options sont ajoutées à la suite. `start_configurator` lance l'assistant local de l'installation, pour les mises à jour comme au point [4](#4-mise-à-jour). Le proxy du tableau de bord démarre en mode discret (`-q`) : message de démarrage oui, aucune ligne par accès. Totalement silencieux, erreurs seulement : `start_dashboard -s`.
 
 - **Ajouter des parties et mettre à jour :** réinstaller simplement dans le même dossier. Les parties déjà installées sont présélectionnées. Automatiquement : [`auto_update.py --suite`](#9-mise-à-jour-automatique-auto_updatepy).
 - **Vos réglages restent :** les fichiers `.json` existants (configuration de l'assistant, du proxy et du poller) ne sont pas écrasés.
@@ -243,6 +243,15 @@ Il s'arrête sans rien modifier quand une intervention est nécessaire : aucun o
 
 **Mieux vaut indiquer les IP.** Les IP mémorisées sont enregistrées dans `zendure_helper_config.json` à côté de l'assistant qui a fait le dernier envoi. Si c'était l'EXE dans un autre dossier, l'assistant de l'installation ne les trouve pas (« Keine Shelly-IP bekannt »). Avec `--ctrl` et `--zdw`, ce problème n'existe pas.
 
+### Fichier de démarrage `start_auto_update`
+
+À partir du configurateur 3.4.3, « Installer sur cet ordinateur » crée `start_auto_update` dans le dossier cible, à côté des autres fichiers de démarrage (Windows `.cmd`, Mac `.command`, Linux `.sh`). Il lance `auto_update.py --suite` avec le Python trouvé ; d'autres options sont ajoutées à la suite, p. ex. `start_auto_update --pruefen --ctrl 192.168.1.50 --zdw 192.168.1.51`.
+
+- **Double-clic :** affiche la sortie. Sous Windows, la fenêtre attend une touche à la fin.
+- **Planificateur de tâches (Windows) :** l'appeler avec `/auto` comme premier paramètre ; il n'attend alors pas à la fin et transmet le code de sortie. Sans `/auto`, la tâche resterait bloquée sur l'appui de touche.
+- **cron (Linux, Mac) :** n'attend jamais, il suffit de l'appeler.
+- Les installations existantes reçoivent le fichier au prochain « Installer sur cet ordinateur » ou `auto_update.py --suite` avec un assistant local à partir de 3.4.3.
+
 ### Windows
 
 Les exemples partent du dossier cible proposé `%USERPROFILE%\Zendure`.
@@ -255,12 +264,13 @@ py -3 auto_update.py --pruefen --ctrl 192.168.1.50 --zdw 192.168.1.51
 py -3 auto_update.py --ctrl 192.168.1.50 --zdw 192.168.1.51
 ```
 
-Automatiquement avec le Planificateur de tâches, ici chaque dimanche à 3 h installation et Shelly, sorties dans `auto_update.log` :
+Automatiquement avec le Planificateur de tâches et le fichier de démarrage, ici chaque dimanche à 3 h installation et Shelly, sorties dans `auto_update.log` :
 
 ```bat
-schtasks /Create /TN "Zendure Auto-Update" /SC WEEKLY /D SUN /ST 03:00 /TR "cmd /c py -3 \"%USERPROFILE%\Zendure\Multiconfigurator\local_helper\auto_update.py\" --suite --ctrl 192.168.1.50 --zdw 192.168.1.51 >> \"%USERPROFILE%\Zendure\auto_update.log\" 2>&1"
+schtasks /Create /TN "Zendure Auto-Update" /SC WEEKLY /D SUN /ST 03:00 /TR "cmd /c \"\"%USERPROFILE%\Zendure\start_auto_update.cmd\" /auto --ctrl 192.168.1.50 --zdw 192.168.1.51 >> \"%USERPROFILE%\Zendure\auto_update.log\" 2>&1\""
 ```
 
+- Sans fichier de démarrage (installation antérieure à 3.4.3) : `/TR "cmd /c py -3 \"%USERPROFILE%\Zendure\Multiconfigurator\local_helper\auto_update.py\" --suite --ctrl … >> \"%USERPROFILE%\Zendure\auto_update.log\" 2>&1"`.
 - La tâche s'exécute quand tu es connecté et que l'ordinateur est allumé. L'assistant démarre sans fenêtre et est arrêté ensuite.
 - Essai immédiat : `schtasks /Run /TN "Zendure Auto-Update"`, suppression : `schtasks /Delete /TN "Zendure Auto-Update"`.
 - Mot de passe du Shelly, seulement s'il est défini : une fois `setx ZENDURE_SHELLY_PASSWORD "<MOT_DE_PASSE>"`. Vaut pour les programmes lancés ensuite et est stocké en clair dans le profil utilisateur.
@@ -273,11 +283,13 @@ cd ~/Zendure/Multiconfigurator/local_helper
 python3 auto_update.py --pruefen --ctrl 192.168.1.50 --zdw 192.168.1.51
 ```
 
-Entrée avec `crontab -e`, chaque dimanche à 3 h, installation et Shelly :
+Entrée avec `crontab -e`, chaque dimanche à 3 h, installation et Shelly (Mac : `start_auto_update.command`) :
 
 ```text
-0 3 * * 0  cd ~/Zendure/Multiconfigurator/local_helper && python3 auto_update.py --suite --ctrl 192.168.1.50 --zdw 192.168.1.51 >> ~/Zendure/auto_update.log 2>&1
+0 3 * * 0  ~/Zendure/start_auto_update.sh --ctrl 192.168.1.50 --zdw 192.168.1.51 >> ~/Zendure/auto_update.log 2>&1
 ```
+
+Sans fichier de démarrage (installation antérieure à 3.4.3) : `cd ~/Zendure/Multiconfigurator/local_helper && python3 auto_update.py --suite …`.
 
 Mot de passe du Shelly, s'il est défini, devant la commande : `ZENDURE_SHELLY_PASSWORD='<MOT_DE_PASSE>' python3 …`. Toi seul peux lire ta crontab.
 

@@ -292,7 +292,7 @@
 // shelly_script/Multiconfigurator/CHANGELOG.md eintragen - der
 // Manifest-Workflow uebernimmt beides (APP_TYPE = fester Bezeichner).
 const APP_TYPE = "zdmc-configurator";
-const APP_VERSION = "3.4.2";
+const APP_VERSION = "3.4.3";
 
 const I18N = {
 de: {
@@ -580,6 +580,8 @@ de: {
   inst_start_h: "So startest du",
   inst_start_configurator: "Configurator",
   inst_start_dashboard: "Dashboard",
+  inst_start_auto: "Auto-Update (Shellys und Installation)",
+  inst_auto_hint: "Auto-Update ohne Browser, z. B. jede Woche über die Aufgabenplanung (Windows: mit <code>/auto</code> aufrufen, dann wartet es am Ende nicht) oder cron (Linux, Mac). Siehe Anleitung, Kapitel 9.",
   inst_start_hint: "Doppelklick auf die Datei im Zielordner, oder den Befehl in eine Eingabeaufforderung einfügen.",
   inst_port_hint: "Der installierte Configurator nutzt wie dieser Helfer den Port 8787. Vor dem Start diesen Helfer beenden (Fenster schließen oder Strg+C).",
   inst_shelly_hint: "Die Shelly-Scripte liegen als Vorlage mit bei: Controller\\zerooutput_multi_kvs_mini.js und zendash_watch_API_ZenSDK\\zendash_watch_mini.js. Ohne eigene Einstellungen – zum Anpassen von Hand den CONFIG-Block ausfüllen. Fertig konfigurierte Scripte erzeugt und lädt der Configurator.",
@@ -1085,6 +1087,8 @@ en: {
   inst_start_h: "How to start",
   inst_start_configurator: "Configurator",
   inst_start_dashboard: "Dashboard",
+  inst_start_auto: "Auto update (Shellys and installation)",
+  inst_auto_hint: "Auto update without a browser, e.g. every week via Task Scheduler (Windows: call it with <code>/auto</code>, then it doesn’t wait at the end) or cron (Linux, Mac). See the guide, chapter 9.",
   inst_start_hint: "Double-click the file in the target folder, or paste the command into a command prompt.",
   inst_port_hint: "The installed configurator uses port 8787 like this helper. Stop this helper before starting it (close the window or Ctrl+C).",
   inst_shelly_hint: "The Shelly scripts are included as templates: Controller\\zerooutput_multi_kvs_mini.js and zendash_watch_API_ZenSDK\\zendash_watch_mini.js. Without your own settings – to adapt them by hand, fill in the CONFIG block. The configurator creates and uploads fully configured scripts.",
@@ -1590,6 +1594,8 @@ fr: {
   inst_start_h: "Pour démarrer",
   inst_start_configurator: "Configurateur",
   inst_start_dashboard: "Tableau de bord",
+  inst_start_auto: "Mise à jour automatique (Shellys et installation)",
+  inst_auto_hint: "Mise à jour automatique sans navigateur, p. ex. chaque semaine via le Planificateur de tâches (Windows : l’appeler avec <code>/auto</code>, elle n’attend alors pas à la fin) ou cron (Linux, Mac). Voir le guide, chapitre 9.",
   inst_start_hint: "Double-clic sur le fichier dans le dossier cible, ou coller la commande dans une invite de commandes.",
   inst_port_hint: "Le configurateur installé utilise le port 8787 comme cet assistant. Arrêter cet assistant avant de le démarrer (fermer la fenêtre ou Ctrl+C).",
   inst_shelly_hint: "Les scripts Shelly sont inclus comme modèles\u00a0: Controller\\zerooutput_multi_kvs_mini.js et zendash_watch_API_ZenSDK\\zendash_watch_mini.js. Sans vos propres réglages – pour les adapter à la main, remplir le bloc CONFIG. Le configurateur crée et téléverse des scripts entièrement configurés.",
@@ -4446,13 +4452,14 @@ function renderInstallPanel(){
     if(r.commands && r.commands.length){
       html += `<p style="margin:8px 0 4px; font-weight:600;">${t('inst_start_h')}</p>`;
       r.commands.forEach(function(cmd, i){
-        const which = /configurator/.test(r.start[i]) ? 'inst_start_configurator' : 'inst_start_dashboard';
+        const which = /auto_update/.test(r.start[i]) ? 'inst_start_auto' : /configurator/.test(r.start[i]) ? 'inst_start_configurator' : 'inst_start_dashboard';
         html += `<div style="margin:8px 0;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <b>${t(which)}</b><button class="btn" onclick="instCopy(${i})">${t('btn_copy')}</button></div>
           <code style="display:block; margin-top:4px; padding:6px 8px; border-radius:6px; background:var(--accent-weak); font-size:.82rem; overflow-wrap:anywhere;">${escapeHtml(cmd)}</code></div>`;
       });
       html += `<p class="hint">${t('inst_start_hint')}</p>`;
+      if(r.start.some(function(s){ return /auto_update/.test(s); })) html += `<p class="hint">${t('inst_auto_hint')}</p>`;
       if(r.start.some(function(s){ return /configurator/.test(s); })) html += `<p class="note">${t('inst_port_hint')}</p>`;
     }
     if((r.parts || []).indexOf('script_poller') !== -1) html += `<p class="hint" style="margin-top:8px;">${t('inst_poller_hint')}</p>`;

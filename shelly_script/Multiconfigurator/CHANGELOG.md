@@ -1,5 +1,19 @@
 # Changelog Multi-Configurator und lokaler Helfer
 
+## 3.4.3
+
+**Ziel:** Für das Auto-Update gibt es nach „Auf diesem Rechner installieren“ eine eigene Start-Datei je Plattform, auch für die Aufgabenplanung und cron.
+
+- **Neue Start-Datei `start_auto_update`** im Zielordner (Windows `.cmd`, Mac `.command`, Linux `.sh`), angelegt mit dem Teil Configurator. Sie startet `auto_update.py --suite` mit dem gefundenen Python, weitere Optionen werden angehängt (z. B. `--ctrl`, `--zdw`, `--pruefen`).
+- **Windows:** Beim Doppelklick wartet das Fenster am Ende auf eine Taste. Mit `/auto` als erstem Parameter wartet es nicht und gibt den Exit-Code von `auto_update.py` weiter – für die Aufgabenplanung, die sonst am Tastendruck hängen bliebe.
+- Die Ergebnisseite der Installation zeigt die Datei als „Auto-Update (Shellys und Installation)“ mit Kopierknopf und Hinweis auf `/auto` bzw. cron. DE/EN/FR.
+- Anleitung Kapitel 5 und 9: Start-Datei, Beispiele für Aufgabenplanung und cron damit; die bisherigen Befehle stehen als Weg für ältere Installationen dabei. DE/EN/FR.
+- Bestehende Installationen bekommen die Datei beim nächsten „Auf diesem Rechner installieren“ bzw. `auto_update.py --suite` über einen Helfer ab 3.4.3.
+- Getestet: Start-Dateien für Windows, Linux und Mac erzeugt; unter Windows Doppelklick-Weg mit Warten, `/auto` ohne Warten mit Parametern, Exit-Code und Umleitung ins Log, auch als echte Aufgabe der Aufgabenplanung; Linux-Datei unter `sh`.
+- Home-Assistant-App 3.4.3.0 (dort ist die Installation ausgeschaltet, sonst unverändert).
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## auto_update.py 1.1.0
 
 **Ziel:** Ein geplanter Lauf hält auch die Installation auf dem Rechner aktuell, nicht nur die Shelly-Scripte.
