@@ -377,7 +377,7 @@ Avec plusieurs scripts **du même type** (par ex. deux Controller), « garder »
 
 | Situation | Solution |
 | --- | --- |
-| La fenêtre se ferme aussitôt ou *n'a pas pu écouter sur 127.0.0.1:8787* | l'assistant local tourne déjà – utiliser la fenêtre existante ou la fermer et relancer |
+| La fenêtre se ferme aussitôt ou *Auf Port 8787 laeuft schon ein Helfer* (à partir de 3.4.5, ouvre sa page) ou *n'a pas pu écouter sur 127.0.0.1:8787* | l'assistant local tourne déjà – utiliser la fenêtre existante ou la fermer et relancer. Avant 3.4.5, un deuxième assistant pouvait tourner sans qu'on le remarque sous Windows |
 | Le navigateur ne s'ouvre pas | ouvrir `http://127.0.0.1:8787` |
 | Windows/macOS bloque le lancement | voir [Télécharger l'assistant local](#2-télécharger-lassistant-local-exe) |
 | Mauvaises IP de Shelly proposées | écraser l'IP ou [réinitialiser](#réinitialiser-les-ip-mémorisées) |

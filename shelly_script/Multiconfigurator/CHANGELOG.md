@@ -1,5 +1,17 @@
 # Changelog Multi-Configurator und lokaler Helfer
 
+## 3.4.5
+
+**Ziel:** Es läuft nie unbemerkt ein zweiter Helfer auf demselben Port.
+
+- **Port exklusiv:** Unter Windows konnte sich ein zweiter Helfer ohne Fehler auf Port 8787 setzen (`SO_REUSEADDR`, Standard des Python-Webservers). Dann beantwortete zufällig der eine oder der andere die Anfragen – z. B. ein alter Helfer aus der Installation und einer aus dem Repo. Jetzt belegt der Helfer den Port unter Windows exklusiv (`SO_EXCLUSIVEADDRUSE`); Linux und Mac verhielten sich schon richtig.
+- **Klare Meldung:** Läuft dort schon ein Helfer, meldet der neue „Auf Port 8787 laeuft schon ein Helfer (Version …)“, öffnet dessen Seite im Browser und beendet sich. Die EXE lässt das Fenster dafür 15 s offen. Ist der Port von einem anderen Programm belegt, nennt die Meldung `ZENDURE_HELPER_PORT`.
+- Gilt auch gegenüber älteren Helfern: Ein neuer startet nicht neben einem alten, ein alter nicht neben einem neuen.
+- Getestet unter Windows: neu+neu, alt+neu, neu+alt – jeweils beendet sich der zweite mit Exit-Code 1, der erste läuft weiter; Neustart nach dem Beenden geht sofort.
+- Anleitung, Fehlermeldungen: neue Meldung (DE/EN/FR). Home-Assistant-App 3.4.5.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## 3.4.4 / auto_update.py 1.2.0
 
 **Ziel:** Der Configurator schlägt bei „Auf diesem Rechner installieren“ den Ordner vor, in dem schon installiert ist, statt jedes Mal `~/Zendure`.

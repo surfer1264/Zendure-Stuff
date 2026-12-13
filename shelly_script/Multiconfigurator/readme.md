@@ -377,7 +377,7 @@ Bei mehreren Scripten **desselben Typs** (z. B. zwei Controller) ist „Behalten
 
 | Situation | Abhilfe |
 | --- | --- |
-| Fenster schließt sofort bzw. *konnte nicht auf 127.0.0.1:8787 lauschen* | Helfer läuft bereits – vorhandenes Fenster nutzen oder schließen und neu starten |
+| Fenster schließt sofort bzw. *Auf Port 8787 laeuft schon ein Helfer* (ab 3.4.5, öffnet dessen Seite) oder *konnte nicht auf 127.0.0.1:8787 lauschen* | Helfer läuft bereits – vorhandenes Fenster nutzen oder schließen und neu starten. Vor 3.4.5 konnte unter Windows ein zweiter Helfer unbemerkt mitlaufen |
 | Browser öffnet sich nicht | `http://127.0.0.1:8787` aufrufen |
 | Windows/macOS blockiert den Start | siehe [Helfer herunterladen](#2-helfer-herunterladen-exe) |
 | Falsche Shelly-IPs vorgeschlagen | IP überschreiben oder [zurücksetzen](#gemerkte-ips-zurücksetzen) |

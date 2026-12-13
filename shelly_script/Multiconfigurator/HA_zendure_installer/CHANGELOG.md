@@ -3,6 +3,10 @@
 Ausführliche Historie inklusive EXE:
 https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md
 
+## 3.4.5.0
+
+- Multi-Configurator 3.4.5: Ein zweiter Helfer auf demselben Port bricht mit klarer Meldung ab. In der App ohne Wirkung, sonst unverändert
+
 ## 3.4.4.0
 
 - Multi-Configurator 3.4.4: Die Installation merkt sich den zuletzt installierten Ordner. In der App ausgeschaltet, sonst unverändert

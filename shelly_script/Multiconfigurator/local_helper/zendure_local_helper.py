@@ -1929,13 +1929,61 @@ class Handler(http.server.BaseHTTPRequestHandler):
 APP_VERSION = app_version()
 
 
+class HelperServer(http.server.ThreadingHTTPServer):
+    """Port exklusiv belegen (ab 3.4.5). Unter Windows erlaubt SO_REUSEADDR
+    (Standard von HTTPServer) einem zweiten Helfer, sich ohne Fehler auf
+    denselben Port zu setzen - dann antwortet zufaellig der eine oder der
+    andere. Linux/Mac: SO_REUSEADDR bleibt (Neustart trotz TIME_WAIT), ein
+    zweites Lauschen scheitert dort ohnehin."""
+    if sys.platform.startswith("win"):
+        allow_reuse_address = False
+
+        def server_bind(self):
+            excl = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
+            if excl is not None:
+                self.socket.setsockopt(socket.SOL_SOCKET, excl, 1)
+            super().server_bind()
+
+
+def _running_helper():
+    """Version des Helfers, der schon auf PORT antwortet, sonst None."""
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:%s/api/health" % PORT, timeout=2) as resp:
+            d = json.loads(resp.read().decode("utf-8"))
+        if d.get("helper") == "zendure-local-helper":
+            return d.get("version") or "?"
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def _port_busy(err):
+    """Klare Meldung statt OSError, wenn der Port belegt ist. Laeuft dort schon
+    ein Helfer, wird (wie beim Start) dessen Seite geoeffnet."""
+    other = _running_helper()
+    if other:
+        print("Auf Port %s laeuft schon ein Helfer (Version %s). Dieser hier startet nicht."
+              % (PORT, other), file=sys.stderr)
+        print("Soll dieser hier laufen: den anderen beenden (Fenster schliessen oder Strg+C) "
+              "und neu starten.", file=sys.stderr)
+        if OPEN_BROWSER:
+            try:
+                webbrowser.open("http://127.0.0.1:%s/" % PORT)
+            except Exception:
+                pass
+    else:
+        print("Fehler: Port %s belegt bzw. nicht nutzbar (%s) - anderes Programm beenden oder "
+              "ZENDURE_HELPER_PORT setzen." % (PORT, err), file=sys.stderr)
+    if getattr(sys, "frozen", False) and OPEN_BROWSER:
+        time.sleep(15)                   # EXE per Doppelklick: Meldung lesbar lassen
+    return 1
+
+
 def main():
     try:
-        httpd = http.server.ThreadingHTTPServer((BIND_ADDRESS, PORT), Handler)
+        httpd = HelperServer((BIND_ADDRESS, PORT), Handler)
     except OSError as err:
-        print("Fehler: konnte nicht auf %s:%s lauschen (%s)" % (BIND_ADDRESS, PORT, err),
-              file=sys.stderr)
-        return 1
+        return _port_busy(err)
 
     url = "http://%s:%s/" % (BIND_ADDRESS, PORT)
     print("Zendure Multi-Configurator %s - lokaler Helfer laeuft auf %s" % (APP_VERSION, url))

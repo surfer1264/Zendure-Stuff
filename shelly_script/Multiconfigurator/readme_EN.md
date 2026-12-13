@@ -377,7 +377,7 @@ With several scripts **of the same type** (e.g. two Controllers), "keep" is not 
 
 | Situation | Remedy |
 | --- | --- |
-| Window closes immediately or *could not listen on 127.0.0.1:8787* | helper already running – use the existing window or close it and restart |
+| Window closes immediately or *Auf Port 8787 laeuft schon ein Helfer* (from 3.4.5, opens its page) or *could not listen on 127.0.0.1:8787* | helper already running – use the existing window or close it and restart. Before 3.4.5 a second helper could run unnoticed on Windows |
 | Browser does not open | open `http://127.0.0.1:8787` |
 | Windows/macOS blocks the start | see [Downloading the helper](#2-downloading-the-helper-exe) |
 | Wrong Shelly IPs suggested | overwrite the IP or [reset](#resetting-remembered-ips) |
