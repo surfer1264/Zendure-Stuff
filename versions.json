@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-13T16:58:06Z",
+  "generated": "2026-12-13T17:06:30Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -349,18 +349,27 @@
     },
     "zdmc-configurator": {
       "kind": "app",
-      "version": "3.4.3",
+      "version": "3.4.4",
       "file": "shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/f34b288235956b2db21f572aaacd90f69bfe3b65/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/45d490adda131909662d1060c11de763fb02fd0c/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
       "changes": [
-        "**Neue Start-Datei `start_auto_update`** im Zielordner (Windows `.cmd`, Mac `.command`, Linux `.sh`), angelegt mit dem Teil Configurator. Sie startet `auto_update.py --suite` mit dem gefundenen Python, weitere Optionen werden angehängt (z. B. `--ctrl`, `--zdw`, `--pruefen`).",
-        "**Windows:** Beim Doppelklick wartet das Fenster am Ende auf eine Taste. Mit `/auto` als erstem Parameter wartet es nicht und gibt den Exit-Code von `auto_update.py` weiter – für die Aufgabenplanung, die sonst am Tastendruck hängen bliebe.",
-        "Die Ergebnisseite der Installation zeigt die Datei als „Auto-Update (Shellys und Installation)“ mit Kopierknopf und Hinweis auf `/auto` bzw. cron. DE/EN/FR."
+        "**Vorschlag für den Zielordner**, in dieser Reihenfolge: die Installation, aus der der Helfer selbst läuft (`start_configurator`), sonst der zuletzt erfolgreich installierte Ordner, sonst wie bisher `Zendure` im Benutzerordner. Der gemerkte Ordner zählt nur, wenn dort noch eine `install.json` liegt.",
+        "**Gemerkt im Benutzerordner** (`zendure_helper_config.json`, Schlüssel `install_path`; Windows `%APPDATA%\\ZendureHelper`, Mac `~/Library/Application Support/ZendureHelper`, Linux `~/.config/zendure-helper`), nicht neben der EXE. So findet jede EXE, egal wo sie liegt, und der installierte Helfer denselben Ordner. Nur der Pfad, keine Zugangsdaten.",
+        "Gemerkte Shelly-IPs und der Pfad überschreiben sich nicht gegenseitig, wenn sie in derselben Datei liegen."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "3.4.3",
+          "changes": [
+            "**Neue Start-Datei `start_auto_update`** im Zielordner (Windows `.cmd`, Mac `.command`, Linux `.sh`), angelegt mit dem Teil Configurator. Sie startet `auto_update.py --suite` mit dem gefundenen Python, weitere Optionen werden angehängt (z. B. `--ctrl`, `--zdw`, `--pruefen`).",
+            "**Windows:** Beim Doppelklick wartet das Fenster am Ende auf eine Taste. Mit `/auto` als erstem Parameter wartet es nicht und gibt den Exit-Code von `auto_update.py` weiter – für die Aufgabenplanung, die sonst am Tastendruck hängen bliebe.",
+            "Die Ergebnisseite der Installation zeigt die Datei als „Auto-Update (Shellys und Installation)“ mit Kopierknopf und Hinweis auf `/auto` bzw. cron. DE/EN/FR."
+          ],
+          "notice": null
+        },
         {
           "version": "3.4.2",
           "changes": [
@@ -437,15 +446,6 @@
             "**Alten Stand sichern:** Beim Update steht im Ergebnis über „⚡ Direkt hochladen“ das Häkchen „Vor dem Hochladen alten Stand sichern“, standardmäßig an. Vor dem ersten Upload speichert der Browser dann das Script, das bisher auf dem Shelly lief, als Datei (z. B. `zerooutput_multi_kvs_v5.3.12_backup_261113-0915.js`). Die Datei enthält die Zugangsdaten aus dem CONFIG-Block. Nur mit dem lokalen Helfer bzw. der Home-Assistant-App ab 3.1.0.",
             "**Log aufzeichnen:** bis 15 Minuten (900 s) statt 10 Minuten. Zur Wahl stehen 140 s und 900 s.",
             "**Ergebnis ohne „Speicher prüfen“:** Die Speicherprüfung gibt es nur noch auf der Startseite (eingeklappt)."
-          ],
-          "notice": null
-        },
-        {
-          "version": "3.0.0",
-          "changes": [
-            "Abschluss der 2.x-Reihe: Diese Version fasst alle Änderungen seit 2.0 zusammen und finalisiert die Entwicklung auf diesem Stand",
-            "Einrichtung und Update: Neu konfigurieren oder Update mit übernommenen Einstellungen, Einlesen aus Text, Datei oder direkt vom Shelly, Regel-Intervall nach Geräteanzahl",
-            "Helfer und Home-Assistant-App: Direkt-Upload mit Fortschrittsanzeige, passwortgeschützte Shellys, Log aufzeichnen, Downloads im Startdialog"
           ],
           "notice": null
         }
