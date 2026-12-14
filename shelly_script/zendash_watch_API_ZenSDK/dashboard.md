@@ -141,6 +141,13 @@ Betriebsart je Fenster:
 - **Laden** – aus dem Netz, optional mit **Leistung** je Gerät (ab 6.5.0, 50 W bis Max) und **bis %** (1–99). Leistung leer = volle Leistung (`maxInputPower` je Gerät); ein Gerät mit kleinerem `maxInputPower` lädt mit seinem Maximum. „bis %“ leer = bis zum Fensterende oder bis der Akku voll ist. Leistung und „bis %“ stehen nebeneinander, die Erklärung darunter.
 - **Gesperrt** (ab 6.6.0) – kein Entladen. Nützlich mit „Außerhalb der Fenster: Nulleinspeisung“, um gezielt Sperrzeiten festzulegen.
 
+**Sonnenzeit** (ab 7.9.0): Oben in der Fensterliste wählst du **Feste Uhrzeiten** oder **Sonnenzeit**. Mit Sonnenzeit gibt es genau **ein** Fenster, das zu Sonnenaufgang oder Sonnenuntergang beginnt oder endet, wahlweise mit **Versatz** bis ±60 min (z. B. „Sonnenuntergang +30 min – Sonnenaufgang“). Das Fenster wandert übers Jahr mit dem Sonnenstand; außerhalb gilt die Einstellung **Außerhalb der Fenster**. Weil es nur dieses eine Fenster gibt, kann sich nichts überschneiden.
+
+- **12:00 ist die Grenze:** Ab Sonnenaufgang endet das Fenster am selben Tag (Sonnenuntergang oder eine Uhrzeit ab 12:00), ab Sonnenuntergang am Folgetag (Sonnenaufgang oder eine Uhrzeit bis 12:00). Mit fester Startzeit: vor 12:00 bis Sonnenuntergang, ab 12:00 bis Sonnenaufgang.
+- **Umschalten** zwischen festen Uhrzeiten und Sonnenzeit löscht nach Rückfrage die bisherigen Fenster.
+- **Standort:** Die Sonnenzeiten kommen aus dem Standort des Shellys (wie beim täglichen Abgleich der Reserve). Ohne Standort lässt sich Sonnenzeit nicht wählen und nicht speichern. Ist der Standort zeitweise nicht abrufbar, gilt der zuletzt bekannte. Fehlt er ganz (z. B. nach einem Neustart des Proxys ohne Standort im Shelly), gelten 06:00 für Sonnenaufgang und 18:00 für Sonnenuntergang, jeweils mit Versatz; das steht einmal am Tag im Proxy-Protokoll und auf `/zeitplan`.
+- Die Fensterliste zeigt die heutigen Uhrzeiten, z. B. „heute 16:43–08:15“; das Proxy-Protokoll nennt sie einmal am Tag (`[zeitplan] Sonnenfenster heute …`).
+
 Öffnen über **Ansicht → Zeitplan**, Taste **Z** oder `http://<Proxy-Adresse>:8000/zeitplan`. Zurück zum Dashboard mit **←** oder wieder **Z**.
 
 **Voraussetzung:** Watchdog im zendash-Script an (`watchdog.enabled: true`). Geschaltet werden nur überwachte Geräte (`watch: true`).
@@ -149,6 +156,7 @@ Betriebsart je Fenster:
 | --- | --- |
 | **Zeitplan aktiv** | Plan an/aus, die Fenster bleiben erhalten |
 | **Heute** | je Gerät Zustand, Zeitleiste (türkis = Nulleinspeisung, orange = Entladen fix, blau = Laden, grau = gesperrt, roter Strich = jetzt) und Schalter **folgt**. Geräte, die nicht folgen, schaltet der Proxy nie (z. B. für eine Offgrid-Steckdose) |
+| **Zeiten** | ab 7.9.0: **Feste Uhrzeiten** (mehrere Fenster) oder **Sonnenzeit** (ein Fenster, siehe oben) |
 | **Fenster** | Liste der Fenster. Antippen öffnet: Von/Bis, Betriebsart (bei „Entladen fix“ mit Leistung, bei „Laden“ mit Leistung und Ziel „bis %“), Wochentage, Kurzwahl „täglich · Mo–Fr · Sa, So“. Fenster über Mitternacht zählen zum Starttag |
 | **Außerhalb der Fenster** | ab 6.6.0: **Gesperrt** (Standard) oder **Nulleinspeisung**. Mit Nulleinspeisung zeigt die Zeitleiste die Lücken türkis |
 | **Plan speichern** | erscheint nach einer Änderung, gilt sofort |

@@ -96,7 +96,7 @@ except ImportError:
 # ts_bridge.py und zeitplan.py tragen dieselbe Nummer als VERSION (ab
 # 6.2.2) - bei jeder neuen Version alle drei mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "7.8.0"
+APP_VERSION = "7.9.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1867,6 +1867,8 @@ def diag_sammeln(namen_behalten=False):
                 brauchen.append("calib")
             if (p.get("coldKick") or {}).get("enabled"):
                 brauchen.append("cold")
+            if p.get("enabled") and hasattr(zeitplan, "plan_sun") and zeitplan.plan_sun(p):
+                brauchen.append("sunwin")               # Sonnenfenster (ab 7.9.0)
             sonne = zeitplan.sun_info(standort_holen(neu=True))
             with STANDORT_LOCK:
                 gelesen = STANDORT["ok"]
@@ -2123,7 +2125,7 @@ DIAG_PAGE = r"""<!DOCTYPE html>
         cellLow:'{d}: schwächste Zelle {v} V unter der Warnschwelle {w} V', cellReset:'{d}: schwächste Zelle {v} V unter der Freigabeschwelle {r} V – eine Spannungssperre würde noch nicht aufgehoben', devCold:'{d}: Gerät kalt ({t} °C, unter {g} °C)', packCold:'{d}: kühlstes Akkupack {t} °C (unter {g} °C) – das Gerät kann das Laden einschränken', packFrost:'{d}: Kältewarnung', empty:'{d}: leer – das Gerät sperrt das Entladen (socLimit 2)',
         socSetCalib:'{d}: Ladegrenze am Gerät {v} % – Auto-Kalibrierung nicht möglich', calibRun:'{d}: Auto-Kalibrierung läuft', noLocation:'Kein Standort im Shelly – Sonnenauf- und -untergang nach Ersatzzeiten (betrifft: {f}). Eintragen in der Weboberfläche des Dashboard-Shellys unter Einstellungen → Standort.', coldRun:'{d}: Kälte-Weckruf läuft',
         errorsToday:'Heute {n} Fehler beim Zugriff auf den Shelly, zuletzt {z} ({a})', allOk:'Keine Auffälligkeiten gefunden' },
-      f:{ minSoc:'Reserve (minSoc)', calib:'Auto-Kalibrierung', cold:'Kälte-Weckruf' },
+      f:{ minSoc:'Reserve (minSoc)', calib:'Auto-Kalibrierung', cold:'Kälte-Weckruf', sunwin:'Zeitplan mit Sonnenzeit' },
       g:{ volt:' – Spannungssperre', plan:' – Zeitplan', dash:' – von Hand', ext:' – extern (z. B. Home Assistant)' } },
     en: { sub:'Self-check and help with problems', back:'Back to the dashboard', checkTitle:'Self-check', again:'Check again', checking:'Checking …',
       packTitle:'Diagnostics for support', make:'Create diagnostics', copy:'Copy', download:'Download', copied:'Copied to the clipboard',
@@ -2140,7 +2142,7 @@ DIAG_PAGE = r"""<!DOCTYPE html>
         cellLow:'{d}: weakest cell {v} V below the warning threshold {w} V', cellReset:'{d}: weakest cell {v} V below the release threshold {r} V – a voltage lock would not be lifted yet', devCold:'{d}: device cold ({t} °C, below {g} °C)', packCold:'{d}: coolest battery pack {t} °C (below {g} °C) – the device may limit charging', packFrost:'{d}: cold warning', empty:'{d}: empty – the device blocks discharging (socLimit 2)',
         socSetCalib:'{d}: charge limit on the device {v} % – auto calibration not possible', calibRun:'{d}: auto calibration running', noLocation:'No location in the Shelly – sunrise and sunset use fallback times (affects: {f}). Enter it in the web interface of the dashboard Shelly under Settings → Location.', coldRun:'{d}: cold wake-up running',
         errorsToday:'{n} errors accessing the Shelly today, last at {z} ({a})', allOk:'No issues found' },
-      f:{ minSoc:'reserve (minSoc)', calib:'auto calibration', cold:'cold wake-up' },
+      f:{ minSoc:'reserve (minSoc)', calib:'auto calibration', cold:'cold wake-up', sunwin:'schedule with sun times' },
       g:{ volt:' – voltage lock', plan:' – schedule', dash:' – by hand', ext:' – external (e.g. Home Assistant)' } },
     fr: { sub:'Autocontrôle et aide en cas de problème', back:'Retour au tableau de bord', checkTitle:'Autocontrôle', again:'Vérifier à nouveau', checking:'Vérification …',
       packTitle:'Diagnostic pour le support', make:'Créer le diagnostic', copy:'Copier', download:'Télécharger', copied:'Copié dans le presse-papiers',
@@ -2157,7 +2159,7 @@ DIAG_PAGE = r"""<!DOCTYPE html>
         cellLow:'{d} : cellule la plus faible {v} V sous le seuil d’alerte {w} V', cellReset:'{d} : cellule la plus faible {v} V sous le seuil de libération {r} V – un blocage par tension ne serait pas encore levé', devCold:'{d} : appareil froid ({t} °C, sous {g} °C)', packCold:'{d} : pack de batterie le plus froid {t} °C (sous {g} °C) – l’appareil peut limiter la charge', packFrost:'{d} : alerte de froid', empty:'{d} : vide – l’appareil bloque la décharge (socLimit 2)',
         socSetCalib:'{d} : limite de charge de l’appareil {v} % – calibrage automatique impossible', calibRun:'{d} : calibrage automatique en cours', noLocation:'Pas de position dans le Shelly – lever et coucher du soleil selon des heures de remplacement (concerne : {f}). La saisir dans l’interface web du Shelly du tableau de bord sous Paramètres → Position.', coldRun:'{d} : réveil par grand froid en cours',
         errorsToday:'Aujourd’hui {n} erreurs d’accès au Shelly, dernière à {z} ({a})', allOk:'Aucune anomalie trouvée' },
-      f:{ minSoc:'réserve (minSoc)', calib:'calibrage automatique', cold:'réveil par grand froid' },
+      f:{ minSoc:'réserve (minSoc)', calib:'calibrage automatique', cold:'réveil par grand froid', sunwin:'planning à l’heure solaire' },
       g:{ volt:' – blocage tension', plan:' – planning', dash:' – à la main', ext:' – externe (p. ex. Home Assistant)' } }
   };
   var lang = 'en';

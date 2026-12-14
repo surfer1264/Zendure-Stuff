@@ -139,6 +139,13 @@ Mode par plage :
 - **Charge** – sur le réseau, en option avec une **puissance** par appareil (à partir de 6.5.0, de 50 W au max) et **jusqu'à %** (1–99). Puissance vide = pleine puissance (`maxInputPower` par appareil) ; un appareil au `maxInputPower` plus bas charge à son maximum. « jusqu'à % » vide = jusqu'à la fin de la plage ou batterie pleine. Puissance et « jusqu'à % » sont côte à côte, l'explication en dessous.
 - **Bloqué** (à partir de 6.6.0) – pas de décharge. Utile avec « En dehors des plages : injection zéro » pour définir des périodes bloquées.
 
+**Heure solaire** (à partir de 7.9.0) : en haut de la liste des plages, tu choisis **Heures fixes** ou **Heure solaire**. Avec l'heure solaire, il y a exactement **une** plage qui commence ou se termine au lever ou au coucher du soleil, avec un **décalage** facultatif jusqu'à ±60 min (p. ex. « Coucher du soleil +30 min – Lever du soleil »). La plage suit le soleil au fil de l'année ; en dehors, le réglage **En dehors des plages** s'applique. Comme il n'y a que cette plage, rien ne peut se chevaucher.
+
+- **12:00 est la limite :** depuis le lever, la plage se termine le même jour (coucher ou une heure à partir de 12:00), depuis le coucher le lendemain (lever ou une heure jusqu'à 12:00). Avec une heure de début fixe : avant 12:00 jusqu'au coucher, à partir de 12:00 jusqu'au lever.
+- **Basculer** entre heures fixes et heure solaire supprime les plages existantes après confirmation.
+- **Position :** les heures du soleil viennent de la position du Shelly (comme pour l'ajustement quotidien de la réserve). Sans position, l'heure solaire ne peut être ni choisie ni enregistrée. Si la position n'est pas lisible un moment, la dernière connue est utilisée. Si elle manque complètement (p. ex. après un redémarrage du proxy sans position dans le Shelly), 06:00 vaut pour le lever et 18:00 pour le coucher, chacun avec le décalage ; c'est indiqué une fois par jour dans le journal du proxy et sur `/zeitplan`.
+- La liste des plages affiche les heures du jour, p. ex. « aujourd'hui 16:43–08:15 » ; le journal du proxy les indique une fois par jour (`[zeitplan] Sonnenfenster heute …`).
+
 Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du-proxy>:8000/zeitplan`. Retour au tableau de bord avec **←** ou de nouveau **Z**.
 
 **Prérequis :** watchdog actif dans le script zendash (`watchdog.enabled: true`). Seuls les appareils surveillés (`watch: true`) sont commutés.
@@ -147,6 +154,7 @@ Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du
 | --- | --- |
 | **Planning actif** | planning activé/désactivé, les plages sont conservées |
 | **Aujourd'hui** | par appareil l'état, une frise (turquoise = injection zéro, orange = décharge fixe, bleu = charge, gris = bloqué, trait rouge = maintenant) et l'interrupteur **suit**. Les appareils qui ne suivent pas ne sont jamais commutés par le proxy (p. ex. pour alimenter une prise hors réseau) |
+| **Horaires** | à partir de 7.9.0 : **Heures fixes** (plusieurs plages) ou **Heure solaire** (une plage, voir ci-dessus) |
 | **Plages** | liste des plages. Un appui ouvre : de/à, mode (puissance pour « décharge fixe », puissance et objectif « jusqu'à % » pour « charge »), jours, raccourcis « tous les jours · lun–ven · sam, dim ». Les plages après minuit comptent pour le jour de début |
 | **En dehors des plages** | à partir de 6.6.0 : **Bloqué** (par défaut) ou **Injection zéro**. Avec injection zéro, la frise montre les intervalles en turquoise |
 | **Enregistrer le planning** | apparaît après une modification, s'applique immédiatement |

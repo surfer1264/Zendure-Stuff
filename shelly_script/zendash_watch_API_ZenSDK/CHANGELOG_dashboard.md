@@ -8,6 +8,20 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 7.9.0
+
+**Ziel:** Ein Zeitfenster kann zu Sonnenaufgang oder Sonnenuntergang beginnen oder enden, ohne dass sich Fenster übers Jahr überschneiden.
+
+- **Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster; Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.
+- **12-Uhr-Regel:** ab Sonnenaufgang Ende am selben Tag, ab Sonnenuntergang am Folgetag; geprüft auf der Seite und im Proxy. Das Ende liegt damit immer hinter dem Start, auch wenn die Sonnenzeiten wandern.
+- **Standort:** Sonnenzeiten aus dem Standort des Shellys, je Tag einmal berechnet. Ohne Standort nicht wählbar und nicht speicherbar; ein bekannter Standort bleibt gemerkt; fehlt er ganz, gelten 06:00/18:00 (einmal am Tag im Log, Hinweis auf der Seite). Der Selbstcheck nennt „Zeitplan mit Sonnenzeit“ beim Hinweis „Kein Standort im Shelly“.
+- Die Fensterliste zeigt die heutigen Uhrzeiten des Sonnenfensters, das Proxy-Protokoll nennt sie einmal am Tag. Wechselminute zwischen Laden und Entladen, Neustart und Ladefenster-Logik arbeiten unverändert.
+- Plandatei: `from`/`to` zusätzlich `sunrise`/`sunset`, Versatz in `fromOffset`/`toOffset`. Bestehende Pläne bleiben gültig. Ältere Proxys lehnen eine Plandatei mit Sonnenfenster ab (Zeitplan aus).
+- Tests: neues `test_sunwin.py`, alle bisherigen Tests unverändert grün.
+- Home-Assistant-App 7.9.0.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 7.8.0
 
 **Ziel:** Der Proxy sammelt den SoC zum Sonnenuntergang, damit sich später auswerten lässt, wann eine Kalibrierung mit wenig Netzstrom möglich ist.

@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 7.9.0.0
+
+- Zeitplan: ein Fenster wahlweise zu Sonnenaufgang oder Sonnenuntergang mit Versatz bis ±60 min (siehe Changelog Dashboard und Proxy 7.9.0)
+
 ## 7.8.0.0
 
 - Zeitplan: täglich SoC zum Sonnenuntergang + 10 min je Gerät aufzeichnen (30 Tage), im Diagnosepaket (siehe Changelog Dashboard und Proxy 7.8.0)

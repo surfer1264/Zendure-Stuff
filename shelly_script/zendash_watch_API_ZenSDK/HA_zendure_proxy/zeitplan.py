@@ -115,6 +115,21 @@ Kaelte-Weckruf (ab 7.4.0):
   - Der Vorzustand der Schalter steht in COLD_FILE: zendash merkt ihn sich
     nur im Arbeitsspeicher und gaebe nach einem Neustart alles frei.
 
+Sonnenfenster (ab 7.9.0):
+  - Start und/oder Ende eines Fensters koennen "sunrise"/"sunset" sein,
+    mit Versatz fromOffset/toOffset (-60 bis 60 min). Dann hat der Plan
+    genau EIN Fenster, ausserhalb gilt outside - so koennen sich Fenster
+    nicht ueberschneiden, wenn die Sonnenzeiten uebers Jahr wandern.
+  - 12-Uhr-Regel (validate): ab Sonnenaufgang Ende am selben Tag
+    (Sonnenuntergang oder ab 12:00), ab Sonnenuntergang Ende am Folgetag
+    (Sonnenaufgang oder bis 12:00); feste Startzeit vor 12:00 bis
+    Sonnenuntergang, ab 12:00 bis Sonnenaufgang. Aufgang wird vor, Untergang
+    nach 12:00 gehalten, das Ende liegt also immer hinter dem Start.
+  - Sonnenzeiten aus dem Standort des Shellys, je Datum einmal berechnet.
+    Ein bekannter Standort bleibt gemerkt; ohne Standort Ersatzzeiten
+    06:00/18:00 (einmal am Tag im Log). Speichern ohne Standort lehnt der
+    Proxy ab. Konzept: konzept_sonnenfenster.md.
+
 Massgeblich ist die Uhrzeit des Rechners, auf dem der Proxy laeuft.
 Endpunkte (im Proxy verdrahtet): GET /zeitplan (Seite), GET /schedule
 (Plan + Zustand), POST /schedule (Plan speichern, nur JSON).
@@ -131,7 +146,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "7.8.0"
+VERSION = "7.9.0"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -155,6 +170,14 @@ CACHE_STATUS_S = 30     # status_api vom Dashboard gilt so lange als aktuell
 CACHE_IDLE_S = 600      # Plan aus: Geraeteliste nur so oft auffrischen
 TICK_OFFSET_S = 3       # Sekunden nach der vollen Minute
 MAX_WINDOWS = 20
+# Sonnenfenster (ab 7.9.0): Start/Ende zu Sonnenaufgang bzw. -untergang,
+# dann genau ein Fenster im Plan. 12:00 trennt Tag- und Nachtfenster.
+SUN_TIMES = ("sunrise", "sunset")
+WIN_SUN_OFFSET_MAX = 60             # Versatz zum Sonnenstand: +- so viele Minuten
+WIN_SUNRISE_FALLBACK_MIN = 6 * 60   # Sonnenfenster ohne Sonnenzeit (kein Standort, Polartag)
+WIN_SUNSET_FALLBACK_MIN = 18 * 60
+WIN_SUN_ASK_S = 120     # ohne Standort: so oft den Shelly neu fragen (Seite /zeitplan)
+NOON = 12 * 60
 MAX_DEVICES = 64
 MAX_POWER = 20000       # obere Grenze fuer die Fix-Leistung ohne Geraeteliste
 MODES = ("zero", "fixed", "charge", "locked")   # locked als Fenster ab 6.6.0
@@ -197,6 +220,14 @@ MONTHS = ("Januar", "Februar", "Maerz", "April", "Mai", "Juni", "Juli",
           "August", "September", "Oktober", "November", "Dezember")
 
 RE_HHMM = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
+
+# Sonnenfenster (ab 7.9.0): Standort des Shellys und Sonnenzeiten je Datum
+_wsun = {
+    "loc": None,            # (lat, lon), einmal bekannt bleibt er gemerkt
+    "days": {},             # Datum -> (Aufgang, Untergang) oder () bei Polartag/-nacht
+    "asked": -1e9,          # monotonic der letzten frischen Standortfrage
+    "note": None,           # Datum, an dem die Zeiten von heute geloggt wurden
+}
 
 _lock = threading.RLock()
 _wake = threading.Event()
@@ -299,31 +330,92 @@ def _prev_day(d):
     return 7 if d == 1 else d - 1
 
 
+def _is_sun(v):
+    return v in SUN_TIMES
+
+
+def window_sun(w):
+    """Fenster mit Sonnenaufgang oder -untergang als Start oder Ende (ab 7.9.0)."""
+    return _is_sun(w.get("from")) or _is_sun(w.get("to"))
+
+
+def plan_sun(plan=None):
+    p = plan or PLAN
+    return any(window_sun(w) for w in p.get("windows") or [])
+
+
+def win_sun(day_date):
+    """(Aufgang, Untergang, aus Standort?) in Minuten fuer Sonnenfenster an
+    diesem Datum. Rechnet nur mit dem gemerkten Standort (kein Netz), ohne
+    Standort bzw. bei Polartag/-nacht die Ersatzzeiten. Aufgang bleibt vor,
+    Untergang nach 12:00 - so gilt die 12-Uhr-Regel aus validate() immer."""
+    loc = _wsun["loc"]
+    if loc:
+        days = _wsun["days"]
+        hit = days.get(day_date)
+        if hit is None:
+            a, b = sun_minute(day_date, loc[0], loc[1], True), sun_minute(day_date, loc[0], loc[1])
+            hit = (a, b) if a is not None and b is not None else ()
+            if len(days) > 16:
+                days.clear()
+            days[day_date] = hit
+        if hit:
+            return min(hit[0], NOON - 1), max(hit[1], NOON + 1), True
+    return WIN_SUNRISE_FALLBACK_MIN, WIN_SUNSET_FALLBACK_MIN, False
+
+
+def _win_min(w, key, day_date=None):
+    """Start (key "from") bzw. Ende ("to") des Fensters als Minute des Tages.
+    Sonnenzeiten fuer day_date (None = heute) samt Versatz."""
+    v = w[key]
+    if not _is_sun(v):
+        return _to_min(v)
+    rise, sset, _l = win_sun(day_date or _now()[2].date())
+    off = w.get(key + "Offset") or 0
+    if v == "sunrise":
+        return max(0, min(NOON - 1, rise + off))
+    return max(NOON + 1, min(1439, sset + off))
+
+
+def win_label(w, key):
+    """Start/Ende fuers Log: HH:MM oder Sonnenaufgang/-untergang mit Versatz."""
+    v = w[key]
+    if not _is_sun(v):
+        return v
+    o = w.get(key + "Offset") or 0
+    return ("Sonnenaufgang" if v == "sunrise" else "Sonnenuntergang") + ("%+d min" % o if o else "")
+
+
+def _win_sort(w):
+    return 0 if _is_sun(w["from"]) else _to_min(w["from"])
+
+
 def plan_active(plan=None):
     p = plan or PLAN
     return bool(p.get("enabled")) and bool(p.get("windows"))
 
 
-def _in_window(w, day, minute):
-    f, t = _to_min(w["from"]), _to_min(w["to"])
+def _in_window(w, day, minute, d=None):
+    """d: Datum zu day/minute (nur fuer Sonnenfenster, None = heute)."""
+    f, t = _win_min(w, "from", d), _win_min(w, "to", d)
     days = w["days"]
     if f < t:
         return day in days and f <= minute < t
     return (day in days and minute >= f) or (_prev_day(day) in days and minute < t)
 
 
-def window_at(windows, day, minute):
+def window_at(windows, day, minute, d=None):
     """day: 1 = Mo ... 7 = So. Fenster ueber Mitternacht zaehlen zum Starttag.
     Gibt das gueltige Fenster zurueck oder None (= ausserhalb, siehe
     outside_mode)."""
     for w in windows or []:
-        if _in_window(w, day, minute):
+        if _in_window(w, day, minute, d):
             return w
     return None
 
 
-def allowed_at(plan, day, minute):
-    return effective_mode(plan, day, minute)[0] in DISCHARGE_MODES
+def allowed_at(plan, day, minute, d=None):
+    return effective_mode(plan, day, minute, d)[0] in DISCHARGE_MODES
 
 
 def window_mode(w):
@@ -352,10 +444,10 @@ def _cpow(mode):
     return mode[2] if mode and mode[0] == "charge" and len(mode) > 2 else 0
 
 
-def mode_at(plan, day, minute):
+def mode_at(plan, day, minute, d=None):
     """Betriebsart laut Fensterliste (ohne Wechselminute, siehe effective_mode).
     Ausserhalb der Fenster gilt plan["outside"]."""
-    w = window_at(plan.get("windows"), day, minute)
+    w = window_at(plan.get("windows"), day, minute, d)
     return outside_mode(plan) if w is None else window_mode(w)
 
 
@@ -363,7 +455,7 @@ def _kind(mode):
     return "charge" if mode[0] == "charge" else ("discharge" if mode[0] in DISCHARGE_MODES else None)
 
 
-def effective_mode(plan, day, minute):
+def effective_mode(plan, day, minute, d=None):
     """Was der Plan zu dieser Minute schaltet (ab 6.2.2). Schliessen Lade-
     und Entladefenster direkt aneinander an (in beide Richtungen), gilt die
     erste Minute als gesperrt: An der Planzeit wird das alte Fenster
@@ -371,9 +463,12 @@ def effective_mode(plan, day, minute):
     eine Minute spaeter das neue begonnen. So liegen die KVS-Schreibvorgaenge
     fuers Beenden und fuers Beginnen nie im selben Durchlauf, und das Geraet
     wechselt die Richtung nicht ohne Standby."""
-    m = mode_at(plan, day, minute)
+    if d is None and plan_sun(plan):
+        d = _now()[2].date()
+    m = mode_at(plan, day, minute, d)
     pd, pm = (day, minute - 1) if minute else (_prev_day(day), 1439)
-    k_prev, k_now = _kind(mode_at(plan, pd, pm)), _kind(m)
+    pdd = d - datetime.timedelta(days=1) if d is not None and not minute else d
+    k_prev, k_now = _kind(mode_at(plan, pd, pm, pdd)), _kind(m)
     if k_prev and k_now and k_prev != k_now:
         return "locked", 0
     return m
@@ -399,18 +494,22 @@ def _now():
     return n.isoweekday(), n.hour * 60 + n.minute, n
 
 
-def next_change(plan, day, minute):
-    """Naechster Wechsel ab jetzt: (minute_des_tages, tage_voraus) oder None."""
+def next_change(plan, day, minute, d=None):
+    """Naechster Wechsel ab jetzt: (minute_des_tages, tage_voraus) oder None.
+    d: heutiges Datum (nur fuer Sonnenfenster, None = heute)."""
     if not plan_active(plan):
         return None
-    cur = mode_key(effective_mode(plan, day, minute))
+    if d is None and plan_sun(plan):
+        d = _now()[2].date()
+    cur = mode_key(effective_mode(plan, day, minute, d))
     for k in range(1, 8 * 1440 + 1):
         m = minute + k
         add = m // 1440
-        d = day
+        dk = day
         for _ in range(add):
-            d = 1 if d == 7 else d + 1
-        if mode_key(effective_mode(plan, d, m % 1440)) != cur:
+            dk = 1 if dk == 7 else dk + 1
+        dd = d + datetime.timedelta(days=add) if d is not None else None
+        if mode_key(effective_mode(plan, dk, m % 1440, dd)) != cur:
             return m % 1440, add
     return None
 
@@ -446,8 +545,8 @@ def validate(data):
         if not isinstance(w, dict):
             return None, "Fenster ungueltig"
         f, t, days = w.get("from"), w.get("to"), w.get("days")
-        if not (isinstance(f, str) and RE_HHMM.match(f) and isinstance(t, str) and RE_HHMM.match(t)):
-            return None, "Zeit ungueltig (HH:MM)"
+        if not all(isinstance(x, str) and (RE_HHMM.match(x) or _is_sun(x)) for x in (f, t)):
+            return None, "Zeit ungueltig (HH:MM, sunrise oder sunset)"
         if f == t:
             return None, "Start und Ende sind gleich"
         if not isinstance(days, list) or not days:
@@ -459,6 +558,14 @@ def validate(data):
         if mode not in MODES:
             return None, "Betriebsart ungueltig (zero, fixed, charge oder locked)"
         win = {"from": f, "to": t, "days": clean, "mode": mode}
+        for k, x in (("from", f), ("to", t)):
+            o = w.get(k + "Offset")
+            if o is None or not _is_sun(x):
+                continue                             # Versatz nur bei Sonnenzeit
+            if not (isinstance(o, int) and not isinstance(o, bool) and abs(o) <= WIN_SUN_OFFSET_MAX):
+                return None, "Versatz zum Sonnenstand ungueltig (-{0} bis {0} Minuten)".format(WIN_SUN_OFFSET_MAX)
+            if o:
+                win[k + "Offset"] = o
         if mode == "fixed":
             p = w.get("power")
             if not (isinstance(p, int) and not isinstance(p, bool) and 1 <= p <= MAX_POWER):
@@ -476,8 +583,12 @@ def validate(data):
                     return None, "Ladeleistung ungueltig ({} W bis Max oder leer)".format(CHARGE_MIN_W)
                 win["chargePower"] = cp
         out.append(win)
-    out.sort(key=lambda w: _to_min(w["from"]))
-    ov = _overlap(out)
+    out.sort(key=_win_sort)
+    if any(window_sun(w) for w in out):
+        error = _sun_error(out, outside)
+        if error:
+            return None, error
+    ov = _overlap(out) if len(out) > 1 else None
     if ov:
         a, b = out[ov[0]], out[ov[1]]
         return None, "Fenster {}-{} und {}-{} ueberschneiden sich".format(a["from"], a["to"], b["from"], b["to"])
@@ -554,6 +665,85 @@ def validate(data):
             "calib": cb_out, "coldKick": ck_out}, None
 
 
+def _sun_error(windows, outside):
+    """Regeln fuer Sonnenfenster (ab 7.9.0): genau ein Fenster, das Ende liegt
+    sicher hinter dem Start (12-Uhr-Regel). Fehlertext oder None."""
+    if len(windows) != 1:
+        return "Sonnenzeit nur mit genau einem Fenster - die anderen Fenster vorher loeschen"
+    w = windows[0]
+    f, t = w["from"], w["to"]
+    if f == "sunrise":
+        if not (t == "sunset" or (not _is_sun(t) and _to_min(t) >= NOON)):
+            return "Ab Sonnenaufgang endet das Fenster am selben Tag: bis Sonnenuntergang oder eine Uhrzeit ab 12:00"
+    elif f == "sunset":
+        if not (t == "sunrise" or (not _is_sun(t) and _to_min(t) <= NOON)):
+            return "Ab Sonnenuntergang endet das Fenster am Folgetag: bis Sonnenaufgang oder eine Uhrzeit bis 12:00"
+    elif t == "sunset" and _to_min(f) >= NOON:
+        return "Bis Sonnenuntergang: Start vor 12:00"
+    elif t == "sunrise" and _to_min(f) < NOON:
+        return "Bis Sonnenaufgang (Folgetag): Start ab 12:00"
+    if w["mode"] == "locked" and outside == "locked":
+        return "Sonnenfenster gesperrt bewirkt nichts, wenn ausserhalb der Fenster ebenfalls gesperrt ist"
+    return None
+
+
+def _wsun_refresh(fresh=False):
+    """Standort des Shellys fuer Sonnenfenster holen (ausserhalb des Locks,
+    evtl. Netz; der Proxy merkt sich den Standort einen Tag). Ein einmal
+    bekannter Standort bleibt gemerkt - faellt der Shelly kurz aus, rechnet
+    das Fenster weiter mit echten Sonnenzeiten. Ohne bekannten Standort wird
+    hoechstens alle WIN_SUN_ASK_S frisch gefragt (fresh: sofort)."""
+    if _location is None:
+        return _wsun["loc"]
+    neu = fresh or (_wsun["loc"] is None and time.monotonic() - _wsun["asked"] >= WIN_SUN_ASK_S)
+    if neu:
+        _wsun["asked"] = time.monotonic()
+    try:
+        try:
+            loc = (_location(neu=True) if neu else _location()) or {}
+        except TypeError:                            # location() ohne Parameter neu
+            loc = _location() or {}
+    except Exception:
+        loc = {}
+    lat, lon = _num(loc.get("lat")), _num(loc.get("lon"))
+    if lat is not None and lon is not None and _wsun["loc"] != (lat, lon):
+        _wsun["loc"] = (lat, lon)
+        _wsun["days"] = {}
+    return _wsun["loc"]
+
+
+def wsun_tick():
+    """Vor tick(): Standort fuer ein Sonnenfenster auffrischen und die Zeiten
+    des Tages einmal ins Log schreiben (ohne Sonnenzeit: Ersatzzeit)."""
+    if not plan_sun(PLAN):
+        return
+    _wsun_refresh()
+    today = _now()[2].date()
+    if _wsun["note"] == today:
+        return
+    _wsun["note"] = today
+    rise, sset, by_loc = win_sun(today)
+    w = (PLAN.get("windows") or [None])[0]
+    times = "{}-{}".format(_fmt(_win_min(w, "from", today)), _fmt(_win_min(w, "to", today))) if w else ""
+    if by_loc:
+        _log("Sonnenfenster heute {} (Aufgang {}, Untergang {})".format(times, _fmt(rise), _fmt(sset)))
+    else:
+        _note("Sonnenfenster: keine Sonnenzeit (Standort fehlt im Shelly) - heute Ersatzzeit {} "
+              "(Aufgang {}, Untergang {})".format(times, _fmt(WIN_SUNRISE_FALLBACK_MIN), _fmt(WIN_SUNSET_FALLBACK_MIN)))
+
+
+def _sun_state(today):
+    """Sonnenzeiten fuer /zeitplan (ab 7.9.0): heutige Zeiten, Herkunft und
+    das heutige Sonnenfenster in Uhrzeiten."""
+    rise, sset, by_loc = win_sun(today)
+    w = next((x for x in PLAN.get("windows") or [] if window_sun(x)), None)
+    return {"known": _wsun["loc"] is not None, "fromLocation": by_loc,
+            "rise": _fmt(rise), "set": _fmt(sset), "offsetMax": WIN_SUN_OFFSET_MAX,
+            "fallback": {"rise": _fmt(WIN_SUNRISE_FALLBACK_MIN), "set": _fmt(WIN_SUNSET_FALLBACK_MIN)},
+            "window": ({"from": _fmt(_win_min(w, "from", today)), "to": _fmt(_win_min(w, "to", today))}
+                       if w else None)}
+
+
 # ---------------------------------------------------------------
 # Laden / Speichern
 # ---------------------------------------------------------------
@@ -585,6 +775,8 @@ def handle_post(data):
     plan, error = validate(data)
     if plan is None:
         return False, error
+    if plan_sun(plan) and not _wsun_refresh(fresh=True):
+        return False, "Sonnenzeit braucht den Standort des Shellys - bitte im Shelly eintragen"
     with _lock:
         cfg = _rt["cfg"]
     error = power_error(plan, cfg) or charge_power_error(plan, cfg) or minsoc_error(plan, cfg)
@@ -608,6 +800,7 @@ def handle_post(data):
             _ms["flank"] = None
             _ms["apply_now"] = False
         PLAN = plan
+        _wsun["note"] = None                     # Zeiten des Sonnenfensters neu ins Log
         _rt["apply_now"] = plan_active(plan)
         _rt["write_error"] = None
         if not plan_active(plan):
@@ -708,7 +901,8 @@ def describe(plan=None):
         return "aus"
     if not p["windows"]:
         return "an, aber kein Fenster - tut nichts"
-    return "an, " + ", ".join("{}-{} ({}) {}".format(w["from"], w["to"], ",".join(str(d) for d in w["days"]),
+    return "an, " + ", ".join("{}-{} ({}) {}".format(win_label(w, "from"), win_label(w, "to"),
+                                                      ",".join(str(d) for d in w["days"]),
                                                       mode_text(window_mode(w)))
                               for w in p["windows"]) +         (", sonst Nulleinspeisung" if p.get("outside") == "zero" else "") + \
         (" - ohne Geraet " + ",".join(str(e) for e in p["excluded"]) if p["excluded"] else "")
@@ -1429,7 +1623,7 @@ def tick():
                 except Exception:
                     pass
             return
-        mode = effective_mode(plan, day, minute)
+        mode = effective_mode(plan, day, minute)    # Sonnenfenster: Datum aus _now()
         key = mode_key(mode)
         allowed = mode[0] in DISCHARGE_MODES
         prev = _rt["prev_key"]
@@ -2621,6 +2815,10 @@ def _loop(stop):
         except Exception as e:
             _err("Fehler in der SoC-Aufzeichnung: {}".format(e))
         try:
+            wsun_tick()
+        except Exception as e:
+            _err("Fehler beim Sonnenfenster: {}".format(e))
+        try:
             tick()
         except Exception as e:                       # nie den Thread verlieren
             _err("Fehler im Ablauf: {}".format(e))
@@ -2666,12 +2864,13 @@ def start(data_dir, get, say=print, location=None):
 # ---------------------------------------------------------------
 def state():
     day, minute, now = _now()
+    _wsun_refresh()                                  # ausserhalb des Locks (evtl. Netz)
     with _lock:
         plan = json.loads(json.dumps(PLAN))
         active = plan_active(plan)
-        mode = effective_mode(plan, day, minute) if active else None
+        mode = effective_mode(plan, day, minute, now.date()) if active else None
         allowed = (mode[0] in DISCHARGE_MODES) if active else None
-        nc = next_change(plan, day, minute)
+        nc = next_change(plan, day, minute, now.date())
         cfg = _rt["cfg"] or {}
         wd_on = bool((cfg.get("watchdog") or {}).get("enabled")) if cfg else None
         # Erreichbarkeit nur zur Anzeige: Am Verhalten aendert "offline"
@@ -2735,6 +2934,7 @@ def state():
             "minSoc": _minsoc_state(cfg),
             "calib": _calib_state(cfg),
             "coldKick": _cold_state(cfg),
+            "sun": _sun_state(now.date()),
         }
 
 
@@ -2874,6 +3074,11 @@ _PAGE = r"""<!DOCTYPE html>
   .times{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:.5rem; align-items:center; }
   .times label{ display:block; font-size:.72rem; color:var(--text-muted); margin-bottom:.2rem; }
   .times .sep{ color:var(--text-muted); padding-top:1rem; }
+  .times select{ width:100%; min-height:var(--tap); padding:0 .5rem; margin-bottom:.35rem; font:inherit; font-size:.95rem; color:var(--text); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); }
+  .times .offw{ display:flex; align-items:center; gap:.4rem; }
+  .times .offw input{ width:100%; min-width:0; min-height:var(--tap); padding:0 .625rem; font:inherit; font-size:1rem; color:var(--text); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); }
+  .times .offw .unit{ color:var(--text-muted); font-size:.9rem; }
+  .seg-sw button:disabled{ opacity:.45; cursor:not-allowed; }
   input[type="time"]{ width:100%; min-height:var(--tap); padding:0 .625rem; font:inherit; font-size:1rem; color:var(--text); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); }
   .chips{ display:flex; flex-wrap:wrap; gap:.375rem; margin-top:.75rem; }
   .chip{ appearance:none; min-width:2.6rem; min-height:2.4rem; padding:0 .7rem; border-radius:999px; cursor:pointer; font:inherit; font-size:.85rem; font-weight:600; color:var(--text-muted); background:var(--surface-2); border:1px solid var(--border); }
@@ -2947,6 +3152,9 @@ _PAGE = r"""<!DOCTYPE html>
 
   <h2 class="section-title" data-t="windows"></h2>
   <div class="card">
+    <span class="sublbl" id="kindLbl" data-t="kindLbl"></span>
+    <div class="seg-sw two" role="radiogroup" aria-labelledby="kindLbl" id="kindSw"><button type="button" role="radio" data-kind="fix" data-out="zero" data-t="kindFix"></button><button type="button" role="radio" data-kind="sun" data-out="zero" data-t="kindSun"></button></div>
+    <div class="note" id="kindNote" hidden></div>
     <div id="windows"></div>
     <button type="button" class="btn add" id="addWin" data-t="add"></button>
     <span class="sublbl" id="outLbl" data-t="outLbl"></span>
@@ -3223,6 +3431,46 @@ _PAGE = r"""<!DOCTYPE html>
   Object.keys(TK).forEach(function(l){ Object.keys(TK[l]).forEach(function(k){ T[l][k] = TK[l][k]; }); });
   Object.keys(TC).forEach(function(l){ Object.keys(TC[l]).forEach(function(k){ T[l][k] = TC[l][k]; }); });
   Object.keys(TM).forEach(function(l){ Object.keys(TM[l]).forEach(function(k){ T[l][k] = TM[l][k]; }); });
+  // Sonnenfenster (ab 7.9.0)
+  var TS = {
+    de: { kindLbl:'Zeiten', kindFix:'Feste Uhrzeiten', kindSun:'Sonnenzeit',
+      kindNoteSun:'Ein Fenster, das zu Sonnenaufgang oder Sonnenuntergang beginnt oder endet, wahlweise mit Versatz bis ±60 min. Heute: Aufgang {r}, Untergang {s}.',
+      sunFbNote:'Kein Standort im Shelly – es gelten Ersatzzeiten: Aufgang {r}, Untergang {s}.',
+      kindConfirm:'Die bisherigen Zeitfenster werden gelöscht. Weiter?',
+      noLoc:'Sonnenzeit braucht den Standort des Shellys. Trag ihn in den Einstellungen des Shellys ein.',
+      sunrise:'Sonnenaufgang', sunset:'Sonnenuntergang', tClock:'Uhrzeit', offLbl:'Versatz in Minuten', sunToday:'heute {f}–{t}',
+      errOff:'Versatz von −60 bis +60 Minuten angeben.',
+      errSunRise:'Ab Sonnenaufgang endet das Fenster am selben Tag: bis Sonnenuntergang oder eine Uhrzeit ab 12:00.',
+      errSunSet:'Ab Sonnenuntergang endet das Fenster am Folgetag: bis Sonnenaufgang oder eine Uhrzeit bis 12:00.',
+      errSunToSet:'Bis Sonnenuntergang: Start vor 12:00.', errSunToRise:'Bis Sonnenaufgang (am Folgetag): Start ab 12:00.',
+      errSunLocked:'„Gesperrt“ bewirkt nichts, wenn außerhalb der Fenster ebenfalls gesperrt ist.',
+      ruleSun:'Mit <b>Sonnenzeit</b> gibt es genau ein Fenster, das zu Sonnenaufgang oder Sonnenuntergang beginnt oder endet (Standort des Shellys, Versatz bis ±60 min). Es wandert mit dem Sonnenstand, außerhalb gilt die Einstellung unter der Fensterliste. Ab Sonnenaufgang endet das Fenster am selben Tag, ab Sonnenuntergang am Folgetag – 12:00 ist die Grenze. Ist der Standort zeitweise nicht abrufbar, gilt der zuletzt bekannte; ohne Standort gelten 06:00 und 18:00.' },
+    en: { kindLbl:'Times', kindFix:'Fixed times', kindSun:'Sun times',
+      kindNoteSun:'One window that starts or ends at sunrise or sunset, optionally shifted by up to ±60 min. Today: sunrise {r}, sunset {s}.',
+      sunFbNote:'No location in the Shelly – substitute times apply: sunrise {r}, sunset {s}.',
+      kindConfirm:'The existing windows will be deleted. Continue?',
+      noLoc:'Sun times need the Shelly’s location. Enter it in the Shelly’s settings.',
+      sunrise:'Sunrise', sunset:'Sunset', tClock:'Time', offLbl:'Offset in minutes', sunToday:'today {f}–{t}',
+      errOff:'Enter an offset from −60 to +60 minutes.',
+      errSunRise:'From sunrise the window ends the same day: until sunset or a time from 12:00.',
+      errSunSet:'From sunset the window ends the next day: until sunrise or a time up to 12:00.',
+      errSunToSet:'Until sunset: start before 12:00.', errSunToRise:'Until sunrise (next day): start from 12:00.',
+      errSunLocked:'“Blocked” has no effect if outside the windows is blocked as well.',
+      ruleSun:'With <b>sun times</b> there is exactly one window that starts or ends at sunrise or sunset (the Shelly’s location, offset up to ±60 min). It moves with the sun; outside it, the setting below the window list applies. From sunrise the window ends the same day, from sunset the next day – 12:00 is the boundary. If the location can’t be read for a while, the last known one is used; without a location 06:00 and 18:00 apply.' },
+    fr: { kindLbl:'Horaires', kindFix:'Heures fixes', kindSun:'Heure solaire',
+      kindNoteSun:'Une plage qui commence ou se termine au lever ou au coucher du soleil, avec un décalage facultatif jusqu’à ±60 min. Aujourd’hui : lever {r}, coucher {s}.',
+      sunFbNote:'Pas de position dans le Shelly – horaires de remplacement : lever {r}, coucher {s}.',
+      kindConfirm:'Les plages existantes seront supprimées. Continuer ?',
+      noLoc:'L’heure solaire nécessite la position du Shelly. Saisis-la dans les paramètres du Shelly.',
+      sunrise:'Lever du soleil', sunset:'Coucher du soleil', tClock:'Heure', offLbl:'Décalage en minutes', sunToday:'aujourd’hui {f}–{t}',
+      errOff:'Indique un décalage de −60 à +60 minutes.',
+      errSunRise:'Depuis le lever du soleil, la plage se termine le même jour : jusqu’au coucher ou à une heure à partir de 12:00.',
+      errSunSet:'Depuis le coucher du soleil, la plage se termine le lendemain : jusqu’au lever ou à une heure jusqu’à 12:00.',
+      errSunToSet:'Jusqu’au coucher du soleil : début avant 12:00.', errSunToRise:'Jusqu’au lever du soleil (lendemain) : début à partir de 12:00.',
+      errSunLocked:'« Bloqué » n’a aucun effet si l’extérieur des plages est également bloqué.',
+      ruleSun:'Avec l’<b>heure solaire</b>, il y a exactement une plage qui commence ou se termine au lever ou au coucher du soleil (position du Shelly, décalage jusqu’à ±60 min). Elle suit le soleil ; en dehors, le réglage sous la liste des plages s’applique. Depuis le lever, la plage se termine le même jour, depuis le coucher le lendemain – 12:00 est la limite. Si la position n’est pas lisible un moment, la dernière connue est utilisée ; sans position, 06:00 et 18:00 s’appliquent.' }
+  };
+  Object.keys(TS).forEach(function(l){ Object.keys(TS[l]).forEach(function(k){ T[l][k] = TS[l][k]; }); });
   var lang = 'en';
   try { var sv = localStorage.getItem('zendash_lang'); if (T[sv]) lang = sv; else throw 0; }
   catch (e) { var nl = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
@@ -3242,16 +3490,42 @@ _PAGE = r"""<!DOCTYPE html>
   var S = null;          // letzter Stand vom Proxy
   var plan = null;       // Arbeitskopie
   var dirty = false, editIdx = null, draft = null, minVoltReset = null;
+  var sunKind = false;   // Fensterliste mit Sonnenzeit (ab 7.9.0): genau ein Fenster
 
   document.querySelectorAll('[data-t]').forEach(function(el){ el.textContent = t(el.getAttribute('data-t')); });
   $('back').setAttribute('aria-label', t('back'));
   $('back').setAttribute('aria-keyshortcuts', 'Z'); $('back').title = t('back') + ' (Z)';
 
+  // Sonnenfenster (ab 7.9.0): Start/Ende "sunrise"/"sunset" mit Versatz,
+  // aufgeloest mit den heutigen Sonnenzeiten vom Proxy (wie zeitplan.py)
+  var NOON = 720;
+  function isSunT(v){ return v === 'sunrise' || v === 'sunset'; }
+  function wSun(w){ return !!w && (isSunT(w.from) || isSunT(w.to)); }
+  function planSun(p){ return !!p && p.windows.some(wSun); }
+  function fmtM(m){ m = ((m % 1440) + 1440) % 1440; return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); }
+  function sunBase(){
+    var s = (S && S.sun) || {};
+    return { r: s.rise ? toMin(s.rise) : 360, s: s.set ? toMin(s.set) : 1080 };
+  }
+  function wMin(w, k){
+    var v = w[k]; if (!isSunT(v)) return toMin(v);
+    var b = sunBase(), o = w[k + 'Offset'] || 0;
+    return v === 'sunrise' ? Math.max(0, Math.min(NOON - 1, b.r + o)) : Math.max(NOON + 1, Math.min(1439, b.s + o));
+  }
+  function tLabel(w, k){
+    var v = w[k]; if (!isSunT(v)) return k === 'to' ? endTxt(v) : v;
+    var o = w[k + 'Offset'] || 0;
+    return t(v) + (o ? ' ' + (o > 0 ? '+' : '−') + Math.abs(o) + ' min' : '');
+  }
+  function winNight(w){ return w.to !== '00:00' && wMin(w, 'to') <= wMin(w, 'from'); }
+  function draftWin(){ return { from:draft.from, to:draft.to, fromOffset:draft.fo, toOffset:draft.too }; }
+  function draftOk(){ return [draft.from, draft.to].every(function(v){ return isSunT(v) || /^\d\d:\d\d$/.test(v); }); }
+  function sortKey(w){ return isSunT(w.from) ? 0 : toMin(w.from); }
   // Gueltiges Fenster (Index) oder -1; Fenster ueber Mitternacht zaehlen zum Starttag
   function windowAt(list, day, min, skip){
     for (var i = 0; i < list.length; i++){
       if (i === skip) continue;
-      var w = list[i], f = toMin(w.from), to = toMin(w.to);
+      var w = list[i], f = wMin(w, 'from'), to = wMin(w, 'to');
       if (f < to){ if (w.days.indexOf(day) >= 0 && min >= f && min < to) return i; }
       else { if (w.days.indexOf(day) >= 0 && min >= f) return i; if (w.days.indexOf(prevDay(day)) >= 0 && min < to) return i; }
     }
@@ -3356,22 +3630,22 @@ _PAGE = r"""<!DOCTYPE html>
     if (!plan.windows.length && editIdx === null) html = '<div class="empty">' + esc(t('empty')) + '</div>';
     plan.windows.forEach(function(w, i){
       if (i === editIdx) { html += editForm(); return; }
-      var night = isNight(w.from, w.to);
-      html += '<div class="win" role="button" tabindex="0" data-edit="' + i + '"><div><div class="t num">' + w.from + ' – ' + endTxt(w.to) + '</div>' +
-        '<div class="d">' + esc(daysText(w.days)) + (night ? ' · ' + esc(t('night')) : '') + '</div>' +
+      var night = winNight(w), sw = wSun(w);
+      html += '<div class="win" role="button" tabindex="0" data-edit="' + i + '"><div><div class="t num">' + esc(tLabel(w, 'from')) + ' – ' + esc(tLabel(w, 'to')) + '</div>' +
+        '<div class="d">' + esc(daysText(w.days)) + (night ? ' · ' + esc(t('night')) : '') +
+        (sw ? ' · ' + esc(t('sunToday', { f:fmtM(wMin(w, 'from')), t:endTxt(fmtM(wMin(w, 'to'))) })) : '') + '</div>' +
         '<span class="badge ' + wMode(w) + '">' + esc(modeText(w)) + '</span></div><span class="chev" aria-hidden="true">›</span></div>';
     });
     if (editIdx === plan.windows.length) html += editForm();
     $('windows').innerHTML = html;
-    $('addWin').hidden = editIdx !== null;
+    $('addWin').hidden = editIdx !== null || (sunKind && plan.windows.length >= 1);
   }
   function editForm(){
     var isNew = editIdx === plan.windows.length, chips = '';
     for (var d = 1; d <= 7; d++) chips += '<button type="button" class="chip" data-day="' + d + '" aria-pressed="' + (draft.days.indexOf(d) >= 0) + '">' + esc(L.days[d - 1]) + '</button>';
-    var night = isNight(draft.from, draft.to);
+    var night = draftOk() && winNight(draftWin());
     return '<div class="edit">' +
-      '<div class="times"><div><label for="fFrom">' + esc(t('from')) + '</label><input type="time" id="fFrom" value="' + draft.from + '"></div>' +
-      '<span class="sep">–</span><div><label for="fTo">' + esc(t('to')) + '</label><input type="time" id="fTo" value="' + draft.to + '"></div></div>' +
+      '<div class="times">' + timeField('from') + '<span class="sep">–</span>' + timeField('to') + '</div>' +
       '<div class="note" id="fNight"' + (night ? '' : ' hidden') + '>' + esc(t('nightNote')) + '</div>' +
       '<span class="sublbl" id="fModeLbl">' + esc(t('modeLbl')) + '</span>' +
       '<div class="seg-sw" role="radiogroup" aria-labelledby="fModeLbl">' +
@@ -3393,6 +3667,27 @@ _PAGE = r"""<!DOCTYPE html>
       '<div class="btns"><button type="button" class="btn" id="fCancel">' + esc(t('cancel')) + '</button>' +
       (isNew ? '' : '<button type="button" class="btn del" id="fDel">' + esc(t('del')) + '</button>') +
       '<button type="button" class="btn ok" id="fOk">' + esc(t('ok')) + '</button></div></div>';
+  }
+  // Start/Ende im Editor; mit Sonnenzeit Auswahl Sonnenaufgang/-untergang/Uhrzeit
+  function timeField(k){
+    var id = k === 'from' ? 'fFrom' : 'fTo', v = draft[k], o = k === 'from' ? draft.fo : draft.too;
+    if (!sunKind) return '<div><label for="' + id + '">' + esc(t(k)) + '</label><input type="time" id="' + id + '" value="' + v + '"></div>';
+    var kind = isSunT(v) ? v : 'clock';
+    var sel = '<select id="' + id + 'K">' + ['sunrise', 'sunset', 'clock'].map(function(x){
+      return '<option value="' + x + '"' + (x === kind ? ' selected' : '') + '>' + esc(t(x === 'clock' ? 'tClock' : x)) + '</option>'; }).join('') + '</select>';
+    var inp = kind === 'clock' ? '<input type="time" id="' + id + '" aria-label="' + esc(t(k) + ' ' + t('tClock')) + '" value="' + v + '">'
+      : '<span class="offw"><input type="number" id="' + id + 'O" inputmode="numeric" step="5" min="-60" max="60" aria-label="' + esc(t('offLbl')) + '" title="' + esc(t('offLbl')) + '" value="' + (o || 0) + '"><span class="unit">min</span></span>';
+    return '<div><label for="' + id + 'K">' + esc(t(k)) + '</label>' + sel + inp + '</div>';
+  }
+  // 12-Uhr-Regel wie in zeitplan.py (_sun_error)
+  function sunError(d){
+    var f = d.from, to = d.to;
+    if (f === 'sunrise'){ if (!(to === 'sunset' || (!isSunT(to) && toMin(to) >= NOON))) return t('errSunRise'); }
+    else if (f === 'sunset'){ if (!(to === 'sunrise' || (!isSunT(to) && toMin(to) <= NOON))) return t('errSunSet'); }
+    else if (to === 'sunset' && toMin(f) >= NOON) return t('errSunToSet');
+    else if (to === 'sunrise' && toMin(f) < NOON) return t('errSunToRise');
+    if (d.mode === 'locked' && plan.outside !== 'zero') return t('errSunLocked');
+    return '';
   }
   // Grenzen der Fix-Leistung aus config_api (ueber den Proxy): ab
   // dischargeStartupPower, hoechstens Summe maxOutput
@@ -3421,17 +3716,22 @@ _PAGE = r"""<!DOCTYPE html>
     return '';
   }
   function validate(d){
-    if (!/^\d\d:\d\d$/.test(d.from) || !/^\d\d:\d\d$/.test(d.to)) return t('errTime');
+    var sw = sunKind && (isSunT(d.from) || isSunT(d.to));
+    if (sw){
+      if (!draftOk()) return t('errTime');
+      if ([d.fo, d.too].some(function(o){ return !(Math.abs(o || 0) <= 60 && Math.round(o || 0) === (o || 0)); })) return t('errOff');
+    } else if (!/^\d\d:\d\d$/.test(d.from) || !/^\d\d:\d\d$/.test(d.to)) return t('errTime');
     if (d.from === d.to) return t('errSame');
     if (!d.days.length) return t('errDays');
     if (d.mode === 'fixed'){ var e = powerError(d.power); if (e) return e; }
     if (d.mode === 'charge' && d.cp != null){ var ec = chgError(d.cp); if (ec) return ec; }
     if (d.mode === 'charge' && d.soc != null && !(d.soc >= 1 && d.soc <= 99 && Math.round(d.soc) === d.soc)) return t('errSoc');
-    return overlap(d);
+    if (sw) return sunError(d);
+    return sunKind ? '' : overlap(d);
   }
   function renderRules(){
     var v = minVoltReset != null ? ' (<span class="num">' + fmtV(minVoltReset) + '</span> V)' : '';
-    $('rules').innerHTML = L.rules.map(function(r){ return '<li>' + r.replace('{v}', v) + '</li>'; }).join('');
+    $('rules').innerHTML = L.rules.concat([t('ruleSun')]).map(function(r){ return '<li>' + r.replace('{v}', v) + '</li>'; }).join('');
   }
   function renderBanners(){
     var eb = $('errBanner');
@@ -3593,9 +3893,25 @@ _PAGE = r"""<!DOCTYPE html>
     $('planSw').setAttribute('aria-checked', String(!!plan.enabled));
     var out = plan.outside === 'zero' ? 'zero' : 'locked';
     document.querySelectorAll('#outSw [data-out]').forEach(function(b){ b.setAttribute('aria-checked', String(b.getAttribute('data-out') === out)); });
+    renderKind();
     renderDevices(); renderWindows(); renderMinSoc(); renderCalib(); renderCold(); renderRules(); renderBanners();
   }
   function setDirty(v){ dirty = v; $('saveBar').hidden = !v; }
+  // Feste Uhrzeiten / Sonnenzeit (ab 7.9.0). Ohne Standort nicht waehlbar,
+  // ausser der gespeicherte Plan nutzt schon Sonnenzeit (dann Ersatzzeiten)
+  function renderKind(){
+    var sn = (S && S.sun) || {}, known = !!sn.known;
+    document.querySelectorAll('#kindSw [data-kind]').forEach(function(b){
+      var k = b.getAttribute('data-kind');
+      b.setAttribute('aria-checked', String((k === 'sun') === sunKind));
+      b.disabled = k === 'sun' && !known && !sunKind;
+    });
+    var n = $('kindNote'), txt = '';
+    if (sunKind) txt = sn.fromLocation ? t('kindNoteSun', { r:sn.rise, s:sn.set })
+      : t('sunFbNote', { r:(sn.fallback || {}).rise || '06:00', s:(sn.fallback || {}).set || '18:00' });
+    else if (S && S.sun && !known) txt = t('noLoc');
+    n.textContent = txt; n.hidden = !txt;
+  }
 
   var toastTimer = null;
   function toast(msg){ var e = $('toast'); e.textContent = msg; e.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function(){ e.classList.remove('show'); }, 2600); }
@@ -3604,7 +3920,7 @@ _PAGE = r"""<!DOCTYPE html>
     return fetch('schedule', { cache:'no-store' }).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function(j){
         S = j;
-        if (!dirty && editIdx === null) plan = JSON.parse(JSON.stringify(j.plan));
+        if (!dirty && editIdx === null){ plan = JSON.parse(JSON.stringify(j.plan)); sunKind = planSun(plan); }
         if (plan) render();
       }).catch(function(e){ if (first) toast(t('loadFail', { e:e.message })); });
   }
@@ -3619,6 +3935,13 @@ _PAGE = r"""<!DOCTYPE html>
   }
 
   $('planSw').addEventListener('click', function(){ if (!plan) return; plan.enabled = !plan.enabled; setDirty(true); render(); });
+  $('kindSw').addEventListener('click', function(e){
+    var b = e.target.closest('[data-kind]'); if (!b || !plan || b.disabled) return;
+    var sun = b.getAttribute('data-kind') === 'sun'; if (sun === sunKind) return;
+    if (sun && !(S && S.sun && S.sun.known)){ toast(t('noLoc')); return; }
+    if (plan.windows.length && !window.confirm(t('kindConfirm'))) return;
+    plan.windows = []; sunKind = sun; editIdx = null; setDirty(true); render();
+  });
   $('outSw').addEventListener('click', function(e){
     var b = e.target.closest('[data-out]'); if (!b || !plan) return;
     var v = b.getAttribute('data-out'); if ((plan.outside || 'locked') === v) return;
@@ -3667,9 +3990,11 @@ _PAGE = r"""<!DOCTYPE html>
   });
   $('addWin').addEventListener('click', function(){
     if (!plan) return;
-    editIdx = plan.windows.length; draft = { from:'17:00', to:'22:00', days:[1,2,3,4,5,6,7], mode:'zero', power:null, soc:null, cp:null }; renderWindows(); $('fFrom').focus();
+    editIdx = plan.windows.length;
+    draft = { from:sunKind ? 'sunset' : '17:00', to:sunKind ? 'sunrise' : '22:00', fo:0, too:0, days:[1,2,3,4,5,6,7], mode:'zero', power:null, soc:null, cp:null };
+    renderWindows(); ($('fFrom') || $('fFromK')).focus();
   });
-  function openEdit(i){ var w = plan.windows[i]; editIdx = i; draft = { from:w.from, to:w.to, days:w.days.slice(), mode:wMode(w), power:w.power || null, soc:w.soc || null, cp:w.chargePower || null }; renderWindows(); }
+  function openEdit(i){ var w = plan.windows[i]; editIdx = i; draft = { from:w.from, to:w.to, fo:w.fromOffset || 0, too:w.toOffset || 0, days:w.days.slice(), mode:wMode(w), power:w.power || null, soc:w.soc || null, cp:w.chargePower || null }; renderWindows(); }
   $('windows').addEventListener('click', function(e){
     var tg = e.target;
     var row = tg.closest('[data-edit]'); if (row && editIdx === null){ openEdit(+row.getAttribute('data-edit')); return; }
@@ -3689,11 +4014,13 @@ _PAGE = r"""<!DOCTYPE html>
     if (tg.id === 'fOk'){
       var err = validate(draft); if (err){ $('fErr').textContent = err; return; }
       var nw = { from:draft.from, to:draft.to, days:draft.days.slice().sort(), mode:draft.mode };
+      if (isSunT(draft.from) && draft.fo) nw.fromOffset = draft.fo;
+      if (isSunT(draft.to) && draft.too) nw.toOffset = draft.too;
       if (draft.mode === 'fixed') nw.power = draft.power;
       if (draft.mode === 'charge' && draft.soc != null) nw.soc = draft.soc;
       if (draft.mode === 'charge' && draft.cp != null) nw.chargePower = draft.cp;
       plan.windows[editIdx] = nw;
-      plan.windows.sort(function(a, c){ return toMin(a.from) - toMin(c.from); });
+      plan.windows.sort(function(a, c){ return sortKey(a) - sortKey(c); });
       editIdx = null; setDirty(true); render();
     }
   });
@@ -3705,10 +4032,17 @@ _PAGE = r"""<!DOCTYPE html>
     if (e.target.id === 'fPower'){ draft.power = e.target.value === '' ? null : +e.target.value; $('fErr').textContent = ''; return; }
     if (e.target.id === 'fSoc'){ draft.soc = e.target.value === '' ? null : +e.target.value; $('fErr').textContent = ''; return; }
     if (e.target.id === 'fChg'){ draft.cp = e.target.value === '' ? null : +e.target.value; $('fErr').textContent = ''; return; }
+    if (e.target.id === 'fFromK' || e.target.id === 'fToK'){
+      var k = e.target.id === 'fFromK' ? 'from' : 'to', v = e.target.value;
+      draft[k] = v === 'clock' ? '' : v; renderWindows(); return; }
+    if (e.target.id === 'fFromO' || e.target.id === 'fToO'){
+      var o = e.target.value === '' ? 0 : +e.target.value;
+      if (e.target.id === 'fFromO') draft.fo = o; else draft.too = o;
+      $('fErr').textContent = ''; return; }
     if (e.target.id !== 'fFrom' && e.target.id !== 'fTo') return;
     if (e.target.id === 'fFrom') draft.from = e.target.value; else draft.to = e.target.value;
     $('fErr').textContent = '';
-    $('fNight').hidden = !(draft.from && draft.to && isNight(draft.from, draft.to));
+    $('fNight').hidden = !(draft.from && draft.to && draftOk() && winNight(draftWin()));
   });
   $('saveBtn').addEventListener('click', function(){
     if (plan && plan.minSoc){

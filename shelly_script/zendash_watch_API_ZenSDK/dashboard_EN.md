@@ -139,6 +139,13 @@ Mode per window:
 - **Charge** – from the grid, optionally with a **power** per device (from 6.5.0, 50 W up to max) and **to %** (1–99). Power empty = full power (`maxInputPower` per device); a device with a lower `maxInputPower` charges at its maximum. "To %" empty = until the window ends or the battery is full. Power and "to %" sit side by side, the explanation below.
 - **Blocked** (from 6.6.0) – no discharging. Useful with "Outside the windows: zero feed-in" to set blocked times.
 
+**Sun times** (from 7.9.0): At the top of the window list you choose **Fixed times** or **Sun times**. With sun times there is exactly **one** window that starts or ends at sunrise or sunset, optionally with an **offset** of up to ±60 min (e.g. "Sunset +30 min – Sunrise"). The window moves with the sun through the year; outside it, the **Outside the windows** setting applies. As there is only this one window, nothing can overlap.
+
+- **12:00 is the boundary:** From sunrise the window ends the same day (sunset or a time from 12:00), from sunset the next day (sunrise or a time up to 12:00). With a fixed start time: before 12:00 until sunset, from 12:00 until sunrise.
+- **Switching** between fixed times and sun times deletes the existing windows after confirmation.
+- **Location:** Sun times come from the Shelly's location (as for the daily reserve check). Without a location, sun times can neither be chosen nor saved. If the location can't be read for a while, the last known one is used. If it is missing entirely (e.g. after a proxy restart without a location in the Shelly), 06:00 applies for sunrise and 18:00 for sunset, each with the offset; this is noted once a day in the proxy log and on `/zeitplan`.
+- The window list shows today's times, e.g. "today 16:43–08:15"; the proxy log names them once a day (`[zeitplan] Sonnenfenster heute …`).
+
 Open via **View → Schedule**, key **Z** or `http://<proxy-address>:8000/zeitplan`. Back to the dashboard with **←** or **Z** again.
 
 **Requirement:** watchdog on in the zendash script (`watchdog.enabled: true`). Only monitored devices (`watch: true`) are switched.
@@ -147,6 +154,7 @@ Open via **View → Schedule**, key **Z** or `http://<proxy-address>:8000/zeitpl
 | --- | --- |
 | **Schedule active** | schedule on/off, the windows are kept |
 | **Today** | per device state, timeline (teal = zero feed-in, orange = fixed discharge, blue = charge, grey = blocked, red line = now) and the **follows** switch. Devices that do not follow are never switched by the proxy (e.g. to supply an off-grid socket) |
+| **Times** | from 7.9.0: **Fixed times** (several windows) or **Sun times** (one window, see above) |
 | **Windows** | list of windows. Tap opens: from/to, mode (power for "fixed discharge", power and target "to %" for "charge"), weekdays, shortcuts "daily · Mon–Fri · Sat, Sun". Windows past midnight count for the start day |
 | **Outside the windows** | from 6.6.0: **Blocked** (default) or **Zero feed-in**. With zero feed-in the timeline shows the gaps in teal |
 | **Save schedule** | appears after a change, applies immediately |
