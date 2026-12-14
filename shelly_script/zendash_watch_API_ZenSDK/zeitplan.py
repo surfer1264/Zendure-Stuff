@@ -120,11 +120,13 @@ Sonnenfenster (ab 7.9.0):
     mit Versatz fromOffset/toOffset (-60 bis 60 min). Dann hat der Plan
     genau EIN Fenster, ausserhalb gilt outside - so koennen sich Fenster
     nicht ueberschneiden, wenn die Sonnenzeiten uebers Jahr wandern.
-  - 12-Uhr-Regel (validate): ab Sonnenaufgang Ende am selben Tag
-    (Sonnenuntergang oder ab 12:00), ab Sonnenuntergang Ende am Folgetag
-    (Sonnenaufgang oder bis 12:00); feste Startzeit vor 12:00 bis
-    Sonnenuntergang, ab 12:00 bis Sonnenaufgang. Aufgang wird vor, Untergang
-    nach 12:00 gehalten, das Ende liegt also immer hinter dem Start.
+  - Nachtfenster (Ende am Folgetag): Start Sonnenuntergang oder ab 12:00
+    UND Ende Sonnenaufgang oder bis 12:00. Aufgang wird vor, Untergang nach
+    12:00 gehalten - der Start liegt also immer hinter dem Ende.
+  - Alles andere endet am selben Tag (ab 7.9.1, z. B. Sonnenuntergang bis
+    22:00). Liegt der Start an einem Tag nicht vor dem Ende, gibt es an
+    diesem Tag kein Fenster - nie ein Fenster ueber Mitternacht. Wie viele
+    Tage im Jahr das sind, zeigt /zeitplan (skip_days).
   - Sonnenzeiten aus dem Standort des Shellys, je Datum einmal berechnet.
     Ein bekannter Standort bleibt gemerkt; ohne Standort Ersatzzeiten
     06:00/18:00 (einmal am Tag im Log). Speichern ohne Standort lehnt der
@@ -146,7 +148,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "7.9.0"
+VERSION = "7.9.1"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -344,18 +346,23 @@ def plan_sun(plan=None):
     return any(window_sun(w) for w in p.get("windows") or [])
 
 
+def _sun_pair(day_date, loc):
+    """(Aufgang, Untergang) in Minuten aus dem Standort, () bei Polartag/-nacht."""
+    a, b = sun_minute(day_date, loc[0], loc[1], True), sun_minute(day_date, loc[0], loc[1])
+    return (a, b) if a is not None and b is not None else ()
+
+
 def win_sun(day_date):
     """(Aufgang, Untergang, aus Standort?) in Minuten fuer Sonnenfenster an
     diesem Datum. Rechnet nur mit dem gemerkten Standort (kein Netz), ohne
     Standort bzw. bei Polartag/-nacht die Ersatzzeiten. Aufgang bleibt vor,
-    Untergang nach 12:00 - so gilt die 12-Uhr-Regel aus validate() immer."""
+    Untergang nach 12:00 - ein Nachtfenster beginnt so immer nach seinem Ende."""
     loc = _wsun["loc"]
     if loc:
         days = _wsun["days"]
         hit = days.get(day_date)
         if hit is None:
-            a, b = sun_minute(day_date, loc[0], loc[1], True), sun_minute(day_date, loc[0], loc[1])
-            hit = (a, b) if a is not None and b is not None else ()
+            hit = _sun_pair(day_date, loc)
             if len(days) > 16:
                 days.clear()
             days[day_date] = hit
@@ -364,13 +371,14 @@ def win_sun(day_date):
     return WIN_SUNRISE_FALLBACK_MIN, WIN_SUNSET_FALLBACK_MIN, False
 
 
-def _win_min(w, key, day_date=None):
+def _win_min(w, key, day_date=None, sun=None):
     """Start (key "from") bzw. Ende ("to") des Fensters als Minute des Tages.
-    Sonnenzeiten fuer day_date (None = heute) samt Versatz."""
+    Sonnenzeiten fuer day_date (None = heute) samt Versatz; sun = (Aufgang,
+    Untergang) schon bekannt (Jahresrechnung in skip_days)."""
     v = w[key]
     if not _is_sun(v):
         return _to_min(v)
-    rise, sset, _l = win_sun(day_date or _now()[2].date())
+    rise, sset = sun if sun else win_sun(day_date or _now()[2].date())[:2]
     off = w.get(key + "Offset") or 0
     if v == "sunrise":
         return max(0, min(NOON - 1, rise + off))
@@ -386,6 +394,64 @@ def win_label(w, key):
     return ("Sonnenaufgang" if v == "sunrise" else "Sonnenuntergang") + ("%+d min" % o if o else "")
 
 
+def win_night(w):
+    """Sonnenfenster, das am Folgetag endet: Start Sonnenuntergang oder ab
+    12:00 und Ende Sonnenaufgang oder bis 12:00. Alle anderen Sonnenfenster
+    enden am selben Tag (ab 7.9.1)."""
+    f, t = w["from"], w["to"]
+    return ((f == "sunset" or (not _is_sun(f) and _to_min(f) >= NOON)) and
+            (t == "sunrise" or (not _is_sun(t) and _to_min(t) <= NOON)))
+
+
+def win_today(w, day_date=None, sun=None):
+    """(Start, Ende, findet statt?) eines Sonnenfensters an diesem Datum. Ein
+    Fenster am selben Tag entfaellt, wenn der Start nicht vor dem Ende liegt."""
+    f, t = _win_min(w, "from", day_date, sun), _win_min(w, "to", day_date, sun)
+    if w["to"] == "00:00" and not win_night(w):
+        t = 1440                                     # Ende 00:00 = bis Mitternacht
+    return f, t, win_night(w) or f < t
+
+
+def skip_days(w, start):
+    """Tage ohne Fenster in den 365 Tagen ab start (ab 7.9.1): (Anzahl,
+    [(von, bis), ...]). Gezaehlt werden nur die Wochentage des Fensters,
+    die Zeitraeume gelten fuer den Kalender. None bei Nachtfenstern (die
+    finden immer statt). Ohne Standort mit den Ersatzzeiten."""
+    if not window_sun(w) or win_night(w):
+        return None
+    loc = _wsun["loc"]
+    key = (start, loc, json.dumps(w, sort_keys=True))
+    hit = _wsun.get("skip")
+    if hit and hit[0] == key:
+        return hit[1]
+    fb = (WIN_SUNRISE_FALLBACK_MIN, WIN_SUNSET_FALLBACK_MIN)
+    n, ranges, run = 0, [], None
+    for k in range(365):
+        d = start + datetime.timedelta(days=k)
+        p = _sun_pair(d, loc) if loc else ()
+        sun = (min(p[0], NOON - 1), max(p[1], NOON + 1)) if p else fb
+        off = not win_today(w, sun=sun)[2]
+        if off:
+            if d.isoweekday() in w["days"]:
+                n += 1
+            if run is None:
+                run = [d, d]
+            else:
+                run[1] = d
+        elif run is not None:
+            ranges.append(tuple(run))
+            run = None
+    if run is not None:
+        ranges.append(tuple(run))
+    # Zeitraum ueber das Ende der Rechnung hinaus = derselbe wie am Anfang
+    if len(ranges) > 1 and ranges[0][0] == start and ranges[-1][1] == start + datetime.timedelta(days=364):
+        ranges = [(ranges[-1][0], ranges[0][1])] + ranges[1:-1]
+    ranges.sort(key=lambda r: r[0])
+    res = (n, ranges)
+    _wsun["skip"] = (key, res)
+    return res
+
+
 def _win_sort(w):
     return 0 if _is_sun(w["from"]) else _to_min(w["from"])
 
@@ -397,6 +463,9 @@ def plan_active(plan=None):
 
 def _in_window(w, day, minute, d=None):
     """d: Datum zu day/minute (nur fuer Sonnenfenster, None = heute)."""
+    if window_sun(w) and not win_night(w):
+        f, t, on = win_today(w, d)                   # selber Tag (ab 7.9.1)
+        return on and day in w["days"] and f <= minute < t
     f, t = _win_min(w, "from", d), _win_min(w, "to", d)
     days = w["days"]
     if f < t:
@@ -666,22 +735,14 @@ def validate(data):
 
 
 def _sun_error(windows, outside):
-    """Regeln fuer Sonnenfenster (ab 7.9.0): genau ein Fenster, das Ende liegt
-    sicher hinter dem Start (12-Uhr-Regel). Fehlertext oder None."""
+    """Regeln fuer Sonnenfenster (ab 7.9.0): genau ein Fenster. Ab 7.9.1 ohne
+    12-Uhr-Regel: was kein Nachtfenster ist, endet am selben Tag und entfaellt
+    an Tagen, an denen der Start nicht vor dem Ende liegt. Sonnenaufgang bis
+    -aufgang bzw. -untergang bis -untergang lehnt schon validate() ab (Start
+    = Ende). Fehlertext oder None."""
     if len(windows) != 1:
         return "Sonnenzeit nur mit genau einem Fenster - die anderen Fenster vorher loeschen"
     w = windows[0]
-    f, t = w["from"], w["to"]
-    if f == "sunrise":
-        if not (t == "sunset" or (not _is_sun(t) and _to_min(t) >= NOON)):
-            return "Ab Sonnenaufgang endet das Fenster am selben Tag: bis Sonnenuntergang oder eine Uhrzeit ab 12:00"
-    elif f == "sunset":
-        if not (t == "sunrise" or (not _is_sun(t) and _to_min(t) <= NOON)):
-            return "Ab Sonnenuntergang endet das Fenster am Folgetag: bis Sonnenaufgang oder eine Uhrzeit bis 12:00"
-    elif t == "sunset" and _to_min(f) >= NOON:
-        return "Bis Sonnenuntergang: Start vor 12:00"
-    elif t == "sunrise" and _to_min(f) < NOON:
-        return "Bis Sonnenaufgang (Folgetag): Start ab 12:00"
     if w["mode"] == "locked" and outside == "locked":
         return "Sonnenfenster gesperrt bewirkt nichts, wenn ausserhalb der Fenster ebenfalls gesperrt ist"
     return None
@@ -724,7 +785,13 @@ def wsun_tick():
     _wsun["note"] = today
     rise, sset, by_loc = win_sun(today)
     w = (PLAN.get("windows") or [None])[0]
-    times = "{}-{}".format(_fmt(_win_min(w, "from", today)), _fmt(_win_min(w, "to", today))) if w else ""
+    times = ""
+    if w:
+        f, t, on = win_today(w, today)
+        times = "{}-{}".format(_fmt(f), _fmt(t))
+        if not on:
+            _note("Sonnenfenster entfaellt heute (Start {} nicht vor Ende {})".format(_fmt(f), _fmt(t)))
+            times = "entfaellt"
     if by_loc:
         _log("Sonnenfenster heute {} (Aufgang {}, Untergang {})".format(times, _fmt(rise), _fmt(sset)))
     else:
@@ -737,11 +804,17 @@ def _sun_state(today):
     das heutige Sonnenfenster in Uhrzeiten."""
     rise, sset, by_loc = win_sun(today)
     w = next((x for x in PLAN.get("windows") or [] if window_sun(x)), None)
+    win = skip = None
+    if w:
+        f, t, on = win_today(w, today)
+        win = {"from": _fmt(f), "to": _fmt(t), "today": on, "night": win_night(w)}
+        sk = skip_days(w, today)                     # ab 7.9.1: Tage ohne Fenster im Jahr
+        if sk is not None:
+            skip = {"days": sk[0], "ranges": [[a.isoformat(), b.isoformat()] for a, b in sk[1]]}
     return {"known": _wsun["loc"] is not None, "fromLocation": by_loc,
             "rise": _fmt(rise), "set": _fmt(sset), "offsetMax": WIN_SUN_OFFSET_MAX,
             "fallback": {"rise": _fmt(WIN_SUNRISE_FALLBACK_MIN), "set": _fmt(WIN_SUNSET_FALLBACK_MIN)},
-            "window": ({"from": _fmt(_win_min(w, "from", today)), "to": _fmt(_win_min(w, "to", today))}
-                       if w else None)}
+            "window": win, "skip": skip}
 
 
 # ---------------------------------------------------------------
@@ -3438,37 +3511,31 @@ _PAGE = r"""<!DOCTYPE html>
       sunFbNote:'Kein Standort im Shelly – es gelten Ersatzzeiten: Aufgang {r}, Untergang {s}.',
       kindConfirm:'Die bisherigen Zeitfenster werden gelöscht. Weiter?',
       noLoc:'Sonnenzeit braucht den Standort des Shellys. Trag ihn in den Einstellungen des Shellys ein.',
-      sunrise:'Sonnenaufgang', sunset:'Sonnenuntergang', tClock:'Uhrzeit', offLbl:'Versatz in Minuten', sunToday:'heute {f}–{t}',
+      sunrise:'Sonnenaufgang', sunset:'Sonnenuntergang', tClock:'Uhrzeit', offLbl:'Versatz in Minuten', sunToday:'heute {f}–{t}', sunOff:'heute kein Fenster (Start {f} nicht vor Ende {t})', sunSkip:'entfällt an {n} Tagen im Jahr: {r}',
+      sameNote:'Endet am selben Tag. An Tagen, an denen der Start nicht vor dem Ende liegt, entfällt das Fenster.',
       errOff:'Versatz von −60 bis +60 Minuten angeben.',
-      errSunRise:'Ab Sonnenaufgang endet das Fenster am selben Tag: bis Sonnenuntergang oder eine Uhrzeit ab 12:00.',
-      errSunSet:'Ab Sonnenuntergang endet das Fenster am Folgetag: bis Sonnenaufgang oder eine Uhrzeit bis 12:00.',
-      errSunToSet:'Bis Sonnenuntergang: Start vor 12:00.', errSunToRise:'Bis Sonnenaufgang (am Folgetag): Start ab 12:00.',
       errSunLocked:'„Gesperrt“ bewirkt nichts, wenn außerhalb der Fenster ebenfalls gesperrt ist.',
-      ruleSun:'Mit <b>Sonnenzeit</b> gibt es genau ein Fenster, das zu Sonnenaufgang oder Sonnenuntergang beginnt oder endet (Standort des Shellys, Versatz bis ±60 min). Es wandert mit dem Sonnenstand, außerhalb gilt die Einstellung unter der Fensterliste. Ab Sonnenaufgang endet das Fenster am selben Tag, ab Sonnenuntergang am Folgetag – 12:00 ist die Grenze. Ist der Standort zeitweise nicht abrufbar, gilt der zuletzt bekannte; ohne Standort gelten 06:00 und 18:00.' },
+      ruleSun:'Mit <b>Sonnenzeit</b> gibt es genau ein Fenster, das zu Sonnenaufgang oder Sonnenuntergang beginnt oder endet (Standort des Shellys, Versatz bis ±60 min). Es wandert mit dem Sonnenstand, außerhalb gilt die Einstellung unter der Fensterliste. Am Folgetag endet es nur, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft, sonst am selben Tag. Liegt der Start an einem Tag nicht vor dem Ende (z. B. Sonnenuntergang nach 22:00), gibt es an diesem Tag kein Fenster; die Fensterliste zeigt, an wie vielen Tagen im Jahr das vorkommt. Ist der Standort zeitweise nicht abrufbar, gilt der zuletzt bekannte; ohne Standort gelten 06:00 und 18:00.' },
     en: { kindLbl:'Times', kindFix:'Fixed times', kindSun:'Sun times',
       kindNoteSun:'One window that starts or ends at sunrise or sunset, optionally shifted by up to ±60 min. Today: sunrise {r}, sunset {s}.',
       sunFbNote:'No location in the Shelly – substitute times apply: sunrise {r}, sunset {s}.',
       kindConfirm:'The existing windows will be deleted. Continue?',
       noLoc:'Sun times need the Shelly’s location. Enter it in the Shelly’s settings.',
-      sunrise:'Sunrise', sunset:'Sunset', tClock:'Time', offLbl:'Offset in minutes', sunToday:'today {f}–{t}',
+      sunrise:'Sunrise', sunset:'Sunset', tClock:'Time', offLbl:'Offset in minutes', sunToday:'today {f}–{t}', sunOff:'no window today (start {f} not before end {t})', sunSkip:'skipped on {n} days a year: {r}',
+      sameNote:'Ends the same day. On days when the start is not before the end, the window is skipped.',
       errOff:'Enter an offset from −60 to +60 minutes.',
-      errSunRise:'From sunrise the window ends the same day: until sunset or a time from 12:00.',
-      errSunSet:'From sunset the window ends the next day: until sunrise or a time up to 12:00.',
-      errSunToSet:'Until sunset: start before 12:00.', errSunToRise:'Until sunrise (next day): start from 12:00.',
       errSunLocked:'“Blocked” has no effect if outside the windows is blocked as well.',
-      ruleSun:'With <b>sun times</b> there is exactly one window that starts or ends at sunrise or sunset (the Shelly’s location, offset up to ±60 min). It moves with the sun; outside it, the setting below the window list applies. From sunrise the window ends the same day, from sunset the next day – 12:00 is the boundary. If the location can’t be read for a while, the last known one is used; without a location 06:00 and 18:00 apply.' },
+      ruleSun:'With <b>sun times</b> there is exactly one window that starts or ends at sunrise or sunset (the Shelly’s location, offset up to ±60 min). It moves with the sun; outside it, the setting below the window list applies. It only ends the next day if it runs from sunset (or from 12:00) until sunrise (or until 12:00), otherwise it ends the same day. If the start is not before the end on a given day (e.g. sunset after 22:00), there is no window that day; the window list shows how many days a year that happens. If the location can’t be read for a while, the last known one is used; without a location 06:00 and 18:00 apply.' },
     fr: { kindLbl:'Horaires', kindFix:'Heures fixes', kindSun:'Heure solaire',
       kindNoteSun:'Une plage qui commence ou se termine au lever ou au coucher du soleil, avec un décalage facultatif jusqu’à ±60 min. Aujourd’hui : lever {r}, coucher {s}.',
       sunFbNote:'Pas de position dans le Shelly – horaires de remplacement : lever {r}, coucher {s}.',
       kindConfirm:'Les plages existantes seront supprimées. Continuer ?',
       noLoc:'L’heure solaire nécessite la position du Shelly. Saisis-la dans les paramètres du Shelly.',
-      sunrise:'Lever du soleil', sunset:'Coucher du soleil', tClock:'Heure', offLbl:'Décalage en minutes', sunToday:'aujourd’hui {f}–{t}',
+      sunrise:'Lever du soleil', sunset:'Coucher du soleil', tClock:'Heure', offLbl:'Décalage en minutes', sunToday:'aujourd’hui {f}–{t}', sunOff:'pas de plage aujourd’hui (début {f} pas avant la fin {t})', sunSkip:'supprimée {n} jours par an : {r}',
+      sameNote:'Se termine le même jour. Les jours où le début n’est pas avant la fin, la plage est supprimée.',
       errOff:'Indique un décalage de −60 à +60 minutes.',
-      errSunRise:'Depuis le lever du soleil, la plage se termine le même jour : jusqu’au coucher ou à une heure à partir de 12:00.',
-      errSunSet:'Depuis le coucher du soleil, la plage se termine le lendemain : jusqu’au lever ou à une heure jusqu’à 12:00.',
-      errSunToSet:'Jusqu’au coucher du soleil : début avant 12:00.', errSunToRise:'Jusqu’au lever du soleil (lendemain) : début à partir de 12:00.',
       errSunLocked:'« Bloqué » n’a aucun effet si l’extérieur des plages est également bloqué.',
-      ruleSun:'Avec l’<b>heure solaire</b>, il y a exactement une plage qui commence ou se termine au lever ou au coucher du soleil (position du Shelly, décalage jusqu’à ±60 min). Elle suit le soleil ; en dehors, le réglage sous la liste des plages s’applique. Depuis le lever, la plage se termine le même jour, depuis le coucher le lendemain – 12:00 est la limite. Si la position n’est pas lisible un moment, la dernière connue est utilisée ; sans position, 06:00 et 18:00 s’appliquent.' }
+      ruleSun:'Avec l’<b>heure solaire</b>, il y a exactement une plage qui commence ou se termine au lever ou au coucher du soleil (position du Shelly, décalage jusqu’à ±60 min). Elle suit le soleil ; en dehors, le réglage sous la liste des plages s’applique. Elle ne se termine le lendemain que si elle va du coucher (ou de 12:00) jusqu’au lever (ou jusqu’à 12:00), sinon le même jour. Si le début n’est pas avant la fin un jour donné (p. ex. coucher après 22:00), il n’y a pas de plage ce jour-là ; la liste des plages indique combien de jours par an cela arrive. Si la position n’est pas lisible un moment, la dernière connue est utilisée ; sans position, 06:00 et 18:00 s’appliquent.' }
   };
   Object.keys(TS).forEach(function(l){ Object.keys(TS[l]).forEach(function(k){ T[l][k] = TS[l][k]; }); });
   var lang = 'en';
@@ -3517,7 +3584,19 @@ _PAGE = r"""<!DOCTYPE html>
     var o = w[k + 'Offset'] || 0;
     return t(v) + (o ? ' ' + (o > 0 ? '+' : '−') + Math.abs(o) + ' min' : '');
   }
-  function winNight(w){ return w.to !== '00:00' && wMin(w, 'to') <= wMin(w, 'from'); }
+  // Sonnenfenster: Nachtfenster (Ende am Folgetag) wie win_night() in zeitplan.py,
+  // alle anderen enden am selben Tag und entfallen, wenn der Start nicht davor liegt
+  function sunNight(w){
+    return (w.from === 'sunset' || (!isSunT(w.from) && toMin(w.from) >= NOON)) &&
+      (w.to === 'sunrise' || (!isSunT(w.to) && toMin(w.to) <= NOON));
+  }
+  function sunToday(w){
+    var f = wMin(w, 'from'), to = wMin(w, 'to'), n = sunNight(w);
+    if (!n && w.to === '00:00') to = 1440;
+    return { f:f, t:to, on: n || f < to, night:n };
+  }
+  function winNight(w){ return wSun(w) ? sunNight(w) : (w.to !== '00:00' && wMin(w, 'to') <= wMin(w, 'from')); }
+  function dm(iso){ var p = iso.split('-'); return p[2] + '.' + p[1] + '.'; }
   function draftWin(){ return { from:draft.from, to:draft.to, fromOffset:draft.fo, toOffset:draft.too }; }
   function draftOk(){ return [draft.from, draft.to].every(function(v){ return isSunT(v) || /^\d\d:\d\d$/.test(v); }); }
   function sortKey(w){ return isSunT(w.from) ? 0 : toMin(w.from); }
@@ -3526,6 +3605,7 @@ _PAGE = r"""<!DOCTYPE html>
     for (var i = 0; i < list.length; i++){
       if (i === skip) continue;
       var w = list[i], f = wMin(w, 'from'), to = wMin(w, 'to');
+      if (wSun(w) && !sunNight(w)){ var st = sunToday(w); if (st.on && w.days.indexOf(day) >= 0 && min >= st.f && min < st.t) return i; continue; }
       if (f < to){ if (w.days.indexOf(day) >= 0 && min >= f && min < to) return i; }
       else { if (w.days.indexOf(day) >= 0 && min >= f) return i; if (w.days.indexOf(prevDay(day)) >= 0 && min < to) return i; }
     }
@@ -3633,7 +3713,7 @@ _PAGE = r"""<!DOCTYPE html>
       var night = winNight(w), sw = wSun(w);
       html += '<div class="win" role="button" tabindex="0" data-edit="' + i + '"><div><div class="t num">' + esc(tLabel(w, 'from')) + ' – ' + esc(tLabel(w, 'to')) + '</div>' +
         '<div class="d">' + esc(daysText(w.days)) + (night ? ' · ' + esc(t('night')) : '') +
-        (sw ? ' · ' + esc(t('sunToday', { f:fmtM(wMin(w, 'from')), t:endTxt(fmtM(wMin(w, 'to'))) })) : '') + '</div>' +
+        (sw ? ' · ' + esc(sunLine(w)) : '') + '</div>' +
         '<span class="badge ' + wMode(w) + '">' + esc(modeText(w)) + '</span></div><span class="chev" aria-hidden="true">›</span></div>';
     });
     if (editIdx === plan.windows.length) html += editForm();
@@ -3647,6 +3727,7 @@ _PAGE = r"""<!DOCTYPE html>
     return '<div class="edit">' +
       '<div class="times">' + timeField('from') + '<span class="sep">–</span>' + timeField('to') + '</div>' +
       '<div class="note" id="fNight"' + (night ? '' : ' hidden') + '>' + esc(t('nightNote')) + '</div>' +
+      '<div class="note" id="fSame"' + (sameDay() ? '' : ' hidden') + '>' + esc(t('sameNote')) + '</div>' +
       '<span class="sublbl" id="fModeLbl">' + esc(t('modeLbl')) + '</span>' +
       '<div class="seg-sw" role="radiogroup" aria-labelledby="fModeLbl">' +
       [['zero', t('mZero')], ['fixed', t('mFixed')], ['charge', t('mCharge')], ['locked', t('mLocked')]].map(function(m){
@@ -3669,6 +3750,12 @@ _PAGE = r"""<!DOCTYPE html>
       '<button type="button" class="btn ok" id="fOk">' + esc(t('ok')) + '</button></div></div>';
   }
   // Start/Ende im Editor; mit Sonnenzeit Auswahl Sonnenaufgang/-untergang/Uhrzeit
+  function sunLine(w){
+    var st = sunToday(w), f = fmtM(st.f), to = endTxt(fmtM(st.t)), s = st.on ? t('sunToday', { f:f, t:to }) : t('sunOff', { f:f, t:to });
+    var sk = !dirty && S && S.sun && S.sun.skip;
+    if (sk && sk.days > 0) s += ' · ' + t('sunSkip', { n:sk.days, r:sk.ranges.map(function(r){ return dm(r[0]) + '–' + dm(r[1]); }).join(', ') });
+    return s;
+  }
   function timeField(k){
     var id = k === 'from' ? 'fFrom' : 'fTo', v = draft[k], o = k === 'from' ? draft.fo : draft.too;
     if (!sunKind) return '<div><label for="' + id + '">' + esc(t(k)) + '</label><input type="time" id="' + id + '" value="' + v + '"></div>';
@@ -3679,13 +3766,10 @@ _PAGE = r"""<!DOCTYPE html>
       : '<span class="offw"><input type="number" id="' + id + 'O" inputmode="numeric" step="5" min="-60" max="60" aria-label="' + esc(t('offLbl')) + '" title="' + esc(t('offLbl')) + '" value="' + (o || 0) + '"><span class="unit">min</span></span>';
     return '<div><label for="' + id + 'K">' + esc(t(k)) + '</label>' + sel + inp + '</div>';
   }
-  // 12-Uhr-Regel wie in zeitplan.py (_sun_error)
+  function sameDay(){ var w = draftWin(); return sunKind && draftOk() && wSun(w) && !sunNight(w); }
+  // Wie _sun_error() in zeitplan.py (ab 7.9.1 ohne 12-Uhr-Regel)
   function sunError(d){
-    var f = d.from, to = d.to;
-    if (f === 'sunrise'){ if (!(to === 'sunset' || (!isSunT(to) && toMin(to) >= NOON))) return t('errSunRise'); }
-    else if (f === 'sunset'){ if (!(to === 'sunrise' || (!isSunT(to) && toMin(to) <= NOON))) return t('errSunSet'); }
-    else if (to === 'sunset' && toMin(f) >= NOON) return t('errSunToSet');
-    else if (to === 'sunrise' && toMin(f) < NOON) return t('errSunToRise');
+    if (d.from === d.to) return t('errSame');
     if (d.mode === 'locked' && plan.outside !== 'zero') return t('errSunLocked');
     return '';
   }
@@ -4043,6 +4127,7 @@ _PAGE = r"""<!DOCTYPE html>
     if (e.target.id === 'fFrom') draft.from = e.target.value; else draft.to = e.target.value;
     $('fErr').textContent = '';
     $('fNight').hidden = !(draft.from && draft.to && draftOk() && winNight(draftWin()));
+    if ($('fSame')) $('fSame').hidden = !sameDay();
   });
   $('saveBtn').addEventListener('click', function(){
     if (plan && plan.minSoc){

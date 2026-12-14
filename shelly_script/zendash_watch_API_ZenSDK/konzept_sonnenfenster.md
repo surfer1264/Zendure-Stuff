@@ -1,6 +1,6 @@
 # Konzept: Zeitfenster mit Sonnenaufgang und Sonnenuntergang
 
-Stand: 14.12.2026 · Status: umgesetzt in Dashboard/Proxy 7.9.0 · betrifft `zeitplan.py`, Seite `/zeitplan`
+Stand: 14.12.2026 · Status: umgesetzt in Dashboard/Proxy 7.9.0, erweitert in 7.9.1 · betrifft `zeitplan.py`, Seite `/zeitplan`
 
 Ein Zeitfenster soll statt einer festen Uhrzeit auch zu Sonnenaufgang oder Sonnenuntergang beginnen oder enden können, wahlweise mit Versatz.
 
@@ -29,7 +29,7 @@ Mögliche Konflikte bei mehreren Fenstern mit Sonnenzeiten:
 
 - Ein Plan hat **entweder** feste Fenster (wie bisher, mehrere möglich) **oder genau ein** Sonnenfenster.
 - Außerhalb des Sonnenfensters gilt `outside`, also gesperrt oder Nulleinspeisung.
-- Damit entfallen alle Überschneidungen zwischen Fenstern. Übrig bleibt nur der Fall „Ende vor Start“, und den löst die 12-Uhr-Regel unten.
+- Damit entfallen alle Überschneidungen zwischen Fenstern. Übrig bleibt nur der Fall „Ende vor Start“. In 7.9.0 löste ihn die 12-Uhr-Regel, ab 7.9.1 die Regel „Tag ohne Fenster“ (siehe unten).
 - Die Wechselminute zwischen Laden und Entladen bleibt wie heute: `mode_at()` liefert außerhalb des Fensters den Wert von `outside`, und `effective_mode()` setzt dort die gesperrte Minute.
 
 ### Seite `/zeitplan`
@@ -49,9 +49,9 @@ Start und Ende können jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit 
 
 **Versatz:** Jeder Sonnenzeitpunkt kann einen eigenen Versatz von −60 bis +60 Minuten haben.
 
-### 12-Uhr-Regel
+### 12-Uhr-Regel (7.9.0, ab 7.9.1 ersetzt)
 
-Damit das Ende nie vor dem Start liegt, gilt 12:00 als Trennlinie:
+In 7.9.0 galt 12:00 als Trennlinie, damit das Ende nie vor dem Start liegt:
 
 | Start | Ende | Art |
 |---|---|---|
@@ -68,6 +68,16 @@ Abgelehnt werden:
 Warum die Regel hält, auch mit Versatz: Der späteste Aufgang plus 60 Minuten liegt bei etwa 09:20, der früheste Untergang minus 60 Minuten bei etwa 15:10. Beide bleiben klar auf ihrer Seite von 12:00. Das gilt auch für die Ersatzzeiten 06:00 und 18:00 (± 60).
 
 **Wochentage:** wie bisher, ein Fenster gehört zu seinem Starttag. Ein Nachtfenster endet spätestens um 12:00 und das nächste beginnt frühestens nach 12:00. Es kann sich also nicht mit sich selbst am Folgetag überschneiden.
+
+### Erweiterung 7.9.1: Fenster am selben Tag
+
+Anlass: „Sonnenuntergang (+30 min) bis 22:00“ ist ein typischer Wunsch, die 12-Uhr-Regel lehnte ihn ab.
+
+- **Nachtfenster** (Ende am Folgetag, unverändert): Start Sonnenuntergang oder Uhrzeit ab 12:00 **und** Ende Sonnenaufgang oder Uhrzeit bis 12:00.
+- **Alles andere endet am selben Tag**, z. B. Sonnenuntergang bis 22:00, Sonnenaufgang bis 08:00, 05:00 bis Sonnenaufgang, 18:00 bis Sonnenuntergang. Ende 00:00 heißt „bis Mitternacht“.
+- **Tag ohne Fenster:** Liegt der Start an einem Tag nicht vor dem Ende, gibt es an diesem Tag kein Fenster. Es wird nie zu einem Fenster über Mitternacht umgedeutet.
+- Abgelehnt werden nur noch Sonnenaufgang bis -aufgang, Sonnenuntergang bis -untergang und „gesperrt“ bei `outside` gesperrt.
+- **Anzeige:** Die Fensterliste zeigt „heute kein Fenster (…)“ und für das gespeicherte Fenster die Ausfalltage der nächsten 365 Tage samt Zeiträumen (Variante A: Rechnung im Proxy, nur für das gespeicherte Fenster, keine Vorschau im Editor). Gezählt werden nur die Wochentage des Fensters.
 
 ## Sonnenzeit nicht verfügbar
 
@@ -96,6 +106,6 @@ Bestehende Pläne bleiben gültig: Ohne die neuen Werte ändert sich nichts.
 
 ## Bei der Umsetzung
 
-- `zeitplan_tests/` ergänzen: 12-Uhr-Regel, Versatzgrenzen, Mischverbot, Ersatzzeiten, Nachtfenster über mehrere Wochentage, Zeitumstellung.
+- `zeitplan_tests/` ergänzen: 12-Uhr-Regel (ab 7.9.1: Fenster am selben Tag, Ausfalltage), Versatzgrenzen, Mischverbot, Ersatzzeiten, Nachtfenster über mehrere Wochentage, Zeitumstellung.
 - Doku: `dashboard.md`, `dashboard_EN.md`, `dashboard_FR.md`, dazu `CHANGELOG_dashboard.md` und das HA-Add-on (`config.yaml`, `CHANGELOG.md`).
 - Lokalen Proxy und HA-Add-on gleich halten.

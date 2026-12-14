@@ -1,5 +1,6 @@
 """Sonnenfenster (ab 7.9.0): Start/Ende zu Sonnenaufgang bzw. -untergang,
-genau ein Fenster, 12-Uhr-Regel, Versatz, Ersatzzeiten 06:00/18:00.
+genau ein Fenster, Nachtfenster und (ab 7.9.1) Fenster am selben Tag, die an
+manchen Tagen entfallen, Versatz, Ersatzzeiten 06:00/18:00.
 Standort: Mock-Koordinaten (Mitte Deutschland), kein Netz."""
 import sys, datetime
 sys.path.insert(0, sys.argv[1])
@@ -32,12 +33,13 @@ def win(f, t, mode="zero", **kw):
     return w
 
 
-# ---------- validate: 12-Uhr-Regel ----------
+# ---------- validate (ab 7.9.1 ohne 12-Uhr-Regel) ----------
 good = [("sunrise", "sunset"), ("sunrise", "12:00"), ("sunrise", "23:59"),
         ("sunset", "sunrise"), ("sunset", "00:00"), ("sunset", "12:00"),
-        ("00:00", "sunset"), ("11:59", "sunset"), ("12:00", "sunrise"), ("23:59", "sunrise")]
-bad = [("sunrise", "sunrise"), ("sunset", "sunset"), ("sunrise", "11:59"), ("sunrise", "00:00"),
-       ("sunset", "12:01"), ("sunset", "23:00"), ("12:00", "sunset"), ("11:59", "sunrise")]
+        ("00:00", "sunset"), ("11:59", "sunset"), ("12:00", "sunrise"), ("23:59", "sunrise"),
+        ("sunrise", "09:00"), ("sunrise", "00:00"), ("sunset", "22:00"), ("sunset", "23:00"),
+        ("18:00", "sunset"), ("05:00", "sunrise")]
+bad = [("sunrise", "sunrise"), ("sunset", "sunset")]
 for f, t in good:
     p, e = v(win(f, t))
     check("erlaubt %s-%s" % (f, t), p is not None, e)
@@ -123,6 +125,49 @@ check("Ersatz: Start 07:00", z.mode_at(p, 1, 7 * 60, WINTER) == ("zero", 0) and 
 check("Ersatz: Ende 18:00", z.mode_at(p, 1, 18 * 60 - 1, WINTER) == ("zero", 0) and z.mode_at(p, 1, 18 * 60, WINTER) == ("locked", 0))
 check("describe mit Versatz", "Sonnenaufgang+60 min-Sonnenuntergang" in z.describe(p), z.describe(p))
 
+# ---------- Fenster am selben Tag (ab 7.9.1) ----------
+z._wsun["loc"] = (LAT, LON)
+z._wsun["days"] = {}
+check("Nachtfenster erkannt", z.win_night({"from": "sunset", "to": "06:00"}) and z.win_night({"from": "20:00", "to": "sunrise"})
+      and not z.win_night({"from": "sunset", "to": "22:00"}) and not z.win_night({"from": "05:00", "to": "sunrise"}))
+p, _e = v(win("sunset", "22:00"))
+check("Abend Winter: ab Untergang an", z.mode_at(p, 1, sw, WINTER) == ("zero", 0) and z.mode_at(p, 1, sw - 1, WINTER) == ("locked", 0))
+check("Abend Winter: 22:00 aus, nicht ueber Mitternacht", z.mode_at(p, 1, 22 * 60, WINTER) == ("locked", 0)
+      and z.mode_at(p, 2, 60, WINTER + datetime.timedelta(1)) == ("locked", 0))
+check("Abend Sommer ohne Versatz: findet statt", z.win_today(p["windows"][0], SUMMER)[2] and z.mode_at(p, 1, ss, SUMMER) == ("zero", 0))
+p, _e = v(win("sunset", "22:00", fromOffset=30))
+check("Abend Sommer +30: entfaellt", not z.win_today(p["windows"][0], SUMMER)[2]
+      and all(z.mode_at(p, 1, m, SUMMER) == ("locked", 0) for m in range(0, 1440, 5)))
+check("Abend Winter +30: findet statt", z.mode_at(p, 1, sw + 30, WINTER) == ("zero", 0))
+sk = z.skip_days(p["windows"][0], WINTER)
+check("Ausfalltage: ein Zeitraum im Sommer", sk and sk[0] > 20 and len(sk[1]) == 1
+      and sk[1][0][0].month in (5, 6) and sk[1][0][1].month in (7, 8), sk)
+d0, d1 = sk[1][0]
+check("Ausfalltage passen zu win_today", not z.win_today(p["windows"][0], d0)[2]
+      and z.win_today(p["windows"][0], d0 - datetime.timedelta(1))[2] and z.win_today(p["windows"][0], d1 + datetime.timedelta(1))[2])
+p2, _e = v({"from": "sunset", "to": "22:00", "fromOffset": 30, "days": [1], "mode": "zero"})
+sk2 = z.skip_days(p2["windows"][0], WINTER)
+check("Ausfalltage nur Montage gezaehlt", sk2[1] == sk[1] and abs(sk2[0] - sk[0] / 7) <= 1, (sk2[0], sk[0]))
+nc = z.next_change(p, 1, 12 * 60, SUMMER)
+check("naechster Wechsel nicht heute (Ausfall, ggf. ueber 8 Tage hinaus)", nc is None or nc[1] >= 1, nc)
+dl = d1 - datetime.timedelta(1)                       # vorletzter Ausfalltag: morgen gibt es das Fenster
+nc = z.next_change(p, dl.isoweekday(), 12 * 60, dl)
+check("naechster Wechsel springt auf den ersten Tag mit Fenster", nc is not None and nc[1] == 2
+      and nc[0] == z.win_today(p["windows"][0], dl + datetime.timedelta(2))[0], nc)
+check("Nachtfenster: keine Ausfalltage", z.skip_days(win("sunset", "sunrise"), WINTER) is None)
+p, _e = v(win("sunrise", "08:00"))
+check("Morgen Sommer an, Winter entfaellt", z.mode_at(p, 1, rs + 5, SUMMER) == ("zero", 0) and not z.win_today(p["windows"][0], WINTER)[2])
+sk = z.skip_days(p["windows"][0], WINTER)
+check("Morgen: Ausfall um den Jahreswechsel als ein Zeitraum", sk and sum(1 for a, b in sk[1] if a > b) == 1
+      and any(a.month == 12 and b.month == 1 for a, b in sk[1]), sk)
+check("Zeitraeume nach Datum sortiert", [a for a, b in sk[1]] == sorted(a for a, b in sk[1]), sk)
+p, _e = v(win("sunrise", "00:00"))
+check("Sonnenaufgang bis 00:00 = bis Mitternacht", z.mode_at(p, 1, 23 * 60 + 59, WINTER) == ("zero", 0)
+      and z.mode_at(p, 2, 0, WINTER + datetime.timedelta(1)) == ("locked", 0))
+p, _e = v(win("sunset", "22:00", "charge"), outside="zero")
+check("Ladefenster am selben Tag: Wechselminute gesperrt", z.effective_mode(p, 1, sw, WINTER) == ("locked", 0)
+      and z.effective_mode(p, 1, 22 * 60, WINTER) == ("locked", 0) and z.effective_mode(p, 1, 22 * 60 + 1, WINTER) == ("zero", 0))
+
 # ---------- Speichern und Ablauf mit Mock ----------
 sh = Shelly(2)
 z._get = sh.get
@@ -167,7 +212,8 @@ check("kurz vor Untergang: gesperrt", da() == [0, 0], sh.dev)
 run(sw)
 check("Untergang: Entladen frei", da() == [1, 1], sh.dev)
 st = z.state()
-check("state: Sonnenfenster heute", st["sun"]["window"] == {"from": z._fmt(sw), "to": z._fmt(rw)} and st["sun"]["known"],
+check("state: Sonnenfenster heute", {k: st["sun"]["window"][k] for k in ("from", "to", "today", "night")} ==
+      {"from": z._fmt(sw), "to": z._fmt(rw), "today": True, "night": True} and st["sun"]["known"] and st["sun"]["skip"] is None,
       st["sun"])
 check("state: naechster Wechsel = Aufgang morgen", st["next"] == {"time": z._fmt(r2), "days": 1}, st["next"])
 
