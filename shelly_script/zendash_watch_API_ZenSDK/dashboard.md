@@ -130,7 +130,7 @@ Einrichten unter **Ansicht → Einspeisung**:
 
 ### Zeitplan
 
-<img width="800" alt="image" src="https://github.com/user-attachments/assets/956a9061-5746-400d-b11f-25a91e7ec0b6" />
+<img width="709" alt="Zeitplan: Fensterliste mit Umschalter Feste Uhrzeiten / Sonnenzeit" src="../img/zeitplan_de.png" />
 
 Der Proxy gibt das Entladen nach Uhrzeit frei, sperrt es und lädt zu festen Zeiten aus dem Netz. Geplant werden **Entladefenster** und **Ladefenster**. Was außerhalb der Fenster gilt, wählst du unter der Fensterliste (**Außerhalb der Fenster**, ab 6.6.0): **Gesperrt** (Standard, wie bisher) oder **Nulleinspeisung**. Ein Plan gilt für alle Geräte. Fenster dürfen sich nicht überschneiden, aber direkt aneinander anschließen. Folgen Laden und Entladen direkt aufeinander (auch Nulleinspeisung außerhalb der Fenster), bleibt die erste Minute gesperrt: An der Planzeit wird das alte Fenster abgeschlossen, eine Minute später das neue begonnen. So schreibt der Proxy Beenden und Beginnen nie gleichzeitig in die KVS, und das Gerät wechselt die Richtung über Standby.
 
