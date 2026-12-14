@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-14T21:54:34Z",
+  "generated": "2026-12-14T22:20:12Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -453,13 +453,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "7.9.0",
+      "version": "7.9.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fa8c8b434b55deec556ba036cf16903c8ca31924/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/5d7d9c3b33928a3770c5ab577377d621ff2d3969/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster; Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.",
-        "**12-Uhr-Regel:** ab Sonnenaufgang Ende am selben Tag, ab Sonnenuntergang am Folgetag; geprüft auf der Seite und im Proxy. Das Ende liegt damit immer hinter dem Start, auch wenn die Sonnenzeiten wandern.",
-        "**Standort:** Sonnenzeiten aus dem Standort des Shellys, je Tag einmal berechnet. Ohne Standort nicht wählbar und nicht speicherbar; ein bekannter Standort bleibt gemerkt; fehlt er ganz, gelten 06:00/18:00 (einmal am Tag im Log, Hinweis auf der Seite). Der Selbstcheck nennt „Zeitplan mit Sonnenzeit“ beim Hinweis „Kein Standort im Shelly“."
+        "**12-Uhr-Regel entfällt:** Am Folgetag endet ein Sonnenfenster nur noch, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft. Alles andere endet am selben Tag, z. B. Sonnenuntergang bis 22:00, Sonnenaufgang bis 08:00, 05:00 bis Sonnenaufgang, 18:00 bis Sonnenuntergang.",
+        "**Tag ohne Fenster:** Liegt der Start an einem Tag nicht vor dem Ende (z. B. Sonnenuntergang +30 min im Hochsommer nach 22:00), gibt es an diesem Tag kein Fenster – nie ein Fenster über Mitternacht. Die Fensterliste zeigt „heute kein Fenster (…)“, das Proxy-Protokoll meldet es einmal am Tag.",
+        "**Ausfalltage im Jahr:** Für das gespeicherte Fenster zeigt die Fensterliste, an wie vielen Tagen der nächsten 365 es entfällt und in welchen Zeiträumen, z. B. „entfällt an 37 Tagen im Jahr: 07.06.–13.07.“. Gerechnet wird im Proxy mit dem Standort des Shellys, gezählt werden nur die Wochentage des Fensters."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -468,6 +468,15 @@
       },
       "history": [
         {
+          "version": "7.9.0",
+          "changes": [
+            "**Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster; Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.",
+            "**12-Uhr-Regel:** ab Sonnenaufgang Ende am selben Tag, ab Sonnenuntergang am Folgetag; geprüft auf der Seite und im Proxy. Das Ende liegt damit immer hinter dem Start, auch wenn die Sonnenzeiten wandern.",
+            "**Standort:** Sonnenzeiten aus dem Standort des Shellys, je Tag einmal berechnet. Ohne Standort nicht wählbar und nicht speicherbar; ein bekannter Standort bleibt gemerkt; fehlt er ganz, gelten 06:00/18:00 (einmal am Tag im Log, Hinweis auf der Seite). Der Selbstcheck nennt „Zeitplan mit Sonnenzeit“ beim Hinweis „Kein Standort im Shelly“."
+          ],
+          "notice": null
+        },
+        {
           "version": "7.8.0",
           "changes": [
             "**SoC-Aufzeichnung:** einmal am Tag zum Sonnenuntergang + 10 min je Gerät SoC, Tage seit der letzten Vollladung und ein Merker. Alle Geräte, unabhängig von Zeitplan und Kalibrierung. Ohne Standort im Shelly gilt 18:10 (Merker „Ersatzzeit“). Lief gerade Kalibrierung, Kälte-Weckruf oder manuelles Laden, ist der Wert markiert.",
@@ -545,15 +554,6 @@
             "**Controller-Version:** Die Diagnose liest auf dem Controller-Shelly Version und Zustand des Controller-Scripts (`Script.List`, Anfang des Scripts per `Script.GetCode`). Nur wenn die Seite `/diagnose` geöffnet wird, im Betrieb keine zusätzlichen Abfragen. Neue Befunde: Controller-Shelly nicht erreichbar, kein Controller-Script gefunden, Controller-Script läuft nicht (rot), neuere Controller-Version verfügbar. Braucht zendash 4.7.1, das die Adresse des Controller-Shellys liefert; mit älterem zendash steht „Version nicht abfragbar (zendash ab 4.7.1 nötig)“.",
             "**Kälte:** Hinweis bei einer Gerätetemperatur unter 5 °C, Warnung, wenn das kühlste Akkupack unter 5 °C liegt (das Gerät kann dann das Laden einschränken).",
             "**Zellspannung unter der Freigabeschwelle:** Hinweis, wenn die schwächste Zelle zwar über der Warnschwelle, aber unter `minVoltReset` liegt. Eine Spannungssperre würde dann noch nicht aufgehoben."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.0.0",
-          "changes": [
-            "**Neue Seite `/diagnose`**, im Dashboard über „Diagnose“ in der Fußzeile neben „Hilfe“.",
-            "**Selbstcheck:** prüft Versionen (auch ob alle Proxy-Dateien zusammenpassen und ob ein neueres zendash bereitsteht), Erreichbarkeit von Shelly und KVS, Geräte offline, Watchdog, Zeitplan (Fehler, letzter Durchlauf), gesperrtes Entladen samt Grund, Zellen unter der Warnschwelle, leere Geräte, Ladegrenze bei Auto-Kalibrierung und Fehler beim Zugriff heute. Rot, gelb oder blau, in DE/EN/FR.",
-            "**Diagnose für den Support:** eine Textdatei mit Umgebung, Befunden, Gerätewerten, Zeitplan, `config_api`, `status_api` und den letzten 300 Zeilen des Proxy-Protokolls. Zum Kopieren oder Herunterladen, vorher vollständig sichtbar."
           ],
           "notice": null
         }
@@ -561,18 +561,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "7.9.0",
+      "version": "7.9.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fa8c8b434b55deec556ba036cf16903c8ca31924/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/5d7d9c3b33928a3770c5ab577377d621ff2d3969/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster; Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.",
-        "**12-Uhr-Regel:** ab Sonnenaufgang Ende am selben Tag, ab Sonnenuntergang am Folgetag; geprüft auf der Seite und im Proxy. Das Ende liegt damit immer hinter dem Start, auch wenn die Sonnenzeiten wandern.",
-        "**Standort:** Sonnenzeiten aus dem Standort des Shellys, je Tag einmal berechnet. Ohne Standort nicht wählbar und nicht speicherbar; ein bekannter Standort bleibt gemerkt; fehlt er ganz, gelten 06:00/18:00 (einmal am Tag im Log, Hinweis auf der Seite). Der Selbstcheck nennt „Zeitplan mit Sonnenzeit“ beim Hinweis „Kein Standort im Shelly“."
+        "**12-Uhr-Regel entfällt:** Am Folgetag endet ein Sonnenfenster nur noch, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft. Alles andere endet am selben Tag, z. B. Sonnenuntergang bis 22:00, Sonnenaufgang bis 08:00, 05:00 bis Sonnenaufgang, 18:00 bis Sonnenuntergang.",
+        "**Tag ohne Fenster:** Liegt der Start an einem Tag nicht vor dem Ende (z. B. Sonnenuntergang +30 min im Hochsommer nach 22:00), gibt es an diesem Tag kein Fenster – nie ein Fenster über Mitternacht. Die Fensterliste zeigt „heute kein Fenster (…)“, das Proxy-Protokoll meldet es einmal am Tag.",
+        "**Ausfalltage im Jahr:** Für das gespeicherte Fenster zeigt die Fensterliste, an wie vielen Tagen der nächsten 365 es entfällt und in welchen Zeiträumen, z. B. „entfällt an 37 Tagen im Jahr: 07.06.–13.07.“. Gerechnet wird im Proxy mit dem Standort des Shellys, gezählt werden nur die Wochentage des Fensters."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "7.9.0",
+          "changes": [
+            "**Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster; Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.",
+            "**12-Uhr-Regel:** ab Sonnenaufgang Ende am selben Tag, ab Sonnenuntergang am Folgetag; geprüft auf der Seite und im Proxy. Das Ende liegt damit immer hinter dem Start, auch wenn die Sonnenzeiten wandern.",
+            "**Standort:** Sonnenzeiten aus dem Standort des Shellys, je Tag einmal berechnet. Ohne Standort nicht wählbar und nicht speicherbar; ein bekannter Standort bleibt gemerkt; fehlt er ganz, gelten 06:00/18:00 (einmal am Tag im Log, Hinweis auf der Seite). Der Selbstcheck nennt „Zeitplan mit Sonnenzeit“ beim Hinweis „Kein Standort im Shelly“."
+          ],
+          "notice": null
+        },
         {
           "version": "7.8.0",
           "changes": [
@@ -651,15 +660,6 @@
             "**Controller-Version:** Die Diagnose liest auf dem Controller-Shelly Version und Zustand des Controller-Scripts (`Script.List`, Anfang des Scripts per `Script.GetCode`). Nur wenn die Seite `/diagnose` geöffnet wird, im Betrieb keine zusätzlichen Abfragen. Neue Befunde: Controller-Shelly nicht erreichbar, kein Controller-Script gefunden, Controller-Script läuft nicht (rot), neuere Controller-Version verfügbar. Braucht zendash 4.7.1, das die Adresse des Controller-Shellys liefert; mit älterem zendash steht „Version nicht abfragbar (zendash ab 4.7.1 nötig)“.",
             "**Kälte:** Hinweis bei einer Gerätetemperatur unter 5 °C, Warnung, wenn das kühlste Akkupack unter 5 °C liegt (das Gerät kann dann das Laden einschränken).",
             "**Zellspannung unter der Freigabeschwelle:** Hinweis, wenn die schwächste Zelle zwar über der Warnschwelle, aber unter `minVoltReset` liegt. Eine Spannungssperre würde dann noch nicht aufgehoben."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.0.0",
-          "changes": [
-            "**Neue Seite `/diagnose`**, im Dashboard über „Diagnose“ in der Fußzeile neben „Hilfe“.",
-            "**Selbstcheck:** prüft Versionen (auch ob alle Proxy-Dateien zusammenpassen und ob ein neueres zendash bereitsteht), Erreichbarkeit von Shelly und KVS, Geräte offline, Watchdog, Zeitplan (Fehler, letzter Durchlauf), gesperrtes Entladen samt Grund, Zellen unter der Warnschwelle, leere Geräte, Ladegrenze bei Auto-Kalibrierung und Fehler beim Zugriff heute. Rot, gelb oder blau, in DE/EN/FR.",
-            "**Diagnose für den Support:** eine Textdatei mit Umgebung, Befunden, Gerätewerten, Zeitplan, `config_api`, `status_api` und den letzten 300 Zeilen des Proxy-Protokolls. Zum Kopieren oder Herunterladen, vorher vollständig sichtbar."
           ],
           "notice": null
         }
