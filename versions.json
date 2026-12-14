@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-13T17:13:54Z",
+  "generated": "2026-12-14T21:54:34Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -453,13 +453,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "7.8.0",
+      "version": "7.9.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/91246aba3f2ec2cd0558ed0e482928696c48d4f0/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fa8c8b434b55deec556ba036cf16903c8ca31924/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**SoC-Aufzeichnung:** einmal am Tag zum Sonnenuntergang + 10 min je Gerät SoC, Tage seit der letzten Vollladung und ein Merker. Alle Geräte, unabhängig von Zeitplan und Kalibrierung. Ohne Standort im Shelly gilt 18:10 (Merker „Ersatzzeit“). Lief gerade Kalibrierung, Kälte-Weckruf oder manuelles Laden, ist der Wert markiert.",
-        "Immer die letzten 30 Tage: pro Tag höchstens ein Wert, ältere fallen weg. Lücken (Proxy aus, Gerät offline) bleiben Lücken; bis 30 min nach der Zeit wird nachgeholt.",
-        "Gespeichert in `zendure_calib_state.json` (übersteht einen Neustart), keine eigene Logdatei, keine täglichen Zeilen im Proxy-Log. Keine zusätzliche Last auf dem Shelly (gemerkter `status_api`-Stand)."
+        "**Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster; Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.",
+        "**12-Uhr-Regel:** ab Sonnenaufgang Ende am selben Tag, ab Sonnenuntergang am Folgetag; geprüft auf der Seite und im Proxy. Das Ende liegt damit immer hinter dem Start, auch wenn die Sonnenzeiten wandern.",
+        "**Standort:** Sonnenzeiten aus dem Standort des Shellys, je Tag einmal berechnet. Ohne Standort nicht wählbar und nicht speicherbar; ein bekannter Standort bleibt gemerkt; fehlt er ganz, gelten 06:00/18:00 (einmal am Tag im Log, Hinweis auf der Seite). Der Selbstcheck nennt „Zeitplan mit Sonnenzeit“ beim Hinweis „Kein Standort im Shelly“."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -468,6 +468,15 @@
       },
       "history": [
         {
+          "version": "7.8.0",
+          "changes": [
+            "**SoC-Aufzeichnung:** einmal am Tag zum Sonnenuntergang + 10 min je Gerät SoC, Tage seit der letzten Vollladung und ein Merker. Alle Geräte, unabhängig von Zeitplan und Kalibrierung. Ohne Standort im Shelly gilt 18:10 (Merker „Ersatzzeit“). Lief gerade Kalibrierung, Kälte-Weckruf oder manuelles Laden, ist der Wert markiert.",
+            "Immer die letzten 30 Tage: pro Tag höchstens ein Wert, ältere fallen weg. Lücken (Proxy aus, Gerät offline) bleiben Lücken; bis 30 min nach der Zeit wird nachgeholt.",
+            "Gespeichert in `zendure_calib_state.json` (übersteht einen Neustart), keine eigene Logdatei, keine täglichen Zeilen im Proxy-Log. Keine zusätzliche Last auf dem Shelly (gemerkter `status_api`-Stand)."
+          ],
+          "notice": null
+        },
+        {
           "version": "7.7.1",
           "changes": [
             "**Selbstcheck:** neuer Hinweis „Kein Standort im Shelly – Sonnenauf- und -untergang nach Ersatzzeiten“, nur wenn eine Funktion ihn braucht (Reserve, Auto-Kalibrierung zum Sonnenuntergang, Kälte-Weckruf). Der Text nennt die betroffenen Funktionen und wo man den Standort im Shelly einträgt. DE/EN/FR.",
@@ -545,15 +554,6 @@
             "**Neue Seite `/diagnose`**, im Dashboard über „Diagnose“ in der Fußzeile neben „Hilfe“.",
             "**Selbstcheck:** prüft Versionen (auch ob alle Proxy-Dateien zusammenpassen und ob ein neueres zendash bereitsteht), Erreichbarkeit von Shelly und KVS, Geräte offline, Watchdog, Zeitplan (Fehler, letzter Durchlauf), gesperrtes Entladen samt Grund, Zellen unter der Warnschwelle, leere Geräte, Ladegrenze bei Auto-Kalibrierung und Fehler beim Zugriff heute. Rot, gelb oder blau, in DE/EN/FR.",
             "**Diagnose für den Support:** eine Textdatei mit Umgebung, Befunden, Gerätewerten, Zeitplan, `config_api`, `status_api` und den letzten 300 Zeilen des Proxy-Protokolls. Zum Kopieren oder Herunterladen, vorher vollständig sichtbar."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.8.0",
-          "changes": [
-            "**Grund der Sperre in den Hinweisen** (mit zendash 4.7.0): „Entladen gesperrt · Spannungssperre“ (rot), „· Zeitplan“, „· von Hand“ oder „· extern (z. B. Home Assistant)“. Mit älterem zendash wie bisher nur „Entladen gesperrt“.",
-            "**Neuer Hinweis „Zelle unter Warnschwelle (2,85 V < 2,90 V)“** in Rot, sobald die schwächste Zelle eines überwachten Geräts unter `minVoltWarn` liegt – auch wenn Entladen erlaubt ist, z. B. nach einer Freigabe von Hand. Braucht kein neues Script.",
-            "**Zeitplan: „Plan · Spannungssperre“ statt „von Hand“.** Meldet zendash, dass der Watchdog gesperrt hat, bleibt der Plan zuständig. Er gibt im laufenden Fenster nicht frei – wie beim Watchdog nur von Hand oder am nächsten Wechsel, dort wie immer erst über `minVoltReset`. Protokoll: `SF800: Spannungssperre des Watchdogs - kein Eingriff von Hand, …`."
           ],
           "notice": null
         }
@@ -561,18 +561,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "7.8.0",
+      "version": "7.9.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/91246aba3f2ec2cd0558ed0e482928696c48d4f0/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fa8c8b434b55deec556ba036cf16903c8ca31924/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**SoC-Aufzeichnung:** einmal am Tag zum Sonnenuntergang + 10 min je Gerät SoC, Tage seit der letzten Vollladung und ein Merker. Alle Geräte, unabhängig von Zeitplan und Kalibrierung. Ohne Standort im Shelly gilt 18:10 (Merker „Ersatzzeit“). Lief gerade Kalibrierung, Kälte-Weckruf oder manuelles Laden, ist der Wert markiert.",
-        "Immer die letzten 30 Tage: pro Tag höchstens ein Wert, ältere fallen weg. Lücken (Proxy aus, Gerät offline) bleiben Lücken; bis 30 min nach der Zeit wird nachgeholt.",
-        "Gespeichert in `zendure_calib_state.json` (übersteht einen Neustart), keine eigene Logdatei, keine täglichen Zeilen im Proxy-Log. Keine zusätzliche Last auf dem Shelly (gemerkter `status_api`-Stand)."
+        "**Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster; Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.",
+        "**12-Uhr-Regel:** ab Sonnenaufgang Ende am selben Tag, ab Sonnenuntergang am Folgetag; geprüft auf der Seite und im Proxy. Das Ende liegt damit immer hinter dem Start, auch wenn die Sonnenzeiten wandern.",
+        "**Standort:** Sonnenzeiten aus dem Standort des Shellys, je Tag einmal berechnet. Ohne Standort nicht wählbar und nicht speicherbar; ein bekannter Standort bleibt gemerkt; fehlt er ganz, gelten 06:00/18:00 (einmal am Tag im Log, Hinweis auf der Seite). Der Selbstcheck nennt „Zeitplan mit Sonnenzeit“ beim Hinweis „Kein Standort im Shelly“."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "7.8.0",
+          "changes": [
+            "**SoC-Aufzeichnung:** einmal am Tag zum Sonnenuntergang + 10 min je Gerät SoC, Tage seit der letzten Vollladung und ein Merker. Alle Geräte, unabhängig von Zeitplan und Kalibrierung. Ohne Standort im Shelly gilt 18:10 (Merker „Ersatzzeit“). Lief gerade Kalibrierung, Kälte-Weckruf oder manuelles Laden, ist der Wert markiert.",
+            "Immer die letzten 30 Tage: pro Tag höchstens ein Wert, ältere fallen weg. Lücken (Proxy aus, Gerät offline) bleiben Lücken; bis 30 min nach der Zeit wird nachgeholt.",
+            "Gespeichert in `zendure_calib_state.json` (übersteht einen Neustart), keine eigene Logdatei, keine täglichen Zeilen im Proxy-Log. Keine zusätzliche Last auf dem Shelly (gemerkter `status_api`-Stand)."
+          ],
+          "notice": null
+        },
         {
           "version": "7.7.1",
           "changes": [
@@ -651,15 +660,6 @@
             "**Neue Seite `/diagnose`**, im Dashboard über „Diagnose“ in der Fußzeile neben „Hilfe“.",
             "**Selbstcheck:** prüft Versionen (auch ob alle Proxy-Dateien zusammenpassen und ob ein neueres zendash bereitsteht), Erreichbarkeit von Shelly und KVS, Geräte offline, Watchdog, Zeitplan (Fehler, letzter Durchlauf), gesperrtes Entladen samt Grund, Zellen unter der Warnschwelle, leere Geräte, Ladegrenze bei Auto-Kalibrierung und Fehler beim Zugriff heute. Rot, gelb oder blau, in DE/EN/FR.",
             "**Diagnose für den Support:** eine Textdatei mit Umgebung, Befunden, Gerätewerten, Zeitplan, `config_api`, `status_api` und den letzten 300 Zeilen des Proxy-Protokolls. Zum Kopieren oder Herunterladen, vorher vollständig sichtbar."
-          ],
-          "notice": null
-        },
-        {
-          "version": "6.8.0",
-          "changes": [
-            "**Grund der Sperre in den Hinweisen** (mit zendash 4.7.0): „Entladen gesperrt · Spannungssperre“ (rot), „· Zeitplan“, „· von Hand“ oder „· extern (z. B. Home Assistant)“. Mit älterem zendash wie bisher nur „Entladen gesperrt“.",
-            "**Neuer Hinweis „Zelle unter Warnschwelle (2,85 V < 2,90 V)“** in Rot, sobald die schwächste Zelle eines überwachten Geräts unter `minVoltWarn` liegt – auch wenn Entladen erlaubt ist, z. B. nach einer Freigabe von Hand. Braucht kein neues Script.",
-            "**Zeitplan: „Plan · Spannungssperre“ statt „von Hand“.** Meldet zendash, dass der Watchdog gesperrt hat, bleibt der Plan zuständig. Er gibt im laufenden Fenster nicht frei – wie beim Watchdog nur von Hand oder am nächsten Wechsel, dort wie immer erst über `minVoltReset`. Protokoll: `SF800: Spannungssperre des Watchdogs - kein Eingriff von Hand, …`."
           ],
           "notice": null
         }
