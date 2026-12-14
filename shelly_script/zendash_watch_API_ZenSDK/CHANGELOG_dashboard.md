@@ -17,6 +17,7 @@ Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard un
 - **Ausfalltage im Jahr:** Für das gespeicherte Fenster zeigt die Fensterliste, an wie vielen Tagen der nächsten 365 es entfällt und in welchen Zeiträumen, z. B. „entfällt an 37 Tagen im Jahr: 07.06.–13.07.“. Gerechnet wird im Proxy mit dem Standort des Shellys, gezählt werden nur die Wochentage des Fensters.
 - Im Editor erklärt ein Hinweis, dass ein Fenster am selben Tag an manchen Tagen entfallen kann. Ende 00:00 bedeutet auch hier „bis Mitternacht“. DE/EN/FR.
 - Nachtfenster (z. B. Sonnenuntergang bis Sonnenaufgang) arbeiten unverändert.
+- **Dashboard, Planleiste in der Gerätekarte:** zeichnet Sonnenfenster mit den heutigen Zeiten vom Proxy. Bisher las sie „Sonnenuntergang“ als Uhrzeit und färbte z. B. bei „Sonnenuntergang – 22:00“ fälschlich 00:00–22:00 ein. Entfällt das Fenster heute, zeigt sie keinen Balken.
 - Ein Proxy 7.9.0 lehnt eine Plandatei mit einem Fenster am selben Tag ab (Zeitplan aus).
 - Tests: `test_sunwin.py` erweitert (82 Prüfungen).
 - Home-Assistant-App 7.9.1.0.

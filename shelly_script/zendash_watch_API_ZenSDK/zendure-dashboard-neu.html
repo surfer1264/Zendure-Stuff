@@ -3705,9 +3705,22 @@
   // Gueltiges Fenster oder null (= gesperrt). Ab 5.6.0 mit Betriebsart
   // (mode "zero" / "fixed" + power, ab 6.2.0 "charge" + soc); Fenster
   // ohne mode = Nulleinspeisung.
+  // Sonnenfenster (ab 7.9.1): "sunrise"/"sunset" sind keine Uhrzeiten - die
+  // heutigen Zeiten rechnet der Proxy aus (schedule -> sun.window). Ein Fenster
+  // am selben Tag, das heute entfaellt, zeichnet keinen Balken.
+  function planSunWin(w){
+    const sw = (w.from === 'sunrise' || w.from === 'sunset' || w.to === 'sunrise' || w.to === 'sunset');
+    return sw ? ((schedState && schedState.sun && schedState.sun.window) || { today: false }) : null;
+  }
   function planWindow(p, day, min){
     for (let i = 0; i < p.windows.length; i++){
-      const w = p.windows[i], f = planToMin(w.from), to = planToMin(w.to);
+      const w = p.windows[i], sw = planSunWin(w);
+      if (sw && !sw.today) continue;
+      const f = planToMin(sw ? sw.from : w.from), to = planToMin(sw ? sw.to : w.to);
+      if (sw && !sw.night) {
+        if (w.days.indexOf(day) >= 0 && min >= f && (to === 0 ? 1440 : to) > min) return w;
+        continue;
+      }
       if (f < to) { if (w.days.indexOf(day) >= 0 && min >= f && min < to) return w; }
       else {
         if (w.days.indexOf(day) >= 0 && min >= f) return w;
