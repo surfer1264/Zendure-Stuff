@@ -8,33 +8,20 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
-## Changelog 7.9.1
-
-**Ziel:** Ein Sonnenfenster kann am selben Tag enden, z. B. „Sonnenuntergang bis 22:00“.
-
-- **12-Uhr-Regel entfällt:** Am Folgetag endet ein Sonnenfenster nur noch, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft. Alles andere endet am selben Tag, z. B. Sonnenuntergang bis 22:00, Sonnenaufgang bis 08:00, 05:00 bis Sonnenaufgang, 18:00 bis Sonnenuntergang.
-- **Tag ohne Fenster:** Liegt der Start an einem Tag nicht vor dem Ende (z. B. Sonnenuntergang +30 min im Hochsommer nach 22:00), gibt es an diesem Tag kein Fenster – nie ein Fenster über Mitternacht. Die Fensterliste zeigt „heute kein Fenster (…)“, das Proxy-Protokoll meldet es einmal am Tag.
-- **Ausfalltage im Jahr:** Für das gespeicherte Fenster zeigt die Fensterliste, an wie vielen Tagen der nächsten 365 es entfällt und in welchen Zeiträumen, z. B. „entfällt an 37 Tagen im Jahr: 07.06.–13.07.“. Gerechnet wird im Proxy mit dem Standort des Shellys, gezählt werden nur die Wochentage des Fensters.
-- Im Editor erklärt ein Hinweis, dass ein Fenster am selben Tag an manchen Tagen entfallen kann. Ende 00:00 bedeutet auch hier „bis Mitternacht“. DE/EN/FR.
-- Nachtfenster (z. B. Sonnenuntergang bis Sonnenaufgang) arbeiten unverändert.
-- **Dashboard, Planleiste in der Gerätekarte:** zeichnet Sonnenfenster mit den heutigen Zeiten vom Proxy. Bisher las sie „Sonnenuntergang“ als Uhrzeit und färbte z. B. bei „Sonnenuntergang – 22:00“ fälschlich 00:00–22:00 ein. Entfällt das Fenster heute, zeigt sie keinen Balken.
-- Ein Proxy 7.9.0 lehnt eine Plandatei mit einem Fenster am selben Tag ab (Zeitplan aus).
-- Tests: `test_sunwin.py` erweitert (82 Prüfungen).
-- Home-Assistant-App 7.9.1.0.
-
-Keine Änderung am CONFIG-Block nötig.
-
-## Changelog 7.9.0
+## Changelog 8.0.0
 
 **Ziel:** Ein Zeitfenster kann zu Sonnenaufgang oder Sonnenuntergang beginnen oder enden, ohne dass sich Fenster übers Jahr überschneiden.
 
-- **Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster; Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.
-- **12-Uhr-Regel:** ab Sonnenaufgang Ende am selben Tag, ab Sonnenuntergang am Folgetag; geprüft auf der Seite und im Proxy. Das Ende liegt damit immer hinter dem Start, auch wenn die Sonnenzeiten wandern.
+- **Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster. Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.
+- **Folgetag oder selber Tag:** Am Folgetag endet ein Sonnenfenster nur, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft, z. B. Sonnenuntergang bis Sonnenaufgang. Alles andere endet am selben Tag, z. B. Sonnenuntergang bis 22:00, Sonnenaufgang bis 08:00, 05:00 bis Sonnenaufgang. Ende 00:00 heißt „bis Mitternacht“.
+- **Tag ohne Fenster:** Liegt bei einem Fenster am selben Tag der Start nicht vor dem Ende (z. B. Sonnenuntergang +30 min im Hochsommer nach 22:00), gibt es an diesem Tag kein Fenster – nie ein Fenster über Mitternacht. Die Fensterliste zeigt „heute kein Fenster (…)“, das Proxy-Protokoll meldet es einmal am Tag. Ein Hinweis im Editor erklärt das.
+- **Ausfalltage im Jahr:** Für das gespeicherte Fenster zeigt die Fensterliste, an wie vielen Tagen der nächsten 365 es entfällt und in welchen Zeiträumen, z. B. „entfällt an 37 Tagen im Jahr: 07.06.–13.07.“. Gerechnet wird im Proxy, gezählt werden nur die Wochentage des Fensters.
 - **Standort:** Sonnenzeiten aus dem Standort des Shellys, je Tag einmal berechnet. Ohne Standort nicht wählbar und nicht speicherbar; ein bekannter Standort bleibt gemerkt; fehlt er ganz, gelten 06:00/18:00 (einmal am Tag im Log, Hinweis auf der Seite). Der Selbstcheck nennt „Zeitplan mit Sonnenzeit“ beim Hinweis „Kein Standort im Shelly“.
 - Die Fensterliste zeigt die heutigen Uhrzeiten des Sonnenfensters, das Proxy-Protokoll nennt sie einmal am Tag. Wechselminute zwischen Laden und Entladen, Neustart und Ladefenster-Logik arbeiten unverändert.
-- Plandatei: `from`/`to` zusätzlich `sunrise`/`sunset`, Versatz in `fromOffset`/`toOffset`. Bestehende Pläne bleiben gültig. Ältere Proxys lehnen eine Plandatei mit Sonnenfenster ab (Zeitplan aus).
-- Tests: neues `test_sunwin.py`, alle bisherigen Tests unverändert grün.
-- Home-Assistant-App 7.9.0.0.
+- **Dashboard:** Die Planleiste in der Gerätekarte zeichnet Sonnenfenster mit den heutigen Zeiten vom Proxy; entfällt das Fenster heute, zeigt sie keinen Balken.
+- **Plandatei:** `from`/`to` zusätzlich `sunrise`/`sunset`, Versatz in `fromOffset`/`toOffset`. Bestehende Pläne bleiben gültig. Ältere Proxys lehnen eine Plandatei mit Sonnenfenster ab (Zeitplan aus) – nach dem Speichern eines Sonnenfensters also nicht mehr auf eine Version vor 8.0.0 zurückgehen.
+- Tests: neues `test_sunwin.py` (82 Prüfungen), alle bisherigen Tests unverändert grün.
+- Home-Assistant-App 8.0.0.0.
 
 Keine Änderung am CONFIG-Block nötig.
 

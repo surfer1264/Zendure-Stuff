@@ -96,7 +96,7 @@ except ImportError:
 # ts_bridge.py und zeitplan.py tragen dieselbe Nummer als VERSION (ab
 # 6.2.2) - bei jeder neuen Version alle drei mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "7.9.1"
+APP_VERSION = "8.0.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1868,7 +1868,7 @@ def diag_sammeln(namen_behalten=False):
             if (p.get("coldKick") or {}).get("enabled"):
                 brauchen.append("cold")
             if p.get("enabled") and hasattr(zeitplan, "plan_sun") and zeitplan.plan_sun(p):
-                brauchen.append("sunwin")               # Sonnenfenster (ab 7.9.0)
+                brauchen.append("sunwin")               # Sonnenfenster (ab 8.0.0)
             sonne = zeitplan.sun_info(standort_holen(neu=True))
             with STANDORT_LOCK:
                 gelesen = STANDORT["ok"]

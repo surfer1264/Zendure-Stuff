@@ -1,5 +1,5 @@
-"""Sonnenfenster (ab 7.9.0): Start/Ende zu Sonnenaufgang bzw. -untergang,
-genau ein Fenster, Nachtfenster und (ab 7.9.1) Fenster am selben Tag, die an
+"""Sonnenfenster (ab 8.0.0): Start/Ende zu Sonnenaufgang bzw. -untergang,
+genau ein Fenster, Nachtfenster und Fenster am selben Tag, die an
 manchen Tagen entfallen, Versatz, Ersatzzeiten 06:00/18:00.
 Standort: Mock-Koordinaten (Mitte Deutschland), kein Netz."""
 import sys, datetime
@@ -33,7 +33,7 @@ def win(f, t, mode="zero", **kw):
     return w
 
 
-# ---------- validate (ab 7.9.1 ohne 12-Uhr-Regel) ----------
+# ---------- validate ----------
 good = [("sunrise", "sunset"), ("sunrise", "12:00"), ("sunrise", "23:59"),
         ("sunset", "sunrise"), ("sunset", "00:00"), ("sunset", "12:00"),
         ("00:00", "sunset"), ("11:59", "sunset"), ("12:00", "sunrise"), ("23:59", "sunrise"),
@@ -125,7 +125,7 @@ check("Ersatz: Start 07:00", z.mode_at(p, 1, 7 * 60, WINTER) == ("zero", 0) and 
 check("Ersatz: Ende 18:00", z.mode_at(p, 1, 18 * 60 - 1, WINTER) == ("zero", 0) and z.mode_at(p, 1, 18 * 60, WINTER) == ("locked", 0))
 check("describe mit Versatz", "Sonnenaufgang+60 min-Sonnenuntergang" in z.describe(p), z.describe(p))
 
-# ---------- Fenster am selben Tag (ab 7.9.1) ----------
+# ---------- Fenster am selben Tag ----------
 z._wsun["loc"] = (LAT, LON)
 z._wsun["days"] = {}
 check("Nachtfenster erkannt", z.win_night({"from": "sunset", "to": "06:00"}) and z.win_night({"from": "20:00", "to": "sunrise"})

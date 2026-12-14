@@ -115,7 +115,7 @@ Kaelte-Weckruf (ab 7.4.0):
   - Der Vorzustand der Schalter steht in COLD_FILE: zendash merkt ihn sich
     nur im Arbeitsspeicher und gaebe nach einem Neustart alles frei.
 
-Sonnenfenster (ab 7.9.0):
+Sonnenfenster (ab 8.0.0):
   - Start und/oder Ende eines Fensters koennen "sunrise"/"sunset" sein,
     mit Versatz fromOffset/toOffset (-60 bis 60 min). Dann hat der Plan
     genau EIN Fenster, ausserhalb gilt outside - so koennen sich Fenster
@@ -123,7 +123,7 @@ Sonnenfenster (ab 7.9.0):
   - Nachtfenster (Ende am Folgetag): Start Sonnenuntergang oder ab 12:00
     UND Ende Sonnenaufgang oder bis 12:00. Aufgang wird vor, Untergang nach
     12:00 gehalten - der Start liegt also immer hinter dem Ende.
-  - Alles andere endet am selben Tag (ab 7.9.1, z. B. Sonnenuntergang bis
+  - Alles andere endet am selben Tag (z. B. Sonnenuntergang bis
     22:00). Liegt der Start an einem Tag nicht vor dem Ende, gibt es an
     diesem Tag kein Fenster - nie ein Fenster ueber Mitternacht. Wie viele
     Tage im Jahr das sind, zeigt /zeitplan (skip_days).
@@ -148,7 +148,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "7.9.1"
+VERSION = "8.0.0"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -172,7 +172,7 @@ CACHE_STATUS_S = 30     # status_api vom Dashboard gilt so lange als aktuell
 CACHE_IDLE_S = 600      # Plan aus: Geraeteliste nur so oft auffrischen
 TICK_OFFSET_S = 3       # Sekunden nach der vollen Minute
 MAX_WINDOWS = 20
-# Sonnenfenster (ab 7.9.0): Start/Ende zu Sonnenaufgang bzw. -untergang,
+# Sonnenfenster (ab 8.0.0): Start/Ende zu Sonnenaufgang bzw. -untergang,
 # dann genau ein Fenster im Plan. 12:00 trennt Tag- und Nachtfenster.
 SUN_TIMES = ("sunrise", "sunset")
 WIN_SUN_OFFSET_MAX = 60             # Versatz zum Sonnenstand: +- so viele Minuten
@@ -223,7 +223,7 @@ MONTHS = ("Januar", "Februar", "Maerz", "April", "Mai", "Juni", "Juli",
 
 RE_HHMM = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 
-# Sonnenfenster (ab 7.9.0): Standort des Shellys und Sonnenzeiten je Datum
+# Sonnenfenster (ab 8.0.0): Standort des Shellys und Sonnenzeiten je Datum
 _wsun = {
     "loc": None,            # (lat, lon), einmal bekannt bleibt er gemerkt
     "days": {},             # Datum -> (Aufgang, Untergang) oder () bei Polartag/-nacht
@@ -337,7 +337,7 @@ def _is_sun(v):
 
 
 def window_sun(w):
-    """Fenster mit Sonnenaufgang oder -untergang als Start oder Ende (ab 7.9.0)."""
+    """Fenster mit Sonnenaufgang oder -untergang als Start oder Ende (ab 8.0.0)."""
     return _is_sun(w.get("from")) or _is_sun(w.get("to"))
 
 
@@ -397,7 +397,7 @@ def win_label(w, key):
 def win_night(w):
     """Sonnenfenster, das am Folgetag endet: Start Sonnenuntergang oder ab
     12:00 und Ende Sonnenaufgang oder bis 12:00. Alle anderen Sonnenfenster
-    enden am selben Tag (ab 7.9.1)."""
+    enden am selben Tag."""
     f, t = w["from"], w["to"]
     return ((f == "sunset" or (not _is_sun(f) and _to_min(f) >= NOON)) and
             (t == "sunrise" or (not _is_sun(t) and _to_min(t) <= NOON)))
@@ -413,7 +413,7 @@ def win_today(w, day_date=None, sun=None):
 
 
 def skip_days(w, start):
-    """Tage ohne Fenster in den 365 Tagen ab start (ab 7.9.1): (Anzahl,
+    """Tage ohne Fenster in den 365 Tagen ab start (ab 8.0.0): (Anzahl,
     [(von, bis), ...]). Gezaehlt werden nur die Wochentage des Fensters,
     die Zeitraeume gelten fuer den Kalender. None bei Nachtfenstern (die
     finden immer statt). Ohne Standort mit den Ersatzzeiten."""
@@ -464,7 +464,7 @@ def plan_active(plan=None):
 def _in_window(w, day, minute, d=None):
     """d: Datum zu day/minute (nur fuer Sonnenfenster, None = heute)."""
     if window_sun(w) and not win_night(w):
-        f, t, on = win_today(w, d)                   # selber Tag (ab 7.9.1)
+        f, t, on = win_today(w, d)                   # selber Tag
         return on and day in w["days"] and f <= minute < t
     f, t = _win_min(w, "from", d), _win_min(w, "to", d)
     days = w["days"]
@@ -735,8 +735,8 @@ def validate(data):
 
 
 def _sun_error(windows, outside):
-    """Regeln fuer Sonnenfenster (ab 7.9.0): genau ein Fenster. Ab 7.9.1 ohne
-    12-Uhr-Regel: was kein Nachtfenster ist, endet am selben Tag und entfaellt
+    """Regeln fuer Sonnenfenster (ab 8.0.0): genau ein Fenster. Was kein
+    Nachtfenster ist, endet am selben Tag und entfaellt
     an Tagen, an denen der Start nicht vor dem Ende liegt. Sonnenaufgang bis
     -aufgang bzw. -untergang bis -untergang lehnt schon validate() ab (Start
     = Ende). Fehlertext oder None."""
@@ -800,7 +800,7 @@ def wsun_tick():
 
 
 def _sun_state(today):
-    """Sonnenzeiten fuer /zeitplan (ab 7.9.0): heutige Zeiten, Herkunft und
+    """Sonnenzeiten fuer /zeitplan (ab 8.0.0): heutige Zeiten, Herkunft und
     das heutige Sonnenfenster in Uhrzeiten."""
     rise, sset, by_loc = win_sun(today)
     w = next((x for x in PLAN.get("windows") or [] if window_sun(x)), None)
@@ -808,7 +808,7 @@ def _sun_state(today):
     if w:
         f, t, on = win_today(w, today)
         win = {"from": _fmt(f), "to": _fmt(t), "today": on, "night": win_night(w)}
-        sk = skip_days(w, today)                     # ab 7.9.1: Tage ohne Fenster im Jahr
+        sk = skip_days(w, today)                     # Tage ohne Fenster im Jahr
         if sk is not None:
             skip = {"days": sk[0], "ranges": [[a.isoformat(), b.isoformat()] for a, b in sk[1]]}
     return {"known": _wsun["loc"] is not None, "fromLocation": by_loc,
@@ -3504,7 +3504,7 @@ _PAGE = r"""<!DOCTYPE html>
   Object.keys(TK).forEach(function(l){ Object.keys(TK[l]).forEach(function(k){ T[l][k] = TK[l][k]; }); });
   Object.keys(TC).forEach(function(l){ Object.keys(TC[l]).forEach(function(k){ T[l][k] = TC[l][k]; }); });
   Object.keys(TM).forEach(function(l){ Object.keys(TM[l]).forEach(function(k){ T[l][k] = TM[l][k]; }); });
-  // Sonnenfenster (ab 7.9.0)
+  // Sonnenfenster (ab 8.0.0)
   var TS = {
     de: { kindLbl:'Zeiten', kindFix:'Feste Uhrzeiten', kindSun:'Sonnenzeit',
       kindNoteSun:'Ein Fenster, das zu Sonnenaufgang oder Sonnenuntergang beginnt oder endet, wahlweise mit Versatz bis ±60 min. Heute: Aufgang {r}, Untergang {s}.',
@@ -3557,13 +3557,13 @@ _PAGE = r"""<!DOCTYPE html>
   var S = null;          // letzter Stand vom Proxy
   var plan = null;       // Arbeitskopie
   var dirty = false, editIdx = null, draft = null, minVoltReset = null;
-  var sunKind = false;   // Fensterliste mit Sonnenzeit (ab 7.9.0): genau ein Fenster
+  var sunKind = false;   // Fensterliste mit Sonnenzeit (ab 8.0.0): genau ein Fenster
 
   document.querySelectorAll('[data-t]').forEach(function(el){ el.textContent = t(el.getAttribute('data-t')); });
   $('back').setAttribute('aria-label', t('back'));
   $('back').setAttribute('aria-keyshortcuts', 'Z'); $('back').title = t('back') + ' (Z)';
 
-  // Sonnenfenster (ab 7.9.0): Start/Ende "sunrise"/"sunset" mit Versatz,
+  // Sonnenfenster (ab 8.0.0): Start/Ende "sunrise"/"sunset" mit Versatz,
   // aufgeloest mit den heutigen Sonnenzeiten vom Proxy (wie zeitplan.py)
   var NOON = 720;
   function isSunT(v){ return v === 'sunrise' || v === 'sunset'; }
@@ -3767,7 +3767,7 @@ _PAGE = r"""<!DOCTYPE html>
     return '<div><label for="' + id + 'K">' + esc(t(k)) + '</label>' + sel + inp + '</div>';
   }
   function sameDay(){ var w = draftWin(); return sunKind && draftOk() && wSun(w) && !sunNight(w); }
-  // Wie _sun_error() in zeitplan.py (ab 7.9.1 ohne 12-Uhr-Regel)
+  // Wie _sun_error() in zeitplan.py
   function sunError(d){
     if (d.from === d.to) return t('errSame');
     if (d.mode === 'locked' && plan.outside !== 'zero') return t('errSunLocked');
@@ -3981,7 +3981,7 @@ _PAGE = r"""<!DOCTYPE html>
     renderDevices(); renderWindows(); renderMinSoc(); renderCalib(); renderCold(); renderRules(); renderBanners();
   }
   function setDirty(v){ dirty = v; $('saveBar').hidden = !v; }
-  // Feste Uhrzeiten / Sonnenzeit (ab 7.9.0). Ohne Standort nicht waehlbar,
+  // Feste Uhrzeiten / Sonnenzeit (ab 8.0.0). Ohne Standort nicht waehlbar,
   // ausser der gespeicherte Plan nutzt schon Sonnenzeit (dann Ersatzzeiten)
   function renderKind(){
     var sn = (S && S.sun) || {}, known = !!sn.known;
