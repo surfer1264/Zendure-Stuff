@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-14T22:20:12Z",
+  "generated": "2026-12-14T22:33:59Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -453,13 +453,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "7.9.1",
+      "version": "8.0.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/5d7d9c3b33928a3770c5ab577377d621ff2d3969/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/4601f718ab5f247baf16f6f6b7c23b5713dd91dd/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**12-Uhr-Regel entfällt:** Am Folgetag endet ein Sonnenfenster nur noch, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft. Alles andere endet am selben Tag, z. B. Sonnenuntergang bis 22:00, Sonnenaufgang bis 08:00, 05:00 bis Sonnenaufgang, 18:00 bis Sonnenuntergang.",
-        "**Tag ohne Fenster:** Liegt der Start an einem Tag nicht vor dem Ende (z. B. Sonnenuntergang +30 min im Hochsommer nach 22:00), gibt es an diesem Tag kein Fenster – nie ein Fenster über Mitternacht. Die Fensterliste zeigt „heute kein Fenster (…)“, das Proxy-Protokoll meldet es einmal am Tag.",
-        "**Ausfalltage im Jahr:** Für das gespeicherte Fenster zeigt die Fensterliste, an wie vielen Tagen der nächsten 365 es entfällt und in welchen Zeiträumen, z. B. „entfällt an 37 Tagen im Jahr: 07.06.–13.07.“. Gerechnet wird im Proxy mit dem Standort des Shellys, gezählt werden nur die Wochentage des Fensters."
+        "**Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster. Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.",
+        "**Folgetag oder selber Tag:** Am Folgetag endet ein Sonnenfenster nur, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft, z. B. Sonnenuntergang bis Sonnenaufgang. Alles andere endet am selben Tag, z. B. Sonnenuntergang bis 22:00, Sonnenaufgang bis 08:00, 05:00 bis Sonnenaufgang. Ende 00:00 heißt „bis Mitternacht“.",
+        "**Tag ohne Fenster:** Liegt bei einem Fenster am selben Tag der Start nicht vor dem Ende (z. B. Sonnenuntergang +30 min im Hochsommer nach 22:00), gibt es an diesem Tag kein Fenster – nie ein Fenster über Mitternacht. Die Fensterliste zeigt „heute kein Fenster (…)“, das Proxy-Protokoll meldet es einmal am Tag. Ein Hinweis im Editor erklärt das."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -468,6 +468,15 @@
       },
       "history": [
         {
+          "version": "7.9.1",
+          "changes": [
+            "**12-Uhr-Regel entfällt:** Am Folgetag endet ein Sonnenfenster nur noch, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft. Alles andere endet am selben Tag, z. B. Sonnenuntergang bis 22:00, Sonnenaufgang bis 08:00, 05:00 bis Sonnenaufgang, 18:00 bis Sonnenuntergang.",
+            "**Tag ohne Fenster:** Liegt der Start an einem Tag nicht vor dem Ende (z. B. Sonnenuntergang +30 min im Hochsommer nach 22:00), gibt es an diesem Tag kein Fenster – nie ein Fenster über Mitternacht. Die Fensterliste zeigt „heute kein Fenster (…)“, das Proxy-Protokoll meldet es einmal am Tag.",
+            "**Ausfalltage im Jahr:** Für das gespeicherte Fenster zeigt die Fensterliste, an wie vielen Tagen der nächsten 365 es entfällt und in welchen Zeiträumen, z. B. „entfällt an 37 Tagen im Jahr: 07.06.–13.07.“. Gerechnet wird im Proxy mit dem Standort des Shellys, gezählt werden nur die Wochentage des Fensters."
+          ],
+          "notice": null
+        },
+        {
           "version": "7.9.0",
           "changes": [
             "**Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster; Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.",
@@ -545,15 +554,6 @@
             "**Speicher und Fehler der Scripte:** Die Diagnose liest `Script.GetStatus` beider Scripte (belegt, Spitze, frei, gemeldete Fehler wie `out_of_memory` oder `crashed`) und `Sys.GetStatus` (Laufzeit des Shellys). Nur lesend und nur, wenn die Seite `/diagnose` geöffnet wird. Gleich auf allen Shellys mit Scripten (Plus, Pro, Mini, Gen3, Gen4).",
             "Im Diagnosepaket je Script eine Zeile mit Zustand, Speicher, Fehlern und Laufzeit des Shellys. Der Selbstcheck bleibt unverändert, daraus entstehen keine Befunde.",
             "Für den Controller braucht es wie bisher zendash 4.7.1 (Adresse des Controller-Shellys)."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.1.0",
-          "changes": [
-            "**Controller-Version:** Die Diagnose liest auf dem Controller-Shelly Version und Zustand des Controller-Scripts (`Script.List`, Anfang des Scripts per `Script.GetCode`). Nur wenn die Seite `/diagnose` geöffnet wird, im Betrieb keine zusätzlichen Abfragen. Neue Befunde: Controller-Shelly nicht erreichbar, kein Controller-Script gefunden, Controller-Script läuft nicht (rot), neuere Controller-Version verfügbar. Braucht zendash 4.7.1, das die Adresse des Controller-Shellys liefert; mit älterem zendash steht „Version nicht abfragbar (zendash ab 4.7.1 nötig)“.",
-            "**Kälte:** Hinweis bei einer Gerätetemperatur unter 5 °C, Warnung, wenn das kühlste Akkupack unter 5 °C liegt (das Gerät kann dann das Laden einschränken).",
-            "**Zellspannung unter der Freigabeschwelle:** Hinweis, wenn die schwächste Zelle zwar über der Warnschwelle, aber unter `minVoltReset` liegt. Eine Spannungssperre würde dann noch nicht aufgehoben."
           ],
           "notice": null
         }
@@ -561,18 +561,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "7.9.1",
+      "version": "8.0.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/5d7d9c3b33928a3770c5ab577377d621ff2d3969/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/4601f718ab5f247baf16f6f6b7c23b5713dd91dd/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**12-Uhr-Regel entfällt:** Am Folgetag endet ein Sonnenfenster nur noch, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft. Alles andere endet am selben Tag, z. B. Sonnenuntergang bis 22:00, Sonnenaufgang bis 08:00, 05:00 bis Sonnenaufgang, 18:00 bis Sonnenuntergang.",
-        "**Tag ohne Fenster:** Liegt der Start an einem Tag nicht vor dem Ende (z. B. Sonnenuntergang +30 min im Hochsommer nach 22:00), gibt es an diesem Tag kein Fenster – nie ein Fenster über Mitternacht. Die Fensterliste zeigt „heute kein Fenster (…)“, das Proxy-Protokoll meldet es einmal am Tag.",
-        "**Ausfalltage im Jahr:** Für das gespeicherte Fenster zeigt die Fensterliste, an wie vielen Tagen der nächsten 365 es entfällt und in welchen Zeiträumen, z. B. „entfällt an 37 Tagen im Jahr: 07.06.–13.07.“. Gerechnet wird im Proxy mit dem Standort des Shellys, gezählt werden nur die Wochentage des Fensters."
+        "**Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster. Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.",
+        "**Folgetag oder selber Tag:** Am Folgetag endet ein Sonnenfenster nur, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft, z. B. Sonnenuntergang bis Sonnenaufgang. Alles andere endet am selben Tag, z. B. Sonnenuntergang bis 22:00, Sonnenaufgang bis 08:00, 05:00 bis Sonnenaufgang. Ende 00:00 heißt „bis Mitternacht“.",
+        "**Tag ohne Fenster:** Liegt bei einem Fenster am selben Tag der Start nicht vor dem Ende (z. B. Sonnenuntergang +30 min im Hochsommer nach 22:00), gibt es an diesem Tag kein Fenster – nie ein Fenster über Mitternacht. Die Fensterliste zeigt „heute kein Fenster (…)“, das Proxy-Protokoll meldet es einmal am Tag. Ein Hinweis im Editor erklärt das."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "7.9.1",
+          "changes": [
+            "**12-Uhr-Regel entfällt:** Am Folgetag endet ein Sonnenfenster nur noch, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft. Alles andere endet am selben Tag, z. B. Sonnenuntergang bis 22:00, Sonnenaufgang bis 08:00, 05:00 bis Sonnenaufgang, 18:00 bis Sonnenuntergang.",
+            "**Tag ohne Fenster:** Liegt der Start an einem Tag nicht vor dem Ende (z. B. Sonnenuntergang +30 min im Hochsommer nach 22:00), gibt es an diesem Tag kein Fenster – nie ein Fenster über Mitternacht. Die Fensterliste zeigt „heute kein Fenster (…)“, das Proxy-Protokoll meldet es einmal am Tag.",
+            "**Ausfalltage im Jahr:** Für das gespeicherte Fenster zeigt die Fensterliste, an wie vielen Tagen der nächsten 365 es entfällt und in welchen Zeiträumen, z. B. „entfällt an 37 Tagen im Jahr: 07.06.–13.07.“. Gerechnet wird im Proxy mit dem Standort des Shellys, gezählt werden nur die Wochentage des Fensters."
+          ],
+          "notice": null
+        },
         {
           "version": "7.9.0",
           "changes": [
@@ -651,15 +660,6 @@
             "**Speicher und Fehler der Scripte:** Die Diagnose liest `Script.GetStatus` beider Scripte (belegt, Spitze, frei, gemeldete Fehler wie `out_of_memory` oder `crashed`) und `Sys.GetStatus` (Laufzeit des Shellys). Nur lesend und nur, wenn die Seite `/diagnose` geöffnet wird. Gleich auf allen Shellys mit Scripten (Plus, Pro, Mini, Gen3, Gen4).",
             "Im Diagnosepaket je Script eine Zeile mit Zustand, Speicher, Fehlern und Laufzeit des Shellys. Der Selbstcheck bleibt unverändert, daraus entstehen keine Befunde.",
             "Für den Controller braucht es wie bisher zendash 4.7.1 (Adresse des Controller-Shellys)."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.1.0",
-          "changes": [
-            "**Controller-Version:** Die Diagnose liest auf dem Controller-Shelly Version und Zustand des Controller-Scripts (`Script.List`, Anfang des Scripts per `Script.GetCode`). Nur wenn die Seite `/diagnose` geöffnet wird, im Betrieb keine zusätzlichen Abfragen. Neue Befunde: Controller-Shelly nicht erreichbar, kein Controller-Script gefunden, Controller-Script läuft nicht (rot), neuere Controller-Version verfügbar. Braucht zendash 4.7.1, das die Adresse des Controller-Shellys liefert; mit älterem zendash steht „Version nicht abfragbar (zendash ab 4.7.1 nötig)“.",
-            "**Kälte:** Hinweis bei einer Gerätetemperatur unter 5 °C, Warnung, wenn das kühlste Akkupack unter 5 °C liegt (das Gerät kann dann das Laden einschränken).",
-            "**Zellspannung unter der Freigabeschwelle:** Hinweis, wenn die schwächste Zelle zwar über der Warnschwelle, aber unter `minVoltReset` liegt. Eine Spannungssperre würde dann noch nicht aufgehoben."
           ],
           "notice": null
         }
