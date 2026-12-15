@@ -30,6 +30,7 @@ Einzeln geht auch `python3 test_calib.py .. <Daten-Ordner>`: erstes Argument ist
 | `test_calib.py` | Auto-Kalibrierung: Vorrang, Übergabe, Abbruch, Proxy-Neustart, gleichzeitig/nacheinander (ab 6.7.0) |
 | `test_voltlock.py` | Spannungssperre des Watchdogs (`daBy` aus zendash 4.7.0) ist kein Eingriff von Hand (ab 6.8.0) |
 | `test_sunwin.py` | Sonnenfenster: Nacht- und Tagesfenster, Tage ohne Fenster und Ausfalltage im Jahr, Versatz, nur ein Fenster, Sommer/Winter, Ersatzzeiten, Speichern ohne Standort, Ablauf (ab 8.0.0) |
+| `test_luecken.py` | Lücken aus der Abdeckungsmessung: voller Akku während der Plansperre (freigeben und wieder sperren), Ablehnung durch zendash (HTTP 400) und andere Schreibfehler, Eingaben aus dem Dashboard (`feed_kvs`), Plandatei und minSoc-Zustand beim Start (ab 8.0.1) |
 | `test_cold.py` | Kälte-Weckruf: Bedingung, Start nach Sonnenaufgang, Ende, Sicherheitsgrenze, Vorrang vor dem Plan, Vorzustand nach Neustart von zendash oder Proxy, gestörtes Schreiben (ab 7.4.0) |
 
 ## Wann laufen lassen

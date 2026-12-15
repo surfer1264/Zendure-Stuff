@@ -8,6 +8,18 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.0.1
+
+**Ziel:** Der Fenster-Editor mit Sonnenzeit lässt sich auch in der Home-Assistant-App und auf dem Handy sauber bedienen.
+
+- **Versatz als Auswahl:** Der Versatz zu Sonnenaufgang/-untergang wird aus einer Liste von −60 bis +60 min in 5-min-Schritten gewählt. Das bisherige Zahlenfeld hatte in der HA-App und auf dem Handy keine Pfeile und nahm beim Tippen auch Werte außerhalb von ±60 an (abgelehnt wurden sie erst beim Übernehmen). Ein gespeicherter Versatz außerhalb des 5-min-Rasters bleibt in der Liste wählbar.
+- **Felder bündig:** Von und Bis stehen auf gleicher Höhe, Auswahl, Versatz und Uhrzeitfeld sind gleich breit und gleich hoch. Das Uhrzeitfeld ragt in der HA-App nicht mehr über den rechten Rand.
+- An der Logik ändert sich nichts.
+- Tests: neues `test_luecken.py` (42 Prüfungen) für bisher ungetestete Teile – voller Akku während der Plansperre (freigeben und wieder sperren), Ablehnung durch zendash (HTTP 400) und andere Schreibfehler, Eingaben aus dem Dashboard, Plandatei und minSoc-Zustand beim Start. Abdeckung von `zeitplan.py` 86 % → 88 %.
+- Home-Assistant-App 8.0.1.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 8.0.0
 
 **Ziel:** Ein Zeitfenster kann zu Sonnenaufgang oder Sonnenuntergang beginnen oder enden, ohne dass sich Fenster übers Jahr überschneiden.

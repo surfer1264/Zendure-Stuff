@@ -148,7 +148,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "8.0.0"
+VERSION = "8.0.1"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -3144,15 +3144,14 @@ _PAGE = r"""<!DOCTYPE html>
   .power .unit{ color:var(--text-muted); font-size:.9rem; }
   .empty{ font-size:.88rem; color:var(--text-muted); padding:.5rem 0; }
   .edit{ padding:.875rem 0 .375rem; }
-  .times{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:.5rem; align-items:center; }
+  .times{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:.5rem; align-items:start; }
+  .times > div{ min-width:0; }
   .times label{ display:block; font-size:.72rem; color:var(--text-muted); margin-bottom:.2rem; }
-  .times .sep{ color:var(--text-muted); padding-top:1rem; }
+  .times .sep{ color:var(--text-muted); align-self:center; padding-top:1rem; }
   .times select{ width:100%; min-height:var(--tap); padding:0 .5rem; margin-bottom:.35rem; font:inherit; font-size:.95rem; color:var(--text); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); }
-  .times .offw{ display:flex; align-items:center; gap:.4rem; }
-  .times .offw input{ width:100%; min-width:0; min-height:var(--tap); padding:0 .625rem; font:inherit; font-size:1rem; color:var(--text); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); }
-  .times .offw .unit{ color:var(--text-muted); font-size:.9rem; }
+  .times select.off{ margin-bottom:0; }
   .seg-sw button:disabled{ opacity:.45; cursor:not-allowed; }
-  input[type="time"]{ width:100%; min-height:var(--tap); padding:0 .625rem; font:inherit; font-size:1rem; color:var(--text); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); }
+  input[type="time"]{ display:block; width:100%; min-width:0; max-width:100%; -webkit-appearance:none; appearance:none; text-align:left; min-height:var(--tap); padding:0 .625rem; font:inherit; font-size:1rem; color:var(--text); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); }
   .chips{ display:flex; flex-wrap:wrap; gap:.375rem; margin-top:.75rem; }
   .chip{ appearance:none; min-width:2.6rem; min-height:2.4rem; padding:0 .7rem; border-radius:999px; cursor:pointer; font:inherit; font-size:.85rem; font-weight:600; color:var(--text-muted); background:var(--surface-2); border:1px solid var(--border); }
   .chip[aria-pressed="true"]{ background:var(--teal-deep); color:#06201D; border-color:transparent; }
@@ -3763,8 +3762,19 @@ _PAGE = r"""<!DOCTYPE html>
     var sel = '<select id="' + id + 'K">' + ['sunrise', 'sunset', 'clock'].map(function(x){
       return '<option value="' + x + '"' + (x === kind ? ' selected' : '') + '>' + esc(t(x === 'clock' ? 'tClock' : x)) + '</option>'; }).join('') + '</select>';
     var inp = kind === 'clock' ? '<input type="time" id="' + id + '" aria-label="' + esc(t(k) + ' ' + t('tClock')) + '" value="' + v + '">'
-      : '<span class="offw"><input type="number" id="' + id + 'O" inputmode="numeric" step="5" min="-60" max="60" aria-label="' + esc(t('offLbl')) + '" title="' + esc(t('offLbl')) + '" value="' + (o || 0) + '"><span class="unit">min</span></span>';
+      : offSelect(id + 'O', o || 0);
     return '<div><label for="' + id + 'K">' + esc(t(k)) + '</label>' + sel + inp + '</div>';
+  }
+  // Versatz als Auswahl -60 bis +60 in 5er-Schritten: geht auch dort, wo ein Zahlenfeld
+  // keine Pfeile hat (HA-App, Handy), und laesst keine Werte ausserhalb zu. Ein
+  // gespeicherter Wert ausserhalb des Rasters bleibt als eigene Zeile waehlbar.
+  function offSelect(id, o){
+    var vals = [];
+    for (var v = -60; v <= 60; v += 5) vals.push(v);
+    if (vals.indexOf(o) < 0 && Math.abs(o) <= 60) { vals.push(o); vals.sort(function(a, b){ return a - b; }); }
+    return '<select class="off" id="' + id + '" aria-label="' + esc(t('offLbl')) + '" title="' + esc(t('offLbl')) + '">' +
+      vals.map(function(v){ return '<option value="' + v + '"' + (v === o ? ' selected' : '') + '>' +
+        (v > 0 ? '+' + v : v < 0 ? '\u2212' + (-v) : '\u00b10') + ' min</option>'; }).join('') + '</select>';
   }
   function sameDay(){ var w = draftWin(); return sunKind && draftOk() && wSun(w) && !sunNight(w); }
   // Wie _sun_error() in zeitplan.py
