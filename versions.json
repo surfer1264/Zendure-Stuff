@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-14T22:33:59Z",
+  "generated": "2026-12-15T08:25:16Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -453,13 +453,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "8.0.0",
+      "version": "8.0.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/4601f718ab5f247baf16f6f6b7c23b5713dd91dd/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/05a5bed1512829d5e8202fa7334f836fa1a241e8/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster. Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.",
-        "**Folgetag oder selber Tag:** Am Folgetag endet ein Sonnenfenster nur, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft, z. B. Sonnenuntergang bis Sonnenaufgang. Alles andere endet am selben Tag, z. B. Sonnenuntergang bis 22:00, Sonnenaufgang bis 08:00, 05:00 bis Sonnenaufgang. Ende 00:00 heißt „bis Mitternacht“.",
-        "**Tag ohne Fenster:** Liegt bei einem Fenster am selben Tag der Start nicht vor dem Ende (z. B. Sonnenuntergang +30 min im Hochsommer nach 22:00), gibt es an diesem Tag kein Fenster – nie ein Fenster über Mitternacht. Die Fensterliste zeigt „heute kein Fenster (…)“, das Proxy-Protokoll meldet es einmal am Tag. Ein Hinweis im Editor erklärt das."
+        "**Versatz als Auswahl:** Der Versatz zu Sonnenaufgang/-untergang wird aus einer Liste von −60 bis +60 min in 5-min-Schritten gewählt. Das bisherige Zahlenfeld hatte in der HA-App und auf dem Handy keine Pfeile und nahm beim Tippen auch Werte außerhalb von ±60 an (abgelehnt wurden sie erst beim Übernehmen). Ein gespeicherter Versatz außerhalb des 5-min-Rasters bleibt in der Liste wählbar.",
+        "**Felder bündig:** Von und Bis stehen auf gleicher Höhe, Auswahl, Versatz und Uhrzeitfeld sind gleich breit und gleich hoch. Das Uhrzeitfeld ragt in der HA-App nicht mehr über den rechten Rand.",
+        "An der Logik ändert sich nichts."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -468,6 +468,15 @@
       },
       "history": [
         {
+          "version": "8.0.0",
+          "changes": [
+            "**Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster. Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.",
+            "**Folgetag oder selber Tag:** Am Folgetag endet ein Sonnenfenster nur, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft, z. B. Sonnenuntergang bis Sonnenaufgang. Alles andere endet am selben Tag, z. B. Sonnenuntergang bis 22:00, Sonnenaufgang bis 08:00, 05:00 bis Sonnenaufgang. Ende 00:00 heißt „bis Mitternacht“.",
+            "**Tag ohne Fenster:** Liegt bei einem Fenster am selben Tag der Start nicht vor dem Ende (z. B. Sonnenuntergang +30 min im Hochsommer nach 22:00), gibt es an diesem Tag kein Fenster – nie ein Fenster über Mitternacht. Die Fensterliste zeigt „heute kein Fenster (…)“, das Proxy-Protokoll meldet es einmal am Tag. Ein Hinweis im Editor erklärt das."
+          ],
+          "notice": null
+        },
+        {
           "version": "7.9.1",
           "changes": [
             "**12-Uhr-Regel entfällt:** Am Folgetag endet ein Sonnenfenster nur noch, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft. Alles andere endet am selben Tag, z. B. Sonnenuntergang bis 22:00, Sonnenaufgang bis 08:00, 05:00 bis Sonnenaufgang, 18:00 bis Sonnenuntergang.",
@@ -545,15 +554,6 @@
             "**Schneeflocke hinter dem Gerätenamen**, wenn das Gerät einen Fehler meldet (`is_error` = 1) und das kühlste Akkupack (`packTempLow`) bei 0 °C oder darunter ist. Antippen zeigt „Ein Akku ist unter 0 °C.“ (DE/EN/FR). Heizt das Gerät zugleich, stehen Flamme und Schneeflocke nebeneinander. Gerät offline oder Daten veraltet: keine Schneeflocke.",
             "**Diagnose:** neuer Befund „Ein Akku ist bei 0 °C oder darunter“ in Rot. Er ersetzt in diesem Fall den Hinweis „kühlstes Akkupack … °C“.",
             "Braucht zendash 4.8.0 (Feld `isError`). Mit älterem zendash erscheinen weder Schneeflocke noch Befund."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.2.0",
-          "changes": [
-            "**Speicher und Fehler der Scripte:** Die Diagnose liest `Script.GetStatus` beider Scripte (belegt, Spitze, frei, gemeldete Fehler wie `out_of_memory` oder `crashed`) und `Sys.GetStatus` (Laufzeit des Shellys). Nur lesend und nur, wenn die Seite `/diagnose` geöffnet wird. Gleich auf allen Shellys mit Scripten (Plus, Pro, Mini, Gen3, Gen4).",
-            "Im Diagnosepaket je Script eine Zeile mit Zustand, Speicher, Fehlern und Laufzeit des Shellys. Der Selbstcheck bleibt unverändert, daraus entstehen keine Befunde.",
-            "Für den Controller braucht es wie bisher zendash 4.7.1 (Adresse des Controller-Shellys)."
           ],
           "notice": null
         }
@@ -561,18 +561,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "8.0.0",
+      "version": "8.0.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/4601f718ab5f247baf16f6f6b7c23b5713dd91dd/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/05a5bed1512829d5e8202fa7334f836fa1a241e8/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster. Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.",
-        "**Folgetag oder selber Tag:** Am Folgetag endet ein Sonnenfenster nur, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft, z. B. Sonnenuntergang bis Sonnenaufgang. Alles andere endet am selben Tag, z. B. Sonnenuntergang bis 22:00, Sonnenaufgang bis 08:00, 05:00 bis Sonnenaufgang. Ende 00:00 heißt „bis Mitternacht“.",
-        "**Tag ohne Fenster:** Liegt bei einem Fenster am selben Tag der Start nicht vor dem Ende (z. B. Sonnenuntergang +30 min im Hochsommer nach 22:00), gibt es an diesem Tag kein Fenster – nie ein Fenster über Mitternacht. Die Fensterliste zeigt „heute kein Fenster (…)“, das Proxy-Protokoll meldet es einmal am Tag. Ein Hinweis im Editor erklärt das."
+        "**Versatz als Auswahl:** Der Versatz zu Sonnenaufgang/-untergang wird aus einer Liste von −60 bis +60 min in 5-min-Schritten gewählt. Das bisherige Zahlenfeld hatte in der HA-App und auf dem Handy keine Pfeile und nahm beim Tippen auch Werte außerhalb von ±60 an (abgelehnt wurden sie erst beim Übernehmen). Ein gespeicherter Versatz außerhalb des 5-min-Rasters bleibt in der Liste wählbar.",
+        "**Felder bündig:** Von und Bis stehen auf gleicher Höhe, Auswahl, Versatz und Uhrzeitfeld sind gleich breit und gleich hoch. Das Uhrzeitfeld ragt in der HA-App nicht mehr über den rechten Rand.",
+        "An der Logik ändert sich nichts."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "8.0.0",
+          "changes": [
+            "**Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster. Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.",
+            "**Folgetag oder selber Tag:** Am Folgetag endet ein Sonnenfenster nur, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft, z. B. Sonnenuntergang bis Sonnenaufgang. Alles andere endet am selben Tag, z. B. Sonnenuntergang bis 22:00, Sonnenaufgang bis 08:00, 05:00 bis Sonnenaufgang. Ende 00:00 heißt „bis Mitternacht“.",
+            "**Tag ohne Fenster:** Liegt bei einem Fenster am selben Tag der Start nicht vor dem Ende (z. B. Sonnenuntergang +30 min im Hochsommer nach 22:00), gibt es an diesem Tag kein Fenster – nie ein Fenster über Mitternacht. Die Fensterliste zeigt „heute kein Fenster (…)“, das Proxy-Protokoll meldet es einmal am Tag. Ein Hinweis im Editor erklärt das."
+          ],
+          "notice": null
+        },
         {
           "version": "7.9.1",
           "changes": [
@@ -651,15 +660,6 @@
             "**Schneeflocke hinter dem Gerätenamen**, wenn das Gerät einen Fehler meldet (`is_error` = 1) und das kühlste Akkupack (`packTempLow`) bei 0 °C oder darunter ist. Antippen zeigt „Ein Akku ist unter 0 °C.“ (DE/EN/FR). Heizt das Gerät zugleich, stehen Flamme und Schneeflocke nebeneinander. Gerät offline oder Daten veraltet: keine Schneeflocke.",
             "**Diagnose:** neuer Befund „Ein Akku ist bei 0 °C oder darunter“ in Rot. Er ersetzt in diesem Fall den Hinweis „kühlstes Akkupack … °C“.",
             "Braucht zendash 4.8.0 (Feld `isError`). Mit älterem zendash erscheinen weder Schneeflocke noch Befund."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.2.0",
-          "changes": [
-            "**Speicher und Fehler der Scripte:** Die Diagnose liest `Script.GetStatus` beider Scripte (belegt, Spitze, frei, gemeldete Fehler wie `out_of_memory` oder `crashed`) und `Sys.GetStatus` (Laufzeit des Shellys). Nur lesend und nur, wenn die Seite `/diagnose` geöffnet wird. Gleich auf allen Shellys mit Scripten (Plus, Pro, Mini, Gen3, Gen4).",
-            "Im Diagnosepaket je Script eine Zeile mit Zustand, Speicher, Fehlern und Laufzeit des Shellys. Der Selbstcheck bleibt unverändert, daraus entstehen keine Befunde.",
-            "Für den Controller braucht es wie bisher zendash 4.7.1 (Adresse des Controller-Shellys)."
           ],
           "notice": null
         }
