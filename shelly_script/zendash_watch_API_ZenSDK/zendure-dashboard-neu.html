@@ -1237,7 +1237,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "8.0.2";
+  const APP_VERSION = "8.0.3";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -3951,15 +3951,13 @@
       hubs.forEach(function(d){
         const h = byId[d.id];
         if (h) {
-          // AC-Leistung aus outputHomePower - gridInputPower, unabhaengig von acMode.
-          // h.power zaehlt outputHomePower nur bei acMode 2; ein volles Geraet
-          // in acMode 1 reicht PV aber trotzdem ans Haus durch.
+          // outputHomePower und gridInputPower: nur noch Ersatz fuer acPower()
+          // und Anzeige unter "Technische Details"
           d.home = isFinite(h.home) && h.home !== null ? Number(h.home) : null;
           d.gridIn = isFinite(h.gridIn) && h.gridIn !== null ? Number(h.gridIn) : null;
           d.packIn = isFinite(h.packIn) && h.packIn !== null ? Number(h.packIn) : null;
           d.packOut = isFinite(h.packOut) && h.packOut !== null ? Number(h.packOut) : null;
           d.soc = h.soc; d.online = !!h.online;
-          d.power = (d.home !== null && d.gridIn !== null) ? Math.round(d.home - d.gridIn) : h.power;
           d.acMode = h.acMode; d.socLimit = h.socLimit; d.gridReverse = h.gridReverse;
           d.pv = (h.pv === undefined) ? null : h.pv;
           d.minVol = (h.minVol === undefined) ? null : h.minVol;
@@ -3970,6 +3968,7 @@
           // ab Script 3.5.9: Geraetetemperatur (ganze °C) und Offgrid-Leistung (W)
           d.temp = (h.temp === undefined) ? null : h.temp;
           d.offGrid = (h.offGrid === undefined) ? null : h.offGrid;
+          d.power = acPower(d, h.power);   // braucht pv, packIn, packOut und offGrid
           // ab Script 4.1.0: Offgrid-Modus am Geraet
           d.gridOffModeHw = ogNum(h.gridOffModeHw);
           // ab Script 4.2.0
@@ -4187,6 +4186,18 @@
   // negativ = Einspeisung in das Geraet (Eingang, wirkt wie PV). null = kein Offgrid-Anschluss.
   function offW(d){ return (d.offGrid === null || d.offGrid === undefined) ? null : Number(d.offGrid); }
 
+  // Leistung am AC-Anschluss (+ = ins Haus, - = vom Netz) aus der Energiebilanz
+  // (ab 8.0.3): PV + aus dem Akku - in den Akku - Offgrid. outputHomePower kann am
+  // Geraet haengen bleiben (Issue 186) und zaehlt deshalb nicht mehr mit.
+  // pv/offGrid null = Anschluss fehlt am Geraet, zaehlt als 0. Ohne Akkuwerte
+  // (aelteres Script) wie bisher outputHomePower - gridInputPower, sonst power.
+  function acPower(d, reported){
+    if (d.packIn !== null && d.packOut !== null)
+      return Math.round(Number(d.pv || 0) + d.packIn - d.packOut - (offW(d) || 0));
+    if (d.home !== null && d.gridIn !== null) return Math.round(d.home - d.gridIn);
+    return reported;
+  }
+
   function battPower(d){
     if (!d.online) return null;
     // Gemessen am Akku: + = laedt, - = entlaedt (wie die Rechnung darunter)
@@ -4234,6 +4245,8 @@
       [t('techMinSoc'), v(d.minSoc) + ' % / ' + v(d.minSocHw) + ' %'],
       ['maxSoc / socSet', v(d.maxSoc) + ' % / ' + v(d.socSet) + ' %'],
       ['inputLimit', v(d.inputLimit) + ' W'],
+      // Rohwert des Geraets; die Kachel rechnet ohne ihn (acPower)
+      ['outputHomePower', (d.home === null || d.home === undefined) ? '–' : d.home + ' W'],
       [t('techLock'), t(d.dischargeAllowed ? 'yes' : 'no') + ' / ' + t(d.reverse ? 'yes' : 'no')],
       [t('techKvs'), 'zdmc_dev' + d.id + '_*'],
       [t('techIp'), v(d.ip)]

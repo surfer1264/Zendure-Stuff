@@ -8,6 +8,19 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.0.3
+
+**Ziel:** Die Leistung eines Geräts stimmt im Dashboard auch dann, wenn das Gerät eine falsche Hausabgabe meldet (Issue 186).
+
+- **Leistung aus der Energiebilanz:** Kachel und Energiefluss rechnen jetzt `solarInputPower` + `packInputPower` − `outputPackPower` − `gridOffPower`. Positiv heißt ins Haus, negativ vom Netz. Bisher galt `outputHomePower` − `gridInputPower`. In Issue 186 meldete ein Gerät 415 W Hausabgabe, obwohl die gesamte Solarleistung in den Akku ging; jetzt stehen dort 0 W. Auch der Wert „Haus“ im Energiefluss stimmt damit.
+- **Fehlende Werte:** Ohne Solar- oder Offgrid-Anschluss zählt der Wert als 0. Liefert ein älteres Script keine Akkuwerte, gilt die bisherige Rechnung.
+- **`outputHomePower` unter „Technische Details“:** Der gemeldete Wert steht dort je Gerät zum Vergleich.
+- **Diagnose:** Die Gerätezeile zeigt die berechnete Leistung und dahinter die gemeldeten Werte, z. B. „Leistung 0 W (gemeldet: ins Haus 415, vom Netz 0, Solar 329, Akku laedt 329)“.
+- API, ThingSpeak und ThingsBoard geben `outputHomePower` weiter so aus, wie das Gerät es meldet. Am Zeitplan und an der Regelung ändert sich nichts.
+- Home-Assistant-App 8.0.3.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 8.0.2
 
 **Ziel:** Die Diagnose zeigt je Gerät dieselbe Leistung wie die Kachel im Dashboard.

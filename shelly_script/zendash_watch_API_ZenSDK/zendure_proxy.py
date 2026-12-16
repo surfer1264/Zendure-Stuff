@@ -96,7 +96,7 @@ except ImportError:
 # ts_bridge.py und zeitplan.py tragen dieselbe Nummer als VERSION (ab
 # 6.2.2) - bei jeder neuen Version alle drei mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "8.0.2"
+APP_VERSION = "8.0.3"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1719,8 +1719,9 @@ def diag_soclog_zeile(rows):
 
 def diag_leistung(h):
     """Leistungen eines Geraets fuer die Diagnose, gerechnet wie die Kachel im
-    Dashboard: Hausabgabe - Netzbezug, unabhaengig von acMode. Das Feld power
-    aus zendash zaehlt die Hausabgabe nur bei acMode 2 (ab 8.0.2)."""
+    Dashboard (acPower, ab 8.0.3): Solar + aus dem Akku - in den Akku - Offgrid.
+    Die gemeldeten Werte stehen in Klammern daneben, damit eine haengende
+    Hausabgabe (outputHomePower) auffaellt."""
     def w(k):
         v = h.get(k)
         return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
@@ -1739,8 +1740,13 @@ def diag_leistung(h):
         teile.append("Akku {}".format("laedt {}".format(akku) if akku > 0 else "entlaedt {}".format(-akku) if akku < 0 else "0"))
     if off:
         teile.append("Offgrid {}".format(off))
-    ges = round(home - grid) if home is not None and grid is not None else h.get("power")
-    return "Leistung {} W{}".format(ges, " ({})".format(", ".join(teile)) if teile else "")
+    if akku is not None:
+        ges = round((pv or 0) - akku - (off or 0))
+    elif home is not None and grid is not None:
+        ges = round(home - grid)
+    else:
+        ges = h.get("power")
+    return "Leistung {} W{}".format(ges, " (gemeldet: {})".format(", ".join(teile)) if teile else "")
 
 
 def diag_sammeln(namen_behalten=False):
