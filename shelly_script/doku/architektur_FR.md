@@ -68,7 +68,7 @@ Le **[planning](../zendash_watch_API_ZenSDK/dashboard_FR.md#planning)** fait par
 - **Fenêtres de charge et de décharge** – par fenêtre : injection zéro, décharge à puissance fixe, charge depuis le réseau ou bloqué ; hors fenêtres : bloqué ou injection zéro.
 - **Réserve minSoc par mois** – p. ex. plus de réserve en hiver qu'en été.
 - **Calibrage auto** – charge un appareil à 100 % s'il n'a pas été plein depuis trop longtemps.
-- **Réveil par grand froid** (expérimental) – charge brièvement depuis le réseau un appareil en protection contre le froid, pour qu'il se remette à chauffer.
+- **Réveil par grand froid** – charge brièvement depuis le réseau un appareil en protection contre le froid, pour qu'il se remette à chauffer.
 
 Le planning n'écrit jamais directement sur les Shelly ou les batteries. Via le script zendash_watch (`kvs_set_api`), il règle les mêmes valeurs KVS que vous modifiez dans le tableau de bord. Il nécessite le watchdog et ne commute que les appareils surveillés (`watch: true`).
 

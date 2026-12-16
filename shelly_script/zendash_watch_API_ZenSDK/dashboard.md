@@ -130,7 +130,7 @@ Einrichten unter **Ansicht → Einspeisung**:
 
 ### Zeitplan
 
-<img width="709" alt="Zeitplan: Fensterliste mit Umschalter Feste Uhrzeiten / Sonnenzeit" src="../img/zeitplan_de.png" />
+<img width="709" alt="Zeitplan: eine Zeitleiste mit Wochentagen, Geräte mit Schalter „folgt Plan“ und eingeklappte Bereiche" src="../img/zeitplan_de.png" />
 
 Der Proxy gibt das Entladen nach Uhrzeit frei, sperrt es und lädt zu festen Zeiten aus dem Netz. Geplant werden **Entladefenster** und **Ladefenster**. Was außerhalb der Fenster gilt, wählst du unter der Fensterliste (**Außerhalb der Fenster**, ab 6.6.0): **Gesperrt** (Standard, wie bisher) oder **Nulleinspeisung**. Ein Plan gilt für alle Geräte. Fenster dürfen sich nicht überschneiden, aber direkt aneinander anschließen. Folgen Laden und Entladen direkt aufeinander (auch Nulleinspeisung außerhalb der Fenster), bleibt die erste Minute gesperrt: An der Planzeit wird das alte Fenster abgeschlossen, eine Minute später das neue begonnen. So schreibt der Proxy Beenden und Beginnen nie gleichzeitig in die KVS, und das Gerät wechselt die Richtung über Standby.
 
@@ -141,7 +141,7 @@ Betriebsart je Fenster:
 - **Laden** – aus dem Netz, optional mit **Leistung** je Gerät (ab 6.5.0, 50 W bis Max) und **bis %** (1–99). Leistung leer = volle Leistung (`maxInputPower` je Gerät); ein Gerät mit kleinerem `maxInputPower` lädt mit seinem Maximum. „bis %“ leer = bis zum Fensterende oder bis der Akku voll ist. Leistung und „bis %“ stehen nebeneinander, die Erklärung darunter.
 - **Gesperrt** (ab 6.6.0) – kein Entladen. Nützlich mit „Außerhalb der Fenster: Nulleinspeisung“, um gezielt Sperrzeiten festzulegen.
 
-**Sonnenzeit** (ab 8.0.0): Oben in der Fensterliste wählst du **Feste Uhrzeiten** oder **Sonnenzeit**. Mit Sonnenzeit gibt es genau **ein** Fenster, das zu Sonnenaufgang oder Sonnenuntergang beginnt oder endet, wahlweise mit **Versatz** bis ±60 min (z. B. „Sonnenuntergang +30 min – Sonnenaufgang“). Das Fenster wandert übers Jahr mit dem Sonnenstand; außerhalb gilt die Einstellung **Außerhalb der Fenster**. Weil es nur dieses eine Fenster gibt, kann sich nichts überschneiden.
+**Sonnenzeit** (ab 8.0.0): Oben im Block **Fenster** wählst du **Feste Uhrzeiten** oder **Sonnenzeit**. Mit Sonnenzeit gibt es genau **ein** Fenster, das zu Sonnenaufgang oder Sonnenuntergang beginnt oder endet, wahlweise mit **Versatz** bis ±60 min (z. B. „Sonnenuntergang +30 min – Sonnenaufgang“). Das Fenster wandert übers Jahr mit dem Sonnenstand; außerhalb gilt die Einstellung **Außerhalb der Fenster**. Weil es nur dieses eine Fenster gibt, kann sich nichts überschneiden.
 
 - **Folgetag oder selber Tag:** Am Folgetag endet das Fenster nur, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft, z. B. „Sonnenuntergang – Sonnenaufgang“ oder „Sonnenuntergang – 06:00“. Alles andere endet am selben Tag, z. B. „Sonnenuntergang – 22:00“ oder „Sonnenaufgang – 08:00“ (ab 8.0.0).
 - **Tage ohne Fenster** (ab 8.0.0): Liegt bei einem Fenster am selben Tag der Start nicht vor dem Ende, etwa weil die Sonne im Hochsommer erst nach 22:00 untergeht, gibt es an diesem Tag kein Fenster. Die Fensterliste zeigt dann „heute kein Fenster“ und für das gespeicherte Fenster, an wie vielen Tagen im Jahr und in welchen Zeiträumen das vorkommt, z. B. „entfällt an 37 Tagen im Jahr: 07.06.–13.07.“.
@@ -156,8 +156,10 @@ Betriebsart je Fenster:
 | Bereich | Inhalt |
 | --- | --- |
 | **Zeitplan aktiv** | Plan an/aus, die Fenster bleiben erhalten |
-| **Heute** | je Gerät Zustand, Zeitleiste (türkis = Nulleinspeisung, orange = Entladen fix, blau = Laden, grau = gesperrt, roter Strich = jetzt) und Schalter **folgt**. Geräte, die nicht folgen, schaltet der Proxy nie (z. B. für eine Offgrid-Steckdose) |
-| **Zeiten** | ab 8.0.0: **Feste Uhrzeiten** (mehrere Fenster) oder **Sonnenzeit** (ein Fenster, siehe oben) |
+| **Zeitleiste** | **eine** für alle Geräte (ab 8.1.0): oben, was der Plan gerade vorgibt, dann die Tage **Mo bis So** (heute unterstrichen) und die Leiste (türkis = Nulleinspeisung, orange = Entladen fix, blau = Laden, grau = gesperrt, roter Strich = jetzt). Antippen eines Tages zeigt dessen Plan. Darunter stehen dieselben Zeiten als Text. Die Leiste bleibt beim Blättern stehen und zeigt Änderungen schon vor dem Speichern |
+| **Geräte** | je Gerät Zustand und Schalter **folgt Plan**. Geräte, die nicht folgen, schaltet der Proxy nie (z. B. für eine Offgrid-Steckdose) |
+| **Klappblöcke** | ab 8.1.0: Fenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf und „So arbeitet der Plan“. Zugeklappt zeigen sie einen Kurzstand, höchstens einer ist offen. Die Erklärtexte stehen unten im Block unter **Hilfe** |
+| **Wonach richten sich die Fenster?** | im Block „Fenster“, ab 8.0.0: **Feste Uhrzeiten** (mehrere Fenster) oder **Sonnenzeit** (ein Fenster, siehe oben) |
 | **Fenster** | Liste der Fenster. Antippen öffnet: Von/Bis, Betriebsart (bei „Entladen fix“ mit Leistung, bei „Laden“ mit Leistung und Ziel „bis %“), Wochentage, Kurzwahl „täglich · Mo–Fr · Sa, So“. Fenster über Mitternacht zählen zum Starttag |
 | **Außerhalb der Fenster** | ab 6.6.0: **Gesperrt** (Standard) oder **Nulleinspeisung**. Mit Nulleinspeisung zeigt die Zeitleiste die Lücken türkis |
 | **Plan speichern** | erscheint nach einer Änderung, gilt sofort |
@@ -188,7 +190,7 @@ Betriebsart je Fenster:
 
 **minSoc-Reserve** (ab 6.4.0):
 
-- Eigener Abschnitt auf `/zeitplan`: Schalter und je Monat ein Wert für die Reserve (`minSoc`), z. B. im Winter höher als im Sommer. Ein Wert gilt für alle Geräte. Der aktuelle Monat ist hervorgehoben.
+- Eigener Abschnitt auf `/zeitplan`: Schalter und je Monat ein Wert für die Reserve (`minSoc`), z. B. im Winter höher als im Sommer. Ein Wert gilt für alle Geräte. Der aktuelle Monat ist hervorgehoben. Ab 8.1.0 zeigen zwölf Balken darüber den Verlauf übers Jahr, Antippen führt zum Feld des Monats. Die Balken reichen bis 50 %, ab einem Wert über 50 % bis 100 %.
 - Gesetzt wird zum Monatswechsel, beim Einschalten, nach dem Speichern geänderter Werte und nach einem Proxy-Start, wenn ein Monatswechsel verpasst wurde.
 - **Täglicher Abgleich zum Sonnenuntergang:** Der Proxy vergleicht die Reserve aller Geräte mit dem Monatswert und schreibt nur bei Abweichung. Eine Reserve, die du im Dashboard von Hand änderst, gilt also bis zum nächsten Sonnenuntergang. Die Uhrzeit wird aus dem Standort des Shellys berechnet (wie die Anzeige im Dashboard); ist dort kein Standort eingetragen, gleicht der Proxy um 18:00 ab. Die Seite zeigt die Uhrzeit an.
 - Ein Gerät nach dem anderen im Minutenabstand und nie in einer Minute, in der der Zeitplan schreibt. Beginnt am Monatsersten um 00:00 ein Ladefenster, folgt die Reserve eine Minute später.
@@ -209,9 +211,8 @@ Betriebsart je Fenster:
 - Jeder Schritt steht im Proxy-Protokoll, z. B. `[zeitplan] SF800: Kalibrierung faellig (zuletzt voll vor 14 Tagen) - aus dem Plan genommen, Laden mit 800 W` und `… Kalibrierung fertig (Akku voll nach 5 h 12 min) - zurueck im Plan`.
 - **SoC-Aufzeichnung** (ab 7.8.0): Der Proxy merkt sich je Gerät einmal am Tag zum Sonnenuntergang + 10 min den SoC und die Tage seit der letzten Vollladung, immer die letzten 30 Tage, für alle Geräte – auch ohne eingeschaltete Kalibrierung. Ohne Standort im Shelly gilt 18:10. Die Werte liegen in `zendure_calib_state.json` und stehen im Diagnosepaket. Sie steuern nichts, sondern dienen einer späteren Auswertung, wann sich eine Kalibrierung mit wenig Netzstrom lohnt.
 
-**Kälte-Weckruf** (experimentell, ab 7.4.0, braucht zendash 4.8.0):
+**Kälte-Weckruf** (ab 7.4.0, braucht zendash 4.8.0):
 
-- **Experimentell:** An einem echten Gerät bei Frost noch nicht getestet. Ob die voreingestellten 50 W reichen, ist offen. Bitte am Anfang beobachten.
 - **Wofür:** Einige Geräte, beobachtet am SolarFlow 2400 Pro, nehmen im Kälteschutz keinen Solarstrom an und heizen deshalb auch nicht. Ein kurzes Laden aus dem Netz weckt Heizung und Solar. Geräte, die mit der ersten Sonne von selbst heizen, brauchen das nicht.
 - Eigener Abschnitt auf `/zeitplan`, **ab Werk aus**: Schalter, Ladeleistung (Vorgabe 50 W), Höchstdauer (Vorgabe 4 h), Kickstart nach Sonnenaufgang (0 bis 60 min, Vorgabe 60, ab 7.5.0) und je Gerät ein Schalter. Läuft auch bei ausgeschaltetem Zeitplan.
 - **Start:** wenn das Gerät im Kälteschutz ist (`is_error` = 1 und kühlstes Akkupack unter 10 °C, wie bei der Schneeflocke), frühestens zur eingestellten Zeit nach Sonnenaufgang und nur bis Sonnenuntergang. Ohne Standort im Shelly zählt die Zeit ab 08:00 (mit der Vorgabe also ab 09:00), Schluss ist dann um 18:00.

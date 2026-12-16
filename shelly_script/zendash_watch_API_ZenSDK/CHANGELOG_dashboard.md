@@ -8,6 +8,26 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.1.0
+
+**Ziel:** Die Seite `/zeitplan` ist kürzer und übersichtlicher.
+
+- **Eine Zeitleiste für alle Geräte:** Sie bleibt beim Blättern oben stehen und zeigt Änderungen an den Fenstern sofort, auch vor dem Speichern. Bleibt darunter zu wenig Platz (Handy quer, sehr große Schrift), blättert sie mit.
+- **Montag bis Sonntag wählbar:** Ein Tipp auf den Tag zeigt, was an diesem Tag geplant ist. Unter der Zeitleiste stehen die Zeiten als Text, das ersetzt die Farblegende.
+- **Schalter „folgt Plan“** je Gerät direkt darunter, mit dem aktuellen Zustand.
+- **Klappblöcke:** Fenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf und „So arbeitet der Plan“ sind eingeklappt und zeigen einen Kurzstand, z. B. „3 Fenster mit festen Uhrzeiten, außerhalb gesperrt“. Es ist höchstens einer offen. Ist beim Speichern eine Eingabe falsch, klappt der passende Block auf.
+- **Hilfe eingeklappt:** Die Erklärtexte stehen unter „Hilfe“ im jeweiligen Block.
+- **Monatsbalken für die minSoc-Reserve:** zwölf Balken über den Eingabefeldern. Ein Tipp auf einen Balken führt zum Feld.
+- **Rückfrage beim Wechsel** zwischen festen Uhrzeiten und Sonnenzeit als eigener Dialog. Er nennt, wie viele Fenster gelöscht werden.
+- **Einheitliche Eingaben:** In Auto-Kalibrierung und Kälte-Weckruf steht die Beschriftung links und die Eingabe rechts.
+- Beim Abgleich alle 30 s verliert ein offener Fenster-Editor den Cursor nicht mehr.
+- **Kälte-Weckruf nicht mehr experimentell:** Er hat sich in der Praxis bewährt. Der Hinweis entfällt auf der Seite und in der Anleitung.
+- Am Schalten nach Plan und am gespeicherten Plan ändert sich nichts, bestehende Pläne laufen unverändert weiter.
+- Tests: neues `test_seite.py` prüft die Seite auf fehlende Texte (DE/EN/FR) und Elemente.
+- Home-Assistant-App 8.1.0.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 8.0.3
 
 **Ziel:** Die Leistung eines Geräts stimmt im Dashboard auch dann, wenn das Gerät eine falsche Hausabgabe meldet (Issue 186).

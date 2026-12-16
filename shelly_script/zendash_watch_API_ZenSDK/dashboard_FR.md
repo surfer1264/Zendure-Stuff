@@ -139,7 +139,7 @@ Mode par plage :
 - **Charge** – sur le réseau, en option avec une **puissance** par appareil (à partir de 6.5.0, de 50 W au max) et **jusqu'à %** (1–99). Puissance vide = pleine puissance (`maxInputPower` par appareil) ; un appareil au `maxInputPower` plus bas charge à son maximum. « jusqu'à % » vide = jusqu'à la fin de la plage ou batterie pleine. Puissance et « jusqu'à % » sont côte à côte, l'explication en dessous.
 - **Bloqué** (à partir de 6.6.0) – pas de décharge. Utile avec « En dehors des plages : injection zéro » pour définir des périodes bloquées.
 
-**Heure solaire** (à partir de 8.0.0) : en haut de la liste des plages, tu choisis **Heures fixes** ou **Heure solaire**. Avec l'heure solaire, il y a exactement **une** plage qui commence ou se termine au lever ou au coucher du soleil, avec un **décalage** facultatif jusqu'à ±60 min (p. ex. « Coucher du soleil +30 min – Lever du soleil »). La plage suit le soleil au fil de l'année ; en dehors, le réglage **En dehors des plages** s'applique. Comme il n'y a que cette plage, rien ne peut se chevaucher.
+**Heure solaire** (à partir de 8.0.0) : en haut du bloc **Plages**, tu choisis **Heures fixes** ou **Heure solaire**. Avec l'heure solaire, il y a exactement **une** plage qui commence ou se termine au lever ou au coucher du soleil, avec un **décalage** facultatif jusqu'à ±60 min (p. ex. « Coucher du soleil +30 min – Lever du soleil »). La plage suit le soleil au fil de l'année ; en dehors, le réglage **En dehors des plages** s'applique. Comme il n'y a que cette plage, rien ne peut se chevaucher.
 
 - **Lendemain ou même jour :** la plage ne se termine le lendemain que si elle va du coucher (ou de 12:00) jusqu'au lever (ou jusqu'à 12:00), p. ex. « Coucher du soleil – Lever du soleil » ou « Coucher du soleil – 06:00 ». Tout le reste se termine le même jour, p. ex. « Coucher du soleil – 22:00 » ou « Lever du soleil – 08:00 » (à partir de 8.0.0).
 - **Jours sans plage** (à partir de 8.0.0) : si, pour une plage du même jour, le début n'est pas avant la fin – par exemple parce que le soleil se couche après 22:00 en plein été –, il n'y a pas de plage ce jour-là. La liste des plages affiche alors « pas de plage aujourd'hui » et, pour la plage enregistrée, combien de jours par an et sur quelles périodes cela arrive, p. ex. « supprimée 37 jours par an : 07.06.–13.07. ».
@@ -154,8 +154,10 @@ Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du
 | Zone | Contenu |
 | --- | --- |
 | **Planning actif** | planning activé/désactivé, les plages sont conservées |
-| **Aujourd'hui** | par appareil l'état, une frise (turquoise = injection zéro, orange = décharge fixe, bleu = charge, gris = bloqué, trait rouge = maintenant) et l'interrupteur **suit**. Les appareils qui ne suivent pas ne sont jamais commutés par le proxy (p. ex. pour alimenter une prise hors réseau) |
-| **Horaires** | à partir de 8.0.0 : **Heures fixes** (plusieurs plages) ou **Heure solaire** (une plage, voir ci-dessus) |
+| **Frise** | **une seule** pour tous les appareils (à partir de 8.1.0) : en haut ce que le planning prévoit en ce moment, puis les jours **lun à dim** (aujourd'hui souligné) et la frise (turquoise = injection zéro, orange = décharge fixe, bleu = charge, gris = bloqué, trait rouge = maintenant). Un appui sur un jour affiche son planning. Les mêmes horaires figurent en texte en dessous. La frise reste visible pendant le défilement et montre les modifications avant même l'enregistrement |
+| **Appareils** | par appareil l'état et l'interrupteur **suit le planning**. Les appareils qui ne suivent pas ne sont jamais commutés par le proxy (p. ex. pour alimenter une prise hors réseau) |
+| **Blocs repliables** | à partir de 8.1.0 : plages, réserve minSoc, calibrage automatique, réveil par grand froid et « Fonctionnement du planning ». Repliés, ils affichent un bref état ; un seul au plus est ouvert. Les explications se trouvent en bas de chaque bloc sous **Aide** |
+| **Sur quoi se basent les plages ?** | dans le bloc « Plages », à partir de 8.0.0 : **Heures fixes** (plusieurs plages) ou **Heure solaire** (une plage, voir ci-dessus) |
 | **Plages** | liste des plages. Un appui ouvre : de/à, mode (puissance pour « décharge fixe », puissance et objectif « jusqu'à % » pour « charge »), jours, raccourcis « tous les jours · lun–ven · sam, dim ». Les plages après minuit comptent pour le jour de début |
 | **En dehors des plages** | à partir de 6.6.0 : **Bloqué** (par défaut) ou **Injection zéro**. Avec injection zéro, la frise montre les intervalles en turquoise |
 | **Enregistrer le planning** | apparaît après une modification, s'applique immédiatement |
@@ -186,7 +188,7 @@ Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du
 
 **Réserve minSoc** (à partir de 6.4.0) :
 
-- Section à part sur `/zeitplan` : un interrupteur et une valeur de réserve (`minSoc`) par mois, p. ex. plus haute en hiver qu'en été. Une valeur vaut pour tous les appareils. Le mois en cours est mis en évidence.
+- Section à part sur `/zeitplan` : un interrupteur et une valeur de réserve (`minSoc`) par mois, p. ex. plus haute en hiver qu'en été. Une valeur vaut pour tous les appareils. Le mois en cours est mis en évidence. À partir de 8.1.0, douze barres au-dessus des champs montrent l'évolution sur l'année ; un appui mène au champ du mois. Les barres vont jusqu'à 50 %, ou jusqu'à 100 % dès qu'une valeur dépasse 50 %.
 - Elle est réglée au changement de mois, à l'activation, après l'enregistrement de valeurs modifiées et après un démarrage du proxy si un changement de mois a été manqué.
 - **Vérification quotidienne au coucher du soleil :** le proxy compare la réserve de tous les appareils à la valeur du mois et n'écrit qu'en cas d'écart. Une réserve modifiée à la main dans le tableau de bord vaut donc jusqu'au prochain coucher du soleil. L'heure est calculée à partir de la position du Shelly (comme l'affichage du tableau de bord) ; sans position, le proxy vérifie à 18:00. La page affiche l'heure.
 - Un appareil après l'autre, à une minute d'intervalle, et jamais dans une minute où le planning écrit. Si une plage de charge commence à 00:00 le premier du mois, la réserve suit une minute plus tard.
@@ -207,9 +209,8 @@ Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du
 - Chaque étape figure dans le journal du proxy, p. ex. `[zeitplan] SF800: Kalibrierung faellig (zuletzt voll vor 14 Tagen) - aus dem Plan genommen, Laden mit 800 W` et `… Kalibrierung fertig (Akku voll nach 5 h 12 min) - zurueck im Plan`.
 - **Enregistrement du SoC** (à partir de 7.8.0) : une fois par jour au coucher du soleil + 10 min, le proxy note le SoC de chaque appareil et les jours depuis la dernière charge complète, toujours pour les 30 derniers jours – pour tous les appareils, même sans calibrage activé. Sans position dans le Shelly, 18:10 s'applique. Les valeurs sont dans `zendure_calib_state.json` et figurent dans le diagnostic. Elles ne commandent rien ; elles servent à évaluer plus tard quand un calibrage demande peu d'électricité du réseau.
 
-**Réveil par grand froid** (expérimental, à partir de 7.4.0, nécessite zendash 4.8.0) :
+**Réveil par grand froid** (à partir de 7.4.0, nécessite zendash 4.8.0) :
 
-- **Expérimental :** pas encore testé sur un appareil réel par temps de gel. Reste à voir si les 50 W par défaut suffisent. À surveiller au début.
 - **Utilité :** certains appareils, observé sur le SolarFlow 2400 Pro, n'acceptent pas de solaire en protection contre le froid et ne chauffent donc pas non plus. Une courte charge sur le réseau réveille le chauffage et le solaire. Les appareils qui chauffent d'eux-mêmes dès le premier soleil n'en ont pas besoin.
 - Section dédiée sur `/zeitplan`, **arrêtée par défaut** : interrupteur, puissance de charge (50 W par défaut), durée maximale (4 h par défaut), kickstart après le lever du soleil (0 à 60 min, 60 par défaut, à partir de 7.5.0) et un interrupteur par appareil. Fonctionne aussi planning arrêté.
 - **Début :** quand l'appareil est en protection contre le froid (`is_error` = 1 et pack le plus froid sous 10 °C, comme pour le flocon), au plus tôt après le délai réglé suivant le lever du soleil et seulement jusqu'au coucher. Sans position dans le Shelly, le délai compte à partir de 08:00 (donc 09:00 par défaut), fin à 18:00.

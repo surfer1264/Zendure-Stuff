@@ -68,7 +68,7 @@ Der **[Zeitplan](../zendash_watch_API_ZenSDK/dashboard.md#zeitplan)** ist ein Te
 - **Lade- und Entladefenster** – je Fenster Nulleinspeisung, Entladen mit fester Leistung, Laden aus dem Netz oder gesperrt; außerhalb der Fenster gesperrt oder Nulleinspeisung.
 - **minSoc-Reserve je Monat** – z. B. im Winter mehr Reserve als im Sommer.
 - **Auto-Kalibrierung** – lädt ein Gerät auf 100 %, wenn es zu lange nicht voll war.
-- **Kälte-Weckruf** (experimentell) – lädt ein Gerät im Kälteschutz kurz aus dem Netz, damit es wieder heizt.
+- **Kälte-Weckruf** – lädt ein Gerät im Kälteschutz kurz aus dem Netz, damit es wieder heizt.
 
 Der Zeitplan schreibt nie direkt auf Shellys oder Speicher. Er setzt über das zendash_watch-Script (`kvs_set_api`) dieselben KVS-Werte, die du auch im Dashboard umstellst. Er braucht den Watchdog und schaltet nur überwachte Geräte (`watch: true`).
 

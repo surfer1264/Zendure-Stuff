@@ -68,7 +68,7 @@ The **[schedule](../zendash_watch_API_ZenSDK/dashboard_EN.md#schedule)** is part
 - **Charge and discharge windows** – per window zero feed-in, discharge with fixed power, charge from the grid or blocked; outside the windows blocked or zero feed-in.
 - **minSoc reserve per month** – e.g. more reserve in winter than in summer.
 - **Auto calibration** – charges a device to 100 % if it has not been full for too long.
-- **Cold wake-up** (experimental) – briefly charges a device in cold protection from the grid so it starts heating again.
+- **Cold wake-up** – briefly charges a device in cold protection from the grid so it starts heating again.
 
 The schedule never writes directly to Shellys or batteries. Via the zendash_watch script (`kvs_set_api`) it sets the same KVS values you can change in the dashboard. It needs the watchdog and only switches monitored devices (`watch: true`).
 

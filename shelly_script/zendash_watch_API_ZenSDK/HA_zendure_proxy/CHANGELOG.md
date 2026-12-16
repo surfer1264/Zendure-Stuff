@@ -2,6 +2,11 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 8.1.0.0
+
+- Zeitplan-Seite neu geordnet: eine Zeitleiste für alle Geräte, die beim Blättern stehen bleibt, mit Wochentagen zum Durchsehen; Bereiche und Hilfetexte eingeklappt; Monatsbalken für die Reserve (siehe Changelog Dashboard und Proxy 8.1.0)
+- Kälte-Weckruf: in der Praxis bewährt, nicht mehr als experimentell gekennzeichnet
+
 ## 8.0.3.0
 
 - Dashboard: Leistung je Gerät aus Solar, Akku und Offgrid berechnet statt aus der gemeldeten Hausabgabe; `outputHomePower` steht unter „Technische Details“ (siehe Changelog Dashboard und Proxy 8.0.3)

@@ -130,7 +130,7 @@ Sonnenfenster (ab 8.0.0):
   - Sonnenzeiten aus dem Standort des Shellys, je Datum einmal berechnet.
     Ein bekannter Standort bleibt gemerkt; ohne Standort Ersatzzeiten
     06:00/18:00 (einmal am Tag im Log). Speichern ohne Standort lehnt der
-    Proxy ab. Konzept: konzept_sonnenfenster.md.
+    Proxy ab.
 
 Massgeblich ist die Uhrzeit des Rechners, auf dem der Proxy laeuft.
 Endpunkte (im Proxy verdrahtet): GET /zeitplan (Seite), GET /schedule
@@ -148,7 +148,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "8.0.3"
+VERSION = "8.1.0"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -3078,7 +3078,6 @@ _PAGE = r"""<!DOCTYPE html>
   .title .word{ font-family:'IBM Plex Mono', monospace; font-feature-settings:'ss04' 1; font-weight:600; letter-spacing:.14em; text-transform:uppercase; font-size:1.1rem; }
   .title .word span{ color:var(--teal-text); }
   .title .sub{ font-size:.82rem; color:var(--text-muted); }
-  .section-title{ font-size:.8rem; color:var(--text-muted); letter-spacing:.08em; text-transform:uppercase; margin:1.75rem .25rem .75rem; }
   .card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow); padding:1rem 1.125rem; }
   .row{ display:flex; align-items:center; justify-content:space-between; gap:.75rem; }
   .lbl{ font-size:.95rem; font-weight:600; }
@@ -3100,16 +3099,7 @@ _PAGE = r"""<!DOCTYPE html>
   .tl .seg.fixed{ background:var(--fix); border-left-color:var(--fix-edge); }
   .tl .seg.charge{ background:var(--chg); border-left-color:var(--chg-edge); }
   .tl .seg.locked{ background:transparent; border-left-color:var(--text-muted); }
-  .legend{ display:flex; flex-wrap:wrap; gap:.875rem; font-size:.75rem; color:var(--text-muted); margin-top:.875rem; }
-  .legend span{ display:inline-flex; align-items:center; gap:.35rem; }
-  .legend i{ display:inline-block; width:.9rem; height:.6rem; border-radius:2px; }
-  .legend .zero{ background:var(--win); box-shadow:inset 2px 0 0 var(--win-edge); }
-  .legend .fixed{ background:var(--fix); box-shadow:inset 2px 0 0 var(--fix-edge); }
-  .legend .charge{ background:var(--chg); box-shadow:inset 2px 0 0 var(--chg-edge); }
-  .legend .locked{ background:var(--lock); }
-  .legend[hidden]{ display:none; }
   .st-fix{ color:var(--amber-text); } .st-chg{ color:var(--blue-text); }
-  .legend b{ font-weight:400; }
   .tl .now{ position:absolute; top:-2px; bottom:-2px; width:2px; background:var(--alert-text); }
   .tl.off{ opacity:.35; }
   .ticks{ display:flex; justify-content:space-between; font-size:.68rem; color:var(--text-muted); margin-top:.2rem; }
@@ -3199,9 +3189,84 @@ _PAGE = r"""<!DOCTYPE html>
     background:var(--text); color:var(--bg); border-radius:var(--radius-sm); box-shadow:var(--shadow); padding:.625rem 1rem; font-size:.86rem;
     opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease; }
   .toast.show{ opacity:1; transform:translate(-50%, 0); }
+  /* ---- Klappbloecke, feststehende Zeitleiste, Monatsbalken (ab 8.1.0) ---- */
+  dialog{ width:min(26rem,calc(100% - 32px)); padding:1.25rem; border:1px solid var(--border); border-radius:var(--radius-lg); background:var(--surface); color:var(--text); box-shadow:var(--shadow); }
+  dialog::backdrop{ background:rgba(5,10,20,.55); }
+  dialog h2{ margin:0; font-size:1.1rem; } dialog p{ margin:.5rem 0 1rem; font-size:.92rem; line-height:1.5; } dialog div{ display:flex; justify-content:flex-end; gap:.5rem; }
+  .sec{ margin-top:.875rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow); overflow:hidden; }
+  .secs{ margin-top:1.5rem; }
+  .sec.open{ border-color:var(--teal-text); }
+  .sec.open .sec-h{ background:var(--surface-2); border-bottom:1px solid var(--border); }
+  .sec.open > .card{ padding-top:1rem; }
+  .sec h2{ margin:0; }
+  .sec-h{ display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.75rem; width:100%; min-height:4rem; padding:.7rem 1.125rem; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+  .sec-h:focus-visible{ outline-offset:-3px; }
+  .sec-h b{ display:block; font-size:1rem; font-weight:600; }
+  .sec-h span span{ display:block; margin-top:.1rem; font-size:.82rem; line-height:1.4; color:var(--text-muted); }
+  .sec-h span span:empty{ display:none; }
+  .sec-h i{ font-style:normal; font-size:1.3rem; color:var(--text-muted); transition:transform .15s ease; }
+  .sec-h[aria-expanded="true"] i{ transform:rotate(90deg); }
+  .sec > .card{ border:0; border-radius:0; box-shadow:none; background:none; padding:.25rem 1.125rem 1.25rem; }
+  .sec > .card[hidden]{ display:none; }
+  /* Bleibt beim Blaettern stehen; .frei (fitToday) nimmt das zurueck, wenn sonst zu wenig Platz bleibt */
+  #today{ position:sticky; top:env(safe-area-inset-top, 0px); z-index:20; margin-top:.875rem; padding-bottom:.75rem; border-radius:var(--radius-lg) var(--radius-lg) 0 0; box-shadow:none; background:var(--surface); }
+  #today.frei{ position:static; }
+  #below{ margin-top:0; border-top:0; border-radius:0 0 var(--radius-lg) var(--radius-lg); }
+  .today-h{ font-size:.95rem; font-weight:600; color:var(--text-muted); } .today-s{ font-size:1.2rem; font-weight:700; line-height:1.25; }
+  #one .tl{ height:2.25rem; margin-top:.6rem; } #one .ticks{ font-size:.75rem; }
+  .wd{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.25rem; margin-top:.6rem; }
+  .wd button{ position:relative; min-height:var(--tap); padding:0; border:1px solid var(--border); border-radius:.5rem; background:none; color:inherit; font:inherit; font-size:.92rem; font-weight:600; cursor:pointer; }
+  .wd button[aria-pressed="true"]{ background:var(--teal-text); border-color:var(--teal-text); color:var(--surface); }
+  .wd button.td::after{ content:''; position:absolute; left:50%; bottom:.3rem; width:1rem; height:3px; margin-left:-.5rem; border-radius:2px; background:currentColor; }
+  .dl{ list-style:none; margin:0; padding:0; font-size:.88rem; }
+  #below .dev-head > div{ min-width:0; overflow-wrap:anywhere; } .follow{ flex:0 1 auto; text-align:right; } .follow .sw-btn{ flex:none; }
+  @media (min-width:26rem){ .follow{ white-space:nowrap; } }
+  .btns{ flex-wrap:wrap; }
+  .dl[hidden]{ display:none; } .dl.off{ opacity:.5; }
+  .dl li{ display:grid; grid-template-columns:.8rem 6.6rem minmax(0,1fr); gap:.5rem; align-items:center; padding:.22rem 0; }
+  .dl li > span{ min-width:0; hyphens:auto; overflow-wrap:anywhere; } .dl .num{ white-space:nowrap; }
+  @media (max-width:26rem){ .dl li{ grid-template-columns:.8rem 6.1rem minmax(0,1fr); gap:.4rem; } }
+  .dl li.cur{ font-weight:700; }
+  .dl .tl{ width:.8rem; height:.8rem; min-height:0; margin:0; border-radius:.2rem; overflow:hidden; }
+  .dl .seg{ left:0; width:100%; }
+  #devices{ margin-top:.75rem; border-top:1px solid var(--border); padding-top:.75rem; }
+  .dl[hidden] + #devices{ margin-top:0; border-top:0; padding-top:0; }
+  #devices .dev + .dev{ margin-top:.6rem; padding-top:.6rem; }
+  .msb{ display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:.25rem; align-items:end; margin-top:1rem; }
+  .msb.off{ opacity:.5; }
+  .msb div{ display:flex; flex-direction:column; justify-content:flex-end; align-items:stretch; text-align:center; cursor:pointer; }
+  .msb b{ font-size:.8rem; font-weight:600; line-height:1.3; }
+  .msb i{ display:block; min-height:1px; border-radius:.2rem .2rem 0 0; background:var(--teal-text); opacity:.38; transition:height .15s ease; }
+  .msb .cur i{ opacity:1; }
+  .msb span{ padding-top:.2rem; border-top:1px solid var(--text-muted); font-size:.75rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; }
+  .msb u{ text-decoration:none; } @media (max-width:32rem){ .msb u{ display:none; } }
+  .msb .cur span{ color:var(--text); font-weight:700; }
+  .help{ margin-top:1rem; border:1px solid var(--border); border-radius:var(--radius-md); background:var(--surface-2); }
+  .help summary{ display:flex; align-items:center; justify-content:space-between; min-height:var(--tap); padding:0 .9rem; font-size:.88rem; font-weight:600; cursor:pointer; list-style:none; }
+  .help summary::-webkit-details-marker{ display:none; }
+  .help summary::after{ content:'›'; font-size:1.2rem; color:var(--text-muted); transition:transform .15s ease; }
+  .help[open] summary::after{ transform:rotate(90deg); }
+  .help .note{ margin:0; padding:0 .9rem .8rem; font-size:.84rem; line-height:1.5; }
+  /* Einstellungen einheitlich: Beschriftung links, Eingabe rechts am Rand */
+  .cb-opts .power{ position:relative; justify-content:space-between; gap:.75rem; min-height:var(--tap); margin-top:.5rem; }
+  .cb-opts .power label{ flex:1 1 0; min-width:0; white-space:normal; font-size:.9rem; line-height:1.35; color:var(--text); text-align:left; }
+  .cb-opts .power input.cb-time{ flex:0 0 8.5rem; width:8.5rem; margin:0; text-align:left; }
+  .cb-opts .power input[type="number"]{ padding-right:2.8rem; -moz-appearance:textfield; appearance:textfield; }
+  .cb-opts .power input::-webkit-inner-spin-button{ display:none; }
+  .cb-opts .power .unit{ position:absolute; right:.75rem; pointer-events:none; }
+  .cb-chk{ flex-direction:row-reverse; justify-content:space-between; margin-top:.5rem; }
+  #ckOpts .power input{ flex:0 0 8.5rem; width:8.5rem; } #ckOpts .power .unit{ width:auto; }
+  #cbDevs, #ckDevs{ margin-top:.875rem; padding-top:.875rem; border-top:1px solid var(--border); }
+  @media (max-width:32rem){
+    #cbDevs .dev-head{ display:grid; grid-template-columns:minmax(0,1fr) auto; }
+    #cbDevs .cb-ctl{ display:contents; }
+    #cbDevs .cb-ctl select{ grid-column:1 / -1; grid-row:2; width:100%; }
+  }
+  @media (prefers-reduced-motion:reduce){ .sec-h i, .help summary::after, .msb i{ transition:none; } }
 </style>
 </head>
 <body>
+<dialog id="ask" aria-labelledby="askH" aria-describedby="askP"><h2 id="askH"></h2><p id="askP"></p><div><button type="button" class="btn" id="askNo" data-t="cancel"></button><button type="button" class="btn ok" id="askOk" data-t="askOk"></button></div></dialog>
 <div class="app"><div class="shell">
   <header>
     <a class="back" href="./" id="back">←</a>
@@ -3210,7 +3275,7 @@ _PAGE = r"""<!DOCTYPE html>
 
   <div class="card">
     <div class="row">
-      <span><span class="lbl" id="planLbl" data-t="active"></span><span class="hint" data-t="activeHint"></span></span>
+      <span><span class="lbl" id="planLbl" data-t="active"></span></span>
       <button type="button" class="sw-btn" id="planSw" role="switch" aria-checked="false" aria-labelledby="planLbl"></button>
     </div>
     <div class="banner warn" id="errBanner" hidden></div>
@@ -3218,12 +3283,15 @@ _PAGE = r"""<!DOCTYPE html>
     <div class="banner" id="fixBanner" hidden></div>
   </div>
 
-  <h2 class="section-title" data-t="today"></h2>
-  <div class="card"><div id="devices"></div>
-    <div class="legend" id="legend" aria-hidden="true"><span><i class="zero"></i><b data-t="lgZero"></b></span><span><i class="fixed"></i><b data-t="lgFixed"></b></span><span><i class="charge"></i><b data-t="lgCharge"></b></span><span><i class="locked"></i><b data-t="lgLocked"></b></span></div></div>
+  <div class="card" id="today"><h2 class="today-h" id="dayName"></h2><div class="today-s" id="sumToday" aria-live="polite"></div>
+    <div class="wd" id="wd" role="group"></div>
+    <div id="one"></div></div>
+  <div class="card" id="below"><ul class="dl" id="dayList"></ul>
+    <div id="devices"></div></div>
 
-  <h2 class="section-title" data-t="windows"></h2>
-  <div class="card">
+  <div class="secs">
+  <section class="sec" id="sec-win"><h2><button type="button" class="sec-h" data-sec="win" aria-expanded="false"><span><b data-t="windows"></b><span id="sum-win"></span></span><i aria-hidden="true">›</i></button></h2>
+  <div class="card" data-body hidden>
     <span class="sublbl" id="kindLbl" data-t="kindLbl"></span>
     <div class="seg-sw two" role="radiogroup" aria-labelledby="kindLbl" id="kindSw"><button type="button" role="radio" data-kind="fix" data-out="zero" data-t="kindFix"></button><button type="button" role="radio" data-kind="sun" data-out="zero" data-t="kindSun"></button></div>
     <div class="note" id="kindNote" hidden></div>
@@ -3231,24 +3299,24 @@ _PAGE = r"""<!DOCTYPE html>
     <button type="button" class="btn add" id="addWin" data-t="add"></button>
     <span class="sublbl" id="outLbl" data-t="outLbl"></span>
     <div class="seg-sw two" role="radiogroup" aria-labelledby="outLbl" id="outSw"><button type="button" role="radio" data-out="locked" data-t="outLocked"></button><button type="button" role="radio" data-out="zero" data-t="outZero"></button></div>
-    <div class="note" data-t="outNote"></div>
-  </div>
-
-  <h2 class="section-title" data-t="msTitle"></h2>
-  <div class="card" id="msCard">
+    <details class="help"><summary data-t="help"></summary><p class="note" data-t="outNote"></p></details>
+  </div></section>
+  <section class="sec" id="sec-ms"><h2><button type="button" class="sec-h" data-sec="ms" aria-expanded="false"><span><b data-t="msTitle"></b><span id="sum-ms"></span></span><i aria-hidden="true">›</i></button></h2>
+  <div class="card" data-body hidden id="msCard">
     <div class="row">
-      <span><span class="lbl" id="msLbl" data-t="msActive"></span><span class="hint" data-t="msHint"></span></span>
+      <span><span class="lbl" id="msLbl" data-t="msActive"></span></span>
       <button type="button" class="sw-btn" id="msSw" role="switch" aria-checked="false" aria-labelledby="msLbl"></button>
     </div>
     <div class="dev-state" id="msState"></div>
+    <div class="msb" id="msBars" aria-hidden="true"></div>
     <div class="ms-grid num" id="msGrid"></div>
     <div class="err" id="msErr"></div>
-    <div class="note" id="msNote"></div>
-  </div>
-  <h2 class="section-title" data-t="cbTitle"></h2>
-  <div class="card" id="cbCard">
+    <details class="help"><summary data-t="help"></summary><p class="note" data-t="msHint"></p><p class="note" id="msNote"></p></details>
+  </div></section>
+  <section class="sec" id="sec-cb"><h2><button type="button" class="sec-h" data-sec="cb" aria-expanded="false"><span><b data-t="cbTitle"></b><span id="sum-cb"></span></span><i aria-hidden="true">›</i></button></h2>
+  <div class="card" data-body hidden id="cbCard">
     <div class="row">
-      <span><span class="lbl" id="cbLbl" data-t="cbActive"></span><span class="hint" data-t="cbHint"></span></span>
+      <span><span class="lbl" id="cbLbl" data-t="cbActive"></span></span>
       <button type="button" class="sw-btn" id="cbSw" role="switch" aria-checked="false" aria-labelledby="cbLbl"></button>
     </div>
     <div class="cb-opts" id="cbOpts">
@@ -3260,12 +3328,12 @@ _PAGE = r"""<!DOCTYPE html>
     </div>
     <div id="cbDevs"></div>
     <div class="err" id="cbErr"></div>
-    <div class="note" data-t="cbNote"></div>
-  </div>
-  <h2 class="section-title" data-t="ckTitle"></h2>
-  <div class="card" id="ckCard">
+    <details class="help"><summary data-t="help"></summary><p class="note" data-t="cbHint"></p><p class="note" data-t="cbNote"></p></details>
+  </div></section>
+  <section class="sec" id="sec-ck"><h2><button type="button" class="sec-h" data-sec="ck" aria-expanded="false"><span><b data-t="ckTitle"></b><span id="sum-ck"></span></span><i aria-hidden="true">›</i></button></h2>
+  <div class="card" data-body hidden id="ckCard">
     <div class="row">
-      <span><span class="lbl" id="ckLbl" data-t="ckActive"></span><span class="hint" data-t="ckHint"></span></span>
+      <span><span class="lbl" id="ckLbl" data-t="ckActive"></span></span>
       <button type="button" class="sw-btn" id="ckSw" role="switch" aria-checked="false" aria-labelledby="ckLbl"></button>
     </div>
     <div class="cb-opts" id="ckOpts">
@@ -3275,10 +3343,11 @@ _PAGE = r"""<!DOCTYPE html>
     </div>
     <div id="ckDevs"></div>
     <div class="err" id="ckErr"></div>
-    <div class="note" data-t="ckNote"></div>
+    <details class="help"><summary data-t="help"></summary><p class="note" data-t="ckHint"></p><p class="note" data-t="ckNote"></p></details>
+  </div></section>
+  <section class="sec" id="sec-how"><h2><button type="button" class="sec-h" data-sec="how" aria-expanded="false"><span><b data-t="how"></b><span id="sum-how"></span></span><i aria-hidden="true">›</i></button></h2>
+  <div class="card" data-body hidden><p class="note" data-t="activeHint" style="margin:0 0 .75rem"></p><ul class="rules" id="rules"></ul></div></section>
   </div>
-  <h2 class="section-title" data-t="how"></h2>
-  <div class="card"><ul class="rules" id="rules"></ul></div>
 
   <div class="foot" id="foot"></div>
   <div class="savebar" id="saveBar" hidden><button type="button" class="btn ok" id="saveBtn" data-t="save"></button></div>
@@ -3300,14 +3369,14 @@ _PAGE = r"""<!DOCTYPE html>
       chgNote:'Leistung je Gerät, {a} W bis Max. Leer lassen: Max (maxInputPower). Ein Gerät mit kleinerem Maximum lädt mit seinem Maximum.',
       errChg:'Ladeleistung zwischen {a} und {b} W angeben oder leer lassen.',
       stCharge:'Plan · lädt {w}', stChargeSoc:'Plan · lädt bis {s} %, längstens {w}',
-      lgZero:'Nulleinspeisung', lgFixed:'fix', lgCharge:'Laden', lgLocked:'gesperrt', pOff:'aus',
+      lgZero:'Nulleinspeisung', lgLocked:'gesperrt', pOff:'aus',
       errPow:'Leistung zwischen {a} und {b} W angeben.', errPowMin:'Leistung ab {a} W angeben (ganze Watt).', errOverlap:'Überschneidet sich mit {w}.',
       fixInfo:'Die Fix-Leistung gilt für alle Geräte, die entladen dürfen. Ist „Laden erlaubt“ an und gibt es Überschuss, lädt ein Gerät per AC und liefert in der Zeit keinen Fix-Anteil.',
       fixHand:'Fix-Leistung von Hand auf {v} gestellt (Plan: {p}) – gilt bis zum nächsten Wechsel.',
-      today:'Heute', windows:'Fenster', how:'So arbeitet der Plan', add:'+ Fenster hinzufügen', save:'Plan speichern',
+      windows:'Fenster', how:'So arbeitet der Plan', add:'+ Fenster hinzufügen', save:'Plan speichern',
       empty:'Noch kein Fenster. Ohne Fenster tut der Plan nichts.', from:'Von', to:'Bis', cancel:'Abbrechen', del:'Löschen', ok:'Übernehmen',
       daily:'täglich', wd:'Mo–Fr', we:'Sa, So', night:'über Mitternacht', nightNote:'Geht über Mitternacht und zählt zum Starttag.',
-      days:['Mo','Di','Mi','Do','Fr','Sa','So'], daysAria:'Wochentage', follows:'folgt', followsAria:'{d} folgt dem Plan',
+      days:['Mo','Di','Mi','Do','Fr','Sa','So'], daysAria:'Wochentage', follows:'folgt Plan', followsAria:'{d} folgt dem Plan',
       errTime:'Gib Start- und Endzeit ein.', errSame:'Start und Ende sind gleich. Wähle eine andere Endzeit.', errDays:'Wähle mindestens einen Wochentag.',
       stOff:'Zeitplan aus', stEmpty:'Kein Fenster angelegt', stExcluded:'Folgt dem Plan nicht', stUnknown:'Plan · greift ab {w}',
       stFree:'Plan · {m} {w}', stLocked:'Plan · gesperrt {w}', stManual:'Plan · pausiert {w} (manuelles Laden)', stFull:'Plan · pausiert {w} (Akku voll)',
@@ -3339,14 +3408,14 @@ _PAGE = r"""<!DOCTYPE html>
       chgNote:'Power per device, {a} W up to max. Leave empty: max (maxInputPower). A device with a lower maximum charges at its maximum.',
       errChg:'Enter a charging power between {a} and {b} W or leave it empty.',
       stCharge:'Schedule · charging {w}', stChargeSoc:'Schedule · charging to {s} %, at most {w}',
-      lgZero:'zero feed-in', lgFixed:'fixed', lgCharge:'charge', lgLocked:'blocked', pOff:'off',
+      lgZero:'zero feed-in', lgLocked:'blocked', pOff:'off',
       errPow:'Enter a power between {a} and {b} W.', errPowMin:'Enter a power of at least {a} W (whole watts).', errOverlap:'Overlaps with {w}.',
       fixInfo:'The fixed power applies to all devices allowed to discharge. If “Charging allowed” is on and there is surplus, a device charges via AC and delivers no fixed share during that time.',
       fixHand:'Fixed power set to {v} by hand (schedule: {p}) – stays until the next change.',
-      today:'Today', windows:'Windows', how:'How the schedule works', add:'+ Add window', save:'Save schedule',
+      windows:'Windows', how:'How the schedule works', add:'+ Add window', save:'Save schedule',
       empty:'No window yet. Without a window the schedule does nothing.', from:'From', to:'To', cancel:'Cancel', del:'Delete', ok:'Apply',
       daily:'daily', wd:'Mon–Fri', we:'Sat, Sun', night:'past midnight', nightNote:'Runs past midnight and counts for the start day.',
-      days:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], daysAria:'Weekdays', follows:'follows', followsAria:'{d} follows the schedule',
+      days:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], daysAria:'Weekdays', follows:'follows plan', followsAria:'{d} follows the schedule',
       errTime:'Enter a start and end time.', errSame:'Start and end are the same. Pick another end time.', errDays:'Pick at least one weekday.',
       stOff:'Schedule off', stEmpty:'No window yet', stExcluded:'Doesn’t follow the schedule', stUnknown:'Schedule · takes over {w}',
       stFree:'Schedule · {m} {w}', stLocked:'Schedule · blocked {w}', stManual:'Schedule · paused {w} (manual charging)', stFull:'Schedule · paused {w} (battery full)',
@@ -3378,14 +3447,14 @@ _PAGE = r"""<!DOCTYPE html>
       chgNote:'Puissance par appareil, de {a} W au max. Laisser vide : max (maxInputPower). Un appareil au maximum plus bas charge à son maximum.',
       errChg:'Indique une puissance de charge entre {a} et {b} W ou laisse vide.',
       stCharge:'Planning · charge {w}', stChargeSoc:'Planning · charge jusqu’à {s} %, au plus {w}',
-      lgZero:'injection zéro', lgFixed:'fixe', lgCharge:'charge', lgLocked:'bloqué', pOff:'arrêt',
+      lgZero:'injection zéro', lgLocked:'bloqué', pOff:'arrêt',
       errPow:'Indique une puissance entre {a} et {b} W.', errPowMin:'Indique une puissance d’au moins {a} W (watts entiers).', errOverlap:'Chevauche {w}.',
       fixInfo:'La puissance fixe vaut pour tous les appareils autorisés à décharger. Si « Charge autorisée » est actif et qu’il y a un surplus, un appareil charge en AC et ne fournit pas de part fixe pendant ce temps.',
       fixHand:'Puissance fixe réglée à la main sur {v} (planning : {p}) – reste jusqu’au prochain changement.',
-      today:'Aujourd’hui', windows:'Plages', how:'Fonctionnement du planning', add:'+ Ajouter une plage', save:'Enregistrer le planning',
+      windows:'Plages', how:'Fonctionnement du planning', add:'+ Ajouter une plage', save:'Enregistrer le planning',
       empty:'Aucune plage. Sans plage, le planning ne fait rien.', from:'De', to:'À', cancel:'Annuler', del:'Supprimer', ok:'Appliquer',
       daily:'tous les jours', wd:'lun–ven', we:'sam, dim', night:'après minuit', nightNote:'Dépasse minuit et compte pour le jour de début.',
-      days:['lun','mar','mer','jeu','ven','sam','dim'], daysAria:'Jours de la semaine', follows:'suit', followsAria:'{d} suit le planning',
+      days:['lun','mar','mer','jeu','ven','sam','dim'], daysAria:'Jours de la semaine', follows:'suit le planning', followsAria:'{d} suit le planning',
       errTime:'Saisis une heure de début et de fin.', errSame:'Début et fin sont identiques. Choisis une autre heure de fin.', errDays:'Choisis au moins un jour.',
       stOff:'Planning arrêté', stEmpty:'Aucune plage', stExcluded:'Ne suit pas le planning', stUnknown:'Planning · actif {w}',
       stFree:'Planning · {m} {w}', stLocked:'Planning · bloqué {w}', stManual:'Planning · en pause {w} (charge manuelle)', stFull:'Planning · en pause {w} (batterie pleine)',
@@ -3475,37 +3544,37 @@ _PAGE = r"""<!DOCTYPE html>
       cbNote:'La charge se fait à pleine puissance (maxInputPower) jusqu’à ce que zendash s’arrête à 100 %. Pendant le calibrage, le planning, les plages de charge et le plan de décharge ne commutent pas l’appareil – ensuite le planning s’applique à nouveau aussitôt. Le décompte part de la dernière vraie charge complète, solaire compris. Pour annuler : arrêter la « Charge manuelle » dans le tableau de bord, nouvel essai le lendemain. Après 12 heures sans 100 %, le proxy annule. Si une charge manuelle est en cours, le calibrage attend qu’elle se termine. Conditions : watchdog actif, appareil surveillé (watch: true), limite de charge 100 %. Au coucher du soleil, la batterie est en général la plus pleine après une journée ensoleillée et demande le moins d’électricité du réseau – en revanche, l’appareil ne se décharge pas le soir tant qu’il calibre. Chaque étape figure dans le journal du proxy.' }
   };
   var TK = {
-    de: { ckTitle:'Kälte-Weckruf (experimentell)', ckActive:'Kälte-Weckruf aktiv',
+    de: { ckTitle:'Kälte-Weckruf', ckActive:'Kälte-Weckruf aktiv',
       ckHint:'Für Geräte wie den SolarFlow 2400 Pro, die im Kälteschutz keinen Solarstrom annehmen und deshalb nicht heizen. Ein kurzes Laden aus dem Netz weckt Heizung und Solar.',
       ckPow:'Ladeleistung', ckHrs:'Höchstens', ckSun:'Kickstart nach Sonnenaufgang', ckOnAria:'Kälte-Weckruf für {d}', ckOff:'Aus', ckOk:'bereit – kein Kälteschutz{t}', ckTemp:' (kühlstes Akkupack {v} °C)',
       ckRun:'Kälte-Weckruf läuft (seit {t}{s})', ckSoc:', kühlstes Akkupack {v} °C', ckCold:'Kältewarnung', ckOld:'nicht möglich: braucht zendash 4.8.0 oder neuer',
       ckW_early:'Kickstart ab {f} ({o} min nach Sonnenaufgang)', ckW_late:'heute kein Kickstart mehr (nach Sonnenuntergang)', ckW_busy:'wartet – Gerät lädt schon', ckW_full:'kein Kickstart – Akku voll',
       ckW_pause:'zweiter Weckruf frühestens 30 min nach dem ersten', ckW_max:'heute schon {n}-mal gelaufen', ckW_block:'heute beendet – nächster Kickstart morgen', ckW_nowatch:'nicht möglich: Watchdog aus oder Gerät nicht überwacht (watch: true)', ckW_nopower:'nicht möglich: maxInputPower unbekannt',
       ckErrPow:'Ladeleistung: ganze Watt ab {a}.', ckErrHrs:'Höchstdauer: 1 bis 8 Stunden.', ckErrSun:'Kickstart nach Sonnenaufgang: 0 bis 60 Minuten.', stCold:'Kälte-Weckruf läuft – Pläne pausiert',
-      ckNote:'Experimentell: an einem echten Gerät bei Frost noch nicht getestet, bitte am Anfang beobachten. Kickstart, wenn ein Gerät im Kälteschutz ist (es meldet einen Fehler und das kühlste Akkupack liegt unter 10 °C), frühestens zur eingestellten Zeit nach Sonnenaufgang (ohne Standort im Shelly: nach 08:00) und nur bis Sonnenuntergang. Endet, wenn Fehler und Heizung 2 min lang aus sind, spätestens nach der Höchstdauer. Höchstens zweimal am Tag je Gerät. Solange er läuft, schaltet kein Plan das Gerät, und es speist nichts ins Haus ein. Reicht die Sonne nicht, kommt der Strom bis zur eingestellten Leistung aus dem Netz. Bei vollem Akku kein Kickstart. Abbrechen: im Dashboard „Manuelles Laden“ beenden. Voraussetzung: zendash 4.8.0, Watchdog an, Gerät überwacht (watch: true). Jeder Schritt steht im Proxy-Log.' },
-    en: { ckTitle:'Cold wake-up (experimental)', ckActive:'Cold wake-up active',
+      ckNote:'Kickstart, wenn ein Gerät im Kälteschutz ist (es meldet einen Fehler und das kühlste Akkupack liegt unter 10 °C), frühestens zur eingestellten Zeit nach Sonnenaufgang (ohne Standort im Shelly: nach 08:00) und nur bis Sonnenuntergang. Endet, wenn Fehler und Heizung 2 min lang aus sind, spätestens nach der Höchstdauer. Höchstens zweimal am Tag je Gerät. Solange er läuft, schaltet kein Plan das Gerät, und es speist nichts ins Haus ein. Reicht die Sonne nicht, kommt der Strom bis zur eingestellten Leistung aus dem Netz. Bei vollem Akku kein Kickstart. Abbrechen: im Dashboard „Manuelles Laden“ beenden. Voraussetzung: zendash 4.8.0, Watchdog an, Gerät überwacht (watch: true). Jeder Schritt steht im Proxy-Log.' },
+    en: { ckTitle:'Cold wake-up', ckActive:'Cold wake-up active',
       ckHint:'For devices like the SolarFlow 2400 Pro that accept no solar power in cold protection and therefore don’t heat. A short charge from the grid wakes heater and solar.',
       ckPow:'Charging power', ckHrs:'At most', ckSun:'Kickstart after sunrise', ckOnAria:'Cold wake-up for {d}', ckOff:'Off', ckOk:'ready – no cold protection{t}', ckTemp:' (coolest battery pack {v} °C)',
       ckRun:'Cold wake-up running (since {t}{s})', ckSoc:', coolest battery pack {v} °C', ckCold:'Cold warning', ckOld:'not possible: needs zendash 4.8.0 or newer',
       ckW_early:'kickstart from {f} ({o} min after sunrise)', ckW_late:'no kickstart any more today (after sunset)', ckW_busy:'waiting – device is already charging', ckW_full:'no kickstart – battery full',
       ckW_pause:'second wake-up at the earliest 30 min after the first', ckW_max:'already ran {n} times today', ckW_block:'stopped today – next kickstart tomorrow', ckW_nowatch:'not possible: watchdog off or device not monitored (watch: true)', ckW_nopower:'not possible: maxInputPower unknown',
       ckErrPow:'Charging power: whole watts from {a}.', ckErrHrs:'Maximum duration: 1 to 8 hours.', ckErrSun:'Kickstart after sunrise: 0 to 60 minutes.', stCold:'Cold wake-up running – schedules paused',
-      ckNote:'Experimental: not yet tested on a real device in frost, please keep an eye on it at first. Kickstart when a device is in cold protection (it reports an error and the coolest battery pack is below 10 °C), at the earliest the set time after sunrise (without a location in the Shelly: after 08:00) and only until sunset. Ends when error and heater have been off for 2 min, at the latest after the maximum duration. At most twice a day per device. While it runs, no schedule switches the device and it feeds nothing into the house. If there isn’t enough sun, power up to the set value comes from the grid. No kickstart with a full battery. To cancel: stop “Manual charging” in the dashboard. Requires: zendash 4.8.0, watchdog on, device monitored (watch: true). Every step is in the proxy log.' },
-    fr: { ckTitle:'Réveil par grand froid (expérimental)', ckActive:'Réveil par grand froid actif',
+      ckNote:'Kickstart when a device is in cold protection (it reports an error and the coolest battery pack is below 10 °C), at the earliest the set time after sunrise (without a location in the Shelly: after 08:00) and only until sunset. Ends when error and heater have been off for 2 min, at the latest after the maximum duration. At most twice a day per device. While it runs, no schedule switches the device and it feeds nothing into the house. If there isn’t enough sun, power up to the set value comes from the grid. No kickstart with a full battery. To cancel: stop “Manual charging” in the dashboard. Requires: zendash 4.8.0, watchdog on, device monitored (watch: true). Every step is in the proxy log.' },
+    fr: { ckTitle:'Réveil par grand froid', ckActive:'Réveil par grand froid actif',
       ckHint:'Pour les appareils comme le SolarFlow 2400 Pro qui n’acceptent pas de solaire en protection contre le froid et ne chauffent donc pas. Une courte charge sur le réseau réveille le chauffage et le solaire.',
       ckPow:'Puissance de charge', ckHrs:'Au plus', ckSun:'Kickstart après le lever du soleil', ckOnAria:'Réveil par grand froid pour {d}', ckOff:'Arrêt', ckOk:'prêt – pas de protection contre le froid{t}', ckTemp:' (pack le plus froid {v} °C)',
       ckRun:'Réveil par grand froid en cours (depuis {t}{s})', ckSoc:', pack le plus froid {v} °C', ckCold:'Alerte de froid', ckOld:'impossible\u00a0: nécessite zendash 4.8.0 ou plus récent',
       ckW_early:'kickstart à partir de {f} ({o} min après le lever du soleil)', ckW_late:'plus de kickstart aujourd’hui (après le coucher du soleil)', ckW_busy:'en attente – l’appareil charge déjà', ckW_full:'pas de kickstart – batterie pleine',
       ckW_pause:'deuxième réveil au plus tôt 30 min après le premier', ckW_max:'déjà exécuté {n} fois aujourd’hui', ckW_block:'arrêté aujourd’hui – prochain kickstart demain', ckW_nowatch:'impossible\u00a0: watchdog arrêté ou appareil non surveillé (watch: true)', ckW_nopower:'impossible\u00a0: maxInputPower inconnu',
       ckErrPow:'Puissance de charge\u00a0: watts entiers à partir de {a}.', ckErrHrs:'Durée maximale\u00a0: 1 à 8 heures.', ckErrSun:'Kickstart après le lever du soleil\u00a0: 0 à 60 minutes.', stCold:'Réveil par grand froid en cours – plannings en pause',
-      ckNote:'Expérimental : pas encore testé sur un appareil réel par temps de gel, à surveiller au début. Kickstart quand un appareil est en protection contre le froid (il signale une erreur et le pack le plus froid est sous 10 °C), au plus tôt après le délai réglé suivant le lever du soleil (sans position dans le Shelly\u00a0: après 08:00) et seulement jusqu’au coucher. S’arrête quand l’erreur et le chauffage sont absents depuis 2 min, au plus tard après la durée maximale. Au plus deux fois par jour et par appareil. Pendant ce temps, aucun planning ne commute l’appareil et il n’injecte rien dans la maison. Si le soleil ne suffit pas, le courant vient du réseau jusqu’à la puissance réglée. Pas de kickstart si la batterie est pleine. Pour annuler\u00a0: arrêter la «\u00a0Charge manuelle\u00a0» dans le tableau de bord. Conditions\u00a0: zendash 4.8.0, watchdog actif, appareil surveillé (watch: true). Chaque étape figure dans le journal du proxy.' }
+      ckNote:'Kickstart quand un appareil est en protection contre le froid (il signale une erreur et le pack le plus froid est sous 10 °C), au plus tôt après le délai réglé suivant le lever du soleil (sans position dans le Shelly\u00a0: après 08:00) et seulement jusqu’au coucher. S’arrête quand l’erreur et le chauffage sont absents depuis 2 min, au plus tard après la durée maximale. Au plus deux fois par jour et par appareil. Pendant ce temps, aucun planning ne commute l’appareil et il n’injecte rien dans la maison. Si le soleil ne suffit pas, le courant vient du réseau jusqu’à la puissance réglée. Pas de kickstart si la batterie est pleine. Pour annuler\u00a0: arrêter la «\u00a0Charge manuelle\u00a0» dans le tableau de bord. Conditions\u00a0: zendash 4.8.0, watchdog actif, appareil surveillé (watch: true). Chaque étape figure dans le journal du proxy.' }
   };
   Object.keys(TK).forEach(function(l){ Object.keys(TK[l]).forEach(function(k){ T[l][k] = TK[l][k]; }); });
   Object.keys(TC).forEach(function(l){ Object.keys(TC[l]).forEach(function(k){ T[l][k] = TC[l][k]; }); });
   Object.keys(TM).forEach(function(l){ Object.keys(TM[l]).forEach(function(k){ T[l][k] = TM[l][k]; }); });
   // Sonnenfenster (ab 8.0.0)
   var TS = {
-    de: { kindLbl:'Zeiten', kindFix:'Feste Uhrzeiten', kindSun:'Sonnenzeit',
+    de: { kindLbl:'Wonach richten sich die Fenster?', kindFix:'Feste Uhrzeiten', kindSun:'Sonnenzeit',
       kindNoteSun:'Ein Fenster, das zu Sonnenaufgang oder Sonnenuntergang beginnt oder endet, wahlweise mit Versatz bis ±60 min. Heute: Aufgang {r}, Untergang {s}.',
       sunFbNote:'Kein Standort im Shelly – es gelten Ersatzzeiten: Aufgang {r}, Untergang {s}.',
       kindConfirm:'Die bisherigen Zeitfenster werden gelöscht. Weiter?',
@@ -3515,7 +3584,7 @@ _PAGE = r"""<!DOCTYPE html>
       errOff:'Versatz von −60 bis +60 Minuten angeben.',
       errSunLocked:'„Gesperrt“ bewirkt nichts, wenn außerhalb der Fenster ebenfalls gesperrt ist.',
       ruleSun:'Mit <b>Sonnenzeit</b> gibt es genau ein Fenster, das zu Sonnenaufgang oder Sonnenuntergang beginnt oder endet (Standort des Shellys, Versatz bis ±60 min). Es wandert mit dem Sonnenstand, außerhalb gilt die Einstellung unter der Fensterliste. Am Folgetag endet es nur, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft, sonst am selben Tag. Liegt der Start an einem Tag nicht vor dem Ende (z. B. Sonnenuntergang nach 22:00), gibt es an diesem Tag kein Fenster; die Fensterliste zeigt, an wie vielen Tagen im Jahr das vorkommt. Ist der Standort zeitweise nicht abrufbar, gilt der zuletzt bekannte; ohne Standort gelten 06:00 und 18:00.' },
-    en: { kindLbl:'Times', kindFix:'Fixed times', kindSun:'Sun times',
+    en: { kindLbl:'What do the windows follow?', kindFix:'Fixed times', kindSun:'Sun times',
       kindNoteSun:'One window that starts or ends at sunrise or sunset, optionally shifted by up to ±60 min. Today: sunrise {r}, sunset {s}.',
       sunFbNote:'No location in the Shelly – substitute times apply: sunrise {r}, sunset {s}.',
       kindConfirm:'The existing windows will be deleted. Continue?',
@@ -3525,7 +3594,7 @@ _PAGE = r"""<!DOCTYPE html>
       errOff:'Enter an offset from −60 to +60 minutes.',
       errSunLocked:'“Blocked” has no effect if outside the windows is blocked as well.',
       ruleSun:'With <b>sun times</b> there is exactly one window that starts or ends at sunrise or sunset (the Shelly’s location, offset up to ±60 min). It moves with the sun; outside it, the setting below the window list applies. It only ends the next day if it runs from sunset (or from 12:00) until sunrise (or until 12:00), otherwise it ends the same day. If the start is not before the end on a given day (e.g. sunset after 22:00), there is no window that day; the window list shows how many days a year that happens. If the location can’t be read for a while, the last known one is used; without a location 06:00 and 18:00 apply.' },
-    fr: { kindLbl:'Horaires', kindFix:'Heures fixes', kindSun:'Heure solaire',
+    fr: { kindLbl:'Sur quoi se basent les plages ?', kindFix:'Heures fixes', kindSun:'Heure solaire',
       kindNoteSun:'Une plage qui commence ou se termine au lever ou au coucher du soleil, avec un décalage facultatif jusqu’à ±60 min. Aujourd’hui : lever {r}, coucher {s}.',
       sunFbNote:'Pas de position dans le Shelly – horaires de remplacement : lever {r}, coucher {s}.',
       kindConfirm:'Les plages existantes seront supprimées. Continuer ?',
@@ -3537,6 +3606,28 @@ _PAGE = r"""<!DOCTYPE html>
       ruleSun:'Avec l’<b>heure solaire</b>, il y a exactement une plage qui commence ou se termine au lever ou au coucher du soleil (position du Shelly, décalage jusqu’à ±60 min). Elle suit le soleil ; en dehors, le réglage sous la liste des plages s’applique. Elle ne se termine le lendemain que si elle va du coucher (ou de 12:00) jusqu’au lever (ou jusqu’à 12:00), sinon le même jour. Si le début n’est pas avant la fin un jour donné (p. ex. coucher après 22:00), il n’y a pas de plage ce jour-là ; la liste des plages indique combien de jours par an cela arrive. Si la position n’est pas lisible un moment, la dernière connue est utilisée ; sans position, 06:00 et 18:00 s’appliquent.' }
   };
   Object.keys(TS).forEach(function(l){ Object.keys(TS[l]).forEach(function(k){ T[l][k] = TS[l][k]; }); });
+  // Klappbloecke, Wochentage und Rueckfrage (ab 8.1.0)
+  var TU = {
+    de: { wdLong:['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'],
+      dayToday:'Heute, {d}', dayPlan:'So ist es geplant', wdAria:'Wochentag der Zeitleiste', restOfDay:'übrige Zeit', allDay:'ganzer Tag', help:'Hilfe',
+      sumOff:'Aus', sumNoDev:'An, aber kein Gerät gewählt', sumFor:'An für {d}', sumEvery:'{d} alle {n} Tage',
+      sumFix1:'1 Fenster mit festen Uhrzeiten, außerhalb {o}', sumFixN:'{n} Fenster mit festen Uhrzeiten, außerhalb {o}', sumSun1:'1 Fenster nach Sonnenzeit, außerhalb {o}',
+      askSun:'Auf Sonnenzeit umstellen?', askFix:'Auf feste Uhrzeiten umstellen?', askSunP:'Mit Sonnenzeit gibt es genau ein Fenster.',
+      askDel1:'Das bisherige Fenster wird gelöscht.', askDelN:'Die bisherigen {n} Fenster werden gelöscht.', askSave:'Wirksam wird das erst mit „Plan speichern“.', askOk:'Umstellen' },
+    en: { wdLong:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],
+      dayToday:'Today, {d}', dayPlan:'This is planned', wdAria:'Weekday of the timeline', restOfDay:'other times', allDay:'all day', help:'Help',
+      sumOff:'Off', sumNoDev:'On, but no device selected', sumFor:'On for {d}', sumEvery:'{d} every {n} days',
+      sumFix1:'1 window with fixed times, outside: {o}', sumFixN:'{n} windows with fixed times, outside: {o}', sumSun1:'1 window by sun times, outside: {o}',
+      askSun:'Switch to sun times?', askFix:'Switch to fixed times?', askSunP:'With sun times there is exactly one window.',
+      askDel1:'The existing window will be deleted.', askDelN:'The {n} existing windows will be deleted.', askSave:'This only takes effect with “Save schedule”.', askOk:'Switch' },
+    fr: { wdLong:['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'],
+      dayToday:'Aujourd’hui, {d}', dayPlan:'Voici ce qui est prévu', wdAria:'Jour affiché sur la frise', restOfDay:'reste du temps', allDay:'toute la journée', help:'Aide',
+      sumOff:'Désactivé', sumNoDev:'Activé, mais aucun appareil choisi', sumFor:'Activé pour {d}', sumEvery:'{d} tous les {n} jours',
+      sumFix1:'1 plage à heures fixes, en dehors : {o}', sumFixN:'{n} plages à heures fixes, en dehors : {o}', sumSun1:'1 plage selon l’heure solaire, en dehors : {o}',
+      askSun:'Passer à l’heure solaire ?', askFix:'Passer aux heures fixes ?', askSunP:'Avec l’heure solaire, il y a exactement une plage.',
+      askDel1:'La plage existante sera supprimée.', askDelN:'Les {n} plages existantes seront supprimées.', askSave:'Cela ne prend effet qu’avec « Enregistrer le planning ».', askOk:'Changer' }
+  };
+  Object.keys(TU).forEach(function(l){ Object.keys(TU[l]).forEach(function(k){ T[l][k] = TU[l][k]; }); });
   var lang = 'en';
   try { var sv = localStorage.getItem('zendash_lang'); if (T[sv]) lang = sv; else throw 0; }
   catch (e) { var nl = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
@@ -3685,7 +3776,6 @@ _PAGE = r"""<!DOCTYPE html>
   function renderDevices(){
     if (!S) return;
     var nowMin = toMin(S.now), html = '';
-    var segs = segments(plan, S.weekday);
     var devs = S.devices || [];
     devs.forEach(function(dv){
       var follows = plan.excluded.indexOf(dv.id) < 0;
@@ -3695,14 +3785,86 @@ _PAGE = r"""<!DOCTYPE html>
       html += '<div class="dev"><div class="dev-head"><div><div class="dev-name">' + esc(dv.label) + '</div>' +
         '<div class="dev-state ' + st[0] + '">' + esc(st[1]) + '</div></div>' +
         '<label class="follow">' + esc(t('follows')) + '<button type="button" class="sw-btn" role="switch" data-follow="' + dv.id + '" aria-checked="' + follows + '" aria-label="' + esc(t('followsAria', { d:dv.label })) + '"></button></label></div>' +
-        '<div class="tl' + ((!plan.enabled || !follows || busyState(dv)) ? ' off' : '') + '" aria-hidden="true">';
-      segs.forEach(function(s){ html += '<div class="seg ' + wMode(s[2]) + '" style="left:' + (s[0] / 14.4) + '%;width:' + ((s[1] - s[0]) / 14.4) + '%"></div>'; });
-      html += '<div class="now" style="left:' + (nowMin / 14.4) + '%"></div></div>' +
-        '<div class="ticks num"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>';
+        '</div>';
     });
     $('devices').innerHTML = html || '<div class="empty">–</div>';
-    $('legend').hidden = !devs.length || !plan.windows.length;
   }
+  // Eine Zeitleiste fuer alle Geraete (ab 8.1.0): Mo bis So waehlbar, ohne
+  // Auswahl immer heute. Zeigt die Fenster schon vor dem Speichern.
+  var pick = null;
+  function day(){ return pick || S.weekday; }
+  function renderDay(){
+    var isT = day() === S.weekday, nowMin = toMin(S.now), leer = !plan.windows.length;
+    // Ohne Fenster tut der Plan nichts - dann auch nichts als gesperrt zeigen
+    var segs = leer ? [] : segments(plan, day());
+    $('dayName').textContent = isT ? t('dayToday', { d:L.wdLong[day() - 1] }) : L.wdLong[day() - 1].charAt(0).toUpperCase() + L.wdLong[day() - 1].slice(1);
+    var m = S.mode, sp = S.plan, head;
+    if (isT) head = !sp.enabled ? t('stOff') : !sp.windows.length ? t('stEmpty') : t(m === 'charge' ? 'mCharge' : m === 'fixed' ? 'mFixed' : m === 'zero' ? 'mZero' : 'mLocked') + ' ' + whenText();
+    else head = !plan.enabled ? t('stOff') : leer ? t('stEmpty') : t('dayPlan');
+    if ($('sumToday').textContent !== head) $('sumToday').textContent = head;
+    var box = $('wd');
+    if (!box.firstChild){
+      box.setAttribute('aria-label', t('wdAria'));
+      box.innerHTML = L.days.map(function(x, k){ return '<button type="button" data-wd="' + (k + 1) + '">' + esc(x) + '</button>'; }).join('');
+    }
+    box.querySelectorAll('[data-wd]').forEach(function(b){
+      var k = +b.getAttribute('data-wd');
+      b.setAttribute('aria-pressed', String(k === day())); b.classList.toggle('td', k === S.weekday);
+      b.setAttribute('aria-label', k === S.weekday ? t('dayToday', { d:L.wdLong[k - 1] }) : L.wdLong[k - 1]);
+    });
+    $('one').innerHTML = '<div class="tl' + (plan.enabled && !leer ? '' : ' off') + '" aria-hidden="true">' + segs.map(function(s){
+      return '<div class="seg ' + wMode(s[2]) + '" style="left:' + (s[0] / 14.4) + '%;width:' + ((s[1] - s[0]) / 14.4) + '%"></div>'; }).join('') +
+      (isT ? '<div class="now" style="left:' + (nowMin / 14.4) + '%"></div>' : '') + '</div><div class="ticks num" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>';
+    // Dieselben Zeiten als Text, zugleich Legende
+    var rest = segs.reduce(function(a, s){ return a - (s[1] - s[0]); }, 1440);
+    $('dayList').hidden = leer; $('dayList').classList.toggle('off', !plan.enabled);
+    $('dayList').innerHTML = segs.map(function(s){
+      return '<li' + (isT && plan.enabled && nowMin >= s[0] && nowMin < s[1] ? ' class="cur"' : '') + '><span class="tl"><i class="seg ' + wMode(s[2]) + '"></i></span><span class="num">' +
+        fmtM(s[0]) + '–' + (s[1] === 1440 ? '24:00' : fmtM(s[1])) + '</span><span>' + esc(modeText(s[2])) + '</span></li>'; }).join('') +
+      (rest ? '<li><span class="tl"></span><span>' + esc(t(segs.length ? 'restOfDay' : 'allDay')) + '</span><span>' + esc(t('lgLocked')) + '</span></li>' : '');
+    fitToday();
+  }
+  // Zeitleiste nur feststellen, wenn darunter genug Platz bleibt (kleiner
+  // Bildschirm, grosse Schrift, offene Tastatur). Sprungziele liegen darunter.
+  function fitToday(){
+    var e = $('today'), h = e.offsetHeight, frei = h > window.innerHeight * .45;
+    e.classList.toggle('frei', frei);
+    document.documentElement.style.scrollPaddingTop = frei ? '' : (h + 4) + 'px';
+  }
+  window.addEventListener('resize', fitToday);
+  $('wd').addEventListener('click', function(e){
+    var b = e.target.closest('[data-wd]'); if (!b || !plan || !S) return;
+    var k = +b.getAttribute('data-wd'); pick = k === S.weekday ? null : k; renderDay();
+  });
+
+  // Kurzstand je Bereich, damit man ihn zum Nachsehen nicht oeffnen muss
+  function renderSums(){
+    var dv = (S && S.devices) || [], set = function(i, x){ $('sum-' + i).textContent = x; };
+    var names = function(ids){ return dv.filter(function(d){ return ids.indexOf(d.id) >= 0; }); };
+    var n = plan.windows.length, o = t(plan.outside === 'zero' ? 'lgZero' : 'lgLocked');
+    set('win', !n ? t('stEmpty') : sunKind ? t('sumSun1', { o:o }) : t(n === 1 ? 'sumFix1' : 'sumFixN', { n:n, o:o }));
+    var ms = plan.minSoc, c = S && S.minSoc ? S.minSoc.month - 1 : new Date().getMonth(), v = ms && ms.values[c];
+    set('ms', ms && ms.enabled ? L.monthsLong[c] + ' ' + (typeof v === 'number' ? v : '–') + ' %' : t('sumOff'));
+    var cb = plan.calib, on = cb ? names(cb.devices.filter(function(d){ return d.on; }).map(function(d){ return d.id; })) : [];
+    set('cb', !cb || !cb.enabled ? t('sumOff') : on.length ? on.map(function(d){ return t('sumEvery', { d:d.label, n:cbDev(d.id).days }); }).join(', ') : t('sumNoDev'));
+    var ck = ckPlan(), an = names(ck.devices);
+    set('ck', !ck.enabled ? t('sumOff') : an.length ? t('sumFor', { d:an.map(function(d){ return d.label; }).join(', ') }) : t('sumNoDev'));
+  }
+  // Bereiche auf der Seite auf- und zuklappen, hoechstens einer ist offen
+  var openSec = null;
+  function showSec(id){
+    openSec = id;
+    document.querySelectorAll('.sec').forEach(function(x){
+      var on = x.id === 'sec-' + id;
+      x.querySelector('[data-body]').hidden = !on; x.classList.toggle('open', on);
+      x.querySelector('.sec-h').setAttribute('aria-expanded', String(on));
+    });
+  }
+  document.querySelector('.secs').addEventListener('click', function(e){
+    var h = e.target.closest('[data-sec]'); if (!h) return;
+    var id = h.getAttribute('data-sec'); showSec(openSec === id ? null : id);
+    if (openSec) $('sec-' + id).scrollIntoView({ block:'start' });
+  });
 
   function renderWindows(){
     var html = '';
@@ -3864,6 +4026,16 @@ _PAGE = r"""<!DOCTYPE html>
     }
     $('msGrid').innerHTML = html;
   }
+  // Schlanke Monatsbalken ueber den Feldern. Skala 0-50 %, ab einem Wert ueber 50 % 0-100 %
+  function renderBars(cm){
+    var v = plan.minSoc.values, top = v.some(function(x){ return x > 50; }) ? 100 : 50;
+    $('msBars').classList.toggle('off', !plan.minSoc.enabled);
+    $('msBars').innerHTML = v.map(function(x, k){
+      var good = typeof x === 'number' && x >= MS_MIN && x <= msCeil();
+      return '<div data-bar="' + k + '"' + (k === cm ? ' class="cur"' : '') + '><b class="num">' + (good ? x : '–') + '</b><i style="height:' + (good ? x / top * 4 : 0) + 'rem"></i><span>' + esc(L.months[k].charAt(0)) + '<u>' + esc(L.months[k].slice(1)) + '</u></span></div>';
+    }).join('');
+  }
+  $('msBars').addEventListener('click', function(e){ var b = e.target.closest('[data-bar]'); if (b){ var f = $('msV' + b.getAttribute('data-bar')); f.focus(); f.select(); } });
   function renderMinSoc(){
     if (!plan.minSoc) plan.minSoc = msDefault();
     var ms = plan.minSoc, st = S && S.minSoc, c = msCeil();
@@ -3878,6 +4050,7 @@ _PAGE = r"""<!DOCTYPE html>
       inp.setAttribute('aria-invalid', String(bad));
       $('msC' + k).classList.toggle('cur', k === cm);
     }
+    renderBars(cm);
     var line = '', cls = 'st-lock';
     if (!ms.enabled) line = t('msOff');
     else if (dirty) { line = t('msDirty', { m:L.monthsLong[cm] }); cls = 'st-pause'; }
@@ -3988,7 +4161,10 @@ _PAGE = r"""<!DOCTYPE html>
     var out = plan.outside === 'zero' ? 'zero' : 'locked';
     document.querySelectorAll('#outSw [data-out]').forEach(function(b){ b.setAttribute('aria-checked', String(b.getAttribute('data-out') === out)); });
     renderKind();
-    renderDevices(); renderWindows(); renderMinSoc(); renderCalib(); renderCold(); renderRules(); renderBanners();
+    renderDay(); renderDevices();
+    // Beim Abgleich alle 30 s nicht den Cursor aus dem offenen Fenster-Editor nehmen
+    if (editIdx === null || !$('windows').contains(document.activeElement)) renderWindows();
+    renderMinSoc(); renderCalib(); renderCold(); renderRules(); renderBanners(); renderSums();
   }
   function setDirty(v){ dirty = v; $('saveBar').hidden = !v; }
   // Feste Uhrzeiten / Sonnenzeit (ab 8.0.0). Ohne Standort nicht waehlbar,
@@ -4033,8 +4209,15 @@ _PAGE = r"""<!DOCTYPE html>
     var b = e.target.closest('[data-kind]'); if (!b || !plan || b.disabled) return;
     var sun = b.getAttribute('data-kind') === 'sun'; if (sun === sunKind) return;
     if (sun && !(S && S.sun && S.sun.known)){ toast(t('noLoc')); return; }
-    if (plan.windows.length && !window.confirm(t('kindConfirm'))) return;
-    plan.windows = []; sunKind = sun; editIdx = null; setDirty(true); render();
+    var go = function(){ plan.windows = []; sunKind = sun; editIdx = null; setDirty(true); render(); };
+    var n = plan.windows.length, dlg = $('ask'); if (!n) return go();
+    // Sehr alte Browser kennen <dialog> nicht
+    if (!dlg.showModal){ if (window.confirm(t('kindConfirm'))) go(); return; }
+    $('askH').textContent = t(sun ? 'askSun' : 'askFix');
+    $('askP').textContent = (sun ? t('askSunP') + ' ' : '') + t(n === 1 ? 'askDel1' : 'askDelN', { n:n }) + ' ' + t('askSave');
+    $('askOk').onclick = function(){ dlg.close(); go(); };
+    $('askNo').onclick = function(){ dlg.close(); };
+    dlg.showModal(); $('askNo').focus();
   });
   $('outSw').addEventListener('click', function(e){
     var b = e.target.closest('[data-out]'); if (!b || !plan) return;
@@ -4047,7 +4230,7 @@ _PAGE = r"""<!DOCTYPE html>
     var k = e.target.getAttribute && e.target.getAttribute('data-ms'); if (k === null || !plan) return;
     if (!plan.minSoc) plan.minSoc = msDefault();
     plan.minSoc.values[+k] = e.target.value === '' ? null : +e.target.value;
-    $('msErr').textContent = ''; setDirty(true); renderMinSoc();
+    $('msErr').textContent = ''; setDirty(true); renderMinSoc(); renderSums();
   });
   $('cbSw').addEventListener('click', function(){ if (!plan) return; if (!plan.calib) plan.calib = cbDefault(); plan.calib.enabled = !plan.calib.enabled; $('cbErr').textContent = ''; setDirty(true); render(); });
   $('cbSun').addEventListener('change', function(e){ if (!plan) return; if (!plan.calib) plan.calib = cbDefault(); plan.calib.sun = e.target.checked; $('cbErr').textContent = ''; setDirty(true); render(); });
@@ -4142,11 +4325,11 @@ _PAGE = r"""<!DOCTYPE html>
   $('saveBtn').addEventListener('click', function(){
     if (plan && plan.minSoc){
       var bk = msBad();
-      if (bk >= 0){ var m = t('msBad', { m:L.monthsLong[bk], a:MS_MIN, b:msCeil() }); $('msErr').textContent = m; toast(m); $('msV' + bk).focus(); return; }
+      if (bk >= 0){ var m = t('msBad', { m:L.monthsLong[bk], a:MS_MIN, b:msCeil() }); $('msErr').textContent = m; toast(m); showSec('ms'); $('msV' + bk).focus(); return; }
     }
-    if (plan && plan.calib && !/^\d\d:\d\d$/.test(plan.calib.start || '')){ var ce = t('cbErrStart'); $('cbErr').textContent = ce; toast(ce); $('cbStart').focus(); return; }
+    if (plan && plan.calib && !/^\d\d:\d\d$/.test(plan.calib.start || '')){ var ce = t('cbErrStart'); $('cbErr').textContent = ce; toast(ce); showSec('cb'); $('cbStart').focus(); return; }
     var ckb = plan ? ckBad() : null;
-    if (ckb){ $('ckErr').textContent = ckb[1]; toast(ckb[1]); $(ckb[0]).focus(); return; }
+    if (ckb){ $('ckErr').textContent = ckb[1]; toast(ckb[1]); showSec('ck'); $(ckb[0]).focus(); return; }
     var btn = $('saveBtn'); btn.disabled = true;
     fetch('schedule', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(plan) })
       .then(function(r){ return r.json(); })
@@ -4164,6 +4347,7 @@ _PAGE = r"""<!DOCTYPE html>
   // Aenderungen: Rueckfrage ueber beforeunload.
   document.addEventListener('keydown', function(e){
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || e.isComposing) return;
+    if ($('ask').open) return;
     var tg = e.target;
     if (tg && (tg.isContentEditable || (tg.closest && tg.closest('input, textarea, select')))) return;
     if ((e.key || '').toLowerCase() === 'z'){ e.preventDefault(); location.href = $('back').getAttribute('href'); }

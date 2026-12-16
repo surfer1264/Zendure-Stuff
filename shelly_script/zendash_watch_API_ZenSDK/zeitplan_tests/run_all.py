@@ -32,6 +32,7 @@ TESTS = [
     "test_soclog.py",     # SoC-Aufzeichnung zum Sonnenuntergang (ab 7.8.0)
     "test_sunwin.py",     # Sonnenfenster: Sonnenaufgang/-untergang (ab 8.0.0)
     "test_luecken.py",    # Abdeckungsluecken: voller Akku, Ablehnung, feed_kvs, Dateien (ab 8.0.1)
+    "test_seite.py",      # Seite /zeitplan: Texte DE/EN/FR, Elemente, Klappbloecke (ab 8.1.0)
 ]
 
 
