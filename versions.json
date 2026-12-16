@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-16T10:09:46Z",
+  "generated": "2026-12-16T14:15:08Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -453,13 +453,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "8.0.2",
+      "version": "8.0.3",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/3965cc13124a6da9833e0d422e9b6df700d667e8/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/454c884cbe8ebab74bad3e5f966caaee1513c9e7/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Leistung wie in der Kachel:** Die Gerätezeile der Diagnose rechnet jetzt Hausabgabe minus Netzbezug, unabhängig von `acMode`. Bisher zählte sie die Hausabgabe nur bei `acMode` 2. Ein Gerät, das bei `acMode` 1 ins Haus abgab, stand deshalb mit 0 W in der Diagnose und mit dem richtigen Wert in der Kachel.",
-        "**Einzelwerte in der Gerätezeile:** Hausabgabe, Netzbezug, Solar, Akku (lädt/entlädt) und, falls nicht 0, Offgrid, z. B. „Leistung 387 W (ins Haus 387, vom Netz 0, Solar 851, Akku laedt 464)“. So fällt auf, wenn die Werte eines Geräts nicht zusammenpassen.",
-        "Am Dashboard, am Zeitplan und an der Regelung ändert sich nichts."
+        "**Leistung aus der Energiebilanz:** Kachel und Energiefluss rechnen jetzt `solarInputPower` + `packInputPower` − `outputPackPower` − `gridOffPower`. Positiv heißt ins Haus, negativ vom Netz. Bisher galt `outputHomePower` − `gridInputPower`. In Issue 186 meldete ein Gerät 415 W Hausabgabe, obwohl die gesamte Solarleistung in den Akku ging; jetzt stehen dort 0 W. Auch der Wert „Haus“ im Energiefluss stimmt damit.",
+        "**Fehlende Werte:** Ohne Solar- oder Offgrid-Anschluss zählt der Wert als 0. Liefert ein älteres Script keine Akkuwerte, gilt die bisherige Rechnung.",
+        "**`outputHomePower` unter „Technische Details“:** Der gemeldete Wert steht dort je Gerät zum Vergleich."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -468,6 +468,15 @@
       },
       "history": [
         {
+          "version": "8.0.2",
+          "changes": [
+            "**Leistung wie in der Kachel:** Die Gerätezeile der Diagnose rechnet jetzt Hausabgabe minus Netzbezug, unabhängig von `acMode`. Bisher zählte sie die Hausabgabe nur bei `acMode` 2. Ein Gerät, das bei `acMode` 1 ins Haus abgab, stand deshalb mit 0 W in der Diagnose und mit dem richtigen Wert in der Kachel.",
+            "**Einzelwerte in der Gerätezeile:** Hausabgabe, Netzbezug, Solar, Akku (lädt/entlädt) und, falls nicht 0, Offgrid, z. B. „Leistung 387 W (ins Haus 387, vom Netz 0, Solar 851, Akku laedt 464)“. So fällt auf, wenn die Werte eines Geräts nicht zusammenpassen.",
+            "Am Dashboard, am Zeitplan und an der Regelung ändert sich nichts."
+          ],
+          "notice": null
+        },
+        {
           "version": "8.0.1",
           "changes": [
             "**Versatz als Auswahl:** Der Versatz zu Sonnenaufgang/-untergang wird aus einer Liste von −60 bis +60 min in 5-min-Schritten gewählt. Das bisherige Zahlenfeld hatte in der HA-App und auf dem Handy keine Pfeile und nahm beim Tippen auch Werte außerhalb von ±60 an (abgelehnt wurden sie erst beim Übernehmen). Ein gespeicherter Versatz außerhalb des 5-min-Rasters bleibt in der Liste wählbar.",
@@ -545,15 +554,6 @@
             "**Neu auf `/zeitplan` beim Kälte-Weckruf: „Start nach Sonnenaufgang“**, 0 bis 60 min, Vorgabe 60 min wie bisher. Ein kleinerer Wert ist sinnvoll, wenn die Module früh Sonne bekommen. Eine Änderung gilt sofort nach dem Speichern.",
             "Ohne Standort im Shelly zählt die Zeit ab 08:00, mit der Vorgabe bleibt es also bei 09:00.",
             "Gespeicherte Pläne bleiben gültig und bekommen 60 min."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.4.0",
-          "changes": [
-            "**Neu: Kälte-Weckruf** auf `/zeitplan`. Ist ein Gerät im Kälteschutz (`is_error` = 1, kühlstes Akkupack unter 10 °C), lädt der Proxy es kurz mit kleiner Leistung aus dem Netz. Das weckt Heizung und Solar; `acMode` 1 mit 0 W reicht dafür nicht. **Standard: aus, kein Gerät gewählt.**",
-            "**Start** frühestens 60 min nach Sonnenaufgang (ohne Standort im Shelly ab 09:00) und nur bis Sonnenuntergang. **Ende**, wenn `is_error` und `heatState` 2 min durchgehend 0 sind, spätestens nach der Höchstdauer. Höchstens 2 Weckrufe je Gerät und Tag, mindestens 30 min Abstand. Nach einem Ende von Hand startet an diesem Tag keiner mehr.",
-            "**Einstellbar:** Ladeleistung (Vorgabe 50 W), Höchstdauer (Vorgabe 4 h) und je Gerät ein Schalter."
           ],
           "notice": null
         }
@@ -561,18 +561,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "8.0.2",
+      "version": "8.0.3",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/3965cc13124a6da9833e0d422e9b6df700d667e8/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/454c884cbe8ebab74bad3e5f966caaee1513c9e7/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Leistung wie in der Kachel:** Die Gerätezeile der Diagnose rechnet jetzt Hausabgabe minus Netzbezug, unabhängig von `acMode`. Bisher zählte sie die Hausabgabe nur bei `acMode` 2. Ein Gerät, das bei `acMode` 1 ins Haus abgab, stand deshalb mit 0 W in der Diagnose und mit dem richtigen Wert in der Kachel.",
-        "**Einzelwerte in der Gerätezeile:** Hausabgabe, Netzbezug, Solar, Akku (lädt/entlädt) und, falls nicht 0, Offgrid, z. B. „Leistung 387 W (ins Haus 387, vom Netz 0, Solar 851, Akku laedt 464)“. So fällt auf, wenn die Werte eines Geräts nicht zusammenpassen.",
-        "Am Dashboard, am Zeitplan und an der Regelung ändert sich nichts."
+        "**Leistung aus der Energiebilanz:** Kachel und Energiefluss rechnen jetzt `solarInputPower` + `packInputPower` − `outputPackPower` − `gridOffPower`. Positiv heißt ins Haus, negativ vom Netz. Bisher galt `outputHomePower` − `gridInputPower`. In Issue 186 meldete ein Gerät 415 W Hausabgabe, obwohl die gesamte Solarleistung in den Akku ging; jetzt stehen dort 0 W. Auch der Wert „Haus“ im Energiefluss stimmt damit.",
+        "**Fehlende Werte:** Ohne Solar- oder Offgrid-Anschluss zählt der Wert als 0. Liefert ein älteres Script keine Akkuwerte, gilt die bisherige Rechnung.",
+        "**`outputHomePower` unter „Technische Details“:** Der gemeldete Wert steht dort je Gerät zum Vergleich."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "8.0.2",
+          "changes": [
+            "**Leistung wie in der Kachel:** Die Gerätezeile der Diagnose rechnet jetzt Hausabgabe minus Netzbezug, unabhängig von `acMode`. Bisher zählte sie die Hausabgabe nur bei `acMode` 2. Ein Gerät, das bei `acMode` 1 ins Haus abgab, stand deshalb mit 0 W in der Diagnose und mit dem richtigen Wert in der Kachel.",
+            "**Einzelwerte in der Gerätezeile:** Hausabgabe, Netzbezug, Solar, Akku (lädt/entlädt) und, falls nicht 0, Offgrid, z. B. „Leistung 387 W (ins Haus 387, vom Netz 0, Solar 851, Akku laedt 464)“. So fällt auf, wenn die Werte eines Geräts nicht zusammenpassen.",
+            "Am Dashboard, am Zeitplan und an der Regelung ändert sich nichts."
+          ],
+          "notice": null
+        },
         {
           "version": "8.0.1",
           "changes": [
@@ -651,15 +660,6 @@
             "**Neu auf `/zeitplan` beim Kälte-Weckruf: „Start nach Sonnenaufgang“**, 0 bis 60 min, Vorgabe 60 min wie bisher. Ein kleinerer Wert ist sinnvoll, wenn die Module früh Sonne bekommen. Eine Änderung gilt sofort nach dem Speichern.",
             "Ohne Standort im Shelly zählt die Zeit ab 08:00, mit der Vorgabe bleibt es also bei 09:00.",
             "Gespeicherte Pläne bleiben gültig und bekommen 60 min."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.4.0",
-          "changes": [
-            "**Neu: Kälte-Weckruf** auf `/zeitplan`. Ist ein Gerät im Kälteschutz (`is_error` = 1, kühlstes Akkupack unter 10 °C), lädt der Proxy es kurz mit kleiner Leistung aus dem Netz. Das weckt Heizung und Solar; `acMode` 1 mit 0 W reicht dafür nicht. **Standard: aus, kein Gerät gewählt.**",
-            "**Start** frühestens 60 min nach Sonnenaufgang (ohne Standort im Shelly ab 09:00) und nur bis Sonnenuntergang. **Ende**, wenn `is_error` und `heatState` 2 min durchgehend 0 sind, spätestens nach der Höchstdauer. Höchstens 2 Weckrufe je Gerät und Tag, mindestens 30 min Abstand. Nach einem Ende von Hand startet an diesem Tag keiner mehr.",
-            "**Einstellbar:** Ladeleistung (Vorgabe 50 W), Höchstdauer (Vorgabe 4 h) und je Gerät ein Schalter."
           ],
           "notice": null
         }
