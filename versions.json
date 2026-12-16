@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-16T14:15:08Z",
+  "generated": "2026-12-16T20:26:00Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -453,13 +453,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "8.0.3",
+      "version": "8.1.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/454c884cbe8ebab74bad3e5f966caaee1513c9e7/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/0e6658388c80efb70ebce3baf885833a1ea884e4/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Leistung aus der Energiebilanz:** Kachel und Energiefluss rechnen jetzt `solarInputPower` + `packInputPower` − `outputPackPower` − `gridOffPower`. Positiv heißt ins Haus, negativ vom Netz. Bisher galt `outputHomePower` − `gridInputPower`. In Issue 186 meldete ein Gerät 415 W Hausabgabe, obwohl die gesamte Solarleistung in den Akku ging; jetzt stehen dort 0 W. Auch der Wert „Haus“ im Energiefluss stimmt damit.",
-        "**Fehlende Werte:** Ohne Solar- oder Offgrid-Anschluss zählt der Wert als 0. Liefert ein älteres Script keine Akkuwerte, gilt die bisherige Rechnung.",
-        "**`outputHomePower` unter „Technische Details“:** Der gemeldete Wert steht dort je Gerät zum Vergleich."
+        "**Eine Zeitleiste für alle Geräte:** Sie bleibt beim Blättern oben stehen und zeigt Änderungen an den Fenstern sofort, auch vor dem Speichern. Bleibt darunter zu wenig Platz (Handy quer, sehr große Schrift), blättert sie mit.",
+        "**Montag bis Sonntag wählbar:** Ein Tipp auf den Tag zeigt, was an diesem Tag geplant ist. Unter der Zeitleiste stehen die Zeiten als Text, das ersetzt die Farblegende.",
+        "**Schalter „folgt Plan“** je Gerät direkt darunter, mit dem aktuellen Zustand."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -468,6 +468,15 @@
       },
       "history": [
         {
+          "version": "8.0.3",
+          "changes": [
+            "**Leistung aus der Energiebilanz:** Kachel und Energiefluss rechnen jetzt `solarInputPower` + `packInputPower` − `outputPackPower` − `gridOffPower`. Positiv heißt ins Haus, negativ vom Netz. Bisher galt `outputHomePower` − `gridInputPower`. In Issue 186 meldete ein Gerät 415 W Hausabgabe, obwohl die gesamte Solarleistung in den Akku ging; jetzt stehen dort 0 W. Auch der Wert „Haus“ im Energiefluss stimmt damit.",
+            "**Fehlende Werte:** Ohne Solar- oder Offgrid-Anschluss zählt der Wert als 0. Liefert ein älteres Script keine Akkuwerte, gilt die bisherige Rechnung.",
+            "**`outputHomePower` unter „Technische Details“:** Der gemeldete Wert steht dort je Gerät zum Vergleich."
+          ],
+          "notice": null
+        },
+        {
           "version": "8.0.2",
           "changes": [
             "**Leistung wie in der Kachel:** Die Gerätezeile der Diagnose rechnet jetzt Hausabgabe minus Netzbezug, unabhängig von `acMode`. Bisher zählte sie die Hausabgabe nur bei `acMode` 2. Ein Gerät, das bei `acMode` 1 ins Haus abgab, stand deshalb mit 0 W in der Diagnose und mit dem richtigen Wert in der Kachel.",
@@ -545,15 +554,6 @@
             "**Neue Zeilen „Akku 1“, „Akku 2“ …** in „Technische Details“ (nur dort): wärmster Messwert und schwächste Zelle je Pack, z. B. „14 °C · 3,21 V“. Ein schlafendes Pack zeigt „schläft“. Hat ein Gerät weniger Packs als ein anderes, stehen bei ihm „–“, damit alle Karten gleich hoch bleiben. DE/EN/FR.",
             "Braucht zendash_watch 4.9.0 (API-Feld `packs`). Mit einem älteren Script erscheinen die Zeilen nicht, sonst ändert sich nichts.",
             "Proxy: nur die Versionsnummer."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.5.0",
-          "changes": [
-            "**Neu auf `/zeitplan` beim Kälte-Weckruf: „Start nach Sonnenaufgang“**, 0 bis 60 min, Vorgabe 60 min wie bisher. Ein kleinerer Wert ist sinnvoll, wenn die Module früh Sonne bekommen. Eine Änderung gilt sofort nach dem Speichern.",
-            "Ohne Standort im Shelly zählt die Zeit ab 08:00, mit der Vorgabe bleibt es also bei 09:00.",
-            "Gespeicherte Pläne bleiben gültig und bekommen 60 min."
           ],
           "notice": null
         }
@@ -561,18 +561,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "8.0.3",
+      "version": "8.1.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/454c884cbe8ebab74bad3e5f966caaee1513c9e7/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/0e6658388c80efb70ebce3baf885833a1ea884e4/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Leistung aus der Energiebilanz:** Kachel und Energiefluss rechnen jetzt `solarInputPower` + `packInputPower` − `outputPackPower` − `gridOffPower`. Positiv heißt ins Haus, negativ vom Netz. Bisher galt `outputHomePower` − `gridInputPower`. In Issue 186 meldete ein Gerät 415 W Hausabgabe, obwohl die gesamte Solarleistung in den Akku ging; jetzt stehen dort 0 W. Auch der Wert „Haus“ im Energiefluss stimmt damit.",
-        "**Fehlende Werte:** Ohne Solar- oder Offgrid-Anschluss zählt der Wert als 0. Liefert ein älteres Script keine Akkuwerte, gilt die bisherige Rechnung.",
-        "**`outputHomePower` unter „Technische Details“:** Der gemeldete Wert steht dort je Gerät zum Vergleich."
+        "**Eine Zeitleiste für alle Geräte:** Sie bleibt beim Blättern oben stehen und zeigt Änderungen an den Fenstern sofort, auch vor dem Speichern. Bleibt darunter zu wenig Platz (Handy quer, sehr große Schrift), blättert sie mit.",
+        "**Montag bis Sonntag wählbar:** Ein Tipp auf den Tag zeigt, was an diesem Tag geplant ist. Unter der Zeitleiste stehen die Zeiten als Text, das ersetzt die Farblegende.",
+        "**Schalter „folgt Plan“** je Gerät direkt darunter, mit dem aktuellen Zustand."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "8.0.3",
+          "changes": [
+            "**Leistung aus der Energiebilanz:** Kachel und Energiefluss rechnen jetzt `solarInputPower` + `packInputPower` − `outputPackPower` − `gridOffPower`. Positiv heißt ins Haus, negativ vom Netz. Bisher galt `outputHomePower` − `gridInputPower`. In Issue 186 meldete ein Gerät 415 W Hausabgabe, obwohl die gesamte Solarleistung in den Akku ging; jetzt stehen dort 0 W. Auch der Wert „Haus“ im Energiefluss stimmt damit.",
+            "**Fehlende Werte:** Ohne Solar- oder Offgrid-Anschluss zählt der Wert als 0. Liefert ein älteres Script keine Akkuwerte, gilt die bisherige Rechnung.",
+            "**`outputHomePower` unter „Technische Details“:** Der gemeldete Wert steht dort je Gerät zum Vergleich."
+          ],
+          "notice": null
+        },
         {
           "version": "8.0.2",
           "changes": [
@@ -651,15 +660,6 @@
             "**Neue Zeilen „Akku 1“, „Akku 2“ …** in „Technische Details“ (nur dort): wärmster Messwert und schwächste Zelle je Pack, z. B. „14 °C · 3,21 V“. Ein schlafendes Pack zeigt „schläft“. Hat ein Gerät weniger Packs als ein anderes, stehen bei ihm „–“, damit alle Karten gleich hoch bleiben. DE/EN/FR.",
             "Braucht zendash_watch 4.9.0 (API-Feld `packs`). Mit einem älteren Script erscheinen die Zeilen nicht, sonst ändert sich nichts.",
             "Proxy: nur die Versionsnummer."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.5.0",
-          "changes": [
-            "**Neu auf `/zeitplan` beim Kälte-Weckruf: „Start nach Sonnenaufgang“**, 0 bis 60 min, Vorgabe 60 min wie bisher. Ein kleinerer Wert ist sinnvoll, wenn die Module früh Sonne bekommen. Eine Änderung gilt sofort nach dem Speichern.",
-            "Ohne Standort im Shelly zählt die Zeit ab 08:00, mit der Vorgabe bleibt es also bei 09:00.",
-            "Gespeicherte Pläne bleiben gültig und bekommen 60 min."
           ],
           "notice": null
         }
