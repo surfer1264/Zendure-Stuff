@@ -8,6 +8,17 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.0.2
+
+**Ziel:** Die Diagnose zeigt je Gerät dieselbe Leistung wie die Kachel im Dashboard.
+
+- **Leistung wie in der Kachel:** Die Gerätezeile der Diagnose rechnet jetzt Hausabgabe minus Netzbezug, unabhängig von `acMode`. Bisher zählte sie die Hausabgabe nur bei `acMode` 2. Ein Gerät, das bei `acMode` 1 ins Haus abgab, stand deshalb mit 0 W in der Diagnose und mit dem richtigen Wert in der Kachel.
+- **Einzelwerte in der Gerätezeile:** Hausabgabe, Netzbezug, Solar, Akku (lädt/entlädt) und, falls nicht 0, Offgrid, z. B. „Leistung 387 W (ins Haus 387, vom Netz 0, Solar 851, Akku laedt 464)“. So fällt auf, wenn die Werte eines Geräts nicht zusammenpassen.
+- Am Dashboard, am Zeitplan und an der Regelung ändert sich nichts.
+- Home-Assistant-App 8.0.2.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 8.0.1
 
 **Ziel:** Der Fenster-Editor mit Sonnenzeit lässt sich auch in der Home-Assistant-App und auf dem Handy sauber bedienen.

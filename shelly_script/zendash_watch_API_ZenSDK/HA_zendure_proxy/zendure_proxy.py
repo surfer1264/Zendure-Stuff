@@ -96,7 +96,7 @@ except ImportError:
 # ts_bridge.py und zeitplan.py tragen dieselbe Nummer als VERSION (ab
 # 6.2.2) - bei jeder neuen Version alle drei mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "8.0.1"
+APP_VERSION = "8.0.2"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1717,6 +1717,32 @@ def diag_soclog_zeile(rows):
     return ", ".join(teile) + zus
 
 
+def diag_leistung(h):
+    """Leistungen eines Geraets fuer die Diagnose, gerechnet wie die Kachel im
+    Dashboard: Hausabgabe - Netzbezug, unabhaengig von acMode. Das Feld power
+    aus zendash zaehlt die Hausabgabe nur bei acMode 2 (ab 8.0.2)."""
+    def w(k):
+        v = h.get(k)
+        return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+    home, grid, pv = w("home"), w("gridIn"), w("pv")
+    rein, raus, off = w("packOut"), w("packIn"), w("offGrid")      # Sicht des Geraets: packOut laedt den Akku
+    akku = rein - raus if rein is not None and raus is not None else None
+    teile = []
+    if home is not None:
+        teile.append("ins Haus {}".format(home))
+    if grid is not None:
+        teile.append("vom Netz {}".format(grid))
+    if pv is not None:
+        teile.append("Solar {}".format(pv))
+    if akku is not None:
+        teile.append("Akku {}".format("laedt {}".format(akku) if akku > 0 else "entlaedt {}".format(-akku) if akku < 0 else "0"))
+    if off:
+        teile.append("Offgrid {}".format(off))
+    ges = round(home - grid) if home is not None and grid is not None else h.get("power")
+    return "Leistung {} W{}".format(ges, " ({})".format(", ".join(teile)) if teile else "")
+
+
 def diag_sammeln(namen_behalten=False):
     """Selbstcheck + Diagnosepaket. Gibt {"checks": [...], "report": text}."""
     checks = []
@@ -1947,9 +1973,9 @@ def diag_sammeln(namen_behalten=False):
     L.append("== Geraete ==")
     for d in devs:
         h = hubs.get(d.get("id")) or {}
-        L.append("{}: {}, SoC {} %, Leistung {} W, acMode {}, socLimit {}, socSet {}, minSoc {} (am Geraet {}), "
+        L.append("{}: {}, SoC {} %, {}, acMode {}, socLimit {}, socSet {}, minSoc {} (am Geraet {}), "
                  "Entladen {}{}, Laden vom Netz {}, inputLimit {}, schwaechste Zelle {}, watch {}".format(
-                     nm(d), "online" if h.get("online") else "offline", h.get("soc"), h.get("power"), h.get("acMode"),
+                     nm(d), "online" if h.get("online") else "offline", h.get("soc"), diag_leistung(h), h.get("acMode"),
                      h.get("socLimit"), h.get("socSet"), d.get("minSoc"), h.get("minSocHw"),
                      "erlaubt" if d.get("dischargeAllowed") else "gesperrt",
                      "" if d.get("dischargeAllowed") or not d.get("daBy") else " ({})".format(DIAG_GRUND.get(d.get("daBy"), d.get("daBy"))),
