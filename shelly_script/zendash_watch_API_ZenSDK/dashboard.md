@@ -63,6 +63,7 @@ Die Seite startet **gesperrt** und zeigt nur an („Nur Anzeige“). Das **Schlo
 | **Vollbild** | blendet die Browserleisten aus, nur wenn der Browser das kann |
 | **Ansicht zurücksetzen** ↺ | Größe, Tag/Nacht, Details, Übersicht und Hintergrund auf Standard. Die Sprache bleibt |
 | **Zeitplan** | öffnet den [Zeitplan](#zeitplan), nur wenn der Proxy ihn kennt |
+| **Strompreis** | öffnet den [Strompreis](#strompreis-nur-info) (nur INFO), nur wenn der Proxy ihn kennt |
 | **Einspeisung** | zusätzliche Einspeisung im Energiefluss, siehe [Einspeisung im Energiefluss](#einspeisung-im-energiefluss) |
 
 Alle Einstellungen außer **Einspeisung** gelten **pro Browser** und bleiben nach dem Neuladen erhalten. Die Sperre wird nicht gemerkt.
@@ -92,7 +93,7 @@ Der Umschalter **Geräte | Energiefluss** wechselt die Ansicht. Der runde Knopf 
 | **Hinweise** | nur Abweichungen: voll oder leer gesperrt, `socSet`/`minSoc` abweichend, Export verboten, Entladen gesperrt, manuelles Laden aktiv. Sonst „Keine Hinweise“. Ab 6.8.0 mit zendash 4.7.0 steht der Grund dabei: „Entladen gesperrt · Spannungssperre / Zeitplan / von Hand / extern (z. B. Home Assistant)“. Liegt die schwächste Zelle unter der Warnschwelle des Watchdogs (`minVoltWarn`), erscheint rot „Zelle unter Warnschwelle“, auch wenn Entladen erlaubt ist |
 | **Zeitplan** | nur bei aktivem [Zeitplan](#zeitplan): Zustand und nächster Wechsel, z. B. „Plan · gesperrt bis 17:00“, darunter eine Leiste für heute (türkis = Nulleinspeisung, orange = Entladen fix, blau = Laden, roter Strich = jetzt). Antippen öffnet den Zeitplan |
 | **Einstellungen** | Reiter **Regelung · Offgrid · Laden**, nur im entsperrten Zustand. „Offgrid“ nur bei Geräten mit Offgrid-Ausgang. Beim Laden der Seite und beim Entsperren steht jede Karte auf „Regelung“; nicht übernommene Entwürfe werden verworfen |
-| **Technische Details** | Rohwerte, nur mit **Details**. Ab zendash_watch 4.9.0 auch je Akkupack „Akku 1“, „Akku 2“ …: wärmster Messwert und schwächste Zelle. `outputHomePower` ist die vom Gerät gemeldete Abgabe ans Haus (ab 8.0.3). Die Leistung in der Karte wird dagegen aus PV, Akku und Offgrid berechnet |
+| **Technische Details** | Rohwerte, nur mit **Details**. Ab zendash_watch 4.9.0 auch je Akkupack „Akku 1“, „Akku 2“ …: wärmster Messwert und schwächste Zelle. `outputHomePower` ist die vom Gerät gemeldete Abgabe ans Haus (ab 8.0.3). Die Leistung in der Karte wird dagegen aus PV, Akku und Offgrid berechnet. Ab 8.2.0 steht dieser Wert als „gerechnet“ darunter: Weichen beide dauerhaft ab, hängt der Wert im Gerät |
 
 ### Energiefluss
 
@@ -156,7 +157,7 @@ Betriebsart je Fenster:
 | Bereich | Inhalt |
 | --- | --- |
 | **Zeitplan aktiv** | Plan an/aus, die Fenster bleiben erhalten |
-| **Zeitleiste** | **eine** für alle Geräte (ab 8.1.0): oben, was der Plan gerade vorgibt, dann die Tage **Mo bis So** (heute unterstrichen) und die Leiste (türkis = Nulleinspeisung, orange = Entladen fix, blau = Laden, grau = gesperrt, roter Strich = jetzt). Antippen eines Tages zeigt dessen Plan. Darunter stehen dieselben Zeiten als Text. Die Leiste bleibt beim Blättern stehen und zeigt Änderungen schon vor dem Speichern |
+| **Zeitleiste** | **eine** für alle Geräte (ab 8.1.0): oben, was der Plan gerade vorgibt, dann die Tage **Mo bis So** (heute unterstrichen) und die Leiste (türkis = Nulleinspeisung, orange = Entladen fix, blau = Laden, grau = gesperrt, roter Strich = jetzt). Antippen eines Tages zeigt dessen Plan. Darunter stehen dieselben Zeiten als Text. Die Leiste zeigt Änderungen schon vor dem Speichern. Beim Blättern bleibt sie stehen, solange der Block „Fenster“ offen ist (ab 8.2.0, in 8.1.0 immer) |
 | **Geräte** | je Gerät Zustand und Schalter **folgt Plan**. Geräte, die nicht folgen, schaltet der Proxy nie (z. B. für eine Offgrid-Steckdose) |
 | **Klappblöcke** | ab 8.1.0: Fenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf und „So arbeitet der Plan“. Zugeklappt zeigen sie einen Kurzstand, höchstens einer ist offen. Die Erklärtexte stehen unten im Block unter **Hilfe** |
 | **Wonach richten sich die Fenster?** | im Block „Fenster“, ab 8.0.0: **Feste Uhrzeiten** (mehrere Fenster) oder **Sonnenzeit** (ein Fenster, siehe oben) |
@@ -284,6 +285,20 @@ Der Controller überträgt den Modus nur bei einer Änderung in der KVS, nicht b
 
 Abfragetakt, Schnittstelle und Wertebereiche: [API-Beschreibung](API.md).
 
+### Strompreis (nur INFO)
+
+Ab 8.2.0 zeigt der Proxy auf `/preise` den Börsenstrompreis (Day-Ahead, Viertelstunden) für heute und morgen. **Nur INFO:** Die Seite schaltet nichts, weder Zeitplan noch Geräte.
+
+- **Ab Werk aus.** Solange es aus ist, fragt der Proxy nichts im Internet ab. Einschalten auf `/preise` unter „Einstellungen“.
+- **Quelle:** Energy-Charts (Fraunhofer ISE), ohne Anmeldung. Die Preise stammen von der Bundesnetzagentur | SMARD.de und stehen unter CC BY 4.0, der Hinweis steht unten auf der Seite.
+- **Gebotszone:** DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2 oder SE4. Energy-Charts liefert alle Zonen in Euro.
+- **Abruf:** einmal für heute und morgen. Die Preise für morgen gibt es nach der Auktion. Der Proxy fragt ab 13:30 alle 15 min bis 20:00. Bei Fehlern versucht er es nach 15 min wieder, bei „zu viele Anfragen“ nach der Wartezeit des Servers. Gespeichert in `zendure_prices.json` (gestern, heute, morgen), die Einstellungen in `zendure_preise_config.json`.
+- **Endpreis:** (Börsenpreis + Aufschlag) × (1 + MwSt). Der Aufschlag ist alles, was der Tarif auf den Börsenpreis legt (Netzentgelt, Umlagen, Stromsteuer, Marge), netto in ct/kWh. Ohne Aufschlag zeigt die Seite nur den Börsenpreis.
+- **Anzeige:** Preis jetzt, Balken je Viertelstunde für heute und morgen (günstig, mittel, teuer, negativ), Min, Max, Mittel und Anzahl negativer Viertelstunden. Ein Tipp auf einen Balken zeigt Uhrzeit und Preise.
+- **Hilfe je Einstellung:** Neben jeder Einstellung steht ein „?“. Maus darüber, antippen oder mit der Tastatur ansteuern zeigt, was sie bewirkt.
+- **Entscheidungen (nur INFO):** Schalter „Nach Preis steuern“ mit Akku (Kapazität, Reserve), Laden aus dem Netz (Laden bis, Ladeleistung, Höchstpreis), Wirkungsgrad und Verschleiß, Akku für teure Stunden aufheben (Entladen ab Preis, mittlere Entladeleistung) und negativen Preisen (Einspeisung stoppen; negative Viertelstunden sind für das Laden aus dem Netz einfach sehr billige Viertelstunden). Der Proxy speichert die Werte. Die Seite rechnet daraus nur eine Vorschau: ein Farbstreifen unter jedem Tag (laden, entladen, warten, Einspeisung aus), die Zeiten und ob sich Laden lohnt (Entladepreis × Wirkungsgrad − Verschleiß > Ladepreis). Die Vorschau nimmt an, dass der Akku um Mitternacht halb voll ist.
+- Im Menü „Ansicht“ steht der Eintrag **Strompreis**, wenn der Proxy `preise.py` hat.
+
 ## Installation
 
 Es gibt **einen** Proxy (`zendure_proxy.py`). Nur der Start unterscheidet sich:
@@ -306,6 +321,7 @@ Die Einrichtung ist überall gleich: Proxy starten, im Browser aufrufen, IP und 
   - [`zendure_proxy.py`](zendure_proxy.py) – Proxy
   - [`zendure-dashboard-neu.html`](zendure-dashboard-neu.html) – Dashboard-Seite, im selben Ordner oder eine Ebene höher
   - [`zeitplan.py`](zeitplan.py) – [Zeitplan](#zeitplan), optional
+  - [`preise.py`](preise.py) – [Strompreis](#strompreis-nur-info), optional
   - [`ts_bridge.py`](ts_bridge.py) – Cloud-Upload, optional
 
 > **Versionen:** Dashboard/Proxy und Script haben eigene Versionsnummern, die Fußzeile zeigt beide (z. B. „v6.0.2 · Script v4.6.0“). Gelb = Script zu alt. Eine neuere Version auf GitHub meldet „⬆ Update … verfügbar“ (abschalten mit `--no-update-check`).
@@ -411,6 +427,7 @@ Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an di
 | `/` | Dashboard (`/klassisch` und `/neu` leiten hierher) |
 | `/setup` | Einrichtung: IP und Script-Nummer |
 | `/zeitplan` | [Zeitplan](#zeitplan), braucht `zeitplan.py` |
+| `/preise` | [Strompreis](#strompreis-nur-info), nur INFO, braucht `preise.py` (ab 8.2.0) |
 | `/diagnose` | [Diagnose](#wenn-es-nicht-klappt): Selbstcheck und Diagnosepaket für den Support (ab 7.0.0) |
 | `/diag_api` | Selbstcheck und Diagnosepaket als JSON (`?namen=1`: Gerätenamen behalten) |
 | `/thingspeak`, `/thingsboard` | Cloud-Upload einrichten ([ThingSpeak](thingspeak.md), [ThingsBoard](thingsboard.md)), braucht `ts_bridge.py` |
@@ -418,6 +435,7 @@ Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an di
 | `/proxy_fehler` | Fehlerzähler als JSON |
 | `status_api`, `config_api`, `kvs_set_api?data={…}` | Messwerte, Einstellungen lesen und schreiben, vom Shelly durchgereicht ([API-Referenz](API.md)) |
 | `/schedule` | Zeitplan lesen (GET) und speichern (POST) |
+| `/prices`, `/prices/config` | Strompreise und Einstellungen lesen (GET), Einstellungen speichern (POST) |
 | `/einspeisung` | [Einspeisung](#einspeisung-im-energiefluss) lesen (GET, `?mess=1` mit aktueller Leistung) und speichern (POST) |
 | `/versions` | Versionen und Versions-Manifest |
 | `/standort` | Standort des Dashboard-Shellys für die Sonnenzeiten |
@@ -448,6 +466,7 @@ Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an di
 | Einstellungen wirken nicht | im Controller `kvsEnabled: true` setzen |
 | Einstellungen nach Neustart des Controllers weg | im Controller `kvsForceReseed: false` setzen |
 | Kein Eintrag „Zeitplan“ im Menü | `zeitplan.py` fehlt neben dem Proxy |
+| Kein Eintrag „Strompreis“ im Menü | `preise.py` fehlt neben dem Proxy |
 | Keine Zeitplan-Zeile in der Gerätekarte | Zeitplan aus, keine Fenster, Gerät folgt dem Plan nicht oder wird vom Watchdog nicht überwacht (`watch: true`) |
 | Zeitplan schaltet zur falschen Uhrzeit | Uhrzeit bzw. Zeitzone des Proxy-Rechners prüfen; `/zeitplan` zeigt die Proxy-Zeit |
 | Vom Handy nicht erreichbar | `http://` statt `https://`, IP aus „Im Netz“, Firewall-Freigabe |

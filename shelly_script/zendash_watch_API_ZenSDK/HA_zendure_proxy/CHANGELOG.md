@@ -2,6 +2,11 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 8.2.0.0
+
+- Neue Seite Strompreis (`/preise`, Datei `preise.py`): Börsenpreis heute und morgen, Endpreis mit Aufschlag, Entscheidungen als Vorschau – nur INFO, schaltet nichts. Ab Werk aus, braucht eingeschaltet Internetzugang zu api.energy-charts.info (siehe Changelog Dashboard und Proxy 8.2.0)
+- Zeitplan-Seite: Die Zeitleiste bleibt nur noch stehen, solange der Block „Fenster“ offen ist. Überschriften von Zeitplan, Strompreis und Diagnose in der gewählten Sprache
+
 ## 8.1.0.0
 
 - Zeitplan-Seite neu geordnet: eine Zeitleiste für alle Geräte, die beim Blättern stehen bleibt, mit Wochentagen zum Durchsehen; Bereiche und Hilfetexte eingeklappt; Monatsbalken für die Reserve (siehe Changelog Dashboard und Proxy 8.1.0)

@@ -8,6 +8,28 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.2.0
+
+**Ziel:** Der Proxy zeigt den Börsenstrompreis für heute und morgen – nur INFO, es wird nichts geschaltet.
+
+- **Neue Seite `/preise`** (neue Datei `preise.py`, optional wie `zeitplan.py`): Preis jetzt als Börsen- und Endpreis, Balken je Viertelstunde für heute und morgen (günstig, mittel, teuer, negativ), Min, Max, Mittel und Anzahl negativer Viertelstunden. Ein Tipp auf einen Balken zeigt Uhrzeit und Preise. DE/EN/FR, hell und dunkel.
+- **Ab Werk aus:** Solange es aus ist, geht keine Anfrage ins Internet.
+- **Quelle:** Day-Ahead-Preise von Energy-Charts (Fraunhofer ISE), ohne Anmeldung, Daten Bundesnetzagentur | SMARD.de unter CC BY 4.0. Wählbar sind die Gebotszonen mit dieser Lizenz: DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2, SE4.
+- **Abruf:** heute und morgen in einer Anfrage. Preise für morgen ab 13:30 alle 15 min bis 20:00. Fehler: neuer Versuch nach 15 min, bei HTTP 429 nach der Wartezeit des Servers. Im Protokoll steht ein Fehler nur einmal, dazu je Tag eine Zeile mit Min, Max und negativen Viertelstunden, z. B. `[preise] Preise fuer 17.12. geladen: min -5.0 ct (13:00), max 14.8 ct (17:45), 11 negative Viertelstunden`.
+- **Prüfung:** jede Viertelstunde des Tages vorhanden (92, 96 oder 100 bei Zeitumstellung), Preise zwischen −500 und 4000 €/MWh. Unvollständige Tage werden nicht übernommen.
+- **Endpreis:** (Börsenpreis + Aufschlag) × (1 + MwSt). Ohne Aufschlag nur Börsenpreis.
+- **Entscheidungen, nur INFO:** Einstellungen für ein späteres Steuern nach Preis (Akku, Laden aus dem Netz, Wirkungsgrad und Verschleiß, Akku für teure Stunden aufheben, negative Preise). Sie werden gespeichert, die Seite rechnet daraus nur eine Vorschau (Farbstreifen unter jedem Tag, Zeiten, „Laden lohnt“ oder nicht). Zeitplan und Geräte bleiben unberührt.
+- **Hilfe je Einstellung:** Ein „?“ neben jedem Feld und Schalter erklärt, was die Einstellung bewirkt, z. B. was ein höherer oder niedrigerer Wert ändert. Mit der Maus, durch Antippen oder per Tastatur, DE/EN/FR.
+- **Dashboard:** Eintrag „Strompreis“ im Menü „Ansicht“, wenn der Proxy `preise.py` hat.
+- **Technische Details:** Unter dem gemeldeten `outputHomePower` steht die gerechnete Hausabgabe, z. B. 415 W und darunter „gerechnet“ 0 W. So fällt ein im Gerät hängender Wert auf ([#186](https://github.com/surfer1264/Zendure-Stuff/issues/186)).
+- Neue Adressen `/preise`, `/prices` (GET) und `/prices/config` (GET über `/prices`, POST). Dateien neben dem Proxy: `zendure_preise_config.json`, `zendure_prices.json`.
+- **Zeitplan: Zeitleiste nur bei „Fenster“ feststehend ([#188](https://github.com/surfer1264/Zendure-Stuff/issues/188)):** Sie bleibt beim Blättern nur noch oben stehen, solange der Block „Fenster“ offen ist. Sonst blättert sie mit, und auf kleinen Bildschirmen ist mehr Platz.
+- **Überschriften in der gewählten Sprache ([#188](https://github.com/surfer1264/Zendure-Stuff/issues/188)):** Zeitplan, Strompreis und Diagnose, auch im Titel des Browser-Tabs. Bisher stand dort immer das deutsche Wort.
+- Tests: neues `test_preise.py` (Abruf, Prüfung, Zeitumstellung, Fehler, Zonenwechsel, Neustart, Seite DE/EN/FR).
+- Home-Assistant-App 8.2.0.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 8.1.0
 
 **Ziel:** Die Seite `/zeitplan` ist kürzer und übersichtlicher.

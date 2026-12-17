@@ -1028,6 +1028,7 @@
             <div class="set-row" id="fsRow" hidden><span class="lbl" data-i18n="setFs">Vollbild</span><button type="button" class="icon-btn fs-toggle" id="fullscreenToggle" aria-label="Vollbild umschalten" data-i18n-aria="fsAria" title="Vollbild" hidden>⛶</button></div>
             <div class="set-row"><span><span class="lbl" id="viewResetLbl" data-i18n="setReset">Ansicht zurücksetzen</span><span class="hint" data-i18n="setResetHint">Größe, Tag/Nacht, Details, Übersicht und Geräte/Energiefluss auf Standard</span></span><button type="button" class="icon-btn" id="viewReset" aria-labelledby="viewResetLbl">↺</button></div>
             <div class="set-row" id="planRow" hidden><span><span class="lbl" id="planLbl" data-i18n="setPlan">Zeitplan</span><span class="hint" data-i18n="setPlanHint">Lade- und Entladefenster festlegen</span></span><a class="icon-btn" href="zeitplan" aria-labelledby="planLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M12 14v3l2 1"/></svg></a></div>
+            <div class="set-row" id="priceRow" hidden><span><span class="lbl" id="priceLbl" data-i18n="setPrice">Strompreis</span><span class="hint" data-i18n="setPriceHint">Börsenpreis heute und morgen · nur INFO</span></span><a class="icon-btn" href="preise" aria-labelledby="priceLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M6 16v-4M10 16V8M14 16v-6M18 16V5"/></svg></a></div>
             <div class="set-row"><span><span class="lbl" data-i18n="setKeys">Tastenkürzel</span><span class="hint" data-i18n="setKeysHint">Z Zeitplan · T Details · O Übersicht · ? Hilfe</span></span></div>
             <div class="set-row" id="feedRow" hidden><span><span class="lbl" id="feedLbl" data-i18n="setFeed">Einspeisung</span><span class="hint" data-i18n="setFeedHint">Zusätzliche Einspeisung (Shelly) im Energiefluss</span></span><button type="button" class="sw-btn" id="feedToggle" role="switch" aria-checked="false" aria-labelledby="feedLbl"></button></div>
             <div class="feed-form" id="feedForm" hidden>
@@ -1237,7 +1238,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "8.1.0";
+  const APP_VERSION = "8.2.0";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -1691,6 +1692,7 @@
   Object.assign(STRINGS.de, {
     viewDevices: 'Geräte', viewFlow: 'Energiefluss', viewDetails: 'Details', viewAria: 'Ansicht wählen', flowScopeAria: 'Geräte im Energiefluss',
     setPlan: 'Zeitplan', setPlanHint: 'Lade- und Entladefenster festlegen',
+    setPrice: 'Strompreis', setPriceHint: 'Börsenpreis heute und morgen · nur INFO',
     setKeys: 'Tastenkürzel', setKeysHint: 'Z Zeitplan · T Details · O Übersicht · ? Hilfe',
     kbHelp: 'Tasten: Z Zeitplan · T Details · O Übersicht · Esc Menü schließen', kbNoPlan: 'Zeitplan nicht verfügbar',
     planFree: 'Plan · {m} {w}', planCharge: 'Plan · lädt {w}', planChargeSoc: 'Plan · lädt bis {s} %, längstens {w}', planChargeW: 'Plan · lädt mit {p} W {w}', planChargeSocW: 'Plan · lädt mit {p} W bis {s} %, längstens {w}', planZero: 'Nulleinspeisung', planFixedW: 'fix {p} W', planLocked: 'Plan · gesperrt {w}', planManual: 'Plan · pausiert {w} (manuelles Laden)', planCalib: 'Kalibrierung läuft – lädt auf 100 % (seit {t}{s})', planCalibSoc: ', jetzt {v} %', planCold: 'Plan · pausiert – Kälte-Weckruf läuft (seit {t}{s})', planColdT: ', kühlstes Akkupack {v} °C',
@@ -1720,7 +1722,7 @@
     chipOff: 'Aus', chipMax: 'Max',
     ogOff: 'Aus', ogOn: 'Ein', ogEco: 'Öko', ogOffDesc: 'Steckdose stromlos', ogOnDesc: 'Dauerhaft eingeschaltet', ogEcoDesc: 'Soll sich bei Leerlauf selbst abschalten',
     ogHw: 'Am Gerät: {m}', ogNoKvs: 'noch nicht in der KVS – das Regel-Script ändert am Gerät nichts',
-    plainOg: 'Offgrid am Gerät {m}', flagOgDiff: 'abweichend, KVS {kvs}', techOg: 'Offgrid KVS / Gerät', techPackLow: 'Kühlstes Pack', techPack: 'Akku {n}', techPackSleep: 'schläft', frostOn: 'Kältewarnung', heatOn: 'Heizung an', heatOff: 'Heizung aus',
+    plainOg: 'Offgrid am Gerät {m}', flagOgDiff: 'abweichend, KVS {kvs}', techOg: 'Offgrid KVS / Gerät', techPackLow: 'Kühlstes Pack', techPack: 'Akku {n}', techCalc: '– gerechnet', techPackSleep: 'schläft', frostOn: 'Kältewarnung', heatOn: 'Heizung an', heatOff: 'Heizung aus',
     diagLink: 'Diagnose', diagTitle: 'Selbstcheck und Diagnose für den Support',
     flagDischargeOff: 'Entladen gesperrt', byVolt: 'Spannungssperre', byPlan: 'Zeitplan', byDash: 'von Hand', byExt: 'extern (z. B. Home Assistant)',
     flagCellLow: 'Zelle unter Warnschwelle ({v} V < {w} V)', planVoltLock: 'Plan · Spannungssperre',
@@ -1731,6 +1733,7 @@
   Object.assign(STRINGS.en, {
     viewDevices: 'Devices', viewFlow: 'Energy flow', viewDetails: 'Details', viewAria: 'Choose view', flowScopeAria: 'Devices in the energy flow',
     setPlan: 'Schedule', setPlanHint: 'Set charge and discharge windows',
+    setPrice: 'Electricity price', setPriceHint: 'Exchange price today and tomorrow · info only',
     setKeys: 'Keyboard shortcuts', setKeysHint: 'Z schedule · T details · O overview · ? help',
     kbHelp: 'Keys: Z schedule · T details · O overview · Esc close menu', kbNoPlan: 'Schedule not available',
     planFree: 'Schedule · {m} {w}', planCharge: 'Schedule · charging {w}', planChargeSoc: 'Schedule · charging to {s} %, at most {w}', planChargeW: 'Schedule · charging at {p} W {w}', planChargeSocW: 'Schedule · charging at {p} W to {s} %, at most {w}', planZero: 'zero feed-in', planFixedW: 'fixed {p} W', planLocked: 'Schedule · blocked {w}', planManual: 'Schedule · paused {w} (manual charging)', planCalib: 'Calibration running – charging to 100 % (since {t}{s})', planCalibSoc: ', now {v} %', planCold: 'Schedule · paused – cold wake-up running (since {t}{s})', planColdT: ', coolest battery pack {v} °C',
@@ -1760,7 +1763,7 @@
     chipOff: 'Off', chipMax: 'Max',
     ogOff: 'Off', ogOn: 'On', ogEco: 'Eco', ogOffDesc: 'Socket without power', ogOnDesc: 'Always on', ogEcoDesc: 'Should switch itself off when idle',
     ogHw: 'On device: {m}', ogNoKvs: 'not in the KVS yet – the control script leaves the device unchanged',
-    plainOg: 'Off-grid on device {m}', flagOgDiff: 'differs, KVS {kvs}', techOg: 'Off-grid KVS / device', techPackLow: 'Coolest pack', techPack: 'Battery {n}', techPackSleep: 'asleep', frostOn: 'cold warning', heatOn: 'heater on', heatOff: 'heater off',
+    plainOg: 'Off-grid on device {m}', flagOgDiff: 'differs, KVS {kvs}', techOg: 'Off-grid KVS / device', techPackLow: 'Coolest pack', techPack: 'Battery {n}', techCalc: '– calculated', techPackSleep: 'asleep', frostOn: 'cold warning', heatOn: 'heater on', heatOff: 'heater off',
     diagLink: 'Diagnostics', diagTitle: 'Self-check and diagnostics for support',
     flagDischargeOff: 'discharge disabled', byVolt: 'voltage lock', byPlan: 'schedule', byDash: 'by hand', byExt: 'external (e.g. Home Assistant)',
     flagCellLow: 'cell below warning threshold ({v} V < {w} V)', planVoltLock: 'Schedule · voltage lock',
@@ -1771,6 +1774,7 @@
   Object.assign(STRINGS.fr, {
     viewDevices: 'Appareils', viewFlow: 'Flux d’énergie', viewDetails: 'Détails', viewAria: 'Choisir l’affichage', flowScopeAria: 'Appareils dans le flux d’énergie',
     setPlan: 'Planning', setPlanHint: 'Définir les plages de charge et de décharge',
+    setPrice: 'Prix de l’électricité', setPriceHint: 'Prix de bourse aujourd’hui et demain · info seulement',
     setKeys: 'Raccourcis clavier', setKeysHint: 'Z planning · T détails · O vue d’ensemble · ? aide',
     kbHelp: 'Touches : Z planning · T détails · O vue d’ensemble · Échap fermer le menu', kbNoPlan: 'Planning non disponible',
     planFree: 'Planning · {m} {w}', planCharge: 'Planning · charge {w}', planChargeSoc: 'Planning · charge jusqu’à {s} %, au plus {w}', planChargeW: 'Planning · charge à {p} W {w}', planChargeSocW: 'Planning · charge à {p} W jusqu’à {s} %, au plus {w}', planZero: 'injection zéro', planFixedW: 'fixe {p} W', planLocked: 'Planning · bloqué {w}', planManual: 'Planning · en pause {w} (charge manuelle)', planCalib: 'Calibrage en cours – charge jusqu’à 100 % (depuis {t}{s})', planCalibSoc: ', maintenant {v} %', planCold: 'Planning · en pause – réveil par grand froid en cours (depuis {t}{s})', planColdT: ', pack le plus froid {v} °C',
@@ -1800,7 +1804,7 @@
     chipOff: 'Arrêt', chipMax: 'Max',
     ogOff: 'Arrêt', ogOn: 'Marche', ogEco: 'Éco', ogOffDesc: 'Prise hors tension', ogOnDesc: 'Toujours allumée', ogEcoDesc: 'Devrait s’éteindre d’elle-même en l’absence de charge',
     ogHw: 'Sur l’appareil\u00a0: {m}', ogNoKvs: 'pas encore dans la KVS – le script de régulation ne modifie pas l’appareil',
-    plainOg: 'Hors réseau sur l’appareil {m}', flagOgDiff: 'différent, KVS {kvs}', techOg: 'Hors réseau KVS / appareil', techPackLow: 'Pack le plus frais', techPack: 'Batterie {n}', techPackSleep: 'en veille', frostOn: 'alerte de froid', heatOn:'chauffage activé', heatOff: 'chauffage désactivé',
+    plainOg: 'Hors réseau sur l’appareil {m}', flagOgDiff: 'différent, KVS {kvs}', techOg: 'Hors réseau KVS / appareil', techPackLow: 'Pack le plus frais', techPack: 'Batterie {n}', techCalc: '– calculé', techPackSleep: 'en veille', frostOn: 'alerte de froid', heatOn:'chauffage activé', heatOff: 'chauffage désactivé',
     diagLink: 'Diagnostic', diagTitle: 'Autocontrôle et diagnostic pour le support',
     flagDischargeOff: 'décharge désactivée', byVolt: 'blocage tension', byPlan: 'planning', byDash: 'à la main', byExt: 'externe (p. ex. Home Assistant)',
     flagCellLow: 'cellule sous le seuil d’alerte ({v}\u00a0V < {w}\u00a0V)', planVoltLock: 'Planning · blocage tension',
@@ -3699,7 +3703,17 @@
     }).catch(function(){ schedState = null; }).then(function(){
       document.getElementById('planRow').hidden = !schedState;
       renderPlanLines();
-    });
+    }).then(loadPriceRow);
+  }
+  /* Strompreis (ab 8.2.0, nur INFO): Menueeintrag, wenn der Proxy preise.py
+     hat (/prices antwortet). Liest nur den Stand im Proxy, kein Internet. */
+  let priceChecked = false;
+  function loadPriceRow(){
+    if (priceChecked) return;
+    return fetch('prices', { cache: 'no-store' }).then(function(r){
+      priceChecked = true;
+      document.getElementById('priceRow').hidden = !r.ok;
+    }).catch(function(){});
   }
   function planToMin(s){ const p = String(s).split(':'); return (+p[0]) * 60 + (+p[1]); }
   // Gueltiges Fenster oder null (= gesperrt). Ab 5.6.0 mit Betriebsart
@@ -4245,8 +4259,10 @@
       [t('techMinSoc'), v(d.minSoc) + ' % / ' + v(d.minSocHw) + ' %'],
       ['maxSoc / socSet', v(d.maxSoc) + ' % / ' + v(d.socSet) + ' %'],
       ['inputLimit', v(d.inputLimit) + ' W'],
-      // Rohwert des Geraets; die Kachel rechnet ohne ihn (acPower)
+      // Rohwert des Geraets; die Kachel rechnet ohne ihn (acPower). Darunter die
+      // gerechnete Hausabgabe, damit ein haengender Wert auffaellt (ab 8.2.0)
       ['outputHomePower', (d.home === null || d.home === undefined) ? '–' : d.home + ' W'],
+      [t('techCalc'), d.online && typeof d.packIn === 'number' && typeof d.packOut === 'number' ? Math.max(0, d.power) + ' W' : '–'],
       [t('techLock'), t(d.dischargeAllowed ? 'yes' : 'no') + ' / ' + t(d.reverse ? 'yes' : 'no')],
       [t('techKvs'), 'zdmc_dev' + d.id + '_*'],
       [t('techIp'), v(d.ip)]

@@ -63,6 +63,7 @@ The page starts **locked** and only displays ("View only"). The **padlock** enab
 | **Full screen** | hides the browser bars, only if the browser supports it |
 | **Reset view** ↺ | size, day/night, details, overview and background back to default. The language is kept |
 | **Schedule** | opens the [schedule](#schedule), only if the proxy provides it |
+| **Electricity price** | opens the [electricity price](#electricity-price-info-only) (info only), only if the proxy provides it |
 | **Feed-in** | additional feed-in in the energy flow, see [Feed-in in the energy flow](#feed-in-in-the-energy-flow) |
 
 All settings except **Feed-in** apply **per browser** and survive a reload. The lock is not remembered.
@@ -92,7 +93,7 @@ The **Devices | Energy flow** switch changes the view. The round **Details** but
 | **Notices** | deviations only: full or empty blocked, `socSet`/`minSoc` differing, export blocked, discharge disabled (from 6.8.0 with zendash 4.7.0 with the reason: voltage lock / schedule / by hand / external, e.g. Home Assistant; a weakest cell below the watchdog warning threshold `minVoltWarn` shows in red as "cell below warning threshold", even if discharging is allowed), manual charging active. Otherwise "No notices" |
 | **Schedule** | only with an active [schedule](#schedule): state and next change, e.g. "Schedule · blocked until 17:00", below it a bar for today (teal = zero feed-in, orange = fixed discharge, blue = charge, red line = now). Tap opens the schedule |
 | **Settings** | tabs **Control · Off-grid · Charge**, only when unlocked. "Off-grid" only for devices with an off-grid output. After loading the page and after unlocking each card shows "Control"; drafts not applied are discarded |
-| **Technical details** | raw values, only with **Details**. From zendash_watch 4.9.0 also per battery pack "Battery 1", "Battery 2" …: warmest reading and weakest cell. `outputHomePower` is the output to the home as reported by the device (from 8.0.3). The power shown on the card is calculated from PV, battery and off-grid instead |
+| **Technical details** | raw values, only with **Details**. From zendash_watch 4.9.0 also per battery pack "Battery 1", "Battery 2" …: warmest reading and weakest cell. `outputHomePower` is the output to the home as reported by the device (from 8.0.3). The power shown on the card is calculated from PV, battery and off-grid instead. From 8.2.0 that value is shown below it as "calculated": if the two differ permanently, the value is stuck in the device |
 
 ### Energy flow
 
@@ -154,7 +155,7 @@ Open via **View → Schedule**, key **Z** or `http://<proxy-address>:8000/zeitpl
 | Area | Content |
 | --- | --- |
 | **Schedule active** | schedule on/off, the windows are kept |
-| **Timeline** | **one** for all devices (from 8.1.0): at the top what the schedule currently sets, then the days **Mon to Sun** (today underlined) and the bar (teal = zero feed-in, orange = fixed discharge, blue = charge, grey = blocked, red line = now). Tapping a day shows its plan. The same times are listed as text below. The timeline stays in place while scrolling and shows changes even before saving |
+| **Timeline** | **one** for all devices (from 8.1.0): at the top what the schedule currently sets, then the days **Mon to Sun** (today underlined) and the bar (teal = zero feed-in, orange = fixed discharge, blue = charge, grey = blocked, red line = now). Tapping a day shows its plan. The same times are listed as text below. The timeline shows changes even before saving. It stays in place while scrolling as long as the "Windows" block is open (from 8.2.0, always in 8.1.0) |
 | **Devices** | per device state and the **follows plan** switch. Devices that do not follow are never switched by the proxy (e.g. to supply an off-grid socket) |
 | **Collapsible blocks** | from 8.1.0: windows, minSoc reserve, auto-calibration, cold wake-up and "How the schedule works". Collapsed they show a short status, at most one is open. The explanations are at the bottom of each block under **Help** |
 | **What do the windows follow?** | in the "Windows" block, from 8.0.0: **Fixed times** (several windows) or **Sun times** (one window, see above) |
@@ -282,6 +283,20 @@ The Controller only transfers the mode when it changes in the KVS, not at start 
 
 Request rate, interface and value ranges: [API description](API.md).
 
+### Electricity price (info only)
+
+From 8.2.0 the proxy shows the exchange electricity price (day-ahead, quarter hours) for today and tomorrow at `/preise`. **Info only:** the page switches nothing, neither the schedule nor the devices.
+
+- **Off by default.** While it is off, the proxy queries nothing on the internet. Switch it on at `/preise` under "Settings".
+- **Source:** Energy-Charts (Fraunhofer ISE), no sign-up. The prices come from Bundesnetzagentur | SMARD.de under CC BY 4.0; the notice is at the bottom of the page.
+- **Bidding zone:** DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2 or SE4. Energy-Charts returns every zone in euro.
+- **Fetching:** once for today and tomorrow. Prices for tomorrow come after the auction; the proxy asks from 13:30 every 15 min until 20:00. On errors it retries after 15 min, on "too many requests" after the server's waiting time. Stored in `zendure_prices.json` (yesterday, today, tomorrow), the settings in `zendure_preise_config.json`.
+- **Final price:** (exchange price + surcharge) × (1 + VAT). The surcharge is everything the tariff adds to the exchange price (grid fees, levies, electricity tax, margin), net in ct/kWh. Without a surcharge the page shows only the exchange price.
+- **Display:** price now, a bar per quarter hour for today and tomorrow (cheap, medium, expensive, negative), min, max, average and number of negative quarter hours. Tapping a bar shows time and prices.
+- **Help for each setting:** next to each setting there is a "?". Hover over it, tap it or reach it with the keyboard to see what the setting does.
+- **Decisions (info only):** switch "Control by price" with battery (capacity, reserve), charging from the grid (charge to, charging power, maximum price), efficiency and wear, saving the battery for expensive hours (discharge from price, average discharge power) and negative prices (stop feed-in; for charging from the grid, negative quarter hours are simply very cheap quarter hours). The proxy stores the values. The page only calculates a preview from them: a colour strip under each day (charge, discharge, wait, feed-in off), the times and whether charging pays off (discharge price × efficiency − wear > charge price). The preview assumes the battery is half full at midnight.
+- The "View" menu shows the entry **Electricity price** when the proxy has `preise.py`.
+
 ## Installation
 
 There is **one** proxy (`zendure_proxy.py`). Only the way of starting it differs:
@@ -304,6 +319,7 @@ Setup is the same everywhere: start the proxy, open it in the browser, enter IP 
   - [`zendure_proxy.py`](zendure_proxy.py) – proxy
   - [`zendure-dashboard-neu.html`](zendure-dashboard-neu.html) – dashboard page, in the same folder or one level up
   - [`zeitplan.py`](zeitplan.py) – [schedule](#schedule), optional
+  - [`preise.py`](preise.py) – [electricity price](#electricity-price-info-only), optional
   - [`ts_bridge.py`](ts_bridge.py) – cloud upload, optional
 
 > **Versions:** dashboard/proxy and script have their own version numbers; the footer shows both (e.g. "v6.0.2 · Script v4.6.0"). Yellow = script too old. A newer version on GitHub shows "⬆ Update … available" (turn off with `--no-update-check`).
@@ -409,6 +425,7 @@ All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant 
 | `/` | dashboard (`/klassisch` and `/neu` redirect here) |
 | `/setup` | setup: IP and script number |
 | `/zeitplan` | [schedule](#schedule), needs `zeitplan.py` |
+| `/preise` | [electricity price](#electricity-price-info-only), info only, needs `preise.py` (from 8.2.0) |
 | `/diagnose` | [diagnostics](#if-it-does-not-work): self-check and diagnostics for support (from 7.0.0) |
 | `/diag_api` | self-check and diagnostics as JSON (`?namen=1`: keep device names) |
 | `/thingspeak`, `/thingsboard` | set up cloud upload ([ThingSpeak](thingspeak.md), [ThingsBoard](thingsboard.md)), needs `ts_bridge.py` |
@@ -416,6 +433,7 @@ All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant 
 | `/proxy_fehler` | error counter as JSON |
 | `status_api`, `config_api`, `kvs_set_api?data={…}` | readings, read and write settings, passed through from the Shelly ([API reference](API.md)) |
 | `/schedule` | read (GET) and save (POST) the schedule |
+| `/prices`, `/prices/config` | read electricity prices and settings (GET), save settings (POST) |
 | `/einspeisung` | read (GET, `?mess=1` with current power) and save (POST) the [feed-in](#feed-in-in-the-energy-flow) |
 | `/versions` | versions and version manifest |
 | `/standort` | location of the dashboard Shelly for the sun times |
@@ -446,6 +464,7 @@ All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant 
 | Settings have no effect | set `kvsEnabled: true` in the Controller |
 | Settings gone after Controller restart | set `kvsForceReseed: false` in the Controller |
 | No "Schedule" entry in the menu | `zeitplan.py` missing next to the proxy |
+| No "Electricity price" entry in the menu | `preise.py` missing next to the proxy |
 | No schedule line in the device card | schedule off, no windows, device does not follow the schedule or is not monitored by the watchdog (`watch: true`) |
 | Schedule switches at the wrong time | check time or time zone of the proxy computer; `/zeitplan` shows the proxy time |
 | Not reachable from the phone | `http://` instead of `https://`, IP from the "Im Netz" line, firewall permission |

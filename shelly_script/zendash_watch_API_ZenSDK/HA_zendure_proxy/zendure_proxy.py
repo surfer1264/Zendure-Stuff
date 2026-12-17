@@ -90,13 +90,20 @@ try:
 except ImportError:
     zeitplan = None
 
+# Strompreis (Boerse, Day-Ahead) ebenfalls optional: fehlt preise.py, gibt es
+# kein /preise und /prices. Nur INFO - schaltet nichts (ab 8.2.0).
+try:
+    import preise
+except ImportError:
+    preise = None
+
 # Versionsstand des Proxys. Proxy und Dashboard tragen dieselbe Nummer,
 # unabhaengig vom Shelly-Script (ab 5.0.0, siehe CHANGELOG_dashboard.md).
 # APP_TYPE ist ein fester Bezeichner fuer versions.json (Manifest-Workflow).
-# ts_bridge.py und zeitplan.py tragen dieselbe Nummer als VERSION (ab
-# 6.2.2) - bei jeder neuen Version alle drei mitziehen.
+# ts_bridge.py, zeitplan.py und preise.py tragen dieselbe Nummer als VERSION
+# (ab 6.2.2, preise.py ab 8.2.0) - bei jeder neuen Version alle mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "8.1.0"
+APP_VERSION = "8.2.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1044,6 +1051,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._json(200, zeitplan.state())
             return
 
+        if path in ("/preise", "/preise/"):
+            if preise is None:
+                self.send_error(404, "Strompreis nicht verfuegbar: preise.py fehlt neben dem Proxy")
+            elif path == "/preise/":
+                self._redirect("../preise")
+            else:
+                self._html(preise.page_html())
+            return
+
+        if path == "/prices":
+            if preise is None:
+                self._json(404, {"ok": False, "error": "preise.py fehlt neben dem Proxy"})
+            else:
+                self._json(200, preise.state())
+            return
+
         if path == "/fonts.css":
             self.serve_fonts()
             return
@@ -1107,6 +1130,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         if self.path == "/einspeisung":
             self.post_einspeisung()
+            return
+        if self.path == "/prices/config":
+            self.post_preise()
             return
         if self.path != "/setup":
             self.send_error(404, "Nicht gefunden: " + self.path)
@@ -1176,6 +1202,25 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return
             data = json.loads(self.rfile.read(length).decode("utf-8"))
             ok, error = zeitplan.handle_post(data)
+            self._json(200, {"ok": ok, "error": error})
+        except Exception as e:
+            self._json(500, {"ok": False, "error": "Interner Fehler: {}".format(e)})
+
+    def post_preise(self):
+        if preise is None:
+            self._json(404, {"ok": False, "error": "preise.py fehlt neben dem Proxy"})
+            return
+        # Nur echtes JSON annehmen (CORS-Preflight wie bei /schedule).
+        if not self.headers.get("Content-Type", "").startswith("application/json"):
+            self._json(415, {"ok": False, "error": "JSON erwartet"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 8192:
+                self._json(413, {"ok": False, "error": "zu gross"})
+                return
+            data = json.loads(self.rfile.read(length).decode("utf-8"))
+            ok, error = preise.handle_config(data)
             self._json(200, {"ok": ok, "error": error})
         except Exception as e:
             self._json(500, {"ok": False, "error": "Interner Fehler: {}".format(e)})
@@ -1468,11 +1513,11 @@ def say(msg):
 
 
 def modul_versionen():
-    """Zeilen fuers Startprotokoll: Version von ts_bridge.py und zeitplan.py,
+    """Zeilen fuers Startprotokoll: Version von ts_bridge.py, zeitplan.py und preise.py,
     mit Warnung, wenn sie nicht zur Proxy-Version passen (z. B. nur
     zendure_proxy.py erneuert). Dateien vor 6.2.2 haben keine VERSION."""
     zeilen = []
-    for datei, modul in (("ts_bridge.py", ts_bridge), ("zeitplan.py", zeitplan)):
+    for datei, modul in (("ts_bridge.py", ts_bridge), ("zeitplan.py", zeitplan), ("preise.py", preise)):
         if modul is None:
             continue
         v = getattr(modul, "VERSION", None)
@@ -2110,7 +2155,7 @@ DIAG_PAGE = r"""<!DOCTYPE html>
 <div class="app"><div class="shell">
   <header>
     <a class="back" href="./" id="back">←</a>
-    <div><h1 class="word">Diag<span>nose</span></h1><div class="sub" data-t="sub"></div></div>
+    <div><h1 class="word" id="ttl"></h1><div class="sub" data-t="sub"></div></div>
   </header>
 
   <h2 class="section-title" data-t="checkTitle"></h2>
@@ -2142,7 +2187,7 @@ DIAG_PAGE = r"""<!DOCTYPE html>
 (function(){
   'use strict';
   var T = {
-    de: { sub:'Selbstcheck und Hilfe bei Problemen', back:'Zurück zum Dashboard', checkTitle:'Selbstcheck', again:'Erneut prüfen', checking:'Prüfe …',
+    de: { ttl:'Diag|nose', sub:'Selbstcheck und Hilfe bei Problemen', back:'Zurück zum Dashboard', checkTitle:'Selbstcheck', again:'Erneut prüfen', checking:'Prüfe …',
       packTitle:'Diagnose für den Support', make:'Diagnose erstellen', copy:'Kopieren', download:'Herunterladen', copied:'In die Zwischenablage kopiert',
       packHint:'Fasst Versionen, Befunde, Gerätewerte, Zeitplan und die letzten Zeilen des Proxy-Protokolls zusammen. Adressen, Seriennummern, Schlüssel und Mailadressen werden ersetzt. Bitte vor dem Weitergeben lesen – du siehst genau, was drinsteht.',
       keepNames:'Gerätenamen behalten (sonst „Gerät 1“, „Gerät 2“ …)', askTitle:'Frage stellen', ask:'Frage auf GitHub stellen',
@@ -2159,7 +2204,7 @@ DIAG_PAGE = r"""<!DOCTYPE html>
         errorsToday:'Heute {n} Fehler beim Zugriff auf den Shelly, zuletzt {z} ({a})', allOk:'Keine Auffälligkeiten gefunden' },
       f:{ minSoc:'Reserve (minSoc)', calib:'Auto-Kalibrierung', cold:'Kälte-Weckruf', sunwin:'Zeitplan mit Sonnenzeit' },
       g:{ volt:' – Spannungssperre', plan:' – Zeitplan', dash:' – von Hand', ext:' – extern (z. B. Home Assistant)' } },
-    en: { sub:'Self-check and help with problems', back:'Back to the dashboard', checkTitle:'Self-check', again:'Check again', checking:'Checking …',
+    en: { ttl:'Diag|nostics', sub:'Self-check and help with problems', back:'Back to the dashboard', checkTitle:'Self-check', again:'Check again', checking:'Checking …',
       packTitle:'Diagnostics for support', make:'Create diagnostics', copy:'Copy', download:'Download', copied:'Copied to the clipboard',
       packHint:'Collects versions, findings, device values, schedule and the latest lines of the proxy log. Addresses, serial numbers, keys and e-mail addresses are replaced. Please read it before passing it on – you see exactly what it contains.',
       keepNames:'Keep device names (otherwise "Gerät 1", "Gerät 2" …)', askTitle:'Ask a question', ask:'Ask on GitHub',
@@ -2176,7 +2221,7 @@ DIAG_PAGE = r"""<!DOCTYPE html>
         errorsToday:'{n} errors accessing the Shelly today, last at {z} ({a})', allOk:'No issues found' },
       f:{ minSoc:'reserve (minSoc)', calib:'auto calibration', cold:'cold wake-up', sunwin:'schedule with sun times' },
       g:{ volt:' – voltage lock', plan:' – schedule', dash:' – by hand', ext:' – external (e.g. Home Assistant)' } },
-    fr: { sub:'Autocontrôle et aide en cas de problème', back:'Retour au tableau de bord', checkTitle:'Autocontrôle', again:'Vérifier à nouveau', checking:'Vérification …',
+    fr: { ttl:'Diag|nostic', sub:'Autocontrôle et aide en cas de problème', back:'Retour au tableau de bord', checkTitle:'Autocontrôle', again:'Vérifier à nouveau', checking:'Vérification …',
       packTitle:'Diagnostic pour le support', make:'Créer le diagnostic', copy:'Copier', download:'Télécharger', copied:'Copié dans le presse-papiers',
       packHint:'Rassemble les versions, constats, valeurs des appareils, le planning et les dernières lignes du journal du proxy. Les adresses, numéros de série, clés et adresses e-mail sont remplacés. Merci de le lire avant de le transmettre – tu vois exactement ce qu’il contient.',
       keepNames:'Garder les noms des appareils (sinon « Gerät 1 », « Gerät 2 » …)', askTitle:'Poser une question', ask:'Poser la question sur GitHub',
@@ -2206,6 +2251,10 @@ DIAG_PAGE = r"""<!DOCTYPE html>
   var toastTimer = null;
   function toast(msg){ var e = $('toast'); e.textContent = msg; e.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function(){ e.classList.remove('show'); }, 2600); }
   document.querySelectorAll('[data-t]').forEach(function(el){ el.textContent = L[el.getAttribute('data-t')] || ''; });
+  // Ueberschrift und Seitentitel in der gewaehlten Sprache; "|" trennt die Farben (ab 8.2.0)
+  var ttl = L.ttl.split('|');
+  $('ttl').innerHTML = esc(ttl[0]) + '<span>' + esc(ttl[1]) + '</span>'; document.title = 'Zendure Grid · ' + ttl.join('');
+  $('report').setAttribute('aria-label', ttl.join(''));
   $('back').setAttribute('aria-label', L.back);
   $('askSteps').innerHTML = L.steps.map(function(s){ return '<li>' + esc(s) + '</li>'; }).join('');
   var ORDER = { err:0, warn:1, info:2, ok:3 };
@@ -2301,6 +2350,8 @@ def main():
         say("  Zeitplan:    http://localhost:{}/zeitplan".format(PORT))
     else:
         say("  Zeitplan: nicht verfuegbar (zeitplan.py fehlt)")
+    if preise is not None:
+        say("  Strompreis:  http://localhost:{}/preise (nur INFO)".format(PORT))
     for zeile in modul_versionen():
         say_always(zeile)
     say("(Strg+C zum Beenden)\n")
@@ -2322,6 +2373,9 @@ def main():
     if zeitplan is not None:
         zeitplan.LOG = not (QUIET or SILENT)
         zeitplan.start(data_dir(), shelly_get, say_always, standort_holen)
+
+    if preise is not None:
+        preise.start(data_dir(), say_always)
 
     try:
         # Mehrere gleichzeitige Anfragen: waehrend der Proxy auf den Shelly

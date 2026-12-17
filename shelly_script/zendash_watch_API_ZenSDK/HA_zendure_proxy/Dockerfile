@@ -7,6 +7,7 @@ RUN apk add --no-cache python3 tzdata
 COPY zendure_proxy.py /zendure_proxy.py
 COPY ts_bridge.py /ts_bridge.py
 COPY zeitplan.py /zeitplan.py
+COPY preise.py /preise.py
 COPY zendure-dashboard-neu.html /zendure-dashboard-neu.html
 
 COPY run.sh /etc/services.d/zendure_proxy/run

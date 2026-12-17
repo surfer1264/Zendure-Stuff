@@ -63,6 +63,7 @@ La page démarre **verrouillée** et ne fait qu'afficher (« Affichage seul »).
 | **Plein écran** | masque les barres du navigateur, seulement si le navigateur le permet |
 | **Réinitialiser l'affichage** ↺ | taille, jour/nuit, détails, vue d'ensemble et arrière-plan par défaut. La langue est conservée |
 | **Planning** | ouvre le [planning](#planning), seulement si le proxy le fournit |
+| **Prix de l'électricité** | ouvre le [prix de l'électricité](#prix-de-lelectricite-info-seulement) (info seulement), seulement si le proxy le fournit |
 | **Injection** | injection supplémentaire dans le flux d'énergie, voir [Injection dans le flux d'énergie](#injection-dans-le-flux-dénergie) |
 
 Tous les réglages sauf **Injection** valent **par navigateur** et sont conservés après un rechargement. Le verrouillage n'est pas mémorisé.
@@ -92,7 +93,7 @@ La bascule **Appareils | Flux d'énergie** change de vue. Le bouton rond **Déta
 | **Remarques** | seulement les écarts : pleine ou vide bloquée, `socSet`/`minSoc` différents, export interdit, décharge bloquée, charge manuelle active. Sinon « Aucune remarque ». À partir de 6.8.0 avec zendash 4.7.0, la raison s'affiche : « décharge désactivée · blocage tension / planning / à la main / externe (p. ex. Home Assistant) ». Si la cellule la plus faible passe sous le seuil d'alerte du watchdog (`minVoltWarn`), « cellule sous le seuil d'alerte » s'affiche en rouge, même si la décharge est autorisée |
 | **Planning** | seulement avec un [planning](#planning) actif : état et prochain changement, p. ex. « Planning · bloqué jusqu'à 17:00 », en dessous une barre pour aujourd'hui (turquoise = injection zéro, orange = décharge fixe, bleu = charge, trait rouge = maintenant). Un appui ouvre le planning |
 | **Réglages** | onglets **Régulation · Hors réseau · Charge**, seulement déverrouillé. « Hors réseau » seulement pour les appareils avec sortie hors réseau. Après le chargement de la page et après le déverrouillage, chaque carte est sur « Régulation » ; les brouillons non appliqués sont abandonnés |
-| **Détails techniques** | valeurs brutes, seulement avec **Détails**. À partir de zendash_watch 4.9.0, aussi par pack « Batterie 1 », « Batterie 2 » … : valeur la plus chaude et cellule la plus faible. `outputHomePower` est la puissance vers la maison indiquée par l’appareil (à partir de 8.0.3). La puissance affichée sur la carte est en revanche calculée à partir du PV, de la batterie et du hors réseau |
+| **Détails techniques** | valeurs brutes, seulement avec **Détails**. À partir de zendash_watch 4.9.0, aussi par pack « Batterie 1 », « Batterie 2 » … : valeur la plus chaude et cellule la plus faible. `outputHomePower` est la puissance vers la maison indiquée par l’appareil (à partir de 8.0.3). La puissance affichée sur la carte est en revanche calculée à partir du PV, de la batterie et du hors réseau. À partir de 8.2.0, cette valeur figure en dessous (« calculé ») : si les deux diffèrent durablement, la valeur est bloquée dans l’appareil |
 
 ### Flux d'énergie
 
@@ -154,7 +155,7 @@ Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du
 | Zone | Contenu |
 | --- | --- |
 | **Planning actif** | planning activé/désactivé, les plages sont conservées |
-| **Frise** | **une seule** pour tous les appareils (à partir de 8.1.0) : en haut ce que le planning prévoit en ce moment, puis les jours **lun à dim** (aujourd'hui souligné) et la frise (turquoise = injection zéro, orange = décharge fixe, bleu = charge, gris = bloqué, trait rouge = maintenant). Un appui sur un jour affiche son planning. Les mêmes horaires figurent en texte en dessous. La frise reste visible pendant le défilement et montre les modifications avant même l'enregistrement |
+| **Frise** | **une seule** pour tous les appareils (à partir de 8.1.0) : en haut ce que le planning prévoit en ce moment, puis les jours **lun à dim** (aujourd'hui souligné) et la frise (turquoise = injection zéro, orange = décharge fixe, bleu = charge, gris = bloqué, trait rouge = maintenant). Un appui sur un jour affiche son planning. Les mêmes horaires figurent en texte en dessous. La frise montre les modifications avant même l'enregistrement. Elle reste visible pendant le défilement tant que le bloc « Plages » est ouvert (à partir de 8.2.0, toujours en 8.1.0) |
 | **Appareils** | par appareil l'état et l'interrupteur **suit le planning**. Les appareils qui ne suivent pas ne sont jamais commutés par le proxy (p. ex. pour alimenter une prise hors réseau) |
 | **Blocs repliables** | à partir de 8.1.0 : plages, réserve minSoc, calibrage automatique, réveil par grand froid et « Fonctionnement du planning ». Repliés, ils affichent un bref état ; un seul au plus est ouvert. Les explications se trouvent en bas de chaque bloc sous **Aide** |
 | **Sur quoi se basent les plages ?** | dans le bloc « Plages », à partir de 8.0.0 : **Heures fixes** (plusieurs plages) ou **Heure solaire** (une plage, voir ci-dessus) |
@@ -282,6 +283,20 @@ Le Controller ne transmet le mode que lorsqu'il change dans le KVS, ni au démar
 
 Cadence des requêtes, interface et plages de valeurs : [description de l'API](API.md).
 
+### Prix de l'électricité (info seulement)
+
+À partir de 8.2.0, le proxy affiche sur `/preise` le prix de bourse de l'électricité (day-ahead, quarts d'heure) pour aujourd'hui et demain. **Info seulement :** la page ne commute rien, ni le planning ni les appareils.
+
+- **Désactivé par défaut.** Tant qu'il est désactivé, le proxy n'interroge rien sur Internet. L'activer sur `/preise` sous « Réglages ».
+- **Source :** Energy-Charts (Fraunhofer ISE), sans inscription. Les prix proviennent de Bundesnetzagentur | SMARD.de sous CC BY 4.0 ; la mention figure en bas de la page.
+- **Zone de dépôt des offres :** DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2 ou SE4. Energy-Charts fournit toutes les zones en euros.
+- **Récupération :** une fois pour aujourd'hui et demain. Les prix de demain arrivent après l'enchère ; le proxy interroge à partir de 13:30 toutes les 15 min jusqu'à 20:00. En cas d'erreur, nouvel essai après 15 min, en cas de « trop de requêtes » après le délai indiqué par le serveur. Enregistré dans `zendure_prices.json` (hier, aujourd'hui, demain), les réglages dans `zendure_preise_config.json`.
+- **Prix final :** (prix de bourse + supplément) × (1 + TVA). Le supplément est tout ce que le tarif ajoute au prix de bourse (réseau, taxes, marge), HT en ct/kWh. Sans supplément, la page n'affiche que le prix de bourse.
+- **Affichage :** prix actuel, une barre par quart d'heure pour aujourd'hui et demain (bon marché, moyen, cher, négatif), min, max, moyenne et nombre de quarts d'heure négatifs. Un appui sur une barre affiche l'heure et les prix.
+- **Aide pour chaque réglage :** un « ? » figure à côté de chaque réglage. Passe la souris dessus, touche-le ou atteins-le au clavier pour voir son effet.
+- **Décisions (info seulement) :** interrupteur « Piloter selon le prix » avec batterie (capacité, réserve), charge depuis le réseau (charger jusqu'à, puissance, prix maximal), rendement et usure, garder la batterie pour les heures chères (décharge à partir d'un prix, puissance moyenne de décharge) et prix négatifs (arrêter l'injection ; pour la charge depuis le réseau, les quarts d'heure négatifs sont simplement très bon marché). Le proxy enregistre les valeurs. La page n'en calcule qu'un aperçu : une bande de couleur sous chaque jour (charger, décharger, attendre, injection arrêtée), les horaires et si la charge est rentable (prix de décharge × rendement − usure > prix de charge). L'aperçu suppose une batterie à moitié pleine à minuit.
+- Le menu « Affichage » contient l'entrée **Prix de l'électricité** si le proxy dispose de `preise.py`.
+
 ## Installation
 
 Il n'existe **qu'un** proxy (`zendure_proxy.py`). Seule la façon de le lancer diffère :
@@ -304,6 +319,7 @@ La configuration est partout la même : lancer le proxy, l'ouvrir dans le naviga
   - [`zendure_proxy.py`](zendure_proxy.py) – proxy
   - [`zendure-dashboard-neu.html`](zendure-dashboard-neu.html) – page du tableau de bord, dans le même dossier ou un niveau au-dessus
   - [`zeitplan.py`](zeitplan.py) – [planning](#planning), facultatif
+  - [`preise.py`](preise.py) – [prix de l'électricité](#prix-de-lelectricite-info-seulement), facultatif
   - [`ts_bridge.py`](ts_bridge.py) – envoi vers le cloud, facultatif
 
 > **Versions :** tableau de bord/proxy et script ont leurs propres numéros ; le pied de page affiche les deux (p. ex. « v6.0.2 · Script v4.6.0 »). Jaune = script trop ancien. Une version plus récente sur GitHub affiche « ⬆ Mise à jour … disponible » (désactivable avec `--no-update-check`).
@@ -409,6 +425,7 @@ Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Ho
 | `/` | tableau de bord (`/klassisch` et `/neu` y redirigent) |
 | `/setup` | configuration : IP et numéro de script |
 | `/zeitplan` | [planning](#planning), nécessite `zeitplan.py` |
+| `/preise` | [prix de l'électricité](#prix-de-lelectricite-info-seulement), info seulement, nécessite `preise.py` (à partir de 8.2.0) |
 | `/diagnose` | [diagnostic](#en-cas-de-problème) : autocontrôle et diagnostic pour le support (à partir de 7.0.0) |
 | `/diag_api` | autocontrôle et diagnostic en JSON (`?namen=1` : garder les noms des appareils) |
 | `/thingspeak`, `/thingsboard` | configurer l'envoi vers le cloud ([ThingSpeak](thingspeak.md), [ThingsBoard](thingsboard.md)), nécessite `ts_bridge.py` |
@@ -416,6 +433,7 @@ Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Ho
 | `/proxy_fehler` | compteur d'erreurs en JSON |
 | `status_api`, `config_api`, `kvs_set_api?data={…}` | mesures, lecture et écriture des réglages, transmises depuis le Shelly ([référence API](API.md)) |
 | `/schedule` | lire (GET) et enregistrer (POST) le planning |
+| `/prices`, `/prices/config` | lire les prix et les réglages (GET), enregistrer les réglages (POST) |
 | `/einspeisung` | lire (GET, `?mess=1` avec la puissance actuelle) et enregistrer (POST) l'[injection](#injection-dans-le-flux-dénergie) |
 | `/versions` | versions et manifeste des versions |
 | `/standort` | position du Shelly tableau de bord pour les heures du soleil |
@@ -446,6 +464,7 @@ Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Ho
 | Les réglages n'ont pas d'effet | mettre `kvsEnabled: true` dans le Controller |
 | Réglages perdus après redémarrage du Controller | mettre `kvsForceReseed: false` dans le Controller |
 | Pas d'entrée « Planning » dans le menu | `zeitplan.py` absent à côté du proxy |
+| Pas d'entrée « Prix de l'électricité » dans le menu | `preise.py` absent à côté du proxy |
 | Pas de ligne de planning sur la carte d'appareil | planning arrêté, aucune plage, l'appareil ne suit pas le planning ou n'est pas surveillé par le watchdog (`watch: true`) |
 | Le planning commute à la mauvaise heure | vérifier l'heure ou le fuseau horaire de l'ordinateur du proxy ; `/zeitplan` affiche l'heure du proxy |
 | Inaccessible depuis le téléphone | `http://` au lieu de `https://`, IP de la ligne « Im Netz », autorisation du pare-feu |

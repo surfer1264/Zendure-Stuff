@@ -100,4 +100,9 @@ check("Inhalte der Bloecke sind anfangs versteckt",
       len(re.findall(r"data-body[^>]*\bhidden\b", fest)) == len(html.secs))
 check("nichts wird aus dem Internet geladen", not html.raus, html.raus)
 
+# ---- Ueberschrift in drei Sprachen (ab 8.2.0) --------------------------------
+for lang, soll in (("de", "Zeit|plan"), ("en", "Sche|dule"), ("fr", "Plan|ning")):
+    check(lang + ": Ueberschrift", texte[lang].get("ttl") == "'" + soll + "'", texte[lang].get("ttl"))
+check("Zeitleiste steht nur bei offenem Bereich Fenster fest", "frei = openSec !== 'win' ||" in script)
+
 sys.exit(1 if bad[0] else 0)

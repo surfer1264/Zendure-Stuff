@@ -33,6 +33,7 @@ TESTS = [
     "test_sunwin.py",     # Sonnenfenster: Sonnenaufgang/-untergang (ab 8.0.0)
     "test_luecken.py",    # Abdeckungsluecken: voller Akku, Ablehnung, feed_kvs, Dateien (ab 8.0.1)
     "test_seite.py",      # Seite /zeitplan: Texte DE/EN/FR, Elemente, Klappbloecke (ab 8.1.0)
+    "test_preise.py",     # Strompreis: Abruf, Pruefung, Anzeige, Entscheidungen nur INFO (preise.py, ab 8.2.0)
 ]
 
 

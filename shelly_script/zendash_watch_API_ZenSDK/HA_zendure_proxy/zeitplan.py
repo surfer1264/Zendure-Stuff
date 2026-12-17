@@ -148,7 +148,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "8.1.0"
+VERSION = "8.2.0"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -3208,7 +3208,7 @@ _PAGE = r"""<!DOCTYPE html>
   .sec-h[aria-expanded="true"] i{ transform:rotate(90deg); }
   .sec > .card{ border:0; border-radius:0; box-shadow:none; background:none; padding:.25rem 1.125rem 1.25rem; }
   .sec > .card[hidden]{ display:none; }
-  /* Bleibt beim Blaettern stehen; .frei (fitToday) nimmt das zurueck, wenn sonst zu wenig Platz bleibt */
+  /* Steht beim Blaettern fest, solange der Bereich Fenster offen ist; sonst nimmt .frei (fitToday) das zurueck */
   #today{ position:sticky; top:env(safe-area-inset-top, 0px); z-index:20; margin-top:.875rem; padding-bottom:.75rem; border-radius:var(--radius-lg) var(--radius-lg) 0 0; box-shadow:none; background:var(--surface); }
   #today.frei{ position:static; }
   #below{ margin-top:0; border-top:0; border-radius:0 0 var(--radius-lg) var(--radius-lg); }
@@ -3270,7 +3270,7 @@ _PAGE = r"""<!DOCTYPE html>
 <div class="app"><div class="shell">
   <header>
     <a class="back" href="./" id="back">←</a>
-    <div class="title"><h1 class="word" id="ttl">Zeit<span>plan</span></h1><div class="sub" data-t="sub"></div></div>
+    <div class="title"><h1 class="word" id="ttl"></h1><div class="sub" data-t="sub"></div></div>
   </header>
 
   <div class="card">
@@ -3358,7 +3358,7 @@ _PAGE = r"""<!DOCTYPE html>
 (function(){
   'use strict';
   var T = {
-    de: { sub:'Lade- und Entladefenster für alle Geräte', back:'Zurück zum Dashboard', active:'Zeitplan aktiv',
+    de: { ttl:'Zeit|plan', sub:'Lade- und Entladefenster für alle Geräte', back:'Zurück zum Dashboard', active:'Zeitplan aktiv',
       activeHint:'In Entladefenstern wird entladen – nach Zähler (Nulleinspeisung) oder mit fester Leistung. In Ladefenstern wird aus dem Netz geladen. Was außerhalb der Fenster gilt, legst du unter der Fensterliste fest.',
       mLocked:'Gesperrt', outLbl:'Außerhalb der Fenster', outLocked:'Gesperrt', outZero:'Nulleinspeisung',
       outNote:'Gesperrt: kein Entladen außerhalb der Fenster (wie bisher). Nulleinspeisung: außerhalb der Fenster wird nach Zähler geregelt – Sperrzeiten legst du dann mit Fenstern der Betriebsart „Gesperrt“ fest.',
@@ -3397,7 +3397,7 @@ _PAGE = r"""<!DOCTYPE html>
         '<b>Manuelles Laden</b> pausiert den Plan für dieses Gerät, solange es läuft. Danach übernimmt der Plan wieder, wenn der Schalter auf dem Planstand steht – sonst gilt „von Hand“ bis zum nächsten Wechsel. Bei <b>vollem Akku</b> wird freigegeben, damit Solarstrom durchkommt – sobald der Akku danach selbst Strom abgibt, sperrt der Plan wieder.',
         'Der Plan läuft im Proxy und richtet sich nach dessen Uhrzeit. Ist der Proxy aus, bleibt der letzte Zustand stehen. Nach einem Neustart greift er beim nächsten Wechsel; ein laufendes Laden beendet er wie geplant, startet aber keins mehr.',
         'Soll ohne Ausnahme immer nach Zähler geregelt werden, den Zeitplan einfach ausschalten.'] },
-    en: { sub:'Charge and discharge windows for all devices', back:'Back to the dashboard', active:'Schedule active',
+    en: { ttl:'Sche|dule', sub:'Charge and discharge windows for all devices', back:'Back to the dashboard', active:'Schedule active',
       activeHint:'Inside discharge windows the battery discharges – following the meter (zero feed-in) or at a fixed power. Inside charge windows it charges from the grid. What applies outside the windows is set below the window list.',
       mLocked:'Blocked', outLbl:'Outside the windows', outLocked:'Blocked', outZero:'Zero feed-in',
       outNote:'Blocked: no discharging outside the windows (as before). Zero feed-in: outside the windows the meter is followed – set blocked times with windows of mode “Blocked”.',
@@ -3436,7 +3436,7 @@ _PAGE = r"""<!DOCTYPE html>
         '<b>Manual charging</b> pauses the schedule for that device while it runs. Afterwards the schedule takes over again if the switch matches the schedule – otherwise it counts as a manual change until the next change. With a <b>full battery</b> it releases so solar power gets through – as soon as the battery itself starts discharging, the schedule blocks again.',
         'The schedule runs in the proxy and follows its clock. If the proxy is off, the last state stays. After a restart it takes over at the next change; a running charge is ended as planned, but no new one is started.',
         'To always follow the meter without exception, simply switch the schedule off.'] },
-    fr: { sub:'Plages de charge et de décharge pour tous les appareils', back:'Retour au tableau de bord', active:'Planning actif',
+    fr: { ttl:'Plan|ning', sub:'Plages de charge et de décharge pour tous les appareils', back:'Retour au tableau de bord', active:'Planning actif',
       activeHint:'Dans les plages de décharge, la batterie se décharge – selon le compteur (injection zéro) ou à puissance fixe. Dans les plages de charge, elle se charge sur le réseau. Ce qui s’applique en dehors des plages se règle sous la liste des plages.',
       mLocked:'Bloqué', outLbl:'En dehors des plages', outLocked:'Bloqué', outZero:'Injection zéro',
       outNote:'Bloqué\u00a0: pas de décharge en dehors des plages (comme avant). Injection zéro\u00a0: en dehors des plages, la régulation suit le compteur – les périodes bloquées se définissent alors avec des plages en mode «\u00a0Bloqué\u00a0».',
@@ -3650,6 +3650,9 @@ _PAGE = r"""<!DOCTYPE html>
   var sunKind = false;   // Fensterliste mit Sonnenzeit (ab 8.0.0): genau ein Fenster
 
   document.querySelectorAll('[data-t]').forEach(function(el){ el.textContent = t(el.getAttribute('data-t')); });
+  // Ueberschrift und Seitentitel in der gewaehlten Sprache; "|" trennt die Farben (ab 8.2.0)
+  var ttl = t('ttl').split('|');
+  $('ttl').innerHTML = esc(ttl[0]) + '<span>' + esc(ttl[1]) + '</span>'; document.title = 'Zendure Grid · ' + ttl.join('');
   $('back').setAttribute('aria-label', t('back'));
   $('back').setAttribute('aria-keyshortcuts', 'Z'); $('back').title = t('back') + ' (Z)';
 
@@ -3824,10 +3827,11 @@ _PAGE = r"""<!DOCTYPE html>
       (rest ? '<li><span class="tl"></span><span>' + esc(t(segs.length ? 'restOfDay' : 'allDay')) + '</span><span>' + esc(t('lgLocked')) + '</span></li>' : '');
     fitToday();
   }
-  // Zeitleiste nur feststellen, wenn darunter genug Platz bleibt (kleiner
+  // Zeitleiste nur feststellen, solange der Bereich Fenster offen ist (nur dort
+  // aendert sich an ihr etwas, ab 8.2.0) und darunter genug Platz bleibt (kleiner
   // Bildschirm, grosse Schrift, offene Tastatur). Sprungziele liegen darunter.
   function fitToday(){
-    var e = $('today'), h = e.offsetHeight, frei = h > window.innerHeight * .45;
+    var e = $('today'), h = e.offsetHeight, frei = openSec !== 'win' || h > window.innerHeight * .45;
     e.classList.toggle('frei', frei);
     document.documentElement.style.scrollPaddingTop = frei ? '' : (h + 4) + 'px';
   }
@@ -3859,6 +3863,7 @@ _PAGE = r"""<!DOCTYPE html>
       x.querySelector('[data-body]').hidden = !on; x.classList.toggle('open', on);
       x.querySelector('.sec-h').setAttribute('aria-expanded', String(on));
     });
+    fitToday();
   }
   document.querySelector('.secs').addEventListener('click', function(e){
     var h = e.target.closest('[data-sec]'); if (!h) return;

@@ -1,8 +1,8 @@
 # Konzept: Zeitplan-Seite mit Klappblöcken
 
-Stand: 16.12.2026 · Status: umgesetzt in 8.1.0 (Variante A) · betrifft `zeitplan.py`, Seite `/zeitplan` (`_PAGE`)
+Stand: 16.12.2026 · Status: umgesetzt in 8.1.0 (Variante A), geändert in 8.2.0 (#188) · betrifft `zeitplan.py`, Seite `/zeitplan` (`_PAGE`)
 
-Die Seite `/zeitplan` soll übersichtlicher werden: Die Zeitleiste ist immer zu sehen, alle anderen Bereiche sind eingeklappt. Die Schaltlogik bleibt, wie sie ist.
+Die Seite `/zeitplan` soll übersichtlicher werden: Oben steht eine Zeitleiste, alle anderen Bereiche sind eingeklappt. Die Schaltlogik bleibt, wie sie ist.
 
 ## Ausgangslage
 
@@ -17,7 +17,7 @@ Die Seite `/zeitplan` soll übersichtlicher werden: Die Zeitleiste ist immer zu 
 Von oben nach unten:
 
 1. **Zeitplan aktiv:** Hauptschalter und die Hinweise der Seite (Shelly nicht erreichbar, Watchdog aus, Uhrzeit, Fix-Leistung). Der lange Erklärtext dazu wandert in den Block „So arbeitet der Plan“.
-2. **Zeitleiste**, bleibt beim Blättern oben stehen:
+2. **Zeitleiste**, bleibt beim Blättern oben stehen, solange der Block „Fenster“ offen ist (ab 8.2.0). Nur dort ändert sich an ihr etwas; sonst nimmt sie auf dem Handy Platz weg:
    - was der Plan gerade vorgibt, z. B. „Heute, Dienstag: Nulleinspeisung bis 22:00“
    - Knöpfe **Mo bis So**; heute ist unterstrichen und beim Öffnen gewählt
    - **eine** Zeitleiste für alle Geräte; den Jetzt-Strich gibt es nur bei heute
@@ -39,7 +39,7 @@ Ist eine Funktion an, aber kein Gerät gewählt, steht dort „An, aber kein Ger
 ### Klappblöcke
 
 - Ein Tipp auf den Kopf klappt den Block auf der Seite auf oder zu. Höchstens einer ist offen, damit die Seite kurz bleibt.
-- Der offene Block hat einen farbigen Rand und einen abgesetzten Kopf und rückt direkt unter die Zeitleiste.
+- Der offene Block hat einen farbigen Rand und einen abgesetzten Kopf und rückt nach oben, der Block „Fenster“ direkt unter die Zeitleiste.
 - Änderungen an den Fenstern sind in der Zeitleiste sofort zu sehen, auch vor dem Speichern.
 - Die Zurück-Taste von Browser und Handy führt wie bisher ins Dashboard.
 

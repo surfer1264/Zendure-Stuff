@@ -52,7 +52,7 @@ Das gilt auch für Fragen zu Code, Texten oder Verhalten: nicht aus dem Gedächt
 |---|---|---|
 | Controller | `Controller/zerooutput_multi_kvs_src.js` | Regelt Laden/Entladen mehrerer Speicher auf Netzbezug ≈ 0 (`SCRIPT_TYPE = "zdmc-controller"`) |
 | Dashboard/Watchdog | `zendash_watch_API_ZenSDK/zendash_watch_src.js` | Liefert Daten ans Dashboard, meldet Akku voll, Übertemperatur, Unterspannung, Ausfälle (`SCRIPT_TYPE = "zdmc-zendash-watch"`) |
-| Proxy | `zendash_watch_API_ZenSDK/zendure_proxy.py`, `zeitplan.py`, `ts_bridge.py`, `HA_zendure_proxy/` | Dashboard-Webseite, Zeitplan (Lade-/Entladefenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf; schreibt nur KVS über zendash), ThingSpeak-/ThingsBoard-Upload; als HA-Add-on. Im Architekturbild eigene Ebene „Zeitplan“ |
+| Proxy | `zendash_watch_API_ZenSDK/zendure_proxy.py`, `zeitplan.py`, `ts_bridge.py`, `preise.py`, `HA_zendure_proxy/` | Dashboard-Webseite, Zeitplan (Lade-/Entladefenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf; schreibt nur KVS über zendash), Strompreis (`/preise`, Börse Day-Ahead, nur INFO – schaltet nichts), ThingSpeak-/ThingsBoard-Upload; als HA-Add-on. Im Architekturbild eigene Ebene „Zeitplan“ |
 | Configurator | `Multiconfigurator/` (+ `HA_zendure_installer/`, `local_helper/`) | Erstkonfiguration, Update, Upload, Log-Mitschnitt für beide Shellys |
 | Test-Harness | `testController/` | Führt den Controller unverändert unter Node gegen einen Mock-Server aus |
 | Werkzeuge | `Script_poller/`, `stat/auswertung/`, `thingsboard/` | Speicher-/CPU-Messung, Log-Auswertung, Dashboards |
