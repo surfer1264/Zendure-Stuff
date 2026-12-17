@@ -64,6 +64,7 @@ TEILE = {
         "dateien": [
             "zendash_watch_API_ZenSDK/zendure_proxy.py",
             "zendash_watch_API_ZenSDK/zeitplan.py",
+            "zendash_watch_API_ZenSDK/preise.py",
             "zendash_watch_API_ZenSDK/ts_bridge.py",
             "zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
             "zendash_watch_API_ZenSDK/local_helper/proxy.cmd",
