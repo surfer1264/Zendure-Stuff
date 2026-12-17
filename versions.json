@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-17T17:00:49Z",
+  "generated": "2026-12-17T19:20:11Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -453,13 +453,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "8.3.1",
+      "version": "8.4.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/0f10407bce46b6fa97207c8e6d7d84c826f8841d/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/cc8c68eacbb3510b28babddb17523cf0c09b5c36/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Ausweichquelle SMARD:** Klappt der Abruf bei Energy-Charts nicht, holt der Proxy die Preise sofort bei SMARD (Bundesnetzagentur). Das gilt für Deutschland/Luxemburg und Österreich, einzustellen ist nichts.",
-        "**Gleiche Werte:** Energy-Charts zeigt dieselben Daten an. Im Vergleich über zwei Tage stimmten alle 192 Viertelstunden exakt überein.",
-        "**Energy-Charts bleibt die erste Quelle.** SMARD wird nur bei einem Fehler gefragt, mit denselben Abständen."
+        "**Neuer Knopf „Entscheidung erklären“** unter den Preisbalken. Er zeigt für heute und morgen Schritt für Schritt, wie die Lade- und Entladefenster entstehen: Menge, Dauer, billigster Zeitraum, Rechnung mit Wirkungsgrad und Verschleiß, Preisgrenzen und Ergebnis.",
+        "**Grund im Klartext**, wenn nicht geladen oder entladen wird, z. B. „Der Zeitraum ist teurer als deine Preisgrenze“.",
+        "**Kopieren:** Der ganze Text samt Einstellungen geht in die Zwischenablage, z. B. für ein GitHub-Issue. Adressen und Gerätenamen stehen nicht darin, die Geräte heißen „Gerät 1“, „Gerät 2“."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -468,6 +468,15 @@
       },
       "history": [
         {
+          "version": "8.3.1",
+          "changes": [
+            "**Ausweichquelle SMARD:** Klappt der Abruf bei Energy-Charts nicht, holt der Proxy die Preise sofort bei SMARD (Bundesnetzagentur). Das gilt für Deutschland/Luxemburg und Österreich, einzustellen ist nichts.",
+            "**Gleiche Werte:** Energy-Charts zeigt dieselben Daten an. Im Vergleich über zwei Tage stimmten alle 192 Viertelstunden exakt überein.",
+            "**Energy-Charts bleibt die erste Quelle.** SMARD wird nur bei einem Fehler gefragt, mit denselben Abständen."
+          ],
+          "notice": null
+        },
+        {
           "version": "8.3.0",
           "changes": [
             "**Tag-/Nachtsicht mit drei Stufen:** Der Knopf im Menü „Ansicht“ wechselt zwischen Automatik, Hell und Dunkel. Darunter steht, was gerade gilt, z. B. „Automatik wie das Gerät (jetzt dunkel)“.",
@@ -545,15 +554,6 @@
             "**Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster; Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.",
             "**12-Uhr-Regel:** ab Sonnenaufgang Ende am selben Tag, ab Sonnenuntergang am Folgetag; geprüft auf der Seite und im Proxy. Das Ende liegt damit immer hinter dem Start, auch wenn die Sonnenzeiten wandern.",
             "**Standort:** Sonnenzeiten aus dem Standort des Shellys, je Tag einmal berechnet. Ohne Standort nicht wählbar und nicht speicherbar; ein bekannter Standort bleibt gemerkt; fehlt er ganz, gelten 06:00/18:00 (einmal am Tag im Log, Hinweis auf der Seite). Der Selbstcheck nennt „Zeitplan mit Sonnenzeit“ beim Hinweis „Kein Standort im Shelly“."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.8.0",
-          "changes": [
-            "**SoC-Aufzeichnung:** einmal am Tag zum Sonnenuntergang + 10 min je Gerät SoC, Tage seit der letzten Vollladung und ein Merker. Alle Geräte, unabhängig von Zeitplan und Kalibrierung. Ohne Standort im Shelly gilt 18:10 (Merker „Ersatzzeit“). Lief gerade Kalibrierung, Kälte-Weckruf oder manuelles Laden, ist der Wert markiert.",
-            "Immer die letzten 30 Tage: pro Tag höchstens ein Wert, ältere fallen weg. Lücken (Proxy aus, Gerät offline) bleiben Lücken; bis 30 min nach der Zeit wird nachgeholt.",
-            "Gespeichert in `zendure_calib_state.json` (übersteht einen Neustart), keine eigene Logdatei, keine täglichen Zeilen im Proxy-Log. Keine zusätzliche Last auf dem Shelly (gemerkter `status_api`-Stand)."
           ],
           "notice": null
         }
@@ -561,18 +561,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "8.3.1",
+      "version": "8.4.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/0f10407bce46b6fa97207c8e6d7d84c826f8841d/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/cc8c68eacbb3510b28babddb17523cf0c09b5c36/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Ausweichquelle SMARD:** Klappt der Abruf bei Energy-Charts nicht, holt der Proxy die Preise sofort bei SMARD (Bundesnetzagentur). Das gilt für Deutschland/Luxemburg und Österreich, einzustellen ist nichts.",
-        "**Gleiche Werte:** Energy-Charts zeigt dieselben Daten an. Im Vergleich über zwei Tage stimmten alle 192 Viertelstunden exakt überein.",
-        "**Energy-Charts bleibt die erste Quelle.** SMARD wird nur bei einem Fehler gefragt, mit denselben Abständen."
+        "**Neuer Knopf „Entscheidung erklären“** unter den Preisbalken. Er zeigt für heute und morgen Schritt für Schritt, wie die Lade- und Entladefenster entstehen: Menge, Dauer, billigster Zeitraum, Rechnung mit Wirkungsgrad und Verschleiß, Preisgrenzen und Ergebnis.",
+        "**Grund im Klartext**, wenn nicht geladen oder entladen wird, z. B. „Der Zeitraum ist teurer als deine Preisgrenze“.",
+        "**Kopieren:** Der ganze Text samt Einstellungen geht in die Zwischenablage, z. B. für ein GitHub-Issue. Adressen und Gerätenamen stehen nicht darin, die Geräte heißen „Gerät 1“, „Gerät 2“."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "8.3.1",
+          "changes": [
+            "**Ausweichquelle SMARD:** Klappt der Abruf bei Energy-Charts nicht, holt der Proxy die Preise sofort bei SMARD (Bundesnetzagentur). Das gilt für Deutschland/Luxemburg und Österreich, einzustellen ist nichts.",
+            "**Gleiche Werte:** Energy-Charts zeigt dieselben Daten an. Im Vergleich über zwei Tage stimmten alle 192 Viertelstunden exakt überein.",
+            "**Energy-Charts bleibt die erste Quelle.** SMARD wird nur bei einem Fehler gefragt, mit denselben Abständen."
+          ],
+          "notice": null
+        },
         {
           "version": "8.3.0",
           "changes": [
@@ -651,15 +660,6 @@
             "**Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster; Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.",
             "**12-Uhr-Regel:** ab Sonnenaufgang Ende am selben Tag, ab Sonnenuntergang am Folgetag; geprüft auf der Seite und im Proxy. Das Ende liegt damit immer hinter dem Start, auch wenn die Sonnenzeiten wandern.",
             "**Standort:** Sonnenzeiten aus dem Standort des Shellys, je Tag einmal berechnet. Ohne Standort nicht wählbar und nicht speicherbar; ein bekannter Standort bleibt gemerkt; fehlt er ganz, gelten 06:00/18:00 (einmal am Tag im Log, Hinweis auf der Seite). Der Selbstcheck nennt „Zeitplan mit Sonnenzeit“ beim Hinweis „Kein Standort im Shelly“."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.8.0",
-          "changes": [
-            "**SoC-Aufzeichnung:** einmal am Tag zum Sonnenuntergang + 10 min je Gerät SoC, Tage seit der letzten Vollladung und ein Merker. Alle Geräte, unabhängig von Zeitplan und Kalibrierung. Ohne Standort im Shelly gilt 18:10 (Merker „Ersatzzeit“). Lief gerade Kalibrierung, Kälte-Weckruf oder manuelles Laden, ist der Wert markiert.",
-            "Immer die letzten 30 Tage: pro Tag höchstens ein Wert, ältere fallen weg. Lücken (Proxy aus, Gerät offline) bleiben Lücken; bis 30 min nach der Zeit wird nachgeholt.",
-            "Gespeichert in `zendure_calib_state.json` (übersteht einen Neustart), keine eigene Logdatei, keine täglichen Zeilen im Proxy-Log. Keine zusätzliche Last auf dem Shelly (gemerkter `status_api`-Stand)."
           ],
           "notice": null
         }
