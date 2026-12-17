@@ -2,11 +2,12 @@
   1) Einstellungen pruefen (Zone, Aufschlag, MwSt) und Endpreis
   2) Antwort von Energy-Charts lesen: Tage, null, unplausibel, kaputt
   3) Viertelstunden je Tag: 96, Umstellung 92/100, Luecken
-  4) Abruf: aus = nichts, heute fehlt, morgen ab 13:30 bis 20:00, Retry
+  4) Abruf: aus = nichts, heute fehlt, morgen ab 13:30, ab 20:00 stuendlich, Retry
   5) Fehler: nicht erreichbar, HTTP 429 mit Retry-After, Log nur einmal
   6) Zonenwechsel verwirft die Preise, Tageswechsel raeumt auf
   7) state() fuer /prices, Cache-Datei ueberlebt den Neustart
   8) Seite /preise: Texte DE/EN/FR vollstaendig, Elemente vorhanden, "nur INFO"
+  9) Geraetedaten aus config_api: mitlesen, selbst fragen nur bei offener Seite
 Uhr und Datum sind fest vorgegeben, kein Netzwerk."""
 import sys, os, re, json, datetime, time, io, urllib.error
 sys.dont_write_bytecode = True
@@ -97,14 +98,15 @@ check("1k Endpreis", p.endpreis(10.0, {"aufschlag_ct": 20.0, "mwst": 19}) == 35.
 check("1l Endpreis ohne Aufschlag", p.endpreis(10.0, {"aufschlag_ct": None, "mwst": 19}) is None)
 check("1m Endpreis negativ", p.endpreis(-5.0, {"aufschlag_ct": 20.0, "mwst": 0}) == 15.0)
 pl, e = p.validate_plan(None)
-check("1n Plan Standard", pl == p.PLAN_DEFAULT and pl["aktiv"] is False and pl["neg_einspeisung_aus"] is True)
+check("1n Plan Standard", pl == p.PLAN_DEFAULT and pl["aktiv"] is False)
 pl, e = p.validate_plan({"aktiv": True, "kap_kwh": "5,76".replace(",", "."), "lade_max_ct": "", "entlade_min_ct": 30})
 check("1o Plan Werte", pl and pl["aktiv"] and pl["kap_kwh"] == 5.76 and pl["lade_max_ct"] is None and pl["entlade_min_ct"] == 30, (pl, e))
-check("1p Plan Ziel unter Reserve", p.validate_plan({"ziel_soc": 30, "min_soc": 40})[0] is None)
+check("1p alte Schluessel aus 8.2.0 werden ignoriert", p.validate_plan({"ziel_soc": 30, "min_soc": 40, "neg_einspeisung_aus": True})[0] == dict(p.PLAN_DEFAULT, ziel_soc=30.0))
 check("1q Plan Kapazitaet zu klein", p.validate_plan({"kap_kwh": 0.1})[0] is None)
 check("1r Plan bool als Zahl", p.validate_plan({"lade_w": True})[0] is None)
 check("1s Plan kein dict", p.validate_config({"plan": [1]})[0] is None)
-check("1t Plan leer bei Pflichtfeld", p.validate_plan({"lade_w": ""})[0] is None)
+check("1t Plan leer bei Pflichtfeld", p.validate_plan({"ziel_soc": ""})[0] is None)
+check("1u Ladeleistung leer = aus den Geraeten", p.validate_plan({"lade_w": ""})[0]["lade_w"] is None and p.validate_plan({"lade_w": 7200})[0]["lade_w"] == 7200)
 
 # 2) parse -----------------------------------------------------------------
 D = datetime.date(2026, 12, 16)
@@ -170,8 +172,26 @@ check("4j beides da -> kein Abruf", not calls)
 reset({"enabled": True})
 p._cache["days"][D.isoformat()] = list(zip(*day_prices(D)))
 p._cache["bzn"] = "DE-LU"
+RESP[0] = body(day_prices(D))
 p.tick(at(2026, 12, 16, 20, 0))
-check("4k ab 20:00 kein Versuch mehr fuer morgen", not calls)
+check("4k ab 20:00 Versuch fuer morgen, dann stuendlich", len(calls) == 1 and p._rt["next_try"] == CLOCK[0] + 3600, (calls, p._rt))
+calls.clear()
+CLOCK[0] += 3000
+p.tick(at(2026, 12, 16, 20, 50))
+check("4l vor Ablauf der Stunde kein Abruf", not calls)
+CLOCK[0] += 10000
+p.tick(at(2026, 12, 16, 23, 40))
+check("4m kurz vor Mitternacht nur bis Mitternacht warten", len(calls) == 1 and p._rt["next_try"] == CLOCK[0] + 1200, p._rt)
+calls.clear()
+reset({"enabled": True})
+RESP[0] = urllib.error.HTTPError("u", 503, "Service Unavailable", {}, io.BytesIO(b""))
+p.tick(at(2026, 12, 16, 21, 0))
+check("4n heute fehlt: auch abends alle 15 min", p._rt["next_try"] == CLOCK[0] + p.RETRY_S and "gestört (HTTP 503) - " in p._rt["error"], p._rt)
+p._cache["days"][D.isoformat()] = list(zip(*day_prices(D)))
+p._rt["next_try"] = 0.0
+p.tick(at(2026, 12, 16, 21, 0))
+check("4o 503 mit gespeicherten Preisen", "gespeicherte Preise gelten weiter - nächster Versuch in 60 min" in p._rt["error"], p._rt["error"])
+calls.clear()
 
 # 5) Fehler ----------------------------------------------------------------
 reset({"enabled": True})
@@ -294,6 +314,63 @@ s = p.state(at(2026, 12, 16, 9, 0))
 check("7k aus: kein Versuch angezeigt", s["next_try_s"] is None and s["current"] is None)
 check("7l Seite enthaelt Quellenhinweis", "energy-charts.info" in p.page_html() and "SMARD" in p.page_html())
 
+# 9) Geraetedaten aus config_api (ab 8.3.0) ----------------------------------
+def cfg_body(**kw):
+    return json.dumps(dict({"kvs": True, "devices": [
+        {"id": 0, "ip": "localhost:3900/dev0", "label": "A", "minSoc": 15, "maxSoc": 100, "maxInputPower": 800, "maxOutput": 800},
+        {"id": 1, "ip": "localhost:3900/dev1", "label": "B", "minSoc": 20, "maxSoc": 90, "maxInputPower": 2400}]}, **kw)).encode()
+
+
+gets = []
+ANTW = [cfg_body()]
+
+
+def get(endpoint, query, timeout):
+    gets.append(endpoint)
+    if isinstance(ANTW[0], Exception):
+        raise ANTW[0]
+    return ANTW[0]
+
+
+p._get = get
+p._dev.update({"list": None, "at": None, "try_at": None, "seen": None})
+CLOCK[0] += 10000
+reset({"enabled": True})
+p.dev_tick()
+check("9a Seite zu: keine Anfrage an den Shelly", not gets)
+reset({"enabled": False})
+p.state(at(2026, 12, 16, 9, 0))
+p.dev_tick()
+check("9b Strompreis aus: keine Anfrage", not gets)
+reset({"enabled": True})
+check("9c noch keine Daten", p.state(at(2026, 12, 16, 9, 0))["devices"] is None)
+p.dev_tick()
+dv = p.state(at(2026, 12, 16, 9, 0))["devices"]
+check("9d gelesen, ohne Adresse", gets == ["config_api"] and [d["maxInputPower"] for d in dv] == [800, 2400]
+      and dv[1]["minSoc"] == 20 and not any("ip" in d for d in dv), dv)
+CLOCK[0] += 200
+p.state(at(2026, 12, 16, 9, 0))
+p.dev_tick()
+check("9e innerhalb 5 min nicht neu", len(gets) == 1)
+CLOCK[0] += 140
+p.feed_config(cfg_body())
+p.state(at(2026, 12, 16, 9, 0))
+p.dev_tick()
+check("9f mitgelesen: keine eigene Anfrage", len(gets) == 1)
+p.feed_config(cfg_body(kvs=False, devices=[]))
+p.feed_config(b"{kaputt")
+p.feed_config(b'{"devices":[{"label":"X"}]}')
+check("9g kvs:false und Kaputtes aendern nichts", len(p._dev["list"]) == 2)
+CLOCK[0] += 400
+ANTW[0] = OSError("weg")
+p.state(at(2026, 12, 16, 9, 0))
+p.dev_tick()
+p.dev_tick()
+check("9h Fehler: alte Daten bleiben, naechster Versuch erst nach 1 min", len(gets) == 2 and len(p._dev["list"]) == 2)
+CLOCK[0] += 400
+p.dev_tick()
+check("9i Seite wieder zu: keine Anfrage", len(gets) == 2)
+
 # 8) Seite ------------------------------------------------------------------
 page = p.page_html()
 script = max(re.findall(r"<script>(.*?)</script>", page, re.S), key=len)
@@ -324,7 +401,7 @@ check("8g Formularfelder = Entscheidungs-Einstellungen", {i[2:] for i in ids if 
       sorted({i[2:] for i in ids if i.startswith("p_")} ^ plan_keys))
 felder = set(re.findall(r'<(?:input|select)[^>]*\sid="([\w-]+)"', page)) | set(re.findall(r'class="sw-btn" id="([\w-]+)"', page))
 hilfe = {"q_" + re.sub(r"^p_", "", i) for i in felder}
-check("8i Hilfetext fuer jede Einstellung", len(felder) == 17 and hilfe == {k for k in langs["de"] if k.startswith("q_")},
+check("8i Hilfetext fuer jede Einstellung", len(felder) == 15 and hilfe | {"q_lohnt"} == {k for k in langs["de"] if k.startswith("q_")},
       sorted(hilfe ^ {k for k in langs["de"] if k.startswith("q_")}))
 check("8j jedes Eingabefeld hat eine Beschriftung (daran haengt die Hilfe)",
       all('for="%s"' % i in page or re.search(r'id="%s"[^>]*aria-labelledby="\w+"' % i, page) for i in felder))

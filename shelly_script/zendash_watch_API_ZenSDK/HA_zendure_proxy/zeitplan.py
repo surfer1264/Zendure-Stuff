@@ -148,7 +148,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "8.2.0"
+VERSION = "8.3.0"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -3032,7 +3032,8 @@ _PAGE = r"""<!DOCTYPE html>
 <html lang="de" data-theme="dark">
 <script>(function(){var d=document.documentElement,s=null,f=null;
   try{s=localStorage.getItem('zendash_b_theme');f=localStorage.getItem('zendash_b_fontsize');}catch(e){}
-  try{if(s!=='dark'&&s!=='light')s=(window.matchMedia&&!window.matchMedia('(prefers-color-scheme: dark)').matches)?'light':'dark';
+  try{if(s!=='dark'&&s!=='light'){var m=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;s=m&&!m.matches?'light':'dark';
+      if(m&&m.addEventListener)m.addEventListener('change',function(e){d.setAttribute('data-theme',e.matches?'dark':'light');});}
     d.setAttribute('data-theme',s);}catch(e){}
   f=f||'large';if(f!=='normal')d.setAttribute('data-fontsize',f);})();</script>
 <head>

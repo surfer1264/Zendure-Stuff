@@ -1023,7 +1023,7 @@
           <summary><span aria-hidden="true">⚙</span><span class="menu-lbl" data-i18n="viewMenu">Ansicht</span></summary>
           <div class="menu-panel">
             <div class="set-row"><span class="lbl" data-i18n="setSize">Ansichtsgröße</span><button type="button" class="icon-btn font-toggle" id="fontSizeToggle" aria-label="Ansichtsgröße umschalten" data-i18n-aria="fontAria" title="Ansichtsgröße: Groß">A<span class="lvl" id="fontSizeLvl">2</span></button></div>
-            <div class="set-row"><span class="lbl" data-i18n="setTheme">Tag-/Nachtsicht</span><button type="button" class="icon-btn" id="themeToggle" aria-label="Tag/Nacht umschalten" data-i18n-aria="themeAria" title="Tag/Nacht umschalten">☾</button></div>
+            <div class="set-row"><span><span class="lbl" data-i18n="setTheme">Tag-/Nachtsicht</span><span class="hint" id="themeState"></span></span><button type="button" class="icon-btn" id="themeToggle" aria-describedby="themeState" aria-label="Tag/Nacht umschalten" data-i18n-aria="themeAria" title="Tag/Nacht umschalten">☾</button></div>
             <div class="set-row"><span class="lbl" data-i18n="setLang">Sprache</span><button type="button" class="icon-btn lang-toggle" id="langToggle" aria-label="Sprache wechseln" data-i18n-aria="langAria" title="Sprache wechseln">DE</button></div>
             <div class="set-row" id="fsRow" hidden><span class="lbl" data-i18n="setFs">Vollbild</span><button type="button" class="icon-btn fs-toggle" id="fullscreenToggle" aria-label="Vollbild umschalten" data-i18n-aria="fsAria" title="Vollbild" hidden>⛶</button></div>
             <div class="set-row"><span><span class="lbl" id="viewResetLbl" data-i18n="setReset">Ansicht zurücksetzen</span><span class="hint" data-i18n="setResetHint">Größe, Tag/Nacht, Details, Übersicht und Geräte/Energiefluss auf Standard</span></span><button type="button" class="icon-btn" id="viewReset" aria-labelledby="viewResetLbl">↺</button></div>
@@ -1238,7 +1238,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "8.2.0";
+  const APP_VERSION = "8.3.0";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -1313,6 +1313,8 @@
       note: 'Hinweis:',
       toDay: 'Auf Tagsicht umschalten',
       toNight: 'Auf Nachtsicht umschalten',
+      toAuto: 'Auf Automatik umschalten',
+      themeLight: 'Hell', themeDark: 'Dunkel', themeAuto: 'Automatik wie das Gerät (jetzt {v})', themeNowLight: 'hell', themeNowDark: 'dunkel',
       fontNormal: 'Normal', fontLarge: 'Groß', fontXLarge: 'Sehr groß',
       fontTitle: 'Ansichtsgröße: {lvl} (antippen für nächste Stufe)',
       unlock: 'Bedienung entsperren',
@@ -1439,6 +1441,8 @@
       note: 'Note:',
       toDay: 'Switch to day mode',
       toNight: 'Switch to night mode',
+      toAuto: 'Switch to automatic',
+      themeLight: 'Light', themeDark: 'Dark', themeAuto: 'Automatic, like the device (now {v})', themeNowLight: 'light', themeNowDark: 'dark',
       fontNormal: 'Normal', fontLarge: 'Large', fontXLarge: 'Extra large',
       fontTitle: 'View size: {lvl} (tap for next level)',
       unlock: 'Unlock controls',
@@ -1565,6 +1569,8 @@
       note: 'Remarque\u00a0:',
       toDay: 'Passer en mode jour',
       toNight: 'Passer en mode nuit',
+      toAuto: 'Passer en automatique',
+      themeLight: 'Clair', themeDark: 'Sombre', themeAuto: 'Automatique, comme l’appareil (actuellement {v})', themeNowLight: 'clair', themeNowDark: 'sombre',
       fontNormal: 'Normale', fontLarge: 'Grande', fontXLarge: 'Très grande',
       fontTitle: 'Taille d’affichage\u00a0: {lvl} (toucher pour le niveau suivant)',
       unlock: 'Déverrouiller les commandes',
@@ -1876,13 +1882,11 @@
 
   /* ---------------- Theme ----------------
      Folgt der Systemeinstellung des Geraets. Auf dem Handy heisst das: Der
-     Nachtmodus des Telefons schaltet auch hier die Nachtsicht ein. Wer den
-     Knopf antippt, uebernimmt die Steuerung - danach wird das System nicht
-     mehr beachtet, damit ein automatischer Wechsel am Abend die bewusste
-     Wahl nicht wieder ueberschreibt.
-     Variante B: Diese bewusste Wahl wird gemerkt (THEME_KEY) und gilt auch
-     nach einem Neuladen. "Ansicht zuruecksetzen" im Menue folgt wieder dem
-     System. */
+     Nachtmodus des Telefons schaltet auch hier die Nachtsicht ein.
+     Der Knopf wechselt Automatik -> Hell -> Dunkel (ab 8.3.0). Hell und
+     Dunkel werden gemerkt (THEME_KEY), auch nach einem Neuladen, und das
+     System wird dann nicht mehr beachtet. Automatik = kein Eintrag, so
+     lesen es auch Zeitplan, Strompreis und Diagnose. */
   const THEME_KEY = 'zendash_b_theme';
   const themeToggle = document.getElementById('themeToggle');
   const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -1899,16 +1903,20 @@
     // Dunkel, bleibt die Leiste in der Tagsicht schwarz.
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', theme === 'dark' ? '#0B1220' : '#EEF3F1');
-    themeToggle.textContent = theme === 'dark' ? '☾' : '☀';
-    themeToggle.title = t(theme === 'dark' ? 'toDay' : 'toNight');
+    const dark = theme === 'dark';
+    themeToggle.textContent = !themeManual ? '◐' : (dark ? '☾' : '☀');
+    themeToggle.title = t(!themeManual ? 'toDay' : (dark ? 'toAuto' : 'toNight'));
+    document.getElementById('themeState').textContent = themeManual ? t(dark ? 'themeDark' : 'themeLight')
+      : t('themeAuto', { v: t(dark ? 'themeNowDark' : 'themeNowLight') });
     if (typeof updateSky === 'function') updateSky();
   }
   applyTheme();
 
   themeToggle.addEventListener('click', function(){
-    themeManual = true;
-    theme = theme === 'dark' ? 'light' : 'dark';
-    try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+    if (!themeManual) { themeManual = true; theme = 'light'; }
+    else if (theme === 'light') theme = 'dark';
+    else { themeManual = false; theme = (darkQuery && darkQuery.matches === false) ? 'light' : 'dark'; }
+    try { if (themeManual) localStorage.setItem(THEME_KEY, theme); else localStorage.removeItem(THEME_KEY); } catch (e) {}
     applyTheme();
     drawSparks();
   });

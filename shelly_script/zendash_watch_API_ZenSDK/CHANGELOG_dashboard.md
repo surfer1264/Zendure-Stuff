@@ -8,6 +8,27 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.3.0
+
+**Ziel:** Hell und Dunkel wechseln auf Wunsch automatisch, und die Strompreis-Seite ist klarer aufgebaut und rechnet mit den Werten der Geräte (weiterhin nur INFO).
+
+- **Tag-/Nachtsicht mit drei Stufen:** Der Knopf im Menü „Ansicht“ wechselt zwischen Automatik, Hell und Dunkel. Darunter steht, was gerade gilt, z. B. „Automatik wie das Gerät (jetzt dunkel)“.
+- **Zurück zur Automatik** ging bisher nur über „Ansicht zurücksetzen“. Automatik bleibt der Standard, eine schon getroffene Wahl bleibt erhalten.
+- **Zeitplan, Strompreis und Diagnose** wechseln bei Automatik jetzt auch mit, während die Seite offen ist. Bisher galt der Stand beim Öffnen.
+- **Strompreis, Ausfall bei Energy-Charts:** Die Meldung nennt jetzt die Störung und dass gespeicherte Preise weiter gelten. Fehlen die Preise für morgen, versucht es der Proxy nach 20:00 stündlich weiter. Bisher war um 20:00 Schluss bis Mitternacht.
+- **Strompreis, Links:** In den Einstellungen führen Links zu energy-charts.info und zu den abgerufenen Preisen (Rohdaten der eingestellten Zone).
+- **Strompreis, Linien im Diagramm:** waagerechte Linien alle 10 ct mit Beschriftung rechts neben den Balken. Bei kleiner Spanne sind es 5 oder 2 ct, bei mehr als 100 ct Spanne 50 ct.
+- **Strompreis, „Laden lohnt“:** Ein „?“ neben dem Ergebnis nennt die Grundlage der Rechnung, also Wirkungsgrad und Verschleiß aus den Einstellungen.
+- **Strompreis, Hilfe zum Ausklappen:** „Wann wird geladen?“ erklärt die Rechnung, den Höchstpreis (auch wenn er leer ist) und ein Beispiel mit den eigenen Werten. „Wann wird entladen?“ erklärt ebenso die Auswahl der Viertelstunden und die Annahmen der Vorschau.
+- **Strompreis, Werte aus den Geräten:** Die Vorschau liest Ladeleistung (`maxInputPower`), Reserve (`minSoc`) und Ladegrenze (`maxSoc`) aus `config_api`. Das Feld „Reserve“ entfällt. „Ladeleistung“ leer = Summe der Geräte, ein Wert begrenzt die Summe. Wer dort noch die alte Vorgabe 1200 W stehen hat und die Summe will, leert das Feld.
+- **Keine zusätzliche Last:** Der Proxy liest mit, was Dashboard und Zeitplan ohnehin abrufen. Selbst fragt er nur bei offener Strompreis-Seite, höchstens alle 5 min.
+- **Strompreis, Aufbau:** „Einstellungen“ ist wegklappbar, zeigt einen Kurzstand und enthält jetzt auch den Akku. „Laden aus dem Netz“ und „Entladen“ sind eigene Karten. Die Hilfe „Was hat Vorrang?“ steht direkt unter den Balken. Nach einer Änderung bleibt „Speichern“ unten sichtbar.
+- **Strompreis, „Einspeisung stoppen“ entfällt:** Der Schalter hätte kaum Wirkung, weil der Controller ohnehin auf etwa 0 W Netzbezug regelt. Negative Preise bleiben als blaue Balken und als Anzahl sichtbar, und in negativen Viertelstunden plant die Vorschau kein Entladen.
+- Geschaltet wird weiterhin nichts.
+- Home-Assistant-App 8.3.0.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 8.2.0
 
 **Ziel:** Der Proxy zeigt den Börsenstrompreis für heute und morgen – nur INFO, es wird nichts geschaltet.

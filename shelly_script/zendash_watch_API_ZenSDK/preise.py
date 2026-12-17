@@ -8,11 +8,14 @@ Holt die Day-Ahead-Preise der eingestellten Gebotszone von Energy-Charts
 
 - Standard aus: Solange es aus ist, geht keine Anfrage ins Internet.
 - Ein Abruf holt heute und morgen (Viertelstunden, EUR/MWh). Morgen gibt es
-  nach der Auktion, Versuche ab 13:30 alle 15 min bis 20:00.
+  nach der Auktion, Versuche ab 13:30 alle 15 min, ab 20:00 stuendlich.
 - Gespeichert in zendure_prices.json (gestern/heute/morgen), Einstellungen in
   zendure_preise_config.json - beides neben dem Proxy.
 - Nur Gebotszonen, deren Preise unter CC BY 4.0 stehen (Bundesnetzagentur |
   SMARD.de); Quellenhinweis auf der Seite.
+- Ladeleistung, Reserve und Ladegrenze je Geraet kommen aus config_api (ab
+  8.3.0, nur gelesen). Mitgelesen wird, was Dashboard und Zeitplan ohnehin
+  holen. Selbst gefragt wird nur bei offener Seite, hoechstens alle 5 min.
 - Endpreis nur fuer die Anzeige: (Boerse + Aufschlag) x (1 + MwSt).
 
 Alle Zeiten in der Zeitzone der Gebotszone (MEZ/MESZ, Europe/Berlin).
@@ -31,7 +34,7 @@ try:
 except Exception:                      # ohne tzdata (z. B. Windows ohne Paket): Rechnerzeit
     TZ = None
 
-VERSION = "8.2.0"
+VERSION = "8.3.0"
 
 CONFIG_FILE = "zendure_preise_config.json"
 CACHE_FILE = "zendure_prices.json"
@@ -45,11 +48,16 @@ ZONES = ["DE-LU", "AT", "CH", "NL", "BE", "FR", "CZ", "PL", "DK1", "DK2",
          "HU", "SI", "IT-NORTH", "NO2", "SE4"]
 
 TRY_FROM = 13 * 60 + 30     # ab 13:30 Preise fuer morgen versuchen
-TRY_UNTIL = 20 * 60         # bis 20:00
+TRY_SLOW = 20 * 60          # ab 20:00 nur noch stuendlich (ab 8.3.0)
 RETRY_S = 15 * 60           # Abstand zwischen zwei Versuchen
+RETRY_SLOW_S = 60 * 60
 TIMEOUT_S = 15
 PRICE_MIN, PRICE_MAX = -500.0, 4000.0     # Preisgrenzen der Day-Ahead-Auktion (EUR/MWh)
 SLOT_S = 900
+DEV_MAX_S = 5 * 60          # Geraetedaten so lange verwenden, bevor neu gefragt wird
+DEV_RETRY_S = 60            # nach einem Fehler fruehestens wieder
+PAGE_S = 150                # so lange nach GET /prices gilt die Seite als offen
+CONFIG_TIMEOUT = 9
 
 CONFIG_DEFAULT = {"enabled": False, "bzn": "DE-LU", "aufschlag_ct": None, "mwst": 19.0}
 
@@ -59,17 +67,15 @@ CONFIG_DEFAULT = {"enabled": False, "bzn": "DE-LU", "aufschlag_ct": None, "mwst"
 PLAN_FIELDS = [
     ("aktiv", "b", None, None, False),       # nach Preis steuern
     ("kap_kwh", "n", 0.5, 100, 5.0),          # nutzbare Akkukapazitaet
-    ("min_soc", "n", 0, 80, 10),              # Reserve, darunter nicht entladen
     ("netz_laden", "b", None, None, False),   # aus dem Netz laden, wenn es sich lohnt
     ("ziel_soc", "n", 20, 100, 90),           # bis dahin laden
-    ("lade_w", "n", 100, 4000, 1200),         # Ladeleistung aus dem Netz
+    ("lade_w", "o", 100, 20000, None),        # Ladeleistung aus dem Netz, leer = Summe der Geraete
     ("lade_max_ct", "o", -50, 100, None),     # hoechstens zu diesem Endpreis laden
     ("wirkungsgrad", "n", 50, 100, 85),       # Laden + Entladen zusammen, %
     ("verschleiss_ct", "n", 0, 30, 3.0),      # Akkuverschleiss je kWh
     ("sparen", "b", None, None, False),       # Akku fuer teure Stunden aufheben
     ("entlade_min_ct", "o", -50, 100, None),  # erst ab diesem Endpreis entladen
     ("entlade_w", "n", 50, 4000, 600),        # mittlere Entladeleistung (fuer die Rechnung)
-    ("neg_einspeisung_aus", "b", None, None, True),
 ]
 PLAN_DEFAULT = {k: d for k, _a, _lo, _hi, d in PLAN_FIELDS}
 CONFIG_DEFAULT["plan"] = dict(PLAN_DEFAULT)
@@ -98,8 +104,6 @@ def validate_plan(data):
         if not (lo <= v <= hi):
             return None, "{}: {} bis {}".format(k, lo, hi)
         out[k] = round(v, 2)
-    if out["ziel_soc"] <= out["min_soc"]:
-        return None, "Ziel-SoC muss ueber der Reserve liegen"
     return out, None
 
 _lock = threading.Lock()
@@ -111,6 +115,8 @@ _thread = None
 CFG = dict(CONFIG_DEFAULT)
 _cache = {"bzn": None, "license": None, "fetched_at": None, "days": {}}
 _rt = {"next_try": 0.0, "error": None, "error_logged": False, "last_try": None}
+_dev = {"list": None, "at": None, "try_at": None, "seen": None}     # Geraetedaten aus config_api
+_get = None                 # liest einen API-Endpunkt des Shelly-Scripts (vom Proxy)
 
 
 # ---------------------------------------------------------------
@@ -343,8 +349,17 @@ def wanted(now):
     today = now.date()
     m = now.hour * 60 + now.minute
     need_today = not _have(today)
-    need_tomorrow = TRY_FROM <= m < TRY_UNTIL and not _have(today + datetime.timedelta(days=1))
+    need_tomorrow = m >= TRY_FROM and not _have(today + datetime.timedelta(days=1))
     return need_today, need_tomorrow
+
+
+def _pause(now):
+    """Abstand bis zum naechsten Versuch: 15 min. Ab 20:00 eine Stunde, wenn nur
+    noch morgen fehlt, aber nicht ueber Mitternacht hinaus (dann fehlt heute)."""
+    m = now.hour * 60 + now.minute
+    if m < TRY_SLOW or not _have(now.date()):
+        return RETRY_S
+    return min(RETRY_SLOW_S, (24 * 60 - m) * 60)
 
 
 def _prune(today):
@@ -365,6 +380,10 @@ def _summary(d):
         d.strftime("%d.%m."), lo[1] / 10, _iso(lo[0])[11:16], hi[1] / 10, _iso(hi[0])[11:16], neg)
 
 
+def _url(bzn, today):
+    return API_URL.format(bzn=bzn, start=today.isoformat(), end=(today + datetime.timedelta(days=1)).isoformat())
+
+
 def fetch_once(now=None):
     """Ein Abruf (heute bis morgen). Gibt True zurueck, wenn etwas Neues da ist."""
     now = now or _now()
@@ -373,24 +392,30 @@ def fetch_once(now=None):
     with _lock:
         bzn = CFG["bzn"]
         _rt["last_try"] = time.time()
-    url = API_URL.format(bzn=bzn, start=today.isoformat(), end=tomorrow.isoformat())
+    url = _url(bzn, today)
     try:
         body = _http_get(url)
     except RateLimited as e:
         with _lock:
             _rt["next_try"] = time.monotonic() + e.wait
-            _fail("Energy-Charts: {} - naechster Versuch in {} min".format(e, e.wait // 60))
+            _fail("Energy-Charts: {} - nächster Versuch in {} min".format(e, e.wait // 60))
         return False
     except Exception as e:
         with _lock:
-            _rt["next_try"] = time.monotonic() + RETRY_S
-            _fail("Energy-Charts nicht erreichbar ({}) - naechster Versuch in 15 min".format(e))
+            wait = _pause(now)
+            _rt["next_try"] = time.monotonic() + wait
+            code = getattr(e, "code", None) or 0
+            _fail("{}{} - nächster Versuch in {} min".format(
+                "Energy-Charts ist gerade gestört (HTTP {})".format(code) if code >= 500 else
+                "Energy-Charts nicht erreichbar ({})".format(e),
+                ", gespeicherte Preise gelten weiter" if _have(today) else "", wait // 60))
         return False
     days, lic, err = parse(body)
     with _lock:
         if err:
-            _rt["next_try"] = time.monotonic() + RETRY_S
-            _fail("Energy-Charts: {} - naechster Versuch in 15 min".format(err))
+            wait = _pause(now)
+            _rt["next_try"] = time.monotonic() + wait
+            _fail("Energy-Charts: {} - nächster Versuch in {} min".format(err, wait // 60))
             return False
         if CFG["bzn"] != bzn:
             return False                   # Zone waehrend des Abrufs gewechselt
@@ -411,7 +436,7 @@ def fetch_once(now=None):
             _say("[preise] Energy-Charts wieder erreichbar")
         _rt["error"], _rt["error_logged"] = None, False
         need_today, need_tomorrow = wanted(now)
-        _rt["next_try"] = time.monotonic() + RETRY_S if (need_today or need_tomorrow) else 0.0
+        _rt["next_try"] = time.monotonic() + _pause(now) if (need_today or need_tomorrow) else 0.0
         _save_cache()
         for d in new:
             _say("[preise] " + _summary(d))
@@ -442,9 +467,47 @@ def tick(now=None):
     return False
 
 
+# ---------------------------------------------------------------
+# Geraetedaten (config_api) - nur lesen
+# ---------------------------------------------------------------
+def feed_config(body):
+    """Antwort von config_api uebernehmen. kvs:false = nur CONFIG-Vorgaben,
+    nicht der echte Stand -> nicht verwenden."""
+    try:
+        data = json.loads(body.decode("utf-8"))
+        if data.get("kvs") is False:
+            return
+        devs = [{"label": str(d.get("label") or "Gerät {}".format(i + 1)),
+                 "minSoc": float(d["minSoc"]), "maxSoc": float(d["maxSoc"]), "maxInputPower": int(d["maxInputPower"])}
+                for i, d in enumerate(data["devices"])]
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return
+    with _lock:
+        _dev["list"], _dev["at"] = devs, time.monotonic()
+
+
+def dev_tick():
+    """Nur bei offener Seite und veralteten Daten selbst fragen."""
+    now = time.monotonic()
+    with _lock:
+        if _get is None or not CFG["enabled"] or _dev["seen"] is None or now - _dev["seen"] > PAGE_S:
+            return False
+        if _dev["at"] is not None and now - _dev["at"] < DEV_MAX_S:
+            return False
+        if _dev["try_at"] is not None and now - _dev["try_at"] < DEV_RETRY_S:
+            return False
+        _dev["try_at"] = now
+    try:
+        feed_config(_get("config_api", "", CONFIG_TIMEOUT))
+    except Exception:                      # der Proxy zaehlt den Fehler schon
+        pass
+    return True
+
+
 def _loop():
     while True:
         try:
+            dev_tick()
             tick()
         except Exception as e:             # nie den Thread verlieren
             _say("[preise] Fehler im Ablauf: {}".format(e))
@@ -452,8 +515,9 @@ def _loop():
         _wake.clear()
 
 
-def start(data_dir, say=print):
-    global _data_dir, _say, _thread
+def start(data_dir, say=print, get=None):
+    global _data_dir, _say, _thread, _get
+    _get = get
     _data_dir = data_dir
     _say = say
     _load()
@@ -486,6 +550,9 @@ def state(now=None):
     today = now.date()
     tomorrow = today + datetime.timedelta(days=1)
     with _lock:
+        _dev["seen"] = time.monotonic()
+        if CFG["enabled"] and _dev["list"] is None:
+            _wake.set()                    # erste Anzeige: gleich holen
         cur = None
         t = now.timestamp()
         for ts, p in _cache["days"].get(today.isoformat()) or []:
@@ -499,7 +566,8 @@ def state(now=None):
             "version": VERSION,
             "enabled": CFG["enabled"], "bzn": CFG["bzn"], "zones": ZONES,
             "aufschlag_ct": CFG["aufschlag_ct"], "mwst": CFG["mwst"], "plan": dict(CFG["plan"]),
-            "source": SOURCE, "license": _cache["license"] or LICENSE_DEFAULT, "unit": "ct/kWh",
+            "devices": _dev["list"],
+            "source": SOURCE, "url": _url(CFG["bzn"], today), "license": _cache["license"] or LICENSE_DEFAULT, "unit": "ct/kWh",
             "now": now.isoformat(timespec="minutes"), "current": cur,
             "today": {"date": today.isoformat(), "prices": _ct_list(today), "stats": _stats(today),
                       "complete": _have(today)},
@@ -523,7 +591,8 @@ _PAGE = r"""<!DOCTYPE html>
 <html lang="de" data-theme="dark">
 <script>(function(){var d=document.documentElement,s=null,f=null;
   try{s=localStorage.getItem('zendash_b_theme');f=localStorage.getItem('zendash_b_fontsize');}catch(e){}
-  try{if(s!=='dark'&&s!=='light')s=(window.matchMedia&&!window.matchMedia('(prefers-color-scheme: dark)').matches)?'light':'dark';
+  try{if(s!=='dark'&&s!=='light'){var m=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;s=m&&!m.matches?'light':'dark';
+      if(m&&m.addEventListener)m.addEventListener('change',function(e){d.setAttribute('data-theme',e.matches?'dark':'light');});}
     d.setAttribute('data-theme',s);}catch(e){}
   f=f||'large';if(f!=='normal')d.setAttribute('data-fontsize',f);})();</script>
 <head>
@@ -589,9 +658,12 @@ _PAGE = r"""<!DOCTYPE html>
   .day-head{ display:flex; align-items:baseline; justify-content:space-between; gap:.5rem; }
   .day-head .d{ font-weight:600; }
   .chart{ position:relative; margin-top:.75rem; height:9rem; display:flex; align-items:stretch; gap:1px; }
-  .chart .zero{ position:absolute; left:0; right:0; height:1px; background:var(--text-muted); opacity:.5; pointer-events:none; }
-  .chart .gl{ position:absolute; left:0; right:0; height:1px; background:var(--grid); pointer-events:none; }
-  .chart .gl span{ position:absolute; right:0; top:-.95rem; font-size:.66rem; color:var(--text-muted); }
+  /* Preislinien liegen ueber den Balken, die Zahlen rechts daneben (ab 8.3.0) */
+  .chart, .strip, .axis{ margin-right:1.9rem; }
+  .chart .gl{ position:absolute; left:0; right:0; z-index:1; height:1px; pointer-events:none; }
+  .chart .gl::before{ content:""; position:absolute; inset:0; background:var(--text); opacity:.22; }
+  .chart .gl.z::before{ opacity:.6; }
+  .chart .gl span{ position:absolute; left:calc(100% + .35rem); top:-.5rem; line-height:1rem; font-size:.66rem; color:var(--text-muted); }
   .bar{ flex:1 1 0; position:relative; cursor:pointer; min-width:0; }
   .bar i{ position:absolute; left:0; right:0; border-radius:1px; }
   .bar.sel i{ outline:2px solid var(--text); outline-offset:0; }
@@ -630,7 +702,6 @@ _PAGE = r"""<!DOCTYPE html>
   .strip{ position:relative; display:flex; gap:1px; height:.55rem; margin-top:.3rem; }
   .strip b{ flex:1 1 0; border-radius:1px; background:transparent; }
   .strip b.c{ background:var(--p-lo); } .strip b.d{ background:var(--p-mid); } .strip b.h{ background:var(--text-muted); opacity:.45; }
-  .strip b.n{ background:repeating-linear-gradient(45deg, var(--p-neg) 0 2px, transparent 2px 4px); }
   .plan{ margin-top:.875rem; padding-top:.75rem; border-top:1px solid var(--border); font-size:.84rem; line-height:1.5; }
   .plan .pl{ display:flex; gap:.5rem; align-items:baseline; }
   .plan .pl i{ flex-shrink:0; display:inline-block; width:.7rem; height:.7rem; border-radius:2px; transform:translateY(.05rem); }
@@ -646,8 +717,24 @@ _PAGE = r"""<!DOCTYPE html>
   .lb{ display:flex; align-items:center; margin-bottom:.35rem; } .field .lb label{ margin-bottom:0; }
   .q::after{ content:""; position:absolute; inset:-.55rem; }
   .q:hover, .q[aria-describedby]{ color:var(--teal-text); border-color:var(--teal-text); }
+  .hilfe{ margin-top:1rem; font-size:.84rem; line-height:1.5; pointer-events:auto; }
+  .hilfe summary{ cursor:pointer; color:var(--teal-text); padding:.5rem 0; }
+  .hilfe ol{ margin:.25rem 0 0; padding-left:1.25rem; } .hilfe li{ margin-top:.4rem; } .hilfe p{ margin:.6rem 0 0; color:var(--text-muted); }
+  .card.hilfe{ padding-top:.35rem; padding-bottom:.35rem; margin-top:.875rem; } .card.hilfe[open]{ padding-bottom:1rem; }
+  /* Einstellungen zum Wegklappen, Laden und Entladen als eigene Karten (ab 8.3.0) */
+  .fold{ margin-top:1.75rem; }
+  .fold > summary{ display:flex; align-items:center; justify-content:space-between; gap:.75rem; min-height:var(--tap); cursor:pointer; list-style:none; }
+  .fold > summary::-webkit-details-marker{ display:none; }
+  .fold > summary::after{ content:"›"; font-size:1.4rem; color:var(--text-muted); }
+  .fold[open] > summary::after{ transform:rotate(90deg); }
+  .fold[open] > summary{ margin-bottom:.75rem; padding-bottom:.75rem; border-bottom:1px solid var(--border); }
+  .blk{ margin-top:.875rem; border-left:.3rem solid var(--p-lo); } .blk.d{ border-left-color:var(--p-mid); }
+  .blk-h{ font-size:1.05rem; font-weight:600; }
+  #saveBar.offen{ position:sticky; bottom:.75rem; z-index:5; padding:.6rem .75rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow); }
   #tip{ position:fixed; z-index:30; width:max-content; max-width:min(20rem, calc(100% - 24px)); padding:.6rem .75rem; border-radius:var(--radius-sm); font-size:.82rem; line-height:1.45;
     background:var(--surface-2); color:var(--text); border:1px solid var(--text-muted); box-shadow:var(--shadow); }
+  .links{ display:flex; flex-wrap:wrap; gap:.25rem 1.25rem; margin-top:.5rem; font-size:.84rem; } .links a{ padding:.35rem 0; }
+  .links a, .foot a{ color:var(--teal-text); text-underline-offset:.2em; }
   .foot{ font-size:.74rem; color:var(--text-muted); margin-top:1.5rem; line-height:1.5; padding:0 .25rem; }
   @media (max-width:26rem){ .stats{ grid-template-columns:repeat(2, minmax(0,1fr)); } .now .v{ font-size:1.6rem; } }
 </style>
@@ -692,16 +779,19 @@ _PAGE = r"""<!DOCTYPE html>
       <span><i style="background:var(--p-lo)"></i><b data-t="lgC" style="font-weight:400"></b></span>
       <span><i style="background:var(--p-mid)"></i><b data-t="lgD" style="font-weight:400"></b></span>
       <span><i style="background:var(--text-muted);opacity:.45"></i><b data-t="lgH" style="font-weight:400"></b></span>
-      <span><i style="background:repeating-linear-gradient(45deg,var(--p-neg) 0 2px,transparent 2px 4px)"></i><b data-t="lgN" style="font-weight:400"></b></span>
     </div>
+    <details class="card hilfe" id="rangBox" hidden><summary data-t="hRang"></summary>
+      <ol><li data-t="ra1"></li><li data-t="ra2"></li><li data-t="ra3"></li></ol><p data-t="ra4"></p></details>
   </div>
 
-  <div class="section-title" data-t="secSet"></div>
-  <div class="card">
+  <details class="card fold" id="setBox">
+    <summary><span><span class="lbl" data-t="secSet"></span><span class="hint" id="setKurz"></span></span></summary>
     <div class="row">
       <span><span class="lbl" id="enLbl" data-t="enLbl"></span><span class="hint" data-t="enHint"></span></span>
       <button type="button" class="sw-btn" id="en" role="switch" aria-checked="false" aria-labelledby="enLbl"></button>
     </div>
+    <div class="links"><a href="https://www.energy-charts.info/" target="_blank" rel="noopener noreferrer" data-t="lkWeb"></a>
+      <a id="lkApi" target="_blank" rel="noopener noreferrer" data-t="lkApi"></a></div>
     <div class="field">
       <label for="bzn" data-t="zone"></label>
       <select id="bzn"></select>
@@ -718,7 +808,10 @@ _PAGE = r"""<!DOCTYPE html>
       </div>
     </div>
     <div class="formula" data-t="formula"></div>
-  </div>
+    <div class="sub-h" data-t="hAkku"></div>
+    <div class="field"><label for="p_kap_kwh" data-t="kap"></label><div class="in"><input type="number" id="p_kap_kwh" step="0.1" min="0.5" max="100" inputmode="decimal"><span class="unit">kWh</span></div></div>
+    <span class="hint" id="gerSoc"></span>
+  </details>
 
   <div class="section-title"><span data-t="secPlan"></span><span class="preview-tag" data-t="previewTag"></span></div>
   <div class="card">
@@ -727,22 +820,18 @@ _PAGE = r"""<!DOCTYPE html>
       <button type="button" class="sw-btn" id="p_aktiv" role="switch" aria-checked="false" aria-labelledby="paLbl"></button>
     </div>
     <div class="banner warn" id="needAuf" hidden data-t="needAuf"></div>
-    <div id="planSet">
-      <div class="sub-h" data-t="hAkku"></div>
-      <div class="two">
-        <div class="field"><label for="p_kap_kwh" data-t="kap"></label><div class="in"><input type="number" id="p_kap_kwh" step="0.1" min="0.5" max="100" inputmode="decimal"><span class="unit">kWh</span></div></div>
-        <div class="field"><label for="p_min_soc" data-t="minSoc"></label><div class="in"><input type="number" id="p_min_soc" step="1" min="0" max="80" inputmode="numeric"><span class="unit">%</span></div></div>
-      </div>
-      <span class="hint" data-t="akkuHint"></span>
-
-      <div class="sub-h" data-t="hLaden"></div>
+  </div>
+  <div id="planSet">
+    <div class="card blk c">
+      <h2 class="blk-h" data-t="hLaden"></h2>
       <div class="sw-row"><span><span class="lbl" id="nlLbl" data-t="nlLbl"></span><span class="hint" data-t="nlHint"></span></span>
         <button type="button" class="sw-btn" id="p_netz_laden" role="switch" aria-checked="false" aria-labelledby="nlLbl"></button></div>
       <div id="ladeSet">
         <div class="two">
           <div class="field"><label for="p_ziel_soc" data-t="ziel"></label><div class="in"><input type="number" id="p_ziel_soc" step="1" min="20" max="100" inputmode="numeric"><span class="unit">%</span></div></div>
-          <div class="field"><label for="p_lade_w" data-t="ladeW"></label><div class="in"><input type="number" id="p_lade_w" step="50" min="100" max="4000" inputmode="numeric"><span class="unit">W</span></div></div>
+          <div class="field"><label for="p_lade_w" data-t="ladeW"></label><div class="in"><input type="number" id="p_lade_w" step="50" min="100" max="20000" inputmode="numeric"><span class="unit">W</span></div></div>
         </div>
+        <span class="hint" id="gerW"></span>
         <div class="field"><label for="p_lade_max_ct" data-t="ladeMax"></label><div class="in"><input type="number" id="p_lade_max_ct" step="0.5" min="-50" max="100" inputmode="decimal"><span class="unit">ct/kWh</span></div>
           <span class="hint" data-t="ladeMaxHint"></span></div>
       </div>
@@ -753,25 +842,24 @@ _PAGE = r"""<!DOCTYPE html>
         <div class="field"><label for="p_verschleiss_ct" data-t="wear"></label><div class="in"><input type="number" id="p_verschleiss_ct" step="0.5" min="0" max="30" inputmode="decimal"><span class="unit">ct/kWh</span></div></div>
       </div>
       <div class="formula" id="spanFormula"></div>
-
-      <div class="sub-h" data-t="hEntladen"></div>
+      <details class="hilfe"><summary data-t="hiT"></summary>
+        <ol><li data-t="hi1"></li><li data-t="hi2"></li><li data-t="hi3"></li></ol>
+        <p id="hiBsp"></p></details>
+    </div>
+    <div class="card blk d">
+      <h2 class="blk-h" data-t="hEntladen"></h2>
       <div class="sw-row"><span><span class="lbl" id="spLbl" data-t="spLbl"></span><span class="hint" data-t="spHint"></span></span>
         <button type="button" class="sw-btn" id="p_sparen" role="switch" aria-checked="false" aria-labelledby="spLbl"></button></div>
-      <div class="two">
-        <div class="field" id="emField"><label for="p_entlade_min_ct" data-t="entMin"></label><div class="in"><input type="number" id="p_entlade_min_ct" step="0.5" min="-50" max="100" inputmode="decimal"><span class="unit">ct/kWh</span></div></div>
-        <div class="field"><label for="p_entlade_w" data-t="entW"></label><div class="in"><input type="number" id="p_entlade_w" step="50" min="50" max="4000" inputmode="numeric"><span class="unit">W</span></div></div>
-      </div>
-      <span class="hint" data-t="entHint"></span>
-
-      <div class="sub-h" data-t="hNeg"></div>
-      <div class="sw-row"><span><span class="lbl" id="neLbl" data-t="neLbl"></span><span class="hint" data-t="neHint"></span></span>
-        <button type="button" class="sw-btn" id="p_neg_einspeisung_aus" role="switch" aria-checked="false" aria-labelledby="neLbl"></button></div>
-
-      <div class="sub-h" data-t="hRang"></div>
-      <div class="formula" style="margin-top:.4rem" data-t="rang"></div>
+      <div class="field" id="emField"><label for="p_entlade_min_ct" data-t="entMin"></label><div class="in"><input type="number" id="p_entlade_min_ct" step="0.5" min="-50" max="100" inputmode="decimal"><span class="unit">ct/kWh</span></div>
+        <span class="hint" data-t="entMinHint"></span></div>
+      <div class="field"><label for="p_entlade_w" data-t="entW"></label><div class="in"><input type="number" id="p_entlade_w" step="50" min="50" max="4000" inputmode="numeric"><span class="unit">W</span></div>
+        <span class="hint" data-t="entWHint"></span></div>
+      <details class="hilfe"><summary data-t="eiT"></summary>
+        <ol><li data-t="ei1"></li><li data-t="ei2"></li><li data-t="ei3"></li></ol>
+        <p id="eiBsp"></p></details>
     </div>
-    <div class="actions"><button type="button" class="btn" id="save" data-t="save"></button><span class="msg" id="msg"></span></div>
   </div>
+  <div class="actions" id="saveBar"><button type="button" class="btn" id="save" data-t="save"></button><span class="msg" id="msg"></span></div>
 
   <div class="foot" id="foot"></div>
 </div></div>
@@ -781,15 +869,16 @@ _PAGE = r"""<!DOCTYPE html>
   var T = {
     de: { ttl:'Strom|preis', infoTag:'nur INFO', sub:'Börsenpreis Day-Ahead · nur INFO, schaltet nichts',
       offTitle:'Strompreis ist aus', offText:'Einschalten, um die Börsenpreise für heute und morgen zu sehen. Solange es aus ist, fragt der Proxy nichts im Internet ab.',
-      secNow:'Jetzt', boerse:'Börsenpreis', endpreis:'Endpreis', noEnd:'Aufschlag unten eintragen',
+      secNow:'Jetzt', boerse:'Börsenpreis', endpreis:'Endpreis', noEnd:'Aufschlag unter „Einstellungen“ eintragen',
       validTo:'gilt {f}–{t}', noNow:'Für jetzt liegt noch kein Preis vor.',
       secDays:'Heute und morgen', segB:'Börse', segE:'Endpreis', today:'Heute', tomorrow:'Morgen',
-      tomorrowWait:'Preise für morgen gibt es nach der Auktion, der Proxy fragt ab {f} alle 15 min.',
+      tomorrowWait:'Preise für morgen gibt es nach der Auktion, der Proxy fragt ab {f} alle 15 min, ab 20:00 stündlich.',
       tomorrowNext:'Nächster Versuch in {m} min.', noData:'Noch keine Preise.',
       sMin:'Min', sMax:'Max', sAvg:'Mittel', sNeg:'negativ', sNegN:'{n} × ¼ h',
       pick:'{f}–{t}: Börse {b}', pickE:' · Endpreis {e}',
       lgLo:'günstig', lgMid:'mittel', lgHi:'teuer', lgNeg:'negativ',
       secSet:'Einstellungen', enLbl:'Strompreis abrufen', enHint:'Holt die Preise bei Energy-Charts (Fraunhofer ISE), ohne Anmeldung.',
+      lkWeb:'Webseite energy-charts.info ↗', lkApi:'Abgerufene Preise (Rohdaten) ↗',
       zone:'Gebotszone', auf:'Aufschlag (netto)', mwst:'MwSt',
       curNote:'Energy-Charts liefert alle Zonen in Euro, auch wo die Landeswährung eine andere ist.',
       formula:'Endpreis = (Börsenpreis + Aufschlag) × (1 + MwSt). Aufschlag: alles, was dein Tarif auf den Börsenpreis legt – Netzentgelt, Umlagen, Stromsteuer, Marge –, netto in ct/kWh. Ohne Aufschlag zeigt die Seite nur den Börsenpreis.',
@@ -798,34 +887,42 @@ _PAGE = r"""<!DOCTYPE html>
       ct:'ct', perKwh:'ct/kWh', err:'Fehler: {e}',
       secPlan:'Entscheidungen', previewTag:'nur INFO – schaltet nichts',
       paLbl:'Nach Preis steuern', paHint:'Rechnet aus den Preisen, wann der Akku lädt, entlädt oder wartet. Nur INFO: Vorschau im Diagramm, es wird nichts geschaltet.',
-      needAuf:'Entscheidungen brauchen den Endpreis: oben einen Aufschlag eintragen. Sonst lohnt sich auf dem Papier fast alles.',
-      hAkku:'Akku', kap:'Nutzbare Kapazität', minSoc:'Reserve (minSoc)',
-      akkuHint:'Später aus den Geräten übernommen. Unter die Reserve wird nie entladen.',
+      needAuf:'Entscheidungen brauchen den Endpreis: unter „Einstellungen“ einen Aufschlag eintragen. Sonst lohnt sich auf dem Papier fast alles.',
+      hAkku:'Akku', kap:'Nutzbare Kapazität (alle Geräte zusammen)',
+      gerS:'Reserve und Ladegrenze kommen aus den Geräten: {d}.', gerSNo:'Noch keine Gerätedaten. Gerechnet wird mit 10 % Reserve.',
+      gerW:'Ladeleistung leer = Summe der Geräte, {w} W ({d}). Ein Wert begrenzt die Summe.', gerWNo:'Ladeleistung leer = Summe der Geräte. Noch keine Gerätedaten, gerechnet wird mit 1200 W.',
+      kurz:'Zone {z} · Aufschlag {a} · Akku {k} kWh', kurzAus:'Strompreis aus', vLeer:'Nichts zu laden: „Laden bis“ {z} liegt nicht über der Reserve der Geräte.',
       hLaden:'Laden aus dem Netz', nlLbl:'Aus dem Netz laden, wenn es sich lohnt', nlHint:'Lädt in den billigsten Stunden des Tages, aber nur, wenn der Preisunterschied zum Abend Verluste und Verschleiß deckt.',
-      ziel:'Laden bis', ladeW:'Ladeleistung', ladeMax:'Höchstens laden bis (Endpreis)', ladeMaxHint:'Leer = keine Grenze. Liegt der günstigste Block darüber, wird nicht geladen.',
+      ziel:'Laden bis', ladeW:'Ladeleistung', ladeMax:'Höchstens laden bis (Endpreis)', ladeMaxHint:'Leer = keine Preisgrenze, geladen wird, bis „Laden bis“ oder die Ladegrenze (maxSoc) erreicht ist. Mit Wert: Liegt der günstigste Block darüber, wird nicht geladen.',
       hLohnt:'Lohnt es sich?', eff:'Wirkungsgrad (Laden + Entladen)', wear:'Verschleiß',
       spanF:'Laden lohnt nur, wenn Entladepreis × {e} % − {w} ct > Ladepreis. Beispiel: bei 25 ct Ladepreis braucht es mindestens {m} ct beim Entladen.',
       hEntladen:'Entladen', spLbl:'Akku für teure Stunden aufheben', spHint:'Entlädt nur in den teuersten Viertelstunden, sonst wartet der Akku (Netzbezug).',
       entMin:'Erst entladen ab (Endpreis)', entW:'Mittlere Entladeleistung',
-      entHint:'Ab-Preis leer = die teuersten Viertelstunden, bis der Akku bei der Reserve ist. Vorschau nimmt an: Akku um Mitternacht halb voll. Die Leistung braucht die Rechnung, um zu wissen, wie lange der Akku reicht.',
-      hNeg:'Negative Preise', neLbl:'Einspeisung stoppen', neHint:'Bei negativem Börsenpreis nichts ins Netz abgeben.',
-      hRang:'Vorrang', rang:'1. Schutz: Reserve, Kältewarnung, Spannungssperre, voller Akku. 2. Deine Zeitplan-Fenster. 3. Entscheidungen nach Preis, nur in den Lücken. Ohne Preise läuft der normale Zeitplan.',
-      lgC:'laden', lgD:'entladen', lgH:'warten', lgN:'Einspeisung aus',
-      plC:'{f}–{t} aus dem Netz laden · Ø {p}', plD:'{f}–{t} entladen · Ø {p}', plN:'{f}–{t} Einspeisung aus (negativ)', plH:'Akku wartet {h} h', plD1:'dazu {n} einzelne Viertelstunden entladen',
+      entMinHint:'Leer = keine Preisgrenze, es zählen die teuersten Stunden, bis die Reserve (minSoc) erreicht ist.',
+      entWHint:'Was dein Haus in den teuren Stunden im Schnitt verbraucht. Daraus ergibt sich, wie lange der Akku reicht.',
+      eiT:'Hilfe: Wann wird entladen?',
+      ei1:'Die Seite nimmt die teuersten Viertelstunden des Tages, so viele, wie der Akku hergibt. Bei der Reserve (minSoc) ist Schluss.',
+      ei2:'„Erst entladen ab“ mit Wert: Viertelstunden unter diesem Endpreis fallen weg, auch wenn der Akku dann nicht leer wird.',
+      ei3:'Annahme der Vorschau: Um Mitternacht ist der Akku halb voll. Erst nach dem Laden aus dem Netz zählt die ganze Menge. Solarstrom ist nicht eingerechnet.',
+      eiB:'Beispiel mit deinen Werten: Nach dem Laden gibt der Akku etwa {k} kWh ab. Bei {p} W reicht das rund {h} Stunden, also für die {n} teuersten Viertelstunden.',
+      hRang:'Hilfe: Was hat Vorrang?', ra1:'Schutz: Reserve, Kältewarnung, Spannungssperre, voller Akku.', ra2:'Deine Zeitplan-Fenster.', ra3:'Entscheidungen nach Preis, nur in den Lücken des Zeitplans.', ra4:'Heute ist alles nur Vorschau, der Zeitplan ist darin noch nicht berücksichtigt. Ohne Preise läuft der normale Zeitplan.',
+      lgC:'laden', lgD:'entladen', lgH:'warten',
+      plC:'{f}–{t} aus dem Netz laden · Ø {p}', plD:'{f}–{t} entladen · Ø {p}', plH:'Akku wartet {h} h', plD1:'dazu {n} einzelne Viertelstunden entladen',
       plNone:'Keine Aktion nach Preis – Akku läuft wie gewohnt.',
       vOk:'Laden lohnt: Ø {c} laden, Ø {d} entladen – nötig ab {m}.', vNo:'Laden lohnt nicht: Ø {c} laden, Ø {d} entladen – nötig wären {m}.',
       vMax:'Günstigster Block Ø {c} liegt über deiner Grenze {x}.', vOff:'Rechnung: Ø {c} laden, Ø {d} entladen – nötig ab {m}.', },
     en: { ttl:'Power |price', infoTag:'info only', sub:'Day-ahead exchange price · info only, switches nothing',
       offTitle:'Electricity price is off', offText:'Switch it on to see the exchange prices for today and tomorrow. While it is off, the proxy queries nothing on the internet.',
-      secNow:'Now', boerse:'Exchange price', endpreis:'Final price', noEnd:'Enter a surcharge below',
+      secNow:'Now', boerse:'Exchange price', endpreis:'Final price', noEnd:'Enter a surcharge under “Settings”',
       validTo:'valid {f}–{t}', noNow:'No price for now yet.',
       secDays:'Today and tomorrow', segB:'Exchange', segE:'Final', today:'Today', tomorrow:'Tomorrow',
-      tomorrowWait:'Prices for tomorrow come after the auction; the proxy asks from {f} every 15 min.',
+      tomorrowWait:'Prices for tomorrow come after the auction; the proxy asks from {f} every 15 min, from 20:00 every hour.',
       tomorrowNext:'Next attempt in {m} min.', noData:'No prices yet.',
       sMin:'Min', sMax:'Max', sAvg:'Average', sNeg:'negative', sNegN:'{n} × ¼ h',
       pick:'{f}–{t}: exchange {b}', pickE:' · final {e}',
       lgLo:'cheap', lgMid:'medium', lgHi:'expensive', lgNeg:'negative',
       secSet:'Settings', enLbl:'Fetch electricity price', enHint:'Gets the prices from Energy-Charts (Fraunhofer ISE), no sign-up.',
+      lkWeb:'Website energy-charts.info ↗', lkApi:'Fetched prices (raw data) ↗',
       zone:'Bidding zone', auf:'Surcharge (net)', mwst:'VAT',
       curNote:'Energy-Charts returns every zone in euro, even where the local currency is different.',
       formula:'Final price = (exchange price + surcharge) × (1 + VAT). Surcharge: everything your tariff adds to the exchange price – grid fees, levies, electricity tax, margin – net in ct/kWh. Without a surcharge the page shows only the exchange price.',
@@ -834,34 +931,42 @@ _PAGE = r"""<!DOCTYPE html>
       ct:'ct', perKwh:'ct/kWh', err:'Error: {e}',
       secPlan:'Decisions', previewTag:'info only – switches nothing',
       paLbl:'Control by price', paHint:'Works out from the prices when the battery charges, discharges or waits. Info only: preview in the chart, nothing is switched.',
-      needAuf:'Decisions need the final price: enter a surcharge above. Otherwise almost everything pays off on paper.',
-      hAkku:'Battery', kap:'Usable capacity', minSoc:'Reserve (minSoc)',
-      akkuHint:'Later taken from the devices. Never discharged below the reserve.',
+      needAuf:'Decisions need the final price: enter a surcharge under “Settings”. Otherwise almost everything pays off on paper.',
+      hAkku:'Battery', kap:'Usable capacity (all devices together)',
+      gerS:'Reserve and charge limit come from the devices: {d}.', gerSNo:'No device data yet. Calculated with 10 % reserve.',
+      gerW:'Charging power empty = sum of the devices, {w} W ({d}). A value limits the sum.', gerWNo:'Charging power empty = sum of the devices. No device data yet, calculated with 1200 W.',
+      kurz:'Zone {z} · surcharge {a} · battery {k} kWh', kurzAus:'Electricity price off', vLeer:'Nothing to charge: “Charge to” {z} is not above the reserve of the devices.',
       hLaden:'Charging from the grid', nlLbl:'Charge from the grid when it pays off', nlHint:'Charges in the cheapest hours of the day, but only if the price difference to the evening covers losses and wear.',
-      ziel:'Charge to', ladeW:'Charging power', ladeMax:'Charge only up to (final price)', ladeMaxHint:'Empty = no limit. If the cheapest block is above it, no charging.',
+      ziel:'Charge to', ladeW:'Charging power', ladeMax:'Charge only up to (final price)', ladeMaxHint:'Empty = no price limit, charging runs until “Charge to” or the charge limit (maxSoc) is reached. With a value: if the cheapest block is above it, no charging.',
       hLohnt:'Does it pay off?', eff:'Efficiency (charge + discharge)', wear:'Wear',
       spanF:'Charging only pays if discharge price × {e} % − {w} ct > charge price. Example: at 25 ct charge price you need at least {m} ct when discharging.',
       hEntladen:'Discharging', spLbl:'Save the battery for expensive hours', spHint:'Discharges only in the most expensive quarter hours, otherwise the battery waits (grid supply).',
       entMin:'Discharge only from (final price)', entW:'Average discharge power',
-      entHint:'Empty = the most expensive quarter hours until the battery is at the reserve. The power tells the calculation how long the battery lasts.',
-      hNeg:'Negative prices', neLbl:'Stop feed-in', neHint:'At a negative exchange price, feed nothing into the grid.',
-      hRang:'Priority', rang:'1. Protection: reserve, cold warning, voltage lock, full battery. 2. Your schedule windows. 3. Price decisions, only in the gaps. Without prices the normal schedule runs.',
-      lgC:'charge', lgD:'discharge', lgH:'wait', lgN:'feed-in off',
-      plC:'{f}–{t} charge from grid · avg {p}', plD:'{f}–{t} discharge · avg {p}', plN:'{f}–{t} feed-in off (negative)', plH:'Battery waits {h} h', plD1:'plus {n} single quarter hours discharging',
+      entMinHint:'Empty = no price limit, the most expensive hours count until the reserve (minSoc) is reached.',
+      entWHint:'What your house uses on average in the expensive hours. This determines how long the battery lasts.',
+      eiT:'Help: When does it discharge?',
+      ei1:'The page takes the most expensive quarter hours of the day, as many as the battery can supply. It stops at the reserve (minSoc).',
+      ei2:'“Discharge only from” with a value: quarter hours below this final price are left out, even if the battery is then not emptied.',
+      ei3:'Assumption of the preview: the battery is half full at midnight. The full amount only counts after charging from the grid. Solar power is not included.',
+      eiB:'Example with your values: after charging, the battery supplies about {k} kWh. At {p} W this lasts around {h} hours, so for the {n} most expensive quarter hours.',
+      hRang:'Help: What has priority?', ra1:'Protection: reserve, cold warning, voltage lock, full battery.', ra2:'Your schedule windows.', ra3:'Price decisions, only in the gaps of the schedule.', ra4:'For now everything is only a preview and does not yet consider the schedule. Without prices the normal schedule runs.',
+      lgC:'charge', lgD:'discharge', lgH:'wait',
+      plC:'{f}–{t} charge from grid · avg {p}', plD:'{f}–{t} discharge · avg {p}', plH:'Battery waits {h} h', plD1:'plus {n} single quarter hours discharging',
       plNone:'No price action – the battery runs as usual.',
       vOk:'Charging pays: charge avg {c}, discharge avg {d} – needed from {m}.', vNo:'Charging does not pay: charge avg {c}, discharge avg {d} – would need {m}.',
       vMax:'Cheapest block avg {c} is above your limit {x}.', vOff:'Calculation: charge avg {c}, discharge avg {d} – needed from {m}.', },
     fr: { ttl:'Prix |élec.', infoTag:'info seulement', sub:'Prix de bourse day-ahead · info seulement, ne commute rien',
       offTitle:'Prix de l’électricité désactivé', offText:'Active-le pour voir les prix de bourse d’aujourd’hui et de demain. Tant qu’il est désactivé, le proxy n’interroge rien sur Internet.',
-      secNow:'Maintenant', boerse:'Prix de bourse', endpreis:'Prix final', noEnd:'Saisir un supplément ci-dessous',
+      secNow:'Maintenant', boerse:'Prix de bourse', endpreis:'Prix final', noEnd:'Saisir un supplément sous « Réglages »',
       validTo:'valable {f}–{t}', noNow:'Pas encore de prix pour maintenant.',
       secDays:'Aujourd’hui et demain', segB:'Bourse', segE:'Final', today:'Aujourd’hui', tomorrow:'Demain',
-      tomorrowWait:'Les prix de demain arrivent après l’enchère ; le proxy interroge à partir de {f} toutes les 15 min.',
+      tomorrowWait:'Les prix de demain arrivent après l’enchère ; le proxy interroge à partir de {f} toutes les 15 min, dès 20:00 toutes les heures.',
       tomorrowNext:'Prochain essai dans {m} min.', noData:'Pas encore de prix.',
       sMin:'Min', sMax:'Max', sAvg:'Moyenne', sNeg:'négatif', sNegN:'{n} × ¼ h',
       pick:'{f}–{t} : bourse {b}', pickE:' · final {e}',
       lgLo:'bon marché', lgMid:'moyen', lgHi:'cher', lgNeg:'négatif',
       secSet:'Réglages', enLbl:'Récupérer le prix', enHint:'Récupère les prix chez Energy-Charts (Fraunhofer ISE), sans inscription.',
+      lkWeb:'Site energy-charts.info ↗', lkApi:'Prix récupérés (données brutes) ↗',
       zone:'Zone de dépôt des offres', auf:'Supplément (HT)', mwst:'TVA',
       curNote:'Energy-Charts fournit toutes les zones en euros, même là où la monnaie locale est différente.',
       formula:'Prix final = (prix de bourse + supplément) × (1 + TVA). Supplément : tout ce que ton tarif ajoute au prix de bourse – réseau, taxes, marge –, HT en ct/kWh. Sans supplément, la page n’affiche que le prix de bourse.',
@@ -870,20 +975,27 @@ _PAGE = r"""<!DOCTYPE html>
       ct:'ct', perKwh:'ct/kWh', err:'Erreur : {e}',
       secPlan:'Décisions', previewTag:'info seulement – ne commute rien',
       paLbl:'Piloter selon le prix', paHint:'Calcule à partir des prix quand la batterie charge, décharge ou attend. Info seulement : aperçu dans le graphique, rien n’est commuté.',
-      needAuf:'Les décisions ont besoin du prix final : saisir un supplément ci-dessus. Sinon presque tout est rentable sur le papier.',
-      hAkku:'Batterie', kap:'Capacité utile', minSoc:'Réserve (minSoc)',
-      akkuHint:'Repris plus tard des appareils. Jamais de décharge sous la réserve.',
+      needAuf:'Les décisions ont besoin du prix final : saisir un supplément sous « Réglages ». Sinon presque tout est rentable sur le papier.',
+      hAkku:'Batterie', kap:'Capacité utile (tous les appareils ensemble)',
+      gerS:'La réserve et la limite de charge viennent des appareils : {d}.', gerSNo:'Pas encore de données des appareils. Calcul avec 10 % de réserve.',
+      gerW:'Puissance de charge vide = somme des appareils, {w} W ({d}). Une valeur limite la somme.', gerWNo:'Puissance de charge vide = somme des appareils. Pas encore de données, calcul avec 1200 W.',
+      kurz:'Zone {z} · supplément {a} · batterie {k} kWh', kurzAus:'Prix de l’électricité désactivé', vLeer:'Rien à charger : « Charger jusqu’à » {z} n’est pas au-dessus de la réserve des appareils.',
       hLaden:'Charge depuis le réseau', nlLbl:'Charger depuis le réseau si rentable', nlHint:'Charge aux heures les moins chères de la journée, mais seulement si l’écart de prix avec le soir couvre les pertes et l’usure.',
-      ziel:'Charger jusqu’à', ladeW:'Puissance de charge', ladeMax:'Charger au plus jusqu’à (prix final)', ladeMaxHint:'Vide = sans limite. Si le bloc le moins cher est au-dessus, pas de charge.',
+      ziel:'Charger jusqu’à', ladeW:'Puissance de charge', ladeMax:'Charger au plus jusqu’à (prix final)', ladeMaxHint:'Vide = sans limite de prix, la charge dure jusqu’à « Charger jusqu’à » ou la limite de charge (maxSoc). Avec une valeur : si le bloc le moins cher est au-dessus, pas de charge.',
       hLohnt:'Est-ce rentable ?', eff:'Rendement (charge + décharge)', wear:'Usure',
       spanF:'Charger n’est rentable que si prix de décharge × {e} % − {w} ct > prix de charge. Exemple : à 25 ct de charge, il faut au moins {m} ct à la décharge.',
       hEntladen:'Décharge', spLbl:'Garder la batterie pour les heures chères', spHint:'Décharge seulement aux quarts d’heure les plus chers, sinon la batterie attend (réseau).',
       entMin:'Décharger seulement dès (prix final)', entW:'Puissance moyenne de décharge',
-      entHint:'Vide = les quarts d’heure les plus chers jusqu’à la réserve. La puissance indique au calcul combien de temps la batterie tient.',
-      hNeg:'Prix négatifs', neLbl:'Arrêter l’injection', neHint:'Prix de bourse négatif : ne rien injecter dans le réseau.',
-      hRang:'Priorité', rang:'1. Protection : réserve, alerte froid, blocage tension, batterie pleine. 2. Tes fenêtres du planning. 3. Décisions selon le prix, seulement dans les trous. Sans prix, le planning normal s’applique.',
-      lgC:'charger', lgD:'décharger', lgH:'attendre', lgN:'injection arrêtée',
-      plC:'{f}–{t} charge réseau · moy. {p}', plD:'{f}–{t} décharge · moy. {p}', plN:'{f}–{t} injection arrêtée (négatif)', plH:'La batterie attend {h} h', plD1:'plus {n} quarts d’heure isolés en décharge',
+      entMinHint:'Vide = sans limite de prix, les heures les plus chères comptent jusqu’à ce que la réserve (minSoc) soit atteinte.',
+      entWHint:'Ce que ta maison consomme en moyenne aux heures chères. Cela détermine combien de temps la batterie tient.',
+      eiT:'Aide : quand la décharge a-t-elle lieu ?',
+      ei1:'La page prend les quarts d’heure les plus chers du jour, autant que la batterie peut en fournir. Elle s’arrête à la réserve (minSoc).',
+      ei2:'« Décharger seulement dès » avec une valeur : les quarts d’heure sous ce prix final sont exclus, même si la batterie ne se vide alors pas.',
+      ei3:'Hypothèse de l’aperçu : à minuit, la batterie est à moitié pleine. La quantité entière ne compte qu’après la charge depuis le réseau. Le solaire n’est pas compté.',
+      eiB:'Exemple avec tes valeurs : après la charge, la batterie fournit environ {k} kWh. À {p} W, cela dure environ {h} heures, donc pour les {n} quarts d’heure les plus chers.',
+      hRang:'Aide : qu’est-ce qui a priorité ?', ra1:'Protection : réserve, alerte froid, blocage tension, batterie pleine.', ra2:'Tes fenêtres du planning.', ra3:'Décisions selon le prix, seulement dans les trous du planning.', ra4:'Pour l’instant, tout n’est qu’un aperçu qui ne tient pas encore compte du planning. Sans prix, le planning normal s’applique.',
+      lgC:'charger', lgD:'décharger', lgH:'attendre',
+      plC:'{f}–{t} charge réseau · moy. {p}', plD:'{f}–{t} décharge · moy. {p}', plH:'La batterie attend {h} h', plD1:'plus {n} quarts d’heure isolés en décharge',
       plNone:'Aucune action selon le prix – la batterie fonctionne comme d’habitude.',
       vOk:'Charger est rentable : charge moy. {c}, décharge moy. {d} – nécessaire dès {m}.', vNo:'Charger n’est pas rentable : charge moy. {c}, décharge moy. {d} – il faudrait {m}.',
       vMax:'Bloc le moins cher moy. {c} au-dessus de ta limite {x}.', vOff:'Calcul : charge moy. {c}, décharge moy. {d} – nécessaire dès {m}.', }
@@ -892,58 +1004,70 @@ _PAGE = r"""<!DOCTYPE html>
   var TQ = {
     de: { help:'Hilfe: {f}',
       q_en:'Schaltet den Abruf der Börsenpreise ein. Aus: Der Proxy fragt nichts im Internet ab, und die Seite zeigt keine Preise.',
+      hiT:'Hilfe: Wann wird geladen?',
+      hi1:'Die Seite sucht den billigsten zusammenhängenden Zeitraum des Tages. Er ist so lang, dass der Akku von der Reserve bis „Laden bis“ kommt.',
+      hi2:'Diesen Preis vergleicht sie mit den teuersten Stunden danach. Laden lohnt nur, wenn der Unterschied Verluste und Verschleiß deckt.',
+      hi3:'„Höchstens laden bis“ leer: Es zählt nur diese Rechnung, auch an teuren Tagen. Mit Wert: Zusätzlich darf der Durchschnitt des Zeitraums nicht darüber liegen, einzelne Viertelstunden schon.',
+      hiB:'Beispiel mit {e} % Wirkungsgrad und {w} ct Verschleiß: Laden für 35 ct lohnt, wenn der Strom später mehr als {m35} ct kostet. Steht „Höchstens laden bis“ auf 30 ct, wird trotzdem nicht geladen.',
+      q_lohnt:'Gerechnet mit deinen Werten: {e} % Wirkungsgrad und {w} ct Verschleiß, beides änderbar unter „{h}“. Akkugröße, Lade- und Entladeleistung bestimmen, wie viele Viertelstunden zählen. Alle Preise sind Endpreise.',
       q_bzn:'Das Marktgebiet, für das die Börse den Preis festlegt. Wähle das Land, in dem dein Stromzähler hängt. Beim Wechsel holt der Proxy die Preise neu.',
       q_auf:'Alles, was dein Tarif zum Börsenpreis dazurechnet, ohne MwSt. Höherer Aufschlag = höherer Endpreis. Leer = nur Börsenpreis, dann gibt es auch keine Entscheidungen.',
       q_mwst:'Kommt auf Börsenpreis und Aufschlag obendrauf. Deutschland 19 %, Österreich 20 %.',
       q_aktiv:'Ein: Die Seite zeigt unter jedem Tag, wann der Akku laden, entladen oder warten würde. Geschaltet wird dabei nichts. Aus: keine Vorschau.',
       q_kap_kwh:'Wie viel Energie alle Akkus zusammen speichern. Größer = die Rechnung plant mehr Viertelstunden zum Laden und Entladen ein.',
-      q_min_soc:'Dieser Rest bleibt immer im Akku. Höher = weniger Energie für teure Stunden. Gilt nur für diese Rechnung, die Reserve in den Geräten ändert sich nicht.',
       q_netz_laden:'Ein: Die Vorschau plant Laden aus dem Netz, wenn es sich rechnet. Aus: Geladen wird nur mit Solarstrom. Die Rechnung siehst du trotzdem.',
       q_ziel_soc:'Bis zu diesem Ladestand wird aus dem Netz geladen. Niedriger = kürzer laden, und es bleibt Platz für Solarstrom.',
-      q_lade_w:'Leistung aller Geräte zusammen beim Laden aus dem Netz. Höher = kürzer laden und die billigsten Viertelstunden besser treffen. Niedriger = längeres Laden, oft zu einem höheren Durchschnittspreis.',
+      q_lade_w:'Leistung aller Geräte zusammen beim Laden aus dem Netz. Leer = jedes Gerät lädt mit seiner Max-Leistung. Höher = kürzer laden und die billigsten Viertelstunden besser treffen. Niedriger = längeres Laden, oft zu einem höheren Durchschnittspreis.',
       q_lade_max_ct:'Obergrenze für den Durchschnittspreis beim Laden. Liegen die billigsten Stunden darüber, wird an dem Tag nicht geladen. Leer = keine Grenze.',
       q_wirkungsgrad:'Was nach Laden und Entladen übrig bleibt: Bei 85 % werden aus 1 kWh noch 0,85 kWh. Niedriger = der Preisunterschied muss größer sein, damit sich Laden lohnt.',
       q_verschleiss_ct:'Was jede kWh den Akku an Lebensdauer kostet. Faustregel: Akkupreis ÷ (Kapazität × Ladezyklen), z. B. 600 € ÷ (2 kWh × 6000) = 5 ct. Höher = es wird seltener geladen. 0 = nicht mitrechnen.',
       q_sparen:'Ein: Der Akku entlädt nur in den teuersten Viertelstunden, sonst kommt der Strom aus dem Netz. Aus: Er entlädt wie gewohnt, sobald das Haus Strom braucht.',
       q_entlade_min_ct:'Unter diesem Endpreis bleibt der Akku stehen. Höher = weniger, dafür teurere Stunden. Leer = keine Grenze. Wirkt nur mit „Akku für teure Stunden aufheben“.',
-      q_entlade_w:'Was dein Haus in den teuren Stunden im Schnitt aus dem Akku zieht. Daraus rechnet die Seite, wie lange er reicht. Niedriger = mehr Viertelstunden zum Entladen. Die Geräte werden dadurch nicht begrenzt.',
-      q_neg_einspeisung_aus:'Ein: Die Vorschau markiert Viertelstunden mit negativem Börsenpreis als „Einspeisung aus“. Aus: Negative Preise ändern nichts an der Einspeisung.' },
+      q_entlade_w:'Was dein Haus in den teuren Stunden im Schnitt aus dem Akku zieht. Daraus rechnet die Seite, wie lange er reicht. Niedriger = mehr Viertelstunden zum Entladen. Die Geräte werden dadurch nicht begrenzt.' },
     en: { help:'Help: {f}',
       q_en:'Switches on fetching the exchange prices. Off: the proxy queries nothing on the internet and the page shows no prices.',
+      hiT:'Help: When does it charge?',
+      hi1:'The page looks for the cheapest continuous period of the day. It is long enough to charge the battery from the reserve to “Charge to”.',
+      hi2:'It compares this price with the most expensive hours afterwards. Charging only pays off if the difference covers losses and wear.',
+      hi3:'“Charge only up to” empty: only this calculation counts, even on expensive days. With a value: the average of the period must not be above it either, single quarter hours may be.',
+      hiB:'Example with {e} % efficiency and {w} ct wear: charging at 35 ct pays off if power later costs more than {m35} ct. If “Charge only up to” is set to 30 ct, there is still no charging.',
+      q_lohnt:'Calculated with your values: {e} % efficiency and {w} ct wear, both can be changed under “{h}”. Battery size, charging and discharge power determine how many quarter hours count. All prices are final prices.',
       q_bzn:'The market area for which the exchange sets the price. Choose the country your electricity meter is in. After a change the proxy fetches the prices again.',
       q_auf:'Everything your tariff adds to the exchange price, without VAT. Higher surcharge = higher final price. Empty = exchange price only, and then there are no decisions either.',
       q_mwst:'Added on top of exchange price and surcharge. Germany 19 %, Austria 20 %.',
       q_aktiv:'On: below each day the page shows when the battery would charge, discharge or wait. Nothing is switched. Off: no preview.',
       q_kap_kwh:'How much energy all batteries store together. Larger = the calculation plans more quarter hours for charging and discharging.',
-      q_min_soc:'This rest always stays in the battery. Higher = less energy for expensive hours. Only applies to this calculation, the reserve in the devices does not change.',
       q_netz_laden:'On: the preview plans charging from the grid when it pays off. Off: only solar power charges the battery. You still see the calculation.',
       q_ziel_soc:'Charging from the grid goes up to this level. Lower = shorter charging, and room remains for solar power.',
-      q_lade_w:'Power of all devices together when charging from the grid. Higher = shorter charging that hits the cheapest quarter hours better. Lower = longer charging, often at a higher average price.',
+      q_lade_w:'Power of all devices together when charging from the grid. Empty = each device charges with its maximum power. Higher = shorter charging that hits the cheapest quarter hours better. Lower = longer charging, often at a higher average price.',
       q_lade_max_ct:'Upper limit for the average price when charging. If the cheapest hours are above it, there is no charging that day. Empty = no limit.',
       q_wirkungsgrad:'What is left after charging and discharging: at 85 %, 1 kWh becomes 0.85 kWh. Lower = the price difference must be larger for charging to pay off.',
       q_verschleiss_ct:'What each kWh costs in battery life. Rule of thumb: battery price ÷ (capacity × charge cycles), e.g. €600 ÷ (2 kWh × 6000) = 5 ct. Higher = charging happens less often. 0 = not included.',
       q_sparen:'On: the battery discharges only in the most expensive quarter hours, otherwise power comes from the grid. Off: it discharges as usual whenever the house needs power.',
       q_entlade_min_ct:'Below this final price the battery waits. Higher = fewer but more expensive hours. Empty = no limit. Only works with “Save the battery for expensive hours”.',
-      q_entlade_w:'What your house draws from the battery on average in the expensive hours. From this the page works out how long it lasts. Lower = more quarter hours of discharging. It does not limit the devices.',
-      q_neg_einspeisung_aus:'On: the preview marks quarter hours with a negative exchange price as “feed-in off”. Off: negative prices change nothing about the feed-in.' },
+      q_entlade_w:'What your house draws from the battery on average in the expensive hours. From this the page works out how long it lasts. Lower = more quarter hours of discharging. It does not limit the devices.' },
     fr: { help:'Aide : {f}',
       q_en:'Active la récupération des prix de bourse. Désactivé : le proxy n’interroge rien sur Internet et la page n’affiche aucun prix.',
+      hiT:'Aide : quand la charge a-t-elle lieu ?',
+      hi1:'La page cherche la période continue la moins chère du jour. Elle est assez longue pour charger la batterie de la réserve jusqu’à « Charger jusqu’à ».',
+      hi2:'Elle compare ce prix aux heures les plus chères qui suivent. La charge n’est rentable que si l’écart couvre les pertes et l’usure.',
+      hi3:'« Charger au plus jusqu’à » vide : seul ce calcul compte, même les jours chers. Avec une valeur : la moyenne de la période ne doit pas non plus la dépasser, des quarts d’heure isolés le peuvent.',
+      hiB:'Exemple avec {e} % de rendement et {w} ct d’usure : charger à 35 ct est rentable si le courant coûte ensuite plus de {m35} ct. Si « Charger au plus jusqu’à » est réglé sur 30 ct, il n’y a quand même pas de charge.',
+      q_lohnt:'Calculé avec tes valeurs : {e} % de rendement et {w} ct d’usure, modifiables sous « {h} ». La taille de la batterie et les puissances de charge et de décharge déterminent combien de quarts d’heure comptent. Tous les prix sont des prix finaux.',
       q_bzn:'La zone de marché pour laquelle la bourse fixe le prix. Choisis le pays où se trouve ton compteur. Après un changement, le proxy récupère à nouveau les prix.',
       q_auf:'Tout ce que ton tarif ajoute au prix de bourse, hors TVA. Supplément plus élevé = prix final plus élevé. Vide = prix de bourse seul, et donc aucune décision.',
       q_mwst:'S’ajoute au prix de bourse et au supplément. Allemagne 19 %, Autriche 20 %.',
       q_aktiv:'Activé : sous chaque jour, la page montre quand la batterie chargerait, déchargerait ou attendrait. Rien n’est commuté. Désactivé : pas d’aperçu.',
       q_kap_kwh:'L’énergie que toutes les batteries stockent ensemble. Plus grand = le calcul prévoit plus de quarts d’heure de charge et de décharge.',
-      q_min_soc:'Ce reste demeure toujours dans la batterie. Plus haut = moins d’énergie pour les heures chères. Vaut seulement pour ce calcul, la réserve des appareils ne change pas.',
       q_netz_laden:'Activé : l’aperçu prévoit une charge depuis le réseau si elle est rentable. Désactivé : seul le solaire charge la batterie. Le calcul reste affiché.',
       q_ziel_soc:'La charge depuis le réseau va jusqu’à ce niveau. Plus bas = charge plus courte, et il reste de la place pour le solaire.',
-      q_lade_w:'Puissance de tous les appareils ensemble pendant la charge depuis le réseau. Plus haut = charge plus courte, mieux placée sur les quarts d’heure les moins chers. Plus bas = charge plus longue, souvent à un prix moyen plus élevé.',
+      q_lade_w:'Puissance de tous les appareils ensemble pendant la charge depuis le réseau. Vide = chaque appareil charge à sa puissance maximale. Plus haut = charge plus courte, mieux placée sur les quarts d’heure les moins chers. Plus bas = charge plus longue, souvent à un prix moyen plus élevé.',
       q_lade_max_ct:'Limite du prix moyen pendant la charge. Si les heures les moins chères sont au-dessus, il n’y a pas de charge ce jour-là. Vide = sans limite.',
       q_wirkungsgrad:'Ce qui reste après charge et décharge : à 85 %, 1 kWh devient 0,85 kWh. Plus bas = l’écart de prix doit être plus grand pour que la charge soit rentable.',
       q_verschleiss_ct:'Ce que chaque kWh coûte en durée de vie de la batterie. Règle simple : prix de la batterie ÷ (capacité × cycles), p. ex. 600 € ÷ (2 kWh × 6000) = 5 ct. Plus haut = charge moins fréquente. 0 = non compté.',
       q_sparen:'Activé : la batterie décharge seulement aux quarts d’heure les plus chers, sinon le courant vient du réseau. Désactivé : elle décharge comme d’habitude dès que la maison a besoin de courant.',
       q_entlade_min_ct:'Sous ce prix final, la batterie attend. Plus haut = moins d’heures, mais plus chères. Vide = sans limite. Agit seulement avec « Garder la batterie pour les heures chères ».',
-      q_entlade_w:'Ce que ta maison tire en moyenne de la batterie aux heures chères. La page en déduit combien de temps elle tient. Plus bas = plus de quarts d’heure de décharge. Les appareils ne sont pas limités.',
-      q_neg_einspeisung_aus:'Activé : l’aperçu marque les quarts d’heure à prix de bourse négatif comme « injection arrêtée ». Désactivé : les prix négatifs ne changent rien à l’injection.' }
+      q_entlade_w:'Ce que ta maison tire en moyenne de la batterie aux heures chères. La page en déduit combien de temps elle tient. Plus bas = plus de quarts d’heure de décharge. Les appareils ne sont pas limités.' }
   };
   Object.keys(TQ).forEach(function(l){ Object.keys(TQ[l]).forEach(function(k){ T[l][k] = TQ[l][k]; }); });
   var ZN = { 'DE-LU':'Deutschland/Luxemburg', 'AT':'Österreich', 'CH':'Schweiz', 'NL':'Niederlande', 'BE':'Belgien', 'FR':'Frankreich',
@@ -964,7 +1088,7 @@ _PAGE = r"""<!DOCTYPE html>
   var ttl = t('ttl').split('|');
   $('ttl').innerHTML = esc(ttl[0]) + '<span>' + esc(ttl[1]) + '</span>'; document.title = 'Zendure Grid · ' + ttl.join('');
   // "?" neben jede Einstellung setzen; ein gemeinsamer Hinweis fuer alle
-  var tip = $('tip'), tipBtn = null, tipFest = false, tipWeg = null;
+  var tip = $('tip'), tipBtn = null, tipFest = false, tipWeg = null, werte = {};
   function tipZu(){ clearTimeout(tipWeg); if (tipBtn) tipBtn.removeAttribute('aria-describedby'); tipBtn = null; tipFest = false; tip.hidden = true; }
   function tipOrt(){
     var r = tipBtn.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, W = document.documentElement.clientWidth;
@@ -974,7 +1098,7 @@ _PAGE = r"""<!DOCTYPE html>
   }
   function tipAuf(b, fest){
     clearTimeout(tipWeg);
-    if (tipBtn !== b) { tipZu(); tipBtn = b; b.setAttribute('aria-describedby', 'tip'); tip.textContent = t(b.getAttribute('data-q')); tip.style.left = tip.style.top = '0'; tip.hidden = false; tipOrt(); }
+    if (tipBtn !== b) { tipZu(); tipBtn = b; b.setAttribute('aria-describedby', 'tip'); tip.textContent = t(b.getAttribute('data-q'), werte); tip.style.left = tip.style.top = '0'; tip.hidden = false; tipOrt(); }
     tipFest = !!fest;
   }
   function tipGleichZu(){ if (tipFest) return; clearTimeout(tipWeg); tipWeg = setTimeout(tipZu, 200); }
@@ -983,7 +1107,10 @@ _PAGE = r"""<!DOCTYPE html>
     b.setAttribute('data-q', 'q_' + id.replace(/^p_/, '')); b.setAttribute('aria-label', t('help', { f:lab.textContent }));
     if (lab.tagName === 'LABEL') { var z = document.createElement('div'); z.className = 'lb'; lab.parentNode.insertBefore(z, lab); z.appendChild(lab); }
     lab.insertAdjacentElement('afterend', b);
-    [lab, b].forEach(function(x){
+    tipHoert(b, [lab, b]);
+  }
+  function tipHoert(b, els){
+    els.forEach(function(x){
       x.addEventListener('pointerenter', function(e){ if (e.pointerType === 'mouse' && !tipFest) tipAuf(b); });
       x.addEventListener('pointerleave', function(e){ if (e.pointerType === 'mouse') tipGleichZu(); }); });
     b.addEventListener('focus', function(){ if (b.matches(':focus-visible')) tipAuf(b); });
@@ -998,12 +1125,13 @@ _PAGE = r"""<!DOCTYPE html>
   document.addEventListener('pointerdown', function(e){ if (tipBtn && !e.target.closest('.q, #tip')) tipZu(); });
   ['scroll', 'resize'].forEach(function(x){ window.addEventListener(x, function(){ if (tipBtn) tipOrt(); }, { passive:true }); });
   var nf = new Intl.NumberFormat(lang, { minimumFractionDigits:1, maximumFractionDigits:1 });
+  var nf0 = new Intl.NumberFormat(lang, { maximumFractionDigits:1 });
   function ct(v){ return v == null ? '–' : nf.format(v); }
   function hm(iso){ return String(iso || '').slice(11, 16); }
   function plus15(iso){ var h = +iso.slice(11, 13), m = +iso.slice(14, 16) + 15; if (m >= 60) { m -= 60; h = (h + 1) % 24; }
     return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; }
 
-  var S = null, mode = 'b', sel = { day:null, i:-1 }, dirty = false;
+  var S = null, nach = 0, mode = 'b', sel = { day:null, i:-1 }, dirty = false;
   function endp(b){ if (!S || S.aufschlag_ct == null || b == null) return null; return (b + S.aufschlag_ct) * (1 + S.mwst / 100); }
   function val(b){ return mode === 'e' ? endp(b) : b; }
 
@@ -1014,9 +1142,12 @@ _PAGE = r"""<!DOCTYPE html>
   }
 
   function renderDay(key, box){
+    // offener Hinweis uebersteht das Neuzeichnen
+    var war = tipBtn && box.contains(tipBtn), fest = tipFest, fokus = war && document.activeElement === tipBtn;
+    if (war) tipZu();
     var D = S[key], title = t(key === 'today' ? 'today' : 'tomorrow');
     var dstr = new Date(D.date + 'T12:00:00').toLocaleDateString(lang, { weekday:'short', day:'numeric', month:'short' });
-    var head = '<div class="day-head"><span class="d">' + esc(title) + ' <span class="hint" style="display:inline">' + esc(dstr) + '</span></span></div>';
+    var head = '<div class="day-head"><span class="d">' + esc(title) + ' <span class="hint" style="display:inline">' + esc(dstr) + '</span></span><span class="hint">' + esc(t('perKwh')) + '</span></div>';
     if (!D.prices.length) {
       var msg = key === 'today' ? t('noData') : t('tomorrowWait', { f:S.try_from });
       if (S.next_try_s != null && S.next_try_s > 0) msg += ' ' + t('tomorrowNext', { m:Math.ceil(S.next_try_s / 60) });
@@ -1027,10 +1158,9 @@ _PAGE = r"""<!DOCTYPE html>
     var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
     var top = Math.max(hi, 0), bot = Math.min(lo, 0), span = (top - bot) || 1;
     var nowIso = S.now, html = head + '<div class="chart" id="ch_' + key + '">';
-    var step = span > 40 ? 20 : span > 20 ? 10 : span > 8 ? 5 : 2;
+    var step = span > 100 ? 50 : span > 20 ? 10 : span > 8 ? 5 : 2;   // ct
     for (var g = Math.ceil(bot / step) * step; g <= top; g += step) {
-      if (g === 0) continue;
-      html += '<div class="gl" style="bottom:' + ((g - bot) / span * 100) + '%"><span class="num">' + g + '</span></div>';
+      html += '<div class="gl' + (g === 0 ? ' z' : '') + '" style="bottom:' + ((g - bot) / span * 100) + '%"><span class="num">' + g + '</span></div>';
     }
     D.prices.forEach(function(e, i){
       var v = vals[i], y0 = (0 - bot) / span * 100, h = Math.abs(v) / span * 100;
@@ -1039,7 +1169,6 @@ _PAGE = r"""<!DOCTYPE html>
       html += '<div class="bar' + (past ? ' past' : '') + (sel.day === key && sel.i === i ? ' sel' : '') + '" data-d="' + key + '" data-i="' + i + '">' +
         '<i style="' + st + ';background:' + color(v, lo, hi) + '"></i></div>';
     });
-    if (bot < 0) html += '<div class="zero" style="bottom:' + ((0 - bot) / span * 100) + '%"></div>';
     if (key === 'today' && S.current) {
       var idx = -1; D.prices.forEach(function(e, i){ if (e[0] === S.current.from) idx = i; });
       if (idx >= 0) html += '<div class="nowline" style="left:calc(' + ((idx + 0.5) / D.prices.length * 100) + '% - 1px)"></div>';
@@ -1061,12 +1190,14 @@ _PAGE = r"""<!DOCTYPE html>
       '</div>';
     if (pl) html += planHtml(pl);
     box.innerHTML = html;
+    var qb = box.querySelector('.q');
+    if (qb) { tipHoert(qb, [qb]); if (fokus) qb.focus(); if (war) tipAuf(qb, fest); }
   }
 
 
-  var PB = ['aktiv','netz_laden','sparen','neg_einspeisung_aus'];
-  var PN = ['kap_kwh','min_soc','ziel_soc','lade_w','lade_max_ct','wirkungsgrad','verschleiss_ct','entlade_min_ct','entlade_w'];
-  var PO = { lade_max_ct:1, entlade_min_ct:1 };
+  var PB = ['aktiv','netz_laden','sparen'];
+  var PN = ['kap_kwh','ziel_soc','lade_w','lade_max_ct','wirkungsgrad','verschleiss_ct','entlade_min_ct','entlade_w'];
+  var PO = { lade_w:1, lade_max_ct:1, entlade_min_ct:1 };
   function formPlan(){
     var P = {};
     PB.forEach(function(k){ P[k] = $('p_' + k).getAttribute('aria-checked') === 'true'; });
@@ -1081,17 +1212,28 @@ _PAGE = r"""<!DOCTYPE html>
     for (var i = 0; i <= cls.length; i++) { if (cls[i] === c) { if (st < 0) st = i; } else if (st >= 0) { r.push([st, i]); st = -1; } } return r; }
   function avg(a){ return a.length ? a.reduce(function(x, y){ return x + y; }, 0) / a.length : null; }
 
+  // Ladeleistung und Hub aus den Geraeten (config_api); ohne Daten 1200 W und 10 % Reserve.
+  // Die Kapazitaet je Geraet ist nicht bekannt, deshalb zaehlt der mittlere Hub.
+  function geraete(P){
+    var d = (S.devices || []).filter(function(x){ return x.maxInputPower > 0; });
+    var sum = d.reduce(function(a, x){ return a + x.maxInputPower; }, 0);
+    return { d:d, sum:sum, w:P.lade_w == null ? (sum || 1200) : (sum ? Math.min(P.lade_w, sum) : P.lade_w),
+      hub:d.length ? avg(d.map(function(x){ return Math.max(0, Math.min(P.ziel_soc, x.maxSoc) - x.minSoc); })) : Math.max(0, P.ziel_soc - 10) };
+  }
+
+  function nEntladen(kwh, P){ return Math.max(1, Math.ceil(kwh / (P.entlade_w / 1000) * 4)); }
+
   // Vorschau: was der Akku an diesem Tag nach Preis tun wuerde
   function planDay(D){
     var P = formPlan(), n = D.prices.length;
     if (!P.aktiv || !n || ep(0) == null) return null;
     var e = D.prices.map(function(x){ return ep(x[1]); }), neg = D.prices.map(function(x){ return x[1] < 0; });
     var cls = new Array(n).fill(''), eta = P.wirkungsgrad / 100;
-    var eIn = Math.max(0, P.kap_kwh * (P.ziel_soc - P.min_soc) / 100);
-    var nC = Math.min(n, Math.max(1, Math.ceil(eIn / (P.lade_w / 1000) * 4)));
+    var G = geraete(P), eIn = P.kap_kwh * G.hub / 100;
+    var nC = Math.min(n, Math.max(1, Math.ceil(eIn / (G.w / 1000) * 4)));
     var best = 0, bestAvg = Infinity;
     for (var i = 0; i + nC <= n; i++) { var a = avg(e.slice(i, i + nC)); if (a < bestAvg) { bestAvg = a; best = i; } }
-    var nD = Math.max(1, Math.ceil(eIn * eta / (P.entlade_w / 1000) * 4));
+    var nD = nEntladen(eIn * eta, P);
     var after = []; for (var j = best + nC; j < n; j++) if (!neg[j]) after.push(j);
     after.sort(function(x, y){ return e[y] - e[x]; });
     var dAvg = avg(after.slice(0, nD).map(function(k){ return e[k]; }));
@@ -1100,15 +1242,15 @@ _PAGE = r"""<!DOCTYPE html>
     var overMax = P.lade_max_ct != null && bestAvg > P.lade_max_ct;
     var verdict = null;
     if (P.netz_laden) {
-      if (overMax) verdict = ['no', t('vMax', { c:ct(bestAvg) + ' ct', x:ct(P.lade_max_ct) + ' ct' })];
+      if (!eIn) verdict = ['no', t('vLeer', { z:nf0.format(P.ziel_soc) + ' %' })];
+      else if (overMax) verdict = ['no', t('vMax', { c:ct(bestAvg) + ' ct', x:ct(P.lade_max_ct) + ' ct' })];
       else if (worth) { verdict = ['ok', t('vOk', { c:ct(bestAvg) + ' ct', d:ct(dAvg) + ' ct', m:ct(need) + ' ct' })];
         for (var k = best; k < best + nC; k++) cls[k] = 'c'; }
       else verdict = ['no', t('vNo', { c:ct(bestAvg) + ' ct', d:dAvg == null ? '–' : ct(dAvg) + ' ct', m:ct(need) + ' ct' })];
     }
-    for (var q = 0; q < n; q++) if (neg[q] && !cls[q]) cls[q] = P.neg_einspeisung_aus ? 'n' : '';
     if (P.sparen) {
       // Annahme fuer die Vorschau: Akku zu Tagesbeginn halb zwischen Reserve und Ziel
-      var ok = function(r){ return !cls[r] && (P.entlade_min_ct == null || e[r] >= P.entlade_min_ct); };
+      var ok = function(r){ return !cls[r] && !neg[r] && (P.entlade_min_ct == null || e[r] >= P.entlade_min_ct); };
       var top = function(a, b, cnt){ var c = []; for (var r = a; r < b; r++) if (ok(r)) c.push(r);
         c.sort(function(x, y){ return e[y] - e[x]; }); c.slice(0, cnt).forEach(function(x){ cls[x] = 'd'; }); };
       var c0 = cls.indexOf('c'), nHalf = Math.max(1, Math.round(nD / 2));
@@ -1118,7 +1260,6 @@ _PAGE = r"""<!DOCTYPE html>
     }
     var items = [];
     ranges(cls, 'c').forEach(function(g){ items.push(['c', g[0], t('plC', { f:hmOf(D, g[0]), t:hmOf(D, g[1]), p:ct(avg(e.slice(g[0], g[1]))) + ' ct' })]); });
-    ranges(cls, 'n').forEach(function(g){ items.push(['n', g[0], t('plN', { f:hmOf(D, g[0]), t:hmOf(D, g[1]) })]); });
     var dr = ranges(cls, 'd').filter(function(g){ return g[1] - g[0] >= 2; });
     dr.forEach(function(g){ items.push(['d', g[0], t('plD', { f:hmOf(D, g[0]), t:hmOf(D, g[1]), p:ct(avg(e.slice(g[0], g[1]))) + ' ct' })]); });
     var nd1 = cls.filter(function(c){ return c === 'd'; }).length - dr.reduce(function(a, g){ return a + g[1] - g[0]; }, 0);
@@ -1129,12 +1270,13 @@ _PAGE = r"""<!DOCTYPE html>
     if (!P.netz_laden) verdict = ['', t('vOff', { c:ct(bestAvg) + ' ct', d:dAvg == null ? '–' : ct(dAvg) + ' ct', m:ct(need) + ' ct' })];
     return { cls:cls, items:items, verdict:verdict };
   }
-  var PCOL = { c:'var(--p-lo)', d:'var(--p-mid)', h:'var(--text-muted)', n:'var(--p-neg)' };
+  var PCOL = { c:'var(--p-lo)', d:'var(--p-mid)', h:'var(--text-muted)' };
   function planHtml(pl){
     var h = '<div class="plan">' + (pl.items.length ? pl.items.map(function(it){
       return '<div class="pl"><i style="background:' + PCOL[it[0]] + (it[0] === 'h' ? ';opacity:.45' : '') + '"></i><span class="num">' + esc(it[2]) + '</span></div>'; }).join('')
       : '<div class="hint">' + esc(t('plNone')) + '</div>');
-    if (pl.verdict) h += '<div class="verdict ' + pl.verdict[0] + '">' + esc(pl.verdict[1]) + '</div>';
+    if (pl.verdict) h += '<div class="verdict ' + pl.verdict[0] + '">' + esc(pl.verdict[1]) +
+      '<button type="button" class="q" data-q="q_lohnt" aria-label="' + esc(t('help', { f:t('hLohnt') })) + '">?</button></div>';
     return h + '</div>';
   }
   function renderPlanForm(){
@@ -1144,8 +1286,18 @@ _PAGE = r"""<!DOCTYPE html>
     $('ladeSet').classList.toggle('dis', !P.netz_laden);
     $('emField').classList.toggle('dis', !P.sparen);
     var eta = (P.wirkungsgrad || 85) / 100, w = P.verschleiss_ct || 0;
-    $('spanFormula').textContent = t('spanF', { e:String(P.wirkungsgrad).replace('.', nf.format(1.5).charAt(1)), w:nf.format(w), m:nf.format((25 + w) / eta) });
-    $('planLegend').hidden = !(P.aktiv && hasA && S.enabled);
+    werte = { e:String(P.wirkungsgrad).replace('.', nf.format(1.5).charAt(1)), w:nf.format(w), m:nf.format((25 + w) / eta), m35:nf.format((35 + w) / eta), h:t('hLohnt') };
+    $('spanFormula').textContent = t('spanF', werte);
+    $('hiBsp').textContent = t('hiB', werte);
+    var G = geraete(P), kwh = P.kap_kwh * G.hub / 100 * eta;
+    $('eiBsp').textContent = t('eiB', { k:nf.format(kwh), p:nf0.format(P.entlade_w), h:nf.format(kwh / (P.entlade_w / 1000)), n:nEntladen(kwh, P) });
+    $('p_lade_w').placeholder = G.sum || 1200;
+    $('gerW').textContent = !G.sum ? t('gerWNo') : t('gerW', { w:G.sum, d:G.d.map(function(x){ return x.label + ' ' + x.maxInputPower + ' W'; }).join(' + ') });
+    $('gerSoc').textContent = !G.sum ? t('gerSNo') : t('gerS', { d:G.d.map(function(x){ return x.label + ' ' + nf0.format(x.minSoc) + '–' + nf0.format(x.maxSoc) + ' %'; }).join(', ') });
+    $('setKurz').textContent = $('en').getAttribute('aria-checked') !== 'true' ? t('kurzAus')
+      : t('kurz', { z:$('bzn').value, a:hasA ? nf0.format(formAuf()) + ' ct' : '–', k:nf0.format(P.kap_kwh) });
+    $('planLegend').hidden = $('rangBox').hidden = !(P.aktiv && hasA && S.enabled);
+    $('saveBar').classList.toggle('offen', dirty);
   }
 
   function render(){
@@ -1182,14 +1334,19 @@ _PAGE = r"""<!DOCTYPE html>
     }
     $('curNote').hidden = !!EUR[$('bzn').value];
     var lic = S.license || 'CC BY 4.0 – Bundesnetzagentur | SMARD.de';
-    $('foot').textContent = S.fetched_at
+    $('lkApi').href = S.url;
+    $('foot').innerHTML = esc(S.fetched_at
       ? t('foot', { lic:lic, s:new Date(S.fetched_at).toLocaleString(lang, { day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit' }) })
-      : t('footNone', { lic:lic });
+      : t('footNone', { lic:lic }))
+      .replace('energy-charts.info', '<a href="https://www.energy-charts.info/" target="_blank" rel="noopener noreferrer">energy-charts.info</a>');
   }
 
   function load(){
     return fetch('prices', { cache:'no-store' }).then(function(r){ return r.ok ? r.json() : null; })
-      .then(function(j){ if (j) { S = j; render(); } }).catch(function(){});
+      .then(function(j){ if (!j) return;
+        if (!S) $('setBox').open = !j.enabled || j.aufschlag_ct == null;     // nur aufgeklappt, wenn noch etwas fehlt
+        S = j; render();
+        if (S.enabled && !S.devices && nach++ < 4) setTimeout(load, 3000); }).catch(function(){});
   }
 
   document.addEventListener('click', function(ev){
@@ -1199,7 +1356,8 @@ _PAGE = r"""<!DOCTYPE html>
     var mb = ev.target.closest('#modeSeg button');
     if (mb && !mb.disabled) { mode = mb.getAttribute('data-m'); render(); return; }
     var sw = ev.target.closest('.sw-btn');
-    if (sw) { sw.setAttribute('aria-checked', String(sw.getAttribute('aria-checked') !== 'true')); dirty = true; $('msg').textContent = ''; render(); }
+    if (sw) { sw.setAttribute('aria-checked', String(sw.getAttribute('aria-checked') !== 'true')); dirty = true; $('msg').textContent = '';
+      if (sw.id === 'p_aktiv' && formAuf() == null) $('setBox').open = true; render(); }
   });
   ['bzn', 'auf', 'mwst'].concat(PN.map(function(k){ return 'p_' + k; })).forEach(function(id){
     $(id).addEventListener('input', function(){ dirty = true; $('msg').textContent = ''; render(); }); });
@@ -1213,6 +1371,7 @@ _PAGE = r"""<!DOCTYPE html>
       .then(function(j){
         $('save').disabled = false;
         if (j && j.ok) { dirty = false; $('msg').className = 'msg ok'; $('msg').textContent = t('saved'); setTimeout(load, 1500); return load(); }
+        $('setBox').open = true;
         $('msg').className = 'msg err'; $('msg').textContent = (j && j.error) || '?';
       })
       .catch(function(e){ $('save').disabled = false; $('msg').className = 'msg err'; $('msg').textContent = String(e); });

@@ -103,7 +103,7 @@ except ImportError:
 # ts_bridge.py, zeitplan.py und preise.py tragen dieselbe Nummer als VERSION
 # (ab 6.2.2, preise.py ab 8.2.0) - bei jeder neuen Version alle mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "8.2.0"
+APP_VERSION = "8.3.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1381,6 +1381,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 ts_bridge.feed_config(body)   # Sollwert; tut nichts, wenn das Attribut aus ist
             if endpoint == "config_api" and status == 200:
                 namen_merken(body)            # Geraetenamen fuers Bedienungsprotokoll
+                if preise is not None:
+                    preise.feed_config(body)  # Ladeleistung und Reserve fuer die Preis-Vorschau
             if zeitplan is not None and status == 200 and endpoint in ("config_api", "status_api") \
                     and "bg=" not in query:
                 zeitplan.feed(endpoint, body)   # Zeitplan spart sich so eigene Abfragen
@@ -1446,6 +1448,8 @@ def shelly_get(endpoint, query="", timeout=TIMEOUT):
             body = resp.read()
         if ts_bridge is not None and endpoint == "config_api":
             ts_bridge.feed_config(body)   # Abfrage des Zeitplans fuer den Sollwert mitnutzen
+        if preise is not None and endpoint == "config_api":
+            preise.feed_config(body)
         return body
     except urllib.error.HTTPError as e:
         fehler_merken("shelly", endpoint, "HTTP {}".format(e.code))
@@ -2096,7 +2100,8 @@ DIAG_PAGE = r"""<!DOCTYPE html>
 <html lang="de" data-theme="dark">
 <script>(function(){var d=document.documentElement,s=null,f=null;
   try{s=localStorage.getItem('zendash_b_theme');f=localStorage.getItem('zendash_b_fontsize');}catch(e){}
-  try{if(s!=='dark'&&s!=='light')s=(window.matchMedia&&!window.matchMedia('(prefers-color-scheme: dark)').matches)?'light':'dark';
+  try{if(s!=='dark'&&s!=='light'){var m=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;s=m&&!m.matches?'light':'dark';
+      if(m&&m.addEventListener)m.addEventListener('change',function(e){d.setAttribute('data-theme',e.matches?'dark':'light');});}
     d.setAttribute('data-theme',s);}catch(e){}
   f=f||'large';if(f!=='normal')d.setAttribute('data-fontsize',f);})();</script>
 <head>
@@ -2375,7 +2380,7 @@ def main():
         zeitplan.start(data_dir(), shelly_get, say_always, standort_holen)
 
     if preise is not None:
-        preise.start(data_dir(), say_always)
+        preise.start(data_dir(), say_always, shelly_get)
 
     try:
         # Mehrere gleichzeitige Anfragen: waehrend der Proxy auf den Shelly
