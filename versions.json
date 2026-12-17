@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-17T16:38:21Z",
+  "generated": "2026-12-17T17:00:49Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -453,13 +453,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "8.3.0",
+      "version": "8.3.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/abb40be1dc8cc4f9b83f8cb5f92be79419df7313/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/0f10407bce46b6fa97207c8e6d7d84c826f8841d/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Tag-/Nachtsicht mit drei Stufen:** Der Knopf im Menü „Ansicht“ wechselt zwischen Automatik, Hell und Dunkel. Darunter steht, was gerade gilt, z. B. „Automatik wie das Gerät (jetzt dunkel)“.",
-        "**Zurück zur Automatik** ging bisher nur über „Ansicht zurücksetzen“. Automatik bleibt der Standard, eine schon getroffene Wahl bleibt erhalten.",
-        "**Zeitplan, Strompreis und Diagnose** wechseln bei Automatik jetzt auch mit, während die Seite offen ist. Bisher galt der Stand beim Öffnen."
+        "**Ausweichquelle SMARD:** Klappt der Abruf bei Energy-Charts nicht, holt der Proxy die Preise sofort bei SMARD (Bundesnetzagentur). Das gilt für Deutschland/Luxemburg und Österreich, einzustellen ist nichts.",
+        "**Gleiche Werte:** Energy-Charts zeigt dieselben Daten an. Im Vergleich über zwei Tage stimmten alle 192 Viertelstunden exakt überein.",
+        "**Energy-Charts bleibt die erste Quelle.** SMARD wird nur bei einem Fehler gefragt, mit denselben Abständen."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -468,6 +468,15 @@
       },
       "history": [
         {
+          "version": "8.3.0",
+          "changes": [
+            "**Tag-/Nachtsicht mit drei Stufen:** Der Knopf im Menü „Ansicht“ wechselt zwischen Automatik, Hell und Dunkel. Darunter steht, was gerade gilt, z. B. „Automatik wie das Gerät (jetzt dunkel)“.",
+            "**Zurück zur Automatik** ging bisher nur über „Ansicht zurücksetzen“. Automatik bleibt der Standard, eine schon getroffene Wahl bleibt erhalten.",
+            "**Zeitplan, Strompreis und Diagnose** wechseln bei Automatik jetzt auch mit, während die Seite offen ist. Bisher galt der Stand beim Öffnen."
+          ],
+          "notice": null
+        },
+        {
           "version": "8.2.0",
           "changes": [
             "**Neue Seite `/preise`** (neue Datei `preise.py`, optional wie `zeitplan.py`): Preis jetzt als Börsen- und Endpreis, Balken je Viertelstunde für heute und morgen (günstig, mittel, teuer, negativ), Min, Max, Mittel und Anzahl negativer Viertelstunden. Ein Tipp auf einen Balken zeigt Uhrzeit und Preise. DE/EN/FR, hell und dunkel.",
@@ -545,15 +554,6 @@
             "**SoC-Aufzeichnung:** einmal am Tag zum Sonnenuntergang + 10 min je Gerät SoC, Tage seit der letzten Vollladung und ein Merker. Alle Geräte, unabhängig von Zeitplan und Kalibrierung. Ohne Standort im Shelly gilt 18:10 (Merker „Ersatzzeit“). Lief gerade Kalibrierung, Kälte-Weckruf oder manuelles Laden, ist der Wert markiert.",
             "Immer die letzten 30 Tage: pro Tag höchstens ein Wert, ältere fallen weg. Lücken (Proxy aus, Gerät offline) bleiben Lücken; bis 30 min nach der Zeit wird nachgeholt.",
             "Gespeichert in `zendure_calib_state.json` (übersteht einen Neustart), keine eigene Logdatei, keine täglichen Zeilen im Proxy-Log. Keine zusätzliche Last auf dem Shelly (gemerkter `status_api`-Stand)."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.7.1",
-          "changes": [
-            "**Selbstcheck:** neuer Hinweis „Kein Standort im Shelly – Sonnenauf- und -untergang nach Ersatzzeiten“, nur wenn eine Funktion ihn braucht (Reserve, Auto-Kalibrierung zum Sonnenuntergang, Kälte-Weckruf). Der Text nennt die betroffenen Funktionen und wo man den Standort im Shelly einträgt. DE/EN/FR.",
-            "**Diagnosepaket:** Im Abschnitt „Zeitplan“ steht „Standort im Shelly: vorhanden / fehlt / unbekannt (Shelly nicht erreichbar)“ und die heutigen Sonnenzeiten mit Herkunft (aus dem Standort oder Ersatzzeiten). Die Koordinaten selbst stehen nicht drin.",
-            "Die Diagnose fragt den Standort neu, wenn der Proxy sich „kein Standort“ gemerkt hat. Ein eben im Shelly eingetragener Standort gilt damit sofort, bisher erst nach bis zu 24 Stunden."
           ],
           "notice": null
         }
@@ -561,18 +561,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "8.3.0",
+      "version": "8.3.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/abb40be1dc8cc4f9b83f8cb5f92be79419df7313/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/0f10407bce46b6fa97207c8e6d7d84c826f8841d/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Tag-/Nachtsicht mit drei Stufen:** Der Knopf im Menü „Ansicht“ wechselt zwischen Automatik, Hell und Dunkel. Darunter steht, was gerade gilt, z. B. „Automatik wie das Gerät (jetzt dunkel)“.",
-        "**Zurück zur Automatik** ging bisher nur über „Ansicht zurücksetzen“. Automatik bleibt der Standard, eine schon getroffene Wahl bleibt erhalten.",
-        "**Zeitplan, Strompreis und Diagnose** wechseln bei Automatik jetzt auch mit, während die Seite offen ist. Bisher galt der Stand beim Öffnen."
+        "**Ausweichquelle SMARD:** Klappt der Abruf bei Energy-Charts nicht, holt der Proxy die Preise sofort bei SMARD (Bundesnetzagentur). Das gilt für Deutschland/Luxemburg und Österreich, einzustellen ist nichts.",
+        "**Gleiche Werte:** Energy-Charts zeigt dieselben Daten an. Im Vergleich über zwei Tage stimmten alle 192 Viertelstunden exakt überein.",
+        "**Energy-Charts bleibt die erste Quelle.** SMARD wird nur bei einem Fehler gefragt, mit denselben Abständen."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "8.3.0",
+          "changes": [
+            "**Tag-/Nachtsicht mit drei Stufen:** Der Knopf im Menü „Ansicht“ wechselt zwischen Automatik, Hell und Dunkel. Darunter steht, was gerade gilt, z. B. „Automatik wie das Gerät (jetzt dunkel)“.",
+            "**Zurück zur Automatik** ging bisher nur über „Ansicht zurücksetzen“. Automatik bleibt der Standard, eine schon getroffene Wahl bleibt erhalten.",
+            "**Zeitplan, Strompreis und Diagnose** wechseln bei Automatik jetzt auch mit, während die Seite offen ist. Bisher galt der Stand beim Öffnen."
+          ],
+          "notice": null
+        },
         {
           "version": "8.2.0",
           "changes": [
@@ -651,15 +660,6 @@
             "**SoC-Aufzeichnung:** einmal am Tag zum Sonnenuntergang + 10 min je Gerät SoC, Tage seit der letzten Vollladung und ein Merker. Alle Geräte, unabhängig von Zeitplan und Kalibrierung. Ohne Standort im Shelly gilt 18:10 (Merker „Ersatzzeit“). Lief gerade Kalibrierung, Kälte-Weckruf oder manuelles Laden, ist der Wert markiert.",
             "Immer die letzten 30 Tage: pro Tag höchstens ein Wert, ältere fallen weg. Lücken (Proxy aus, Gerät offline) bleiben Lücken; bis 30 min nach der Zeit wird nachgeholt.",
             "Gespeichert in `zendure_calib_state.json` (übersteht einen Neustart), keine eigene Logdatei, keine täglichen Zeilen im Proxy-Log. Keine zusätzliche Last auf dem Shelly (gemerkter `status_api`-Stand)."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.7.1",
-          "changes": [
-            "**Selbstcheck:** neuer Hinweis „Kein Standort im Shelly – Sonnenauf- und -untergang nach Ersatzzeiten“, nur wenn eine Funktion ihn braucht (Reserve, Auto-Kalibrierung zum Sonnenuntergang, Kälte-Weckruf). Der Text nennt die betroffenen Funktionen und wo man den Standort im Shelly einträgt. DE/EN/FR.",
-            "**Diagnosepaket:** Im Abschnitt „Zeitplan“ steht „Standort im Shelly: vorhanden / fehlt / unbekannt (Shelly nicht erreichbar)“ und die heutigen Sonnenzeiten mit Herkunft (aus dem Standort oder Ersatzzeiten). Die Koordinaten selbst stehen nicht drin.",
-            "Die Diagnose fragt den Standort neu, wenn der Proxy sich „kein Standort“ gemerkt hat. Ein eben im Shelly eingetragener Standort gilt damit sofort, bisher erst nach bis zu 24 Stunden."
           ],
           "notice": null
         }
