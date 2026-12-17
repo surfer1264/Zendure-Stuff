@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 8.3.1.0
+
+- Strompreis: Fällt Energy-Charts aus, kommen die Preise für DE-LU und AT von SMARD. Dafür braucht die App Internetzugang zu www.smard.de (siehe Changelog Dashboard und Proxy 8.3.1)
+
 ## 8.3.0.0
 
 - Tag-/Nachtsicht mit drei Stufen: Automatik, Hell, Dunkel; Zeitplan, Strompreis und Diagnose wechseln bei Automatik mit (siehe Changelog Dashboard und Proxy 8.3.0)

@@ -186,12 +186,83 @@ calls.clear()
 reset({"enabled": True})
 RESP[0] = urllib.error.HTTPError("u", 503, "Service Unavailable", {}, io.BytesIO(b""))
 p.tick(at(2026, 12, 16, 21, 0))
-check("4n heute fehlt: auch abends alle 15 min", p._rt["next_try"] == CLOCK[0] + p.RETRY_S and "gestört (HTTP 503) - " in p._rt["error"], p._rt)
+check("4n heute fehlt: auch abends alle 15 min", p._rt["next_try"] == CLOCK[0] + p.RETRY_S and "gestört (HTTP 503), SMARD auch nicht erreichbar - " in p._rt["error"], p._rt)
 p._cache["days"][D.isoformat()] = list(zip(*day_prices(D)))
 p._rt["next_try"] = 0.0
 p.tick(at(2026, 12, 16, 21, 0))
 check("4o 503 mit gespeicherten Preisen", "gespeicherte Preise gelten weiter - nächster Versuch in 60 min" in p._rt["error"], p._rt["error"])
 calls.clear()
+
+# 4b) Ausweichquelle SMARD (ab 8.3.1) ----------------------------------------
+MO = datetime.date(2026, 12, 14)
+MO2 = datetime.date(2026, 12, 21)
+
+
+def ms(d):
+    return int(p._day_start(d).timestamp()) * 1000
+
+
+def smard_get(wochen, kaputt=False, ec=503):
+    """wochen: {montag: [tage mit preisen]}"""
+    def f(url):
+        calls.append(url)
+        if "energy-charts" in url:
+            if ec == 429:
+                raise p.RateLimited(1800)
+            raise urllib.error.HTTPError("u", ec, "x", {}, io.BytesIO(b""))
+        if kaputt:
+            return b"<html>"
+        if url.endswith("index_quarterhour.json"):
+            return json.dumps({"timestamps": [ms(w) for w in wochen]}).encode()
+        for w, tage in wochen.items():
+            if url.endswith("_%d.json" % ms(w)):
+                s = []
+                for k in range(7):
+                    d = w + datetime.timedelta(days=k)
+                    t, v = day_prices(d)
+                    s += [[a * 1000, b if d in tage else None] for a, b in zip(t, v)]
+                return json.dumps({"series": s}).encode()
+        raise AssertionError(url)
+    return f
+
+
+reset({"enabled": True})
+p._http_get = smard_get({MO: [D, D2]})
+p.tick(at(2026, 12, 16, 14, 0))
+check("4p SMARD springt ein: heute und morgen da", p._have(D) and p._have(D2) and p._rt["error"] is None and p._rt["next_try"] == 0.0, p._rt)
+check("4q eine Woche, zwei Anfragen an SMARD", len(calls) == 3 and "4169/DE-LU/" in calls[2], calls)
+check("4r Werte wie bei Energy-Charts", p._cache["days"][D.isoformat()] == [(a, float(b)) for a, b in zip(*day_prices(D))])
+s = p.state(at(2026, 12, 16, 14, 0))
+check("4s Quelle und Link", s["source"] == "smard" and s["url"].startswith("https://www.smard.de/") and "SMARD.de" in s["license"], s["source"])
+check("4t Log nennt Grund und SMARD", any("HTTP 503" in m and "Preise von SMARD geholt" in m for m in log), log)
+sv = p._cache
+p._cache = {"bzn": None, "license": None, "fetched_at": None, "days": {}}
+p._load()
+check("4u Quelle uebersteht Neustart", p._cache["source"] == "smard" and p._cache["url"] == sv["url"])
+reset({"enabled": True})
+so = datetime.date(2026, 12, 20)
+p._http_get = smard_get({MO: [so], MO2: [MO2]})
+p.tick(at(2026, 12, 20, 14, 0))
+check("4v Sonntag: morgen liegt in der naechsten Woche", p._have(so) and p._have(MO2) and len(calls) == 4, calls)
+reset({"enabled": True})
+p._http_get = smard_get({MO: [D]})
+p.tick(at(2026, 12, 16, 14, 0))
+check("4w morgen fehlt auch dort: Meldung, Retry 15 min", p._have(D) and "SMARD hat noch nicht alle Preise, gespeicherte" in (p._rt["error"] or "")
+      and p._rt["next_try"] == CLOCK[0] + p.RETRY_S, p._rt)
+reset({"enabled": True})
+p._http_get = smard_get({MO: [D]}, kaputt=True)
+p.tick(at(2026, 12, 16, 9, 0))
+check("4x SMARD antwortet Unsinn", not p._cache["days"] and "SMARD auch nicht erreichbar" in (p._rt["error"] or ""), p._rt)
+reset({"enabled": True, "bzn": "FR"})
+p._http_get = smard_get({MO: [D]})
+p.tick(at(2026, 12, 16, 9, 0))
+check("4y andere Zone: SMARD wird nicht gefragt", len(calls) == 1 and "SMARD" not in (p._rt["error"] or "SMARD"), (calls, p._rt))
+reset({"enabled": True})
+p._http_get = smard_get({MO: [D]}, ec=429)
+p.tick(at(2026, 12, 16, 14, 0))
+check("4z HTTP 429: SMARD hilft, Wartezeit bleibt", p._have(D) and p._rt["next_try"] == CLOCK[0] + 1800, p._rt)
+p._http_get = fake_get
+os.remove(os.path.join(DATA, p.CACHE_FILE))
 
 # 5) Fehler ----------------------------------------------------------------
 reset({"enabled": True})

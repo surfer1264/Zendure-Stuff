@@ -8,6 +8,19 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.3.1
+
+**Ziel:** Der Strompreis bleibt da, auch wenn Energy-Charts ausfällt.
+
+- **Ausweichquelle SMARD:** Klappt der Abruf bei Energy-Charts nicht, holt der Proxy die Preise sofort bei SMARD (Bundesnetzagentur). Das gilt für Deutschland/Luxemburg und Österreich, einzustellen ist nichts.
+- **Gleiche Werte:** Energy-Charts zeigt dieselben Daten an. Im Vergleich über zwei Tage stimmten alle 192 Viertelstunden exakt überein.
+- **Energy-Charts bleibt die erste Quelle.** SMARD wird nur bei einem Fehler gefragt, mit denselben Abständen.
+- **Anzeige:** Unten auf der Seite steht die benutzte Quelle, der Link „Abgerufene Preise (Rohdaten)“ führt zu ihr.
+- Für die Adresse bei SMARD gibt es keine offizielle Beschreibung, sie kann sich ändern. Dann gilt wieder das Verhalten von 8.3.0.
+- Home-Assistant-App 8.3.1.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 8.3.0
 
 **Ziel:** Hell und Dunkel wechseln auf Wunsch automatisch, und die Strompreis-Seite ist klarer aufgebaut und rechnet mit den Werten der Geräte (weiterhin nur INFO).

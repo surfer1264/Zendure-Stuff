@@ -2,7 +2,8 @@
 
 Optionales Modul neben zendure_proxy.py (wie ts_bridge.py und zeitplan.py).
 Holt die Day-Ahead-Preise der eingestellten Gebotszone von Energy-Charts
-(Fraunhofer ISE, api.energy-charts.info, ohne Anmeldung) und zeigt sie auf
+(Fraunhofer ISE, api.energy-charts.info, ohne Anmeldung), bei einem Ausfall
+fuer DE-LU und AT von SMARD (Bundesnetzagentur, ab 8.3.1), und zeigt sie auf
 /preise an. Nur INFO: es schaltet nichts. Die Einstellungen unter
 "Entscheidungen" werden gespeichert und nur als Vorschau im Diagramm gerechnet.
 
@@ -34,12 +35,16 @@ try:
 except Exception:                      # ohne tzdata (z. B. Windows ohne Paket): Rechnerzeit
     TZ = None
 
-VERSION = "8.3.0"
+VERSION = "8.3.1"
 
 CONFIG_FILE = "zendure_preise_config.json"
 CACHE_FILE = "zendure_prices.json"
 API_URL = "https://api.energy-charts.info/price?bzn={bzn}&start={start}&end={end}"
 SOURCE = "energy-charts"
+# Ausweichquelle (ab 8.3.1): Adresse, mit der smard.de seine Diagramme laedt, nicht
+# offiziell beschrieben. Nur geprueft zugeordnete Zonen: (Filter, Region).
+SMARD_URL = "https://www.smard.de/app/chart_data/{f}/{r}/"
+SMARD = {"DE-LU": (4169, "DE-LU"), "AT": (4170, "AT")}
 LICENSE_DEFAULT = "CC BY 4.0 – Bundesnetzagentur | SMARD.de"
 
 # Gebotszonen mit Preisen unter CC BY 4.0 (Energy-Charts). DE-AT-LU fehlt
@@ -113,7 +118,7 @@ _say = print
 _thread = None
 
 CFG = dict(CONFIG_DEFAULT)
-_cache = {"bzn": None, "license": None, "fetched_at": None, "days": {}}
+_cache = {"bzn": None, "license": None, "fetched_at": None, "source": None, "url": None, "days": {}}
 _rt = {"next_try": 0.0, "error": None, "error_logged": False, "last_try": None}
 _dev = {"list": None, "at": None, "try_at": None, "seen": None}     # Geraetedaten aus config_api
 _get = None                 # liest einen API-Endpunkt des Shelly-Scripts (vom Proxy)
@@ -238,12 +243,13 @@ def _load():
                 days[k] = [(int(ts), float(p)) for ts, p in v]
             except (TypeError, ValueError):
                 continue
-        _cache = {"bzn": c.get("bzn"), "license": c.get("license"), "fetched_at": c.get("fetched_at"), "days": days}
+        _cache = {"bzn": c.get("bzn"), "license": c.get("license"), "fetched_at": c.get("fetched_at"),
+                  "source": c.get("source"), "url": c.get("url"), "days": days}
 
 
 def _save_cache():
     try:
-        _write_json(CACHE_FILE, {"bzn": _cache["bzn"], "source": SOURCE, "license": _cache["license"],
+        _write_json(CACHE_FILE, {"bzn": _cache["bzn"], "source": _cache.get("source"), "url": _cache.get("url"), "license": _cache["license"],
                                  "fetched_at": _cache["fetched_at"],
                                  "days": {k: [[ts, p] for ts, p in v] for k, v in sorted(_cache["days"].items())}})
     except OSError as e:
@@ -264,7 +270,7 @@ def handle_config(data):
         old = CFG
         CFG = cfg
         if cfg["bzn"] != _cache["bzn"]:
-            _cache.update({"bzn": None, "license": None, "fetched_at": None, "days": {}})
+            _cache.update({"bzn": None, "license": None, "fetched_at": None, "source": None, "url": None, "days": {}})
         if cfg["enabled"] and (not old["enabled"] or cfg["bzn"] != old["bzn"]):
             _rt["next_try"] = 0.0          # sofort abrufen
         _rt["error"] = None
@@ -384,39 +390,55 @@ def _url(bzn, today):
     return API_URL.format(bzn=bzn, start=today.isoformat(), end=(today + datetime.timedelta(days=1)).isoformat())
 
 
+def _smard(bzn, today):
+    """Preise von SMARD: (url, tage, lizenz). Je Woche (ab Montag) eine Datei, morgen
+    kann schon in der naechsten liegen. Fehler werden geworfen."""
+    f, reg = SMARD[bzn]
+    base = SMARD_URL.format(f=f, r=reg)
+    a, e = (int(_day_start(today + datetime.timedelta(days=k)).timestamp()) for k in (0, 2))
+    wochen = sorted(int(t) for t in json.loads(_http_get(base + "index_quarterhour.json").decode("utf-8"))["timestamps"])
+    wochen = [t for t in wochen if t // 1000 <= a][-1:] + [t for t in wochen if a < t // 1000 < e]
+    url, werte = None, []
+    for t in wochen:
+        url = "{}{}_{}_quarterhour_{}.json".format(base, f, reg, t)
+        werte += [(int(x[0]) // 1000, x[1]) for x in json.loads(_http_get(url).decode("utf-8"))["series"]]
+    werte = [w for w in werte if a <= w[0] < e]
+    days, lic, err = parse(json.dumps({"license_info": LICENSE_DEFAULT, "unix_seconds": [w[0] for w in werte],
+                                       "price": [w[1] for w in werte]}))
+    if err or not days:
+        raise ValueError(err or "keine Preise")
+    return url, days, lic
+
+
 def fetch_once(now=None):
-    """Ein Abruf (heute bis morgen). Gibt True zurueck, wenn etwas Neues da ist."""
+    """Ein Abruf (heute bis morgen), bei einem Fehler von SMARD. Gibt True zurueck, wenn etwas Neues da ist."""
     now = now or _now()
     today = now.date()
     tomorrow = today + datetime.timedelta(days=1)
     with _lock:
         bzn = CFG["bzn"]
         _rt["last_try"] = time.time()
-    url = _url(bzn, today)
+    url, quelle, grund, wait = _url(bzn, today), SOURCE, None, 0
+    days, lic = {}, None
     try:
-        body = _http_get(url)
-    except RateLimited as e:
-        with _lock:
-            _rt["next_try"] = time.monotonic() + e.wait
-            _fail("Energy-Charts: {} - nächster Versuch in {} min".format(e, e.wait // 60))
-        return False
-    except Exception as e:
-        with _lock:
-            wait = _pause(now)
-            _rt["next_try"] = time.monotonic() + wait
-            code = getattr(e, "code", None) or 0
-            _fail("{}{} - nächster Versuch in {} min".format(
-                "Energy-Charts ist gerade gestört (HTTP {})".format(code) if code >= 500 else
-                "Energy-Charts nicht erreichbar ({})".format(e),
-                ", gespeicherte Preise gelten weiter" if _have(today) else "", wait // 60))
-        return False
-    days, lic, err = parse(body)
-    with _lock:
+        days, lic, err = parse(_http_get(url))
         if err:
-            wait = _pause(now)
-            _rt["next_try"] = time.monotonic() + wait
-            _fail("Energy-Charts: {} - nächster Versuch in {} min".format(err, wait // 60))
-            return False
+            grund = "Energy-Charts: {}".format(err)
+    except RateLimited as e:
+        grund, wait = "Energy-Charts: {}".format(e), e.wait
+    except Exception as e:
+        code = getattr(e, "code", None) or 0
+        grund = "Energy-Charts ist gerade gestört (HTTP {})".format(code) if code >= 500 else \
+                "Energy-Charts nicht erreichbar ({})".format(e)
+    zusatz = ""
+    if grund and bzn in SMARD:
+        quelle = "smard"
+        try:
+            url, days, lic = _smard(bzn, today)
+            zusatz = ", SMARD hat noch nicht alle Preise"
+        except Exception:
+            days, zusatz = {}, ", SMARD auch nicht erreichbar"
+    with _lock:
         if CFG["bzn"] != bzn:
             return False                   # Zone waehrend des Abrufs gewechselt
         new = []
@@ -428,16 +450,24 @@ def fetch_once(now=None):
                 new.append(d)
             elif complete(d, got):
                 _cache["days"][k] = got
-        _cache["bzn"] = bzn
-        _cache["license"] = lic or LICENSE_DEFAULT
-        _cache["fetched_at"] = now.isoformat(timespec="seconds")
-        _prune(today)
-        if _rt["error"]:
-            _say("[preise] Energy-Charts wieder erreichbar")
-        _rt["error"], _rt["error_logged"] = None, False
         need_today, need_tomorrow = wanted(now)
-        _rt["next_try"] = time.monotonic() + _pause(now) if (need_today or need_tomorrow) else 0.0
-        _save_cache()
+        offen = need_today or need_tomorrow
+        wait = (wait or _pause(now)) if offen else 0
+        _rt["next_try"] = time.monotonic() + wait if offen else 0.0
+        if new or not grund:
+            _cache.update({"bzn": bzn, "license": lic or LICENSE_DEFAULT, "source": quelle, "url": url,
+                           "fetched_at": now.isoformat(timespec="seconds")})
+            _prune(today)
+            _save_cache()
+        if grund and offen:
+            _fail("{}{}{} - nächster Versuch in {} min".format(
+                grund, zusatz, ", gespeicherte Preise gelten weiter" if _have(today) else "", wait // 60))
+        else:
+            if grund:
+                _say("[preise] {} - Preise von SMARD geholt".format(grund))
+            elif _rt["error"]:
+                _say("[preise] Energy-Charts wieder erreichbar")
+            _rt["error"], _rt["error_logged"] = None, False
         for d in new:
             _say("[preise] " + _summary(d))
     return bool(new)
@@ -457,7 +487,7 @@ def tick(now=None):
         if not CFG["enabled"]:
             return False
         if _cache["bzn"] not in (None, CFG["bzn"]):
-            _cache.update({"bzn": None, "license": None, "fetched_at": None, "days": {}})
+            _cache.update({"bzn": None, "license": None, "fetched_at": None, "source": None, "url": None, "days": {}})
         _prune(now.date())
         need_today, need_tomorrow = wanted(now)
         due = time.monotonic() >= _rt["next_try"]
@@ -567,7 +597,7 @@ def state(now=None):
             "enabled": CFG["enabled"], "bzn": CFG["bzn"], "zones": ZONES,
             "aufschlag_ct": CFG["aufschlag_ct"], "mwst": CFG["mwst"], "plan": dict(CFG["plan"]),
             "devices": _dev["list"],
-            "source": SOURCE, "url": _url(CFG["bzn"], today), "license": _cache["license"] or LICENSE_DEFAULT, "unit": "ct/kWh",
+            "source": _cache.get("source") or SOURCE, "url": _cache.get("url") or _url(CFG["bzn"], today), "license": _cache["license"] or LICENSE_DEFAULT, "unit": "ct/kWh",
             "now": now.isoformat(timespec="minutes"), "current": cur,
             "today": {"date": today.isoformat(), "prices": _ct_list(today), "stats": _stats(today),
                       "complete": _have(today)},
@@ -877,13 +907,13 @@ _PAGE = r"""<!DOCTYPE html>
       sMin:'Min', sMax:'Max', sAvg:'Mittel', sNeg:'negativ', sNegN:'{n} × ¼ h',
       pick:'{f}–{t}: Börse {b}', pickE:' · Endpreis {e}',
       lgLo:'günstig', lgMid:'mittel', lgHi:'teuer', lgNeg:'negativ',
-      secSet:'Einstellungen', enLbl:'Strompreis abrufen', enHint:'Holt die Preise bei Energy-Charts (Fraunhofer ISE), ohne Anmeldung.',
+      secSet:'Einstellungen', enLbl:'Strompreis abrufen', enHint:'Holt die Preise bei Energy-Charts (Fraunhofer ISE), ohne Anmeldung. Bei einem Ausfall kommen sie für DE-LU und AT von SMARD (Bundesnetzagentur).',
       lkWeb:'Webseite energy-charts.info ↗', lkApi:'Abgerufene Preise (Rohdaten) ↗',
       zone:'Gebotszone', auf:'Aufschlag (netto)', mwst:'MwSt',
       curNote:'Energy-Charts liefert alle Zonen in Euro, auch wo die Landeswährung eine andere ist.',
       formula:'Endpreis = (Börsenpreis + Aufschlag) × (1 + MwSt). Aufschlag: alles, was dein Tarif auf den Börsenpreis legt – Netzentgelt, Umlagen, Stromsteuer, Marge –, netto in ct/kWh. Ohne Aufschlag zeigt die Seite nur den Börsenpreis.',
       save:'Speichern', saved:'Gespeichert', saving:'Speichere …',
-      foot:'Day-Ahead-Preise: {lic}, über energy-charts.info. Stand {s}.', footNone:'Day-Ahead-Preise: {lic}, über energy-charts.info.',
+      foot:'Day-Ahead-Preise: {lic}, über {q}. Stand {s}.', footNone:'Day-Ahead-Preise: {lic}, über {q}.',
       ct:'ct', perKwh:'ct/kWh', err:'Fehler: {e}',
       secPlan:'Entscheidungen', previewTag:'nur INFO – schaltet nichts',
       paLbl:'Nach Preis steuern', paHint:'Rechnet aus den Preisen, wann der Akku lädt, entlädt oder wartet. Nur INFO: Vorschau im Diagramm, es wird nichts geschaltet.',
@@ -921,13 +951,13 @@ _PAGE = r"""<!DOCTYPE html>
       sMin:'Min', sMax:'Max', sAvg:'Average', sNeg:'negative', sNegN:'{n} × ¼ h',
       pick:'{f}–{t}: exchange {b}', pickE:' · final {e}',
       lgLo:'cheap', lgMid:'medium', lgHi:'expensive', lgNeg:'negative',
-      secSet:'Settings', enLbl:'Fetch electricity price', enHint:'Gets the prices from Energy-Charts (Fraunhofer ISE), no sign-up.',
+      secSet:'Settings', enLbl:'Fetch electricity price', enHint:'Gets the prices from Energy-Charts (Fraunhofer ISE), no sign-up. If it is down, prices for DE-LU and AT come from SMARD (Bundesnetzagentur).',
       lkWeb:'Website energy-charts.info ↗', lkApi:'Fetched prices (raw data) ↗',
       zone:'Bidding zone', auf:'Surcharge (net)', mwst:'VAT',
       curNote:'Energy-Charts returns every zone in euro, even where the local currency is different.',
       formula:'Final price = (exchange price + surcharge) × (1 + VAT). Surcharge: everything your tariff adds to the exchange price – grid fees, levies, electricity tax, margin – net in ct/kWh. Without a surcharge the page shows only the exchange price.',
       save:'Save', saved:'Saved', saving:'Saving …',
-      foot:'Day-ahead prices: {lic}, via energy-charts.info. As of {s}.', footNone:'Day-ahead prices: {lic}, via energy-charts.info.',
+      foot:'Day-ahead prices: {lic}, via {q}. As of {s}.', footNone:'Day-ahead prices: {lic}, via {q}.',
       ct:'ct', perKwh:'ct/kWh', err:'Error: {e}',
       secPlan:'Decisions', previewTag:'info only – switches nothing',
       paLbl:'Control by price', paHint:'Works out from the prices when the battery charges, discharges or waits. Info only: preview in the chart, nothing is switched.',
@@ -965,13 +995,13 @@ _PAGE = r"""<!DOCTYPE html>
       sMin:'Min', sMax:'Max', sAvg:'Moyenne', sNeg:'négatif', sNegN:'{n} × ¼ h',
       pick:'{f}–{t} : bourse {b}', pickE:' · final {e}',
       lgLo:'bon marché', lgMid:'moyen', lgHi:'cher', lgNeg:'négatif',
-      secSet:'Réglages', enLbl:'Récupérer le prix', enHint:'Récupère les prix chez Energy-Charts (Fraunhofer ISE), sans inscription.',
+      secSet:'Réglages', enLbl:'Récupérer le prix', enHint:'Récupère les prix chez Energy-Charts (Fraunhofer ISE), sans inscription. En cas de panne, les prix DE-LU et AT viennent de SMARD (Bundesnetzagentur).',
       lkWeb:'Site energy-charts.info ↗', lkApi:'Prix récupérés (données brutes) ↗',
       zone:'Zone de dépôt des offres', auf:'Supplément (HT)', mwst:'TVA',
       curNote:'Energy-Charts fournit toutes les zones en euros, même là où la monnaie locale est différente.',
       formula:'Prix final = (prix de bourse + supplément) × (1 + TVA). Supplément : tout ce que ton tarif ajoute au prix de bourse – réseau, taxes, marge –, HT en ct/kWh. Sans supplément, la page n’affiche que le prix de bourse.',
       save:'Enregistrer', saved:'Enregistré', saving:'Enregistrement …',
-      foot:'Prix day-ahead : {lic}, via energy-charts.info. État {s}.', footNone:'Prix day-ahead : {lic}, via energy-charts.info.',
+      foot:'Prix day-ahead : {lic}, via {q}. État {s}.', footNone:'Prix day-ahead : {lic}, via {q}.',
       ct:'ct', perKwh:'ct/kWh', err:'Erreur : {e}',
       secPlan:'Décisions', previewTag:'info seulement – ne commute rien',
       paLbl:'Piloter selon le prix', paHint:'Calcule à partir des prix quand la batterie charge, décharge ou attend. Info seulement : aperçu dans le graphique, rien n’est commuté.',
@@ -1335,10 +1365,11 @@ _PAGE = r"""<!DOCTYPE html>
     $('curNote').hidden = !!EUR[$('bzn').value];
     var lic = S.license || 'CC BY 4.0 – Bundesnetzagentur | SMARD.de';
     $('lkApi').href = S.url;
+    var qu = S.source === 'smard' ? ['https://www.smard.de/', 'smard.de'] : ['https://www.energy-charts.info/', 'energy-charts.info'];
     $('foot').innerHTML = esc(S.fetched_at
-      ? t('foot', { lic:lic, s:new Date(S.fetched_at).toLocaleString(lang, { day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit' }) })
-      : t('footNone', { lic:lic }))
-      .replace('energy-charts.info', '<a href="https://www.energy-charts.info/" target="_blank" rel="noopener noreferrer">energy-charts.info</a>');
+      ? t('foot', { lic:lic, q:'\u0001', s:new Date(S.fetched_at).toLocaleString(lang, { day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit' }) })
+      : t('footNone', { lic:lic, q:'\u0001' }))
+      .replace('\u0001', '<a href="' + qu[0] + '" target="_blank" rel="noopener noreferrer">' + qu[1] + '</a>');
   }
 
   function load(){

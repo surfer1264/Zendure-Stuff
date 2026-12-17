@@ -288,7 +288,7 @@ Request rate, interface and value ranges: [API description](API.md).
 From 8.2.0 the proxy shows the exchange electricity price (day-ahead, quarter hours) for today and tomorrow at `/preise`. **Info only:** the page switches nothing, neither the schedule nor the devices.
 
 - **Off by default.** While it is off, the proxy queries nothing on the internet. Switch it on at `/preise` under "Settings".
-- **Source:** Energy-Charts (Fraunhofer ISE), no sign-up. The prices come from Bundesnetzagentur | SMARD.de under CC BY 4.0; the notice is at the bottom of the page.
+- **Source:** Energy-Charts (Fraunhofer ISE), no sign-up. The prices come from Bundesnetzagentur | SMARD.de under CC BY 4.0; the notice is at the bottom of the page. If Energy-Charts is down, the proxy gets the prices for DE-LU and AT directly from SMARD (from 8.3.1), nothing needs to be set. The bottom line then shows "via smard.de".
 - **Bidding zone:** DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2 or SE4. Energy-Charts returns every zone in euro.
 - **Fetching:** once for today and tomorrow. Prices for tomorrow come after the auction; the proxy asks from 13:30 every 15 min, from 20:00 every hour (from 8.3.0), until the prices are there. On errors it retries after 15 min, on "too many requests" after the server's waiting time. Stored in `zendure_prices.json` (yesterday, today, tomorrow), the settings in `zendure_preise_config.json`.
 - **Final price:** (exchange price + surcharge) × (1 + VAT). The surcharge is everything the tariff adds to the exchange price (grid fees, levies, electricity tax, margin), net in ct/kWh. Without a surcharge the page shows only the exchange price.
