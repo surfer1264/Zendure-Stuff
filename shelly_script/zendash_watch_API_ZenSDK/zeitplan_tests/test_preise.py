@@ -460,6 +460,12 @@ for lg in ("en", "fr"):
     check("8c gleiche Platzhalter DE/" + lg.upper(), not bad_ph, bad_ph)
 used = set(re.findall(r'data-t="(\w+)"', page)) | set(re.findall(r"\bt\('(\w+)'", script))
 check("8d jeder verwendete Text vorhanden", used <= set(langs["de"]), sorted(used - set(langs["de"])))
+# Erklaerung (ab 8.4.0): Schluessel stehen auch in L('x..'), X('x..') und in Bedingungen
+diag = script[script.index("function diagText()"):script.index("function renderDiag()")]
+xs = set(re.findall(r"'(x[A-Z0-9]\w*)'", diag))
+xda = {k for k in langs["de"] if re.match(r"x[A-Z0-9]", k)}
+check("8k Erklaerung: Texte vollstaendig und keiner uebrig", len(xs) > 30 and xs == xda, sorted(xs ^ xda))
+check("8l Erklaerung ohne Geraetenamen", ".label" not in diag and "innerHTML" not in diag)
 ids = re.findall(r'\sid="([\w-]+)"', page)
 check("8e keine doppelten IDs", len(ids) == len(set(ids)), [i for i in set(ids) if ids.count(i) > 1])
 need = set(re.findall(r"\$\('([\w-]+)'\)", script))

@@ -35,7 +35,7 @@ try:
 except Exception:                      # ohne tzdata (z. B. Windows ohne Paket): Rechnerzeit
     TZ = None
 
-VERSION = "8.3.1"
+VERSION = "8.4.0"
 
 CONFIG_FILE = "zendure_preise_config.json"
 CACHE_FILE = "zendure_prices.json"
@@ -727,6 +727,10 @@ _PAGE = r"""<!DOCTYPE html>
   .btn{ appearance:none; border:0; min-height:var(--tap); padding:0 1.25rem; border-radius:var(--radius-md); font:inherit; font-weight:600; cursor:pointer;
     background:var(--teal-deep); color:#fff; }
   .btn:disabled{ opacity:.5; cursor:default; }
+  .btn.sec{ background:var(--surface); color:var(--teal-text); border:1px solid var(--border); box-shadow:var(--shadow); }
+  .dg-row{ margin-top:.875rem; } #dgBox{ margin-top:.75rem; } #dgBox .hint{ margin-top:0; } #dgBox .actions{ margin-top:.75rem; }
+  #dgText{ margin-top:.75rem; padding:.75rem .875rem; border-radius:var(--radius-sm); background:var(--surface-2); border:1px solid var(--border);
+    font-size:.82rem; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; user-select:text; -webkit-user-select:text; }
   .msg{ font-size:.84rem; }
   .msg.err{ color:var(--alert-text); } .msg.ok{ color:var(--teal-text); }
   .strip{ position:relative; display:flex; gap:1px; height:.55rem; margin-top:.3rem; }
@@ -809,6 +813,12 @@ _PAGE = r"""<!DOCTYPE html>
       <span><i style="background:var(--p-lo)"></i><b data-t="lgC" style="font-weight:400"></b></span>
       <span><i style="background:var(--p-mid)"></i><b data-t="lgD" style="font-weight:400"></b></span>
       <span><i style="background:var(--text-muted);opacity:.45"></i><b data-t="lgH" style="font-weight:400"></b></span>
+    </div>
+    <div class="dg-row"><button type="button" class="btn sec" id="dgBtn" aria-expanded="false" aria-controls="dgBox" data-t="dgBtn"></button></div>
+    <div class="card" id="dgBox" hidden>
+      <span class="hint" data-t="dgHint"></span>
+      <div class="actions"><button type="button" class="btn" id="dgCopy" data-t="dgCopy"></button><span class="msg ok" id="dgMsg" role="status"></span></div>
+      <div id="dgText" tabindex="0"></div>
     </div>
     <details class="card hilfe" id="rangBox" hidden><summary data-t="hRang"></summary>
       <ol><li data-t="ra1"></li><li data-t="ra2"></li><li data-t="ra3"></li></ol><p data-t="ra4"></p></details>
@@ -917,6 +927,24 @@ _PAGE = r"""<!DOCTYPE html>
       ct:'ct', perKwh:'ct/kWh', err:'Fehler: {e}',
       secPlan:'Entscheidungen', previewTag:'nur INFO – schaltet nichts',
       paLbl:'Nach Preis steuern', paHint:'Rechnet aus den Preisen, wann der Akku lädt, entlädt oder wartet. Nur INFO: Vorschau im Diagramm, es wird nichts geschaltet.',
+      dgBtn:'Entscheidung erklären', dgZu:'Erklärung schließen', dgHint:'Erklärt Schritt für Schritt, wie die Lade- und Entladefenster entstehen. Der Text enthält keine Adressen und keine Gerätenamen, du kannst ihn z. B. in ein GitHub-Issue einfügen.',
+      dgCopy:'Kopieren', dgCopied:'Kopiert', dgSel:'Text ist markiert, bitte von Hand kopieren',
+      x0:'Strompreis-Diagnose, Proxy {v}, {s}', x1:'Nur Vorschau, es wird nichts geschaltet.', xDirty:'Achtung: enthält noch nicht gespeicherte Änderungen.',
+      xOn:'an', xOff:'aus', xNone:'keine Grenze', xQs:'Summe der Geräte', xQl:'von dir begrenzt', xQn:'Annahme, keine Gerätedaten',
+      xTar:'Zone {z}, Aufschlag {a}, MwSt {m} %. Preise von {q}, Stand {s}', xSw:'{PA}: {a}. {NL}: {b}. {SP}: {c}',
+      xLad:'{LB}: {z} %. Ladeleistung: {w} W ({q}). {LM}: {x}', xEff:'Kapazität {k} kWh, Wirkungsgrad {e} %, Verschleiß {w} ct',
+      xEnt:'{EM}: {x}. Mittlere Entladeleistung: {w} W', xDev:'Gerät {n}: lädt mit bis zu {w} W, Reserve {a} %, Ladegrenze {b} %', xNoDev:'Keine Gerätedaten, gerechnet wird mit 10 % Reserve',
+      xAkt:'„{PA}“ ist aus. Deshalb gibt es keine Lade- und Entladefenster.', xNoAuf:'Der Aufschlag fehlt. Ohne Endpreis lässt sich nicht rechnen, ob sich Laden lohnt.',
+      xPr:'Endpreise: {a} bis {b} ct, Mittel {m} ct. Negative Viertelstunden (Börse): {n}',
+      xL1:'Menge: {k} kWh × {h} % = {e} kWh (von der Reserve bis „{LB}“, Mittel der Geräte)', xL2:'Dauer: {e} kWh mit {w} W = {n} Viertelstunden',
+      xL3:'Billigster zusammenhängender Zeitraum dieser Länge: {f}–{t}, im Schnitt {c} ct', xL4:'Danach kosten die {n} teuersten Viertelstunden im Schnitt {d} ct', xL4n:'Danach kommen an diesem Tag keine nutzbaren Viertelstunden mehr',
+      xL5j:'Nach Verlusten und Verschleiß bleiben davon {r} ct ({d} × {e} % − {w}). Das ist mehr als {c} ct: Laden lohnt sich', xL5n:'Nach Verlusten und Verschleiß bleiben davon {r} ct ({d} × {e} % − {w}). Das ist nicht mehr als {c} ct: Laden lohnt sich nicht',
+      xL6j:'Deine Preisgrenze von {x} ct ist eingehalten', xL6n:'Deine Preisgrenze von {x} ct ist überschritten',
+      xRj:'Ergebnis: Laden von {f} bis {t}', xRn:'Ergebnis: kein Laden aus dem Netz. Grund: {g}', xGl:'„{LB}“ liegt nicht über der Reserve', xGm:'Der Zeitraum ist teurer als deine Preisgrenze', xGn:'Es lohnt sich nicht, nötig wären beim Entladen mehr als {m} ct', xGo:'„{NL}“ ist aus',
+      xE1:'Menge: {e} kWh × {y} % Wirkungsgrad = {k} kWh. Bei {w} W reicht das für {n} Viertelstunden', xE2:'Vor dem Laden gilt der Akku als halb voll: höchstens {n} Viertelstunden', xE2b:'Ohne Laden aus dem Netz gilt der Akku als halb voll: höchstens {n} Viertelstunden am ganzen Tag', xE3:'Nach dem Laden reicht die geladene Menge für höchstens {n} Viertelstunden',
+      xE4:'Gewählt werden immer die teuersten, Viertelstunden mit negativem Börsenpreis nie', xE5:'„{EM}“ {x} ct schließt {n} Viertelstunden des Tages aus',
+      xEj:'Ergebnis: Entladen {r}. Die billigste gewählte Viertelstunde kostet {p} ct', xEn:'Ergebnis: Keine Viertelstunde passt, der Akku wartet', xEo:'„{SP}“ ist aus. Der Akku entlädt wie gewohnt, sobald das Haus Strom braucht',
+      xW:'Warten: {h} h. In dieser Zeit kommt der Strom aus dem Netz', xG:'Nicht berücksichtigt', xG1:'Echter Ladestand, Solarstrom, Zeitplan und Schutzfunktionen', xG2:'Gerechnet wird immer der ganze Tag ab 00:00, auch wenn ein Teil schon vorbei ist',
       needAuf:'Entscheidungen brauchen den Endpreis: unter „Einstellungen“ einen Aufschlag eintragen. Sonst lohnt sich auf dem Papier fast alles.',
       hAkku:'Akku', kap:'Nutzbare Kapazität (alle Geräte zusammen)',
       gerS:'Reserve und Ladegrenze kommen aus den Geräten: {d}.', gerSNo:'Noch keine Gerätedaten. Gerechnet wird mit 10 % Reserve.',
@@ -961,6 +989,24 @@ _PAGE = r"""<!DOCTYPE html>
       ct:'ct', perKwh:'ct/kWh', err:'Error: {e}',
       secPlan:'Decisions', previewTag:'info only – switches nothing',
       paLbl:'Control by price', paHint:'Works out from the prices when the battery charges, discharges or waits. Info only: preview in the chart, nothing is switched.',
+      dgBtn:'Explain the decision', dgZu:'Close explanation', dgHint:'Explains step by step how the charging and discharging windows come about. The text contains no addresses and no device names, you can paste it into a GitHub issue, for example.',
+      dgCopy:'Copy', dgCopied:'Copied', dgSel:'Text is selected, please copy it by hand',
+      x0:'Electricity price diagnostics, proxy {v}, {s}', x1:'Preview only, nothing is switched.', xDirty:'Note: contains changes that are not saved yet.',
+      xOn:'on', xOff:'off', xNone:'no limit', xQs:'sum of the devices', xQl:'limited by you', xQn:'assumption, no device data',
+      xTar:'Zone {z}, surcharge {a}, VAT {m} %. Prices from {q}, as of {s}', xSw:'{PA}: {a}. {NL}: {b}. {SP}: {c}',
+      xLad:'{LB}: {z} %. Charging power: {w} W ({q}). {LM}: {x}', xEff:'Capacity {k} kWh, efficiency {e} %, wear {w} ct',
+      xEnt:'{EM}: {x}. Average discharge power: {w} W', xDev:'Device {n}: charges with up to {w} W, reserve {a} %, charge limit {b} %', xNoDev:'No device data, calculated with 10 % reserve',
+      xAkt:'“{PA}” is off. That is why there are no charging and discharging windows.', xNoAuf:'The surcharge is missing. Without the final price it cannot be calculated whether charging pays off.',
+      xPr:'Final prices: {a} to {b} ct, average {m} ct. Negative quarter hours (exchange): {n}',
+      xL1:'Amount: {k} kWh × {h} % = {e} kWh (from the reserve to “{LB}”, average of the devices)', xL2:'Duration: {e} kWh at {w} W = {n} quarter hours',
+      xL3:'Cheapest continuous period of this length: {f}–{t}, {c} ct on average', xL4:'After that, the {n} most expensive quarter hours cost {d} ct on average', xL4n:'After that, there are no usable quarter hours left on this day',
+      xL5j:'After losses and wear, {r} ct of that remain ({d} × {e} % − {w}). That is more than {c} ct: charging pays off', xL5n:'After losses and wear, {r} ct of that remain ({d} × {e} % − {w}). That is not more than {c} ct: charging does not pay off',
+      xL6j:'Your price limit of {x} ct is met', xL6n:'Your price limit of {x} ct is exceeded',
+      xRj:'Result: charging from {f} to {t}', xRn:'Result: no charging from the grid. Reason: {g}', xGl:'“{LB}” is not above the reserve', xGm:'The period is more expensive than your price limit', xGn:'It does not pay off, more than {m} ct would be needed when discharging', xGo:'“{NL}” is off',
+      xE1:'Amount: {e} kWh × {y} % efficiency = {k} kWh. At {w} W this is enough for {n} quarter hours', xE2:'Before charging, the battery counts as half full: at most {n} quarter hours', xE2b:'Without charging from the grid, the battery counts as half full: at most {n} quarter hours on the whole day', xE3:'After charging, the charged amount is enough for at most {n} quarter hours',
+      xE4:'The most expensive ones are always chosen, quarter hours with a negative exchange price never', xE5:'“{EM}” {x} ct rules out {n} quarter hours of the day',
+      xEj:'Result: discharging {r}. The cheapest chosen quarter hour costs {p} ct', xEn:'Result: no quarter hour fits, the battery waits', xEo:'“{SP}” is off. The battery discharges as usual whenever the house needs power',
+      xW:'Waiting: {h} h. During this time the power comes from the grid', xG:'Not taken into account', xG1:'Actual charge level, solar power, schedule and protection functions', xG2:'The whole day from 00:00 is always calculated, even if part of it has already passed',
       needAuf:'Decisions need the final price: enter a surcharge under “Settings”. Otherwise almost everything pays off on paper.',
       hAkku:'Battery', kap:'Usable capacity (all devices together)',
       gerS:'Reserve and charge limit come from the devices: {d}.', gerSNo:'No device data yet. Calculated with 10 % reserve.',
@@ -1005,6 +1051,24 @@ _PAGE = r"""<!DOCTYPE html>
       ct:'ct', perKwh:'ct/kWh', err:'Erreur : {e}',
       secPlan:'Décisions', previewTag:'info seulement – ne commute rien',
       paLbl:'Piloter selon le prix', paHint:'Calcule à partir des prix quand la batterie charge, décharge ou attend. Info seulement : aperçu dans le graphique, rien n’est commuté.',
+      dgBtn:'Expliquer la décision', dgZu:'Fermer l’explication', dgHint:'Explique pas à pas comment naissent les fenêtres de charge et de décharge. Le texte ne contient ni adresses ni noms d’appareils, tu peux par exemple le coller dans une issue GitHub.',
+      dgCopy:'Copier', dgCopied:'Copié', dgSel:'Le texte est sélectionné, copie-le à la main',
+      x0:'Diagnostic prix de l’électricité, proxy {v}, {s}', x1:'Aperçu seulement, rien n’est commuté.', xDirty:'Attention : contient des modifications non enregistrées.',
+      xOn:'activé', xOff:'désactivé', xNone:'sans limite', xQs:'somme des appareils', xQl:'limitée par toi', xQn:'hypothèse, pas de données des appareils',
+      xTar:'Zone {z}, supplément {a}, TVA {m} %. Prix de {q}, état {s}', xSw:'{PA} : {a}. {NL} : {b}. {SP} : {c}',
+      xLad:'{LB} : {z} %. Puissance de charge : {w} W ({q}). {LM} : {x}', xEff:'Capacité {k} kWh, rendement {e} %, usure {w} ct',
+      xEnt:'{EM} : {x}. Puissance moyenne de décharge : {w} W', xDev:'Appareil {n} : charge jusqu’à {w} W, réserve {a} %, limite de charge {b} %', xNoDev:'Pas de données des appareils, calcul avec 10 % de réserve',
+      xAkt:'« {PA} » est désactivé. Il n’y a donc pas de fenêtres de charge ni de décharge.', xNoAuf:'Le supplément manque. Sans prix final, impossible de calculer si la charge est rentable.',
+      xPr:'Prix finaux : {a} à {b} ct, moyenne {m} ct. Quarts d’heure négatifs (bourse) : {n}',
+      xL1:'Quantité : {k} kWh × {h} % = {e} kWh (de la réserve à « {LB} », moyenne des appareils)', xL2:'Durée : {e} kWh à {w} W = {n} quarts d’heure',
+      xL3:'Période continue la moins chère de cette durée : {f}–{t}, {c} ct en moyenne', xL4:'Ensuite, les {n} quarts d’heure les plus chers coûtent {d} ct en moyenne', xL4n:'Ensuite, il ne reste aucun quart d’heure utilisable ce jour-là',
+      xL5j:'Après pertes et usure, il en reste {r} ct ({d} × {e} % − {w}). C’est plus que {c} ct : la charge est rentable', xL5n:'Après pertes et usure, il en reste {r} ct ({d} × {e} % − {w}). Ce n’est pas plus que {c} ct : la charge n’est pas rentable',
+      xL6j:'Ta limite de prix de {x} ct est respectée', xL6n:'Ta limite de prix de {x} ct est dépassée',
+      xRj:'Résultat : charge de {f} à {t}', xRn:'Résultat : pas de charge depuis le réseau. Raison : {g}', xGl:'« {LB} » n’est pas au-dessus de la réserve', xGm:'La période est plus chère que ta limite de prix', xGn:'Ce n’est pas rentable, il faudrait plus de {m} ct à la décharge', xGo:'« {NL} » est désactivé',
+      xE1:'Quantité : {e} kWh × {y} % de rendement = {k} kWh. À {w} W, cela suffit pour {n} quarts d’heure', xE2:'Avant la charge, la batterie est supposée à moitié pleine : au plus {n} quarts d’heure', xE2b:'Sans charge depuis le réseau, la batterie est supposée à moitié pleine : au plus {n} quarts d’heure sur toute la journée', xE3:'Après la charge, la quantité chargée suffit pour au plus {n} quarts d’heure',
+      xE4:'Les plus chers sont toujours choisis, les quarts d’heure à prix de bourse négatif jamais', xE5:'« {EM} » {x} ct exclut {n} quarts d’heure de la journée',
+      xEj:'Résultat : décharge {r}. Le quart d’heure choisi le moins cher coûte {p} ct', xEn:'Résultat : aucun quart d’heure ne convient, la batterie attend', xEo:'« {SP} » est désactivé. La batterie décharge comme d’habitude dès que la maison a besoin de courant',
+      xW:'Attente : {h} h. Pendant ce temps, le courant vient du réseau', xG:'Non pris en compte', xG1:'Niveau de charge réel, solaire, planning et fonctions de protection', xG2:'Le calcul porte toujours sur la journée entière dès 00:00, même si une partie est déjà passée',
       needAuf:'Les décisions ont besoin du prix final : saisir un supplément sous « Réglages ». Sinon presque tout est rentable sur le papier.',
       hAkku:'Batterie', kap:'Capacité utile (tous les appareils ensemble)',
       gerS:'La réserve et la limite de charge viennent des appareils : {d}.', gerSNo:'Pas encore de données des appareils. Calcul avec 10 % de réserve.',
@@ -1298,7 +1362,8 @@ _PAGE = r"""<!DOCTYPE html>
     var nh = cls.filter(function(c){ return c === 'h'; }).length;
     if (nh) items.push(['h', n, t('plH', { h:nf.format(nh / 4) })]);
     if (!P.netz_laden) verdict = ['', t('vOff', { c:ct(bestAvg) + ' ct', d:dAvg == null ? '–' : ct(dAvg) + ' ct', m:ct(need) + ' ct' })];
-    return { cls:cls, items:items, verdict:verdict };
+    return { cls:cls, items:items, verdict:verdict, x:{ P:P, G:G, e:e, eIn:eIn, nC:nC, best:best, bestAvg:bestAvg, nD:nD, nHalf:Math.max(1, Math.round(nD / 2)),
+      nAfter:Math.min(nD, after.length), dAvg:dAvg, need:need, worth:worth, overMax:overMax, eta:eta } };
   }
   var PCOL = { c:'var(--p-lo)', d:'var(--p-mid)', h:'var(--text-muted)' };
   function planHtml(pl){
@@ -1309,6 +1374,78 @@ _PAGE = r"""<!DOCTYPE html>
       '<button type="button" class="q" data-q="q_lohnt" aria-label="' + esc(t('help', { f:t('hLohnt') })) + '">?</button></div>';
     return h + '</div>';
   }
+  // Erklaerung auf Knopfdruck (ab 8.4.0): dieselben Werte wie planDay, als Text zum
+  // Kopieren. Bewusst ohne Adressen und Geraetenamen, weil er in Issues landet.
+  function diagText(){
+    var P = formPlan(), G = geraete(P), o = [];
+    var LBL = { LB:t('ziel'), LM:t('ladeMax'), EM:t('entMin'), NL:t('nlLbl'), SP:t('spLbl'), PA:t('paLbl') };
+    function X(k, p){ var a = {}; [LBL, p || {}].forEach(function(q){ Object.keys(q).forEach(function(n){ a[n] = q[n]; }); }); return t(k, a); }
+    function L(k, p){ o.push('- ' + X(k, p)); }
+    function H(s){ o.push('', s.toUpperCase()); }
+    function an(v){ return t(v ? 'xOn' : 'xOff'); }
+    function gr(v){ return v == null ? t('xNone') : ct(v) + ' ct'; }
+    function zeit(x){ return x ? new Date(x).toLocaleString(lang, { day:'numeric', month:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' }) : '–'; }
+    o.push(X('x0', { v:S.version, s:zeit(S.now) }), t('x1')); if (dirty) o.push(t('xDirty'));
+    H(t('secSet'));
+    L('xTar', { z:$('bzn').value, a:formAuf() == null ? '–' : nf0.format(formAuf()) + ' ct', m:nf0.format(formMwst()), q:S.source === 'smard' ? 'SMARD' : 'Energy-Charts', s:zeit(S.fetched_at) });
+    L('xSw', { a:an(P.aktiv), b:an(P.netz_laden), c:an(P.sparen) });
+    L('xLad', { z:nf0.format(P.ziel_soc), w:G.w, q:t(P.lade_w != null && (!G.sum || P.lade_w < G.sum) ? 'xQl' : G.sum ? 'xQs' : 'xQn'), x:gr(P.lade_max_ct) });
+    L('xEff', { k:nf0.format(P.kap_kwh), e:nf0.format(P.wirkungsgrad), w:nf0.format(P.verschleiss_ct) });
+    L('xEnt', { x:gr(P.entlade_min_ct), w:P.entlade_w });
+    G.d.forEach(function(d, i){ L('xDev', { n:i + 1, w:d.maxInputPower, a:nf0.format(d.minSoc), b:nf0.format(d.maxSoc) }); });
+    if (!G.d.length) L('xNoDev');
+    ['today', 'tomorrow'].forEach(function(key){
+      var D = S[key], pl = planDay(D), titel = t(key) + ' ' + new Date(D.date + 'T12:00:00').toLocaleDateString(lang);
+      if (!pl) { H(titel); o.push('- ' + (!D.prices.length ? t('noData') : X(P.aktiv ? 'xNoAuf' : 'xAkt'))); return; }
+      var x = pl.x, e = x.e, n = e.length, von = hmOf(D, x.best), bis = hmOf(D, x.best + x.nC);
+      var laedt = pl.cls.indexOf('c') >= 0;
+      H(titel);
+      L('xPr', { a:ct(Math.min.apply(null, e)), b:ct(Math.max.apply(null, e)), m:ct(avg(e)), n:D.prices.filter(function(q){ return q[1] < 0; }).length });
+      H(titel + ' – ' + t('hLaden'));
+      if (x.eIn) {
+        L('xL1', { k:nf0.format(P.kap_kwh), h:nf0.format(G.hub), e:nf.format(x.eIn) });
+        L('xL2', { e:nf.format(x.eIn), w:G.w, n:x.nC });
+        L('xL3', { f:von, t:bis, c:ct(x.bestAvg) });
+        if (x.dAvg == null) L('xL4n');
+        else { L('xL4', { n:x.nAfter, d:ct(x.dAvg) });
+          L(x.worth ? 'xL5j' : 'xL5n', { r:ct(x.dAvg * x.eta - P.verschleiss_ct), d:ct(x.dAvg), e:nf0.format(P.wirkungsgrad), w:nf0.format(P.verschleiss_ct), c:ct(x.bestAvg) }); }
+        if (P.lade_max_ct != null) L(x.overMax ? 'xL6n' : 'xL6j', { x:ct(P.lade_max_ct) });
+      }
+      if (laedt) L('xRj', { f:von, t:bis });
+      else L('xRn', { g:!P.netz_laden ? X('xGo') : !x.eIn ? X('xGl') : x.overMax ? t('xGm') : t('xGn', { m:ct(x.need) }) });
+      H(titel + ' – ' + t('hEntladen'));
+      if (!P.sparen) { L('xEo'); return; }
+      L('xE1', { e:nf.format(x.eIn), y:nf0.format(P.wirkungsgrad), k:nf.format(x.eIn * x.eta), w:P.entlade_w, n:x.nD });
+      L(laedt ? 'xE2' : 'xE2b', { n:x.nHalf }); if (laedt) L('xE3', { n:x.nD });
+      L('xE4');
+      if (P.entlade_min_ct != null) L('xE5', { x:ct(P.entlade_min_ct), n:e.filter(function(v){ return v < P.entlade_min_ct; }).length });
+      var dw = e.filter(function(v, i){ return pl.cls[i] === 'd'; });
+      if (dw.length) L('xEj', { r:ranges(pl.cls, 'd').map(function(g){ return hmOf(D, g[0]) + '–' + hmOf(D, g[1]); }).join(', '), p:ct(Math.min.apply(null, dw)) });
+      else L('xEn');
+      var nh = pl.cls.filter(function(c){ return c === 'h'; }).length;
+      if (nh) L('xW', { h:nf.format(nh / 4) });
+    });
+    H(t('xG')); L('xG1'); L('xG2');
+    return o.join('\n');
+  }
+  function renderDiag(){
+    if ($('dgBox').hidden) return;
+    var s = diagText(); if ($('dgText').textContent !== s) { $('dgText').textContent = s; $('dgMsg').textContent = ''; }
+  }
+  $('dgBtn').addEventListener('click', function(){
+    var auf = $('dgBox').hidden; $('dgBox').hidden = !auf;
+    $('dgBtn').setAttribute('aria-expanded', String(auf)); $('dgBtn').textContent = t(auf ? 'dgZu' : 'dgBtn'); $('dgMsg').textContent = ''; renderDiag();
+  });
+  // Ohne https (Proxy im Heimnetz) gibt es navigator.clipboard nicht: dann markieren und kopieren
+  $('dgCopy').addEventListener('click', function(){
+    function fertig(k){ $('dgMsg').textContent = t(k); }
+    (navigator.clipboard ? navigator.clipboard.writeText($('dgText').textContent) : Promise.reject()).then(function(){ fertig('dgCopied'); }, function(){
+      var r = document.createRange(), w = window.getSelection(), ok = false; r.selectNodeContents($('dgText')); w.removeAllRanges(); w.addRange(r);
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      fertig(ok ? 'dgCopied' : 'dgSel');
+    });
+  });
+
   function renderPlanForm(){
     var P = formPlan(), hasA = formAuf() != null;
     $('needAuf').hidden = !(P.aktiv && !hasA);
@@ -1361,6 +1498,7 @@ _PAGE = r"""<!DOCTYPE html>
       $('errBanner').textContent = S.error ? t('err', { e:S.error }) : '';
       renderDay('today', $('dayToday'));
       renderDay('tomorrow', $('dayTomorrow'));
+      renderDiag();
     }
     $('curNote').hidden = !!EUR[$('bzn').value];
     var lic = S.license || 'CC BY 4.0 – Bundesnetzagentur | SMARD.de';

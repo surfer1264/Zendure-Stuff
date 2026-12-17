@@ -8,6 +8,20 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.4.0
+
+**Ziel:** Nachlesen können, warum die Strompreis-Seite so entscheidet, und das weitergeben können.
+
+- **Neuer Knopf „Entscheidung erklären“** unter den Preisbalken. Er zeigt für heute und morgen Schritt für Schritt, wie die Lade- und Entladefenster entstehen: Menge, Dauer, billigster Zeitraum, Rechnung mit Wirkungsgrad und Verschleiß, Preisgrenzen und Ergebnis.
+- **Grund im Klartext**, wenn nicht geladen oder entladen wird, z. B. „Der Zeitraum ist teurer als deine Preisgrenze“.
+- **Kopieren:** Der ganze Text samt Einstellungen geht in die Zwischenablage, z. B. für ein GitHub-Issue. Adressen und Gerätenamen stehen nicht darin, die Geräte heißen „Gerät 1“, „Gerät 2“.
+- Der Text rechnet bei jeder Eingabe mit. Noch nicht gespeicherte Änderungen sind gekennzeichnet.
+- An der Vorschau selbst ändert sich nichts. Weiterhin nur INFO, es wird nichts geschaltet.
+- **Bitte prüfen:** Wer in 8.2.0 auf der Strompreis-Seite gespeichert hat, hat bei „Ladeleistung“ noch 1200 W stehen. In der Erklärung steht dann „(von dir begrenzt)“. Feld leeren und speichern, wenn jedes Gerät mit seiner Max-Leistung zählen soll.
+- Home-Assistant-App 8.4.0.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 8.3.1
 
 **Ziel:** Der Strompreis bleibt da, auch wenn Energy-Charts ausfällt.
