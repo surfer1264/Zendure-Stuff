@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-17T07:27:10Z",
+  "generated": "2026-12-17T16:38:21Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -453,13 +453,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "8.2.0",
+      "version": "8.3.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/bfdcb75150b3586c526598f35461d4dca5d6c543/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/abb40be1dc8cc4f9b83f8cb5f92be79419df7313/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Neue Seite `/preise`** (neue Datei `preise.py`, optional wie `zeitplan.py`): Preis jetzt als Börsen- und Endpreis, Balken je Viertelstunde für heute und morgen (günstig, mittel, teuer, negativ), Min, Max, Mittel und Anzahl negativer Viertelstunden. Ein Tipp auf einen Balken zeigt Uhrzeit und Preise. DE/EN/FR, hell und dunkel.",
-        "**Ab Werk aus:** Solange es aus ist, geht keine Anfrage ins Internet.",
-        "**Quelle:** Day-Ahead-Preise von Energy-Charts (Fraunhofer ISE), ohne Anmeldung, Daten Bundesnetzagentur | SMARD.de unter CC BY 4.0. Wählbar sind die Gebotszonen mit dieser Lizenz: DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2, SE4."
+        "**Tag-/Nachtsicht mit drei Stufen:** Der Knopf im Menü „Ansicht“ wechselt zwischen Automatik, Hell und Dunkel. Darunter steht, was gerade gilt, z. B. „Automatik wie das Gerät (jetzt dunkel)“.",
+        "**Zurück zur Automatik** ging bisher nur über „Ansicht zurücksetzen“. Automatik bleibt der Standard, eine schon getroffene Wahl bleibt erhalten.",
+        "**Zeitplan, Strompreis und Diagnose** wechseln bei Automatik jetzt auch mit, während die Seite offen ist. Bisher galt der Stand beim Öffnen."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -468,6 +468,15 @@
       },
       "history": [
         {
+          "version": "8.2.0",
+          "changes": [
+            "**Neue Seite `/preise`** (neue Datei `preise.py`, optional wie `zeitplan.py`): Preis jetzt als Börsen- und Endpreis, Balken je Viertelstunde für heute und morgen (günstig, mittel, teuer, negativ), Min, Max, Mittel und Anzahl negativer Viertelstunden. Ein Tipp auf einen Balken zeigt Uhrzeit und Preise. DE/EN/FR, hell und dunkel.",
+            "**Ab Werk aus:** Solange es aus ist, geht keine Anfrage ins Internet.",
+            "**Quelle:** Day-Ahead-Preise von Energy-Charts (Fraunhofer ISE), ohne Anmeldung, Daten Bundesnetzagentur | SMARD.de unter CC BY 4.0. Wählbar sind die Gebotszonen mit dieser Lizenz: DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2, SE4."
+          ],
+          "notice": null
+        },
+        {
           "version": "8.1.0",
           "changes": [
             "**Eine Zeitleiste für alle Geräte:** Sie bleibt beim Blättern oben stehen und zeigt Änderungen an den Fenstern sofort, auch vor dem Speichern. Bleibt darunter zu wenig Platz (Handy quer, sehr große Schrift), blättert sie mit.",
@@ -545,15 +554,6 @@
             "**Selbstcheck:** neuer Hinweis „Kein Standort im Shelly – Sonnenauf- und -untergang nach Ersatzzeiten“, nur wenn eine Funktion ihn braucht (Reserve, Auto-Kalibrierung zum Sonnenuntergang, Kälte-Weckruf). Der Text nennt die betroffenen Funktionen und wo man den Standort im Shelly einträgt. DE/EN/FR.",
             "**Diagnosepaket:** Im Abschnitt „Zeitplan“ steht „Standort im Shelly: vorhanden / fehlt / unbekannt (Shelly nicht erreichbar)“ und die heutigen Sonnenzeiten mit Herkunft (aus dem Standort oder Ersatzzeiten). Die Koordinaten selbst stehen nicht drin.",
             "Die Diagnose fragt den Standort neu, wenn der Proxy sich „kein Standort“ gemerkt hat. Ein eben im Shelly eingetragener Standort gilt damit sofort, bisher erst nach bis zu 24 Stunden."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.7.0",
-          "changes": [
-            "**Neues Häkchen „zum Sonnenuntergang“** unter „Start ab“ auf `/zeitplan`: Fällige Geräte starten ab dem Sonnenuntergang am Standort des Shellys (dieselbe Berechnung wie beim täglichen Abgleich der Reserve). DE/EN/FR.",
-            "**Ohne Standort im Shelly** gilt die eingestellte Uhrzeit als Ersatz; das Feld heißt dann „Ohne Standort ab“. Die Seite zeigt, welche Zeit heute gilt („Heute ab 16:38 (Sonnenuntergang …)“ bzw. „Kein Standort im Shelly – Start ab 01:00.“), das Proxy-Log meldet den fehlenden Standort einmal am Tag.",
-            "Der Hinweistext nennt Vor- und Nachteil: abends ist der Akku meist am vollsten, dafür entlädt das Gerät am Abend nicht, solange es kalibriert."
           ],
           "notice": null
         }
@@ -561,18 +561,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "8.2.0",
+      "version": "8.3.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/bfdcb75150b3586c526598f35461d4dca5d6c543/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/abb40be1dc8cc4f9b83f8cb5f92be79419df7313/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Neue Seite `/preise`** (neue Datei `preise.py`, optional wie `zeitplan.py`): Preis jetzt als Börsen- und Endpreis, Balken je Viertelstunde für heute und morgen (günstig, mittel, teuer, negativ), Min, Max, Mittel und Anzahl negativer Viertelstunden. Ein Tipp auf einen Balken zeigt Uhrzeit und Preise. DE/EN/FR, hell und dunkel.",
-        "**Ab Werk aus:** Solange es aus ist, geht keine Anfrage ins Internet.",
-        "**Quelle:** Day-Ahead-Preise von Energy-Charts (Fraunhofer ISE), ohne Anmeldung, Daten Bundesnetzagentur | SMARD.de unter CC BY 4.0. Wählbar sind die Gebotszonen mit dieser Lizenz: DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2, SE4."
+        "**Tag-/Nachtsicht mit drei Stufen:** Der Knopf im Menü „Ansicht“ wechselt zwischen Automatik, Hell und Dunkel. Darunter steht, was gerade gilt, z. B. „Automatik wie das Gerät (jetzt dunkel)“.",
+        "**Zurück zur Automatik** ging bisher nur über „Ansicht zurücksetzen“. Automatik bleibt der Standard, eine schon getroffene Wahl bleibt erhalten.",
+        "**Zeitplan, Strompreis und Diagnose** wechseln bei Automatik jetzt auch mit, während die Seite offen ist. Bisher galt der Stand beim Öffnen."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "8.2.0",
+          "changes": [
+            "**Neue Seite `/preise`** (neue Datei `preise.py`, optional wie `zeitplan.py`): Preis jetzt als Börsen- und Endpreis, Balken je Viertelstunde für heute und morgen (günstig, mittel, teuer, negativ), Min, Max, Mittel und Anzahl negativer Viertelstunden. Ein Tipp auf einen Balken zeigt Uhrzeit und Preise. DE/EN/FR, hell und dunkel.",
+            "**Ab Werk aus:** Solange es aus ist, geht keine Anfrage ins Internet.",
+            "**Quelle:** Day-Ahead-Preise von Energy-Charts (Fraunhofer ISE), ohne Anmeldung, Daten Bundesnetzagentur | SMARD.de unter CC BY 4.0. Wählbar sind die Gebotszonen mit dieser Lizenz: DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2, SE4."
+          ],
+          "notice": null
+        },
         {
           "version": "8.1.0",
           "changes": [
@@ -651,15 +660,6 @@
             "**Selbstcheck:** neuer Hinweis „Kein Standort im Shelly – Sonnenauf- und -untergang nach Ersatzzeiten“, nur wenn eine Funktion ihn braucht (Reserve, Auto-Kalibrierung zum Sonnenuntergang, Kälte-Weckruf). Der Text nennt die betroffenen Funktionen und wo man den Standort im Shelly einträgt. DE/EN/FR.",
             "**Diagnosepaket:** Im Abschnitt „Zeitplan“ steht „Standort im Shelly: vorhanden / fehlt / unbekannt (Shelly nicht erreichbar)“ und die heutigen Sonnenzeiten mit Herkunft (aus dem Standort oder Ersatzzeiten). Die Koordinaten selbst stehen nicht drin.",
             "Die Diagnose fragt den Standort neu, wenn der Proxy sich „kein Standort“ gemerkt hat. Ein eben im Shelly eingetragener Standort gilt damit sofort, bisher erst nach bis zu 24 Stunden."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.7.0",
-          "changes": [
-            "**Neues Häkchen „zum Sonnenuntergang“** unter „Start ab“ auf `/zeitplan`: Fällige Geräte starten ab dem Sonnenuntergang am Standort des Shellys (dieselbe Berechnung wie beim täglichen Abgleich der Reserve). DE/EN/FR.",
-            "**Ohne Standort im Shelly** gilt die eingestellte Uhrzeit als Ersatz; das Feld heißt dann „Ohne Standort ab“. Die Seite zeigt, welche Zeit heute gilt („Heute ab 16:38 (Sonnenuntergang …)“ bzw. „Kein Standort im Shelly – Start ab 01:00.“), das Proxy-Log meldet den fehlenden Standort einmal am Tag.",
-            "Der Hinweistext nennt Vor- und Nachteil: abends ist der Akku meist am vollsten, dafür entlädt das Gerät am Abend nicht, solange es kalibriert."
           ],
           "notice": null
         }
