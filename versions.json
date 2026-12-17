@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-16T20:26:00Z",
+  "generated": "2026-12-17T07:27:10Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -453,13 +453,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "8.1.0",
+      "version": "8.2.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/0e6658388c80efb70ebce3baf885833a1ea884e4/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/bfdcb75150b3586c526598f35461d4dca5d6c543/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Eine Zeitleiste für alle Geräte:** Sie bleibt beim Blättern oben stehen und zeigt Änderungen an den Fenstern sofort, auch vor dem Speichern. Bleibt darunter zu wenig Platz (Handy quer, sehr große Schrift), blättert sie mit.",
-        "**Montag bis Sonntag wählbar:** Ein Tipp auf den Tag zeigt, was an diesem Tag geplant ist. Unter der Zeitleiste stehen die Zeiten als Text, das ersetzt die Farblegende.",
-        "**Schalter „folgt Plan“** je Gerät direkt darunter, mit dem aktuellen Zustand."
+        "**Neue Seite `/preise`** (neue Datei `preise.py`, optional wie `zeitplan.py`): Preis jetzt als Börsen- und Endpreis, Balken je Viertelstunde für heute und morgen (günstig, mittel, teuer, negativ), Min, Max, Mittel und Anzahl negativer Viertelstunden. Ein Tipp auf einen Balken zeigt Uhrzeit und Preise. DE/EN/FR, hell und dunkel.",
+        "**Ab Werk aus:** Solange es aus ist, geht keine Anfrage ins Internet.",
+        "**Quelle:** Day-Ahead-Preise von Energy-Charts (Fraunhofer ISE), ohne Anmeldung, Daten Bundesnetzagentur | SMARD.de unter CC BY 4.0. Wählbar sind die Gebotszonen mit dieser Lizenz: DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2, SE4."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -468,6 +468,15 @@
       },
       "history": [
         {
+          "version": "8.1.0",
+          "changes": [
+            "**Eine Zeitleiste für alle Geräte:** Sie bleibt beim Blättern oben stehen und zeigt Änderungen an den Fenstern sofort, auch vor dem Speichern. Bleibt darunter zu wenig Platz (Handy quer, sehr große Schrift), blättert sie mit.",
+            "**Montag bis Sonntag wählbar:** Ein Tipp auf den Tag zeigt, was an diesem Tag geplant ist. Unter der Zeitleiste stehen die Zeiten als Text, das ersetzt die Farblegende.",
+            "**Schalter „folgt Plan“** je Gerät direkt darunter, mit dem aktuellen Zustand."
+          ],
+          "notice": null
+        },
+        {
           "version": "8.0.3",
           "changes": [
             "**Leistung aus der Energiebilanz:** Kachel und Energiefluss rechnen jetzt `solarInputPower` + `packInputPower` − `outputPackPower` − `gridOffPower`. Positiv heißt ins Haus, negativ vom Netz. Bisher galt `outputHomePower` − `gridInputPower`. In Issue 186 meldete ein Gerät 415 W Hausabgabe, obwohl die gesamte Solarleistung in den Akku ging; jetzt stehen dort 0 W. Auch der Wert „Haus“ im Energiefluss stimmt damit.",
@@ -545,15 +554,6 @@
             "**Neues Häkchen „zum Sonnenuntergang“** unter „Start ab“ auf `/zeitplan`: Fällige Geräte starten ab dem Sonnenuntergang am Standort des Shellys (dieselbe Berechnung wie beim täglichen Abgleich der Reserve). DE/EN/FR.",
             "**Ohne Standort im Shelly** gilt die eingestellte Uhrzeit als Ersatz; das Feld heißt dann „Ohne Standort ab“. Die Seite zeigt, welche Zeit heute gilt („Heute ab 16:38 (Sonnenuntergang …)“ bzw. „Kein Standort im Shelly – Start ab 01:00.“), das Proxy-Log meldet den fehlenden Standort einmal am Tag.",
             "Der Hinweistext nennt Vor- und Nachteil: abends ist der Akku meist am vollsten, dafür entlädt das Gerät am Abend nicht, solange es kalibriert."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.6.0",
-          "changes": [
-            "**Neue Zeilen „Akku 1“, „Akku 2“ …** in „Technische Details“ (nur dort): wärmster Messwert und schwächste Zelle je Pack, z. B. „14 °C · 3,21 V“. Ein schlafendes Pack zeigt „schläft“. Hat ein Gerät weniger Packs als ein anderes, stehen bei ihm „–“, damit alle Karten gleich hoch bleiben. DE/EN/FR.",
-            "Braucht zendash_watch 4.9.0 (API-Feld `packs`). Mit einem älteren Script erscheinen die Zeilen nicht, sonst ändert sich nichts.",
-            "Proxy: nur die Versionsnummer."
           ],
           "notice": null
         }
@@ -561,18 +561,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "8.1.0",
+      "version": "8.2.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/0e6658388c80efb70ebce3baf885833a1ea884e4/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/bfdcb75150b3586c526598f35461d4dca5d6c543/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Eine Zeitleiste für alle Geräte:** Sie bleibt beim Blättern oben stehen und zeigt Änderungen an den Fenstern sofort, auch vor dem Speichern. Bleibt darunter zu wenig Platz (Handy quer, sehr große Schrift), blättert sie mit.",
-        "**Montag bis Sonntag wählbar:** Ein Tipp auf den Tag zeigt, was an diesem Tag geplant ist. Unter der Zeitleiste stehen die Zeiten als Text, das ersetzt die Farblegende.",
-        "**Schalter „folgt Plan“** je Gerät direkt darunter, mit dem aktuellen Zustand."
+        "**Neue Seite `/preise`** (neue Datei `preise.py`, optional wie `zeitplan.py`): Preis jetzt als Börsen- und Endpreis, Balken je Viertelstunde für heute und morgen (günstig, mittel, teuer, negativ), Min, Max, Mittel und Anzahl negativer Viertelstunden. Ein Tipp auf einen Balken zeigt Uhrzeit und Preise. DE/EN/FR, hell und dunkel.",
+        "**Ab Werk aus:** Solange es aus ist, geht keine Anfrage ins Internet.",
+        "**Quelle:** Day-Ahead-Preise von Energy-Charts (Fraunhofer ISE), ohne Anmeldung, Daten Bundesnetzagentur | SMARD.de unter CC BY 4.0. Wählbar sind die Gebotszonen mit dieser Lizenz: DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2, SE4."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "8.1.0",
+          "changes": [
+            "**Eine Zeitleiste für alle Geräte:** Sie bleibt beim Blättern oben stehen und zeigt Änderungen an den Fenstern sofort, auch vor dem Speichern. Bleibt darunter zu wenig Platz (Handy quer, sehr große Schrift), blättert sie mit.",
+            "**Montag bis Sonntag wählbar:** Ein Tipp auf den Tag zeigt, was an diesem Tag geplant ist. Unter der Zeitleiste stehen die Zeiten als Text, das ersetzt die Farblegende.",
+            "**Schalter „folgt Plan“** je Gerät direkt darunter, mit dem aktuellen Zustand."
+          ],
+          "notice": null
+        },
         {
           "version": "8.0.3",
           "changes": [
@@ -651,15 +660,6 @@
             "**Neues Häkchen „zum Sonnenuntergang“** unter „Start ab“ auf `/zeitplan`: Fällige Geräte starten ab dem Sonnenuntergang am Standort des Shellys (dieselbe Berechnung wie beim täglichen Abgleich der Reserve). DE/EN/FR.",
             "**Ohne Standort im Shelly** gilt die eingestellte Uhrzeit als Ersatz; das Feld heißt dann „Ohne Standort ab“. Die Seite zeigt, welche Zeit heute gilt („Heute ab 16:38 (Sonnenuntergang …)“ bzw. „Kein Standort im Shelly – Start ab 01:00.“), das Proxy-Log meldet den fehlenden Standort einmal am Tag.",
             "Der Hinweistext nennt Vor- und Nachteil: abends ist der Akku meist am vollsten, dafür entlädt das Gerät am Abend nicht, solange es kalibriert."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.6.0",
-          "changes": [
-            "**Neue Zeilen „Akku 1“, „Akku 2“ …** in „Technische Details“ (nur dort): wärmster Messwert und schwächste Zelle je Pack, z. B. „14 °C · 3,21 V“. Ein schlafendes Pack zeigt „schläft“. Hat ein Gerät weniger Packs als ein anderes, stehen bei ihm „–“, damit alle Karten gleich hoch bleiben. DE/EN/FR.",
-            "Braucht zendash_watch 4.9.0 (API-Feld `packs`). Mit einem älteren Script erscheinen die Zeilen nicht, sonst ändert sich nichts.",
-            "Proxy: nur die Versionsnummer."
           ],
           "notice": null
         }
