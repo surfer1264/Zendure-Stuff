@@ -103,7 +103,7 @@ except ImportError:
 # ts_bridge.py, zeitplan.py und preise.py tragen dieselbe Nummer als VERSION
 # (ab 6.2.2, preise.py ab 8.2.0) - bei jeder neuen Version alle mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "8.6.1"
+APP_VERSION = "8.7.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1387,6 +1387,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 namen_merken(body)            # Geraetenamen fuers Bedienungsprotokoll
                 if preise is not None:
                     preise.feed_config(body)  # Ladeleistung und Reserve fuer die Preis-Vorschau
+            elif endpoint == "status_api" and status == 200 and preise is not None:
+                preise.feed_status(body)      # Ladestand fuer Probelauf und Vorschau (ab 8.7.0)
             if zeitplan is not None and status == 200 and endpoint in ("config_api", "status_api") \
                     and "bg=" not in query:
                 zeitplan.feed(endpoint, body)   # Zeitplan spart sich so eigene Abfragen
@@ -1454,6 +1456,8 @@ def shelly_get(endpoint, query="", timeout=TIMEOUT):
             ts_bridge.feed_config(body)   # Abfrage des Zeitplans fuer den Sollwert mitnutzen
         if preise is not None and endpoint == "config_api":
             preise.feed_config(body)
+        elif preise is not None and endpoint == "status_api":
+            preise.feed_status(body)      # auch der Zeitplan liest status_api (ab 8.7.0)
         return body
     except urllib.error.HTTPError as e:
         fehler_merken("shelly", endpoint, "HTTP {}".format(e.code))

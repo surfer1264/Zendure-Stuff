@@ -1,12 +1,13 @@
 """8.6.0: Probelauf des Strompreises - was der Proxy jetzt tun wuerde, schaltet nichts.
   1) Entscheidung je Viertelstunde: laden/entladen/warten/normal mit Grund,
-     gleich der Vorschau (plan_day) fuer dieselbe Viertelstunde
+     gleich der Vorschau ab jetzt (plan_now, ab 8.7.0 mit echtem Ladestand)
   2) Rueckfall auf normal: ohne Aufschlag, ohne Preis fuer jetzt
   3) Vorrang: Kalibrierung/Weckruf, dann Zeitplan-Fenster, Preis nur ausserhalb
   4) Log nur bei Wechseln, Datei mit 14 Tagen, Laden nach Neustart
   5) GET /prices und Diagnose
   6) zeitplan.jetzt mit echtem Plan
   7) Schalter "Schalten": gespeichert, ohne Funktion (kein Zugriff auf den Shelly)
+  9) 8.7.0: echter Ladestand, Rechnung ab jetzt und ueber Mitternacht
 Kein Netzwerk."""
 import sys, os, json, datetime
 sys.dont_write_bytecode = True
@@ -44,6 +45,12 @@ def boerse(i):
     return -20 if 3 <= h < 5 else 50 if h < 7 else 350 if 17 <= h < 21 else 150
 p._cache["days"] = {heute.isoformat(): [(a0 + i * 900, boerse(i)) for i in range(96)]}
 p._dev["list"] = [{"label": "x", "minSoc": 10, "maxSoc": 100, "maxInputPower": 800}]
+import time as _time
+def _seg_bis(R):
+    return R["uhr"](R["segs"][0][1])
+def soc(v):                                # Ladestand wie aus status_api
+    p._soc.update({"map": {0: v}, "at": _time.monotonic()})
+soc(50)
 ZP = {"v": None}
 p._zp = lambda: ZP["v"]
 
@@ -64,32 +71,41 @@ def bei(h, m=0):
 
 # 1) Entscheidung je Viertelstunde ------------------------------------------
 setze(netz_laden=True, sparen=True)
-pd = p.plan_day([round(b / 10.0, 3) for _t, b in p._cache["days"]["2026-12-18"]], p.CFG["plan"], 12, 19, p._dev["list"])
+B = [round(b / 10.0, 3) for _t, b in p._cache["days"]["2026-12-18"]]
 abw = []
 for i in range(96):
     r = bei(i // 4, (i % 4) * 15 + 7)
-    soll = {"c": "c", "d": "d", "h": "h", "": "n"}[pd["cls"][i]]
+    pn = p.plan_now(B, [], i, p.CFG["plan"], 12, 19, p._dev["list"], [50])
+    soll = {"c": "c", "d": "d", "h": "h", "": "n"}[pn["cls"][i]]
     if r["act"] != soll or r["slot"] != p._iso(a0 + i * 900):
         abw.append((i, soll, r["act"], r["slot"]))
-check("1a jede Viertelstunde wie die Vorschau (plan_day)", not abw, abw[:4])
+check("1a jede Viertelstunde wie die Vorschau ab jetzt (plan_now)", not abw, abw[:4])
+# SoC 50 %, Reserve 10, Laden bis 90, 5 kWh, 800 W, 81 %, 600 W:
+# bis 90 % fehlen 2 kWh = 10 Viertelstunden, nutzbar 2 kWh x 0,81 = 11 Viertelstunden
+r = bei(3)
+check("1b Laden nach Rechnung: 10 Viertelstunden ab 03:00 (negativ + 05:00)", r["act"] == "c" and r["why"] == "calc"
+      and r["x"]["c"] < r["x"]["m"] and r["x"]["f"][11:16] == "03:00" and r["x"]["t"][11:16] == "05:30", r)
+check("1c Endpreis und Boerse der Viertelstunde", r["b"] == -2.0 and r["e"] == round(10 * 1.19, 2), (r["b"], r["e"]))
 r = bei(1)
-check("1b Laden nach Rechnung mit Zeitraum und Grenze", r["act"] == "c" and r["why"] == "calc"
-      and r["x"]["c"] < r["x"]["m"] and r["x"]["f"] <= r["slot"] < r["x"]["t"], r)
-check("1c Endpreis und Boerse der Viertelstunde", r["b"] == 5.0 and r["e"] == round((5 + 12) * 1.19, 2), (r["b"], r["e"]))
+bis_i = (int(r["x"]["bis"][:2]) * 60 + int(r["x"]["bis"][3:])) // 15
+check("1d vor dem Laden: die echte Ladung (11 Viertelstunden) reicht fuer alle bis zum Laden", r["act"] == "d" and r["why"] == "top"
+      and r["x"]["bis"] in ("02:30", "02:45") and r["x"]["n"] == bis_i - 4 and not r["x"]["bisM"], r)
 r = bei(18)
-check("1d teuerste Viertelstunde: entladen", r["act"] == "d" and r["why"] == "top", r)
+check("1e abends: entladen, Ladung reicht fuer 11 der 12 teuersten", r["act"] == "d" and r["why"] == "top"
+      and r["x"]["n"] == 11 and r["x"]["bis"] == "24:00", r)
+check("1o Logtext nennt die Zahlen", "11 teuersten" in p.probe_text(r) and "bis 24:00" in p.probe_text(r), p.probe_text(r))
+soc(20)                                    # nutzbar 0,5 kWh x 0,81 = 3 Viertelstunden
+r = bei(18, 45)
+check("1m Gleichstand: ab jetzt gerechnet gewinnt die laufende Viertelstunde (die frueheste)", r["act"] == "d"
+      and r["why"] == "top" and r["x"]["n"] == 3 and r["e"] == r["x"]["p"] and r["x"]["bis"] == "24:00", r)
+alt_t = {"t": "2026-12-18T18:45:00+01:00", "slot": "2026-12-18T18:45+01:00", "act": "h", "why": "holdT", "b": 35.0, "e": 55.93,
+         "x": {"n": 3, "p": 55.93, "bis": "24:00"}, "schalten": False, "zp": None, "wirkt": "preis", "abw": False}
+check("1m2 Logtext bei Gleichstand (Eintraege von 8.6.1)", "gewaehlt sind die frueheren" in p.probe_text(alt_t), p.probe_text(alt_t))
+setze(netz_laden=False, sparen=True)
 r = bei(12)
-check("1e mittags: warten (aufheben)", r["act"] == "h" and r["why"] in ("hold", "holdT"), r)
-# 8.6.1: Grund nennt Anzahl, guenstigste entladene Viertelstunde und Ende des Abschnitts
-cr = p._ranges(pd["cls"], "c")
-ab = cr[-1][1]
-ds = [round((b / 10.0 + 12) * 1.19, 2) for k, (_t, b) in enumerate(p._cache["days"]["2026-12-18"]) if k >= ab and pd["cls"][k] == "d"]
-check("1m warten bei Gleichstand: Abschnitt nach dem Laden bis 24:00", r["why"] == "holdT" and r["x"]["bis"] == "24:00"
-      and r["x"]["n"] == len(ds) and abs(r["x"]["p"] - min(ds)) < 0.01 and r["e"] == r["x"]["p"], (r, len(ds), min(ds)))
-check("1m2 Logtext bei Gleichstand", "gewaehlt sind die frueheren" in p.probe_text(r), p.probe_text(r))
-r = bei(18)
-check("1n entladen: gleiche Zahlen", r["x"]["n"] == len(ds) and r["x"]["bis"] == "24:00" and r["e"] >= r["x"]["p"], r["x"])
-check("1o Logtext nennt die Zahlen", "33" not in "" and str(len(ds)) in p.probe_text(r) and "bis 24:00" in p.probe_text(r), p.probe_text(r))
+check("1n mittags warten: billiger als die 3 gewaehlten am Abend", r["act"] == "h" and r["why"] == "hold"
+      and r["x"]["n"] == 3 and r["e"] < r["x"]["p"], r)
+soc(50)
 alt_e = {"t": "2026-12-18T12:00:00+01:00", "slot": "2026-12-18T12:00+01:00", "act": "h", "why": "hold", "b": 15.0, "e": 32.13, "x": {}, "schalten": False, "zp": None, "wirkt": "preis", "abw": False}
 check("1p Eintrag von 8.6.0 ohne Zahlen bleibt lesbar", "aufgehoben" in p.probe_text(alt_e), p.probe_text(alt_e))
 setze(netz_laden=True, sparen=True, lade_max_ct=22, entlade_min_ct=40)
@@ -131,13 +147,14 @@ setze(netz_laden=True, sparen=True)
 ZP["v"] = None
 r = bei(1)
 check("3a ohne Zeitplan wuerde der Preis gelten", r["wirkt"] == "preis" and not r["abw"])
+r = bei(3)
 ZP["v"] = {"active": False, "window": False, "mode": None, "text": None, "special": None}
-check("3b Zeitplan aus: Preis", bei(1)["wirkt"] == "preis")
+check("3b Zeitplan aus: Preis", bei(3)["wirkt"] == "preis")
 ZP["v"] = {"active": True, "window": True, "mode": "charge", "text": "Laden", "special": None}
-r = bei(1)
+r = bei(3)
 check("3c Fenster laeuft: Zeitplan hat Vorrang, gleiche Richtung", r["wirkt"] == "zeitplan" and not r["abw"], r)
 ZP["v"] = {"active": True, "window": True, "mode": "zero", "text": "Nulleinspeisung", "special": None}
-r = bei(1)
+r = bei(3)
 check("3d Fenster Nulleinspeisung, Preis will laden: Abweichung", r["wirkt"] == "zeitplan" and r["abw"], r)
 r = bei(18)
 check("3e Fenster Nulleinspeisung, Preis will entladen: keine Abweichung", r["act"] == "d" and not r["abw"], r)
@@ -167,10 +184,7 @@ for i in range(96):
     for m in (0, 7):
         uhr["h"], uhr["m"] = i // 4, (i % 4) * 15 + m
         n += p.probe_tick()
-wechsel = sum(1 for k in range(96) if k == 0 or pd["cls"][k] != pd["cls"][k - 1]
-              or (pd["cls"][k] == "h") != (pd["cls"][k - 1] == "h"))
-# Gruende wechseln auch innerhalb gleicher Art (warten: negativ/aufheben)
-check("4a nur Wechsel ins Log, nicht jede Pruefung", 0 < n < 30 and n == len(log) and n >= wechsel, (n, len(log), wechsel))
+check("4a nur Wechsel ins Log, nicht jede Pruefung", 0 < n < 40 and n == len(log), (n, len(log)))
 check("4b Logzeile mit Grund und Zeitplan", all(x.startswith("[preise] Probelauf ") and " | Zeitplan: " in x for x in log), log[:2])
 check("4c Logzeile ohne Umlaute", all(x == x.encode("ascii", "ignore").decode() for x in log), [x for x in log if x != x.encode("ascii", "ignore").decode()][:1])
 f = json.load(open(os.path.join(DATA, p.PROBE_FILE), encoding="utf-8"))
@@ -199,7 +213,7 @@ p._probe_load()
 check("4k kaputte Datei: leer, kein Absturz", p._probe["log"] == [])
 
 # 5) GET /prices und Diagnose --------------------------------------------------------
-uhr["h"], uhr["m"] = 1, 0
+uhr["h"], uhr["m"] = 3, 0
 p.probe_tick()
 st = p.state()
 check("5a /prices enthaelt den Probelauf", st["probe"]["cur"]["act"] == "c" and isinstance(st["probe"]["log"], list), st.get("probe"))
@@ -275,6 +289,108 @@ check("7b Probelauf fragt und schreibt nichts beim Shelly", gets == [], gets[:2]
 src = open(os.path.join(sys.argv[1], "preise.py"), encoding="utf-8").read()
 probe_src = src[src.index("# Probelauf (ab 8.6.0): was"):src.index("# GET /prices\n")]
 check("7c Probelauf-Code ohne Schreibzugriff", "kvs" not in probe_src.lower() and "_get(" not in probe_src)
+
+# 9) 8.7.0: echter Ladestand, ab jetzt, ueber Mitternacht ------------------------------
+p._get = lambda *a: gets.append(a)
+p._dev["list"] = [{"id": 0, "label": "x", "minSoc": 45, "maxSoc": 100, "maxInputPower": 800}]
+# Beispiel aus dem Konzept: 5,4 kWh, SoC 51 %, Reserve 45 %, 85 %, 400 W -> 0,32 kWh -> 3 Viertelstunden
+setze(netz_laden=False, sparen=True, kap_kwh=5.4, wirkungsgrad=85, entlade_w=400)
+soc(51)
+r = bei(18)
+check("9a SoC 51 % bei Reserve 45 %: nur 3 Viertelstunden (statt 11 bei halb voll)", r["act"] == "d" and r["x"]["n"] == 3
+      and r["soc"] == 51, r)
+soc(45)
+r = bei(18)
+check("9b SoC auf der Reserve: warten, Grund leer", r["act"] == "h" and r["why"] == "leer" and r["x"] == {"s": 45, "r": 45}, r)
+check("9b2 Logtext leer", "bis zur Reserve leer (Ladestand 45 %, Reserve 45 %)" in p.probe_text(r), p.probe_text(r))
+setze(netz_laden=False, sparen=True, entlade_min_ct=40)
+r = bei(18)
+check("9b3 feste Entladegrenze, Akku leer: warten, leer", r["act"] == "h" and r["why"] == "leer", r)
+setze(netz_laden=True, sparen=True)
+soc(90)
+uhr["h"], uhr["m"] = 9, 0
+pl = p._plans(p.CFG["plan"], 12, 19)["2026-12-18"]
+check("9c bei Laden bis erreicht: heute kein Laden, vVoll", pl["mode"] == "now" and pl["verdict"] == "vVoll"
+      and "c" not in pl["cls"] and pl["nC"] == 0, pl and pl["verdict"])
+check("9d vergangene Viertelstunden bleiben leer", pl["cls"][:36] == [""] * 36 and pl["cls"][36] != "", pl["cls"][30:40])
+p._soc["at"] = _time.monotonic() - p.SOC_OLD_S - 1
+r = bei(18)
+check("9e Ladestand aelter als 10 min: normal, noSoc", r["act"] == "n" and r["why"] == "noSoc", r)
+check("9e2 Vorschau ohne Ladestand: wie bisher ganzer Tag (plan_day)", "mode" not in p._plans(p.CFG["plan"], 12, 19)["2026-12-18"])
+# status_api mitlesen
+p.feed_status(json.dumps({"hubs": [{"id": 0, "soc": 67, "online": True}, {"id": 1, "soc": None, "online": False}]}).encode())
+check("9f status_api: Ladestand je id, offline = unbekannt", p._soc["map"] == {0: 67.0, 1: None}, p._soc)
+p.feed_status(b"{kaputt")
+p.feed_status(b'{"grid":{}}')
+check("9g Kaputtes aendert nichts", p._soc["map"] == {0: 67.0, 1: None})
+p._dev["list"] = [{"id": 0, "label": "a", "minSoc": 10, "maxSoc": 100, "maxInputPower": 800},
+                  {"id": 1, "label": "b", "minSoc": 10, "maxSoc": 100, "maxInputPower": 800}]
+check("9h ein Geraet ohne Ladestand: noSoc", bei(18)["why"] == "noSoc")
+p.feed_status(json.dumps({"hubs": [{"id": 0, "soc": 30, "online": True}, {"id": 1, "soc": 70, "online": True}]}).encode())
+r = bei(18)
+check("9i zwei Geraete: Mittelwert", r["soc"] == 50 and r["act"] == "d", r)
+p.feed_config(json.dumps({"kvs": True, "devices": [{"id": 3, "label": "A", "minSoc": 20, "maxSoc": 100, "maxInputPower": 800}]}).encode())
+check("9j config_api: id wird uebernommen", p._dev["list"][0]["id"] == 3, p._dev["list"])
+check("9k Ladestand passt per id, nicht per Reihenfolge", bei(18)["why"] == "noSoc")
+p.feed_status(json.dumps({"hubs": [{"id": 3, "soc": 60, "online": True}]}).encode())
+check("9k2 id 3 gefunden", bei(18)["soc"] == 60)
+# selbst fragen
+fragen = []
+p._get = lambda ep, q, to: (fragen.append((ep, q)), json.dumps({"hubs": [{"id": 3, "soc": 55, "online": True}]}).encode())[1]
+p._soc["try_at"] = None
+check("9l frischer Ladestand: fragt nicht", p.soc_tick() is False and fragen == [])
+p._soc["at"] = _time.monotonic() - p.SOC_ASK_S - 1
+check("9m aelter als 2 min: liest status_api?bg=read (kein zusaetzlicher Poll)", p.soc_tick() is True
+      and fragen == [("status_api", "bg=read")] and p._soc["map"] == {3: 55.0}, fragen)
+p._soc["at"] = _time.monotonic() - p.SOC_ASK_S - 1
+check("9n Wiederholung erst nach 60 s", p.soc_tick() is False and len(fragen) == 1)
+setze(aktiv=False)
+p._soc.update({"at": None, "try_at": None})
+check("9o Probelauf aus, Seite zu: fragt nicht", p.soc_tick() is False and len(fragen) == 1)
+p._get = lambda *a: gets.append(a)
+# ueber Mitternacht
+p._dev["list"] = [{"id": 0, "label": "x", "minSoc": 10, "maxSoc": 100, "maxInputPower": 800}]
+soc(50)
+morgen = heute + datetime.timedelta(days=1)
+m0 = int(p._day_start(morgen).timestamp())
+# morgen: mittags 12-17 Uhr negativ, abends teuer
+p._cache["days"][morgen.isoformat()] = [(m0 + i * 900, -50 if 48 <= i < 68 else 150 if i < 68 else 350) for i in range(96)]
+setze(netz_laden=True, sparen=True)
+r = bei(20)
+check("9p0 die Ladung von jetzt reicht bis zum Laden morgen 12:00 (nachts keine Sonne)",
+      p._jetzt(p._now(), p.CFG["plan"], 12, 19)[0]["segs"][0][1:] == [144, 11, "real"])
+check("9p 20:00: Abschnitt endet morgen 12:00", r["act"] == "d" and r["x"]["bis"] == "12:00"
+      and r["x"]["bisM"] and r["x"]["art"] == "real" and r["x"]["n"] == 11, r)
+check("9p1 Logtext mit morgen", "bis morgen 12:00" in p.probe_text(r), p.probe_text(r))
+pls = p._plans(p.CFG["plan"], 12, 19)
+T, M = pls["2026-12-18"], pls["2026-12-19"]
+check("9q Vorschau heute und morgen aus einer Rechnung", T["mode"] == "now" and T["next"] and not T["cut"]
+      and M["mode"] == "next" and M["carry"] and "d" not in M["cls"][:48] and M["verdict"] == "vOk" and "c" in M["cls"], (T["verdict"], M["verdict"]))
+check("9q2 heute lohnt Laden nicht: gerechnet bis zum billigeren Laden morgen 12:00", T["verdict"] == "vNo"
+      and T["dBis"] == "12:00" and T["dBisM"], (T["verdict"], T["dBis"], T["dBisM"]))
+json.dumps(pls)
+setze(netz_laden=False, sparen=True)
+R = p._jetzt(p._now(), p.CFG["plan"], 12, 19)[0]
+check("9q3 ganz ohne Laden: Schnitt um Mitternacht, morgen halb voll", R["today"]["cut"] and not R["tomorrow"]["carry"]
+      and [x[2:] for x in R["segs"]] == [[11, "real"], [11, "half"]] and _seg_bis(R) == ("24:00", False), R["segs"])
+setze(netz_laden=True, sparen=True)
+# heute 22-24 Uhr negativ, morgen den ganzen Tag 30 ct: heute laden, Ladung reicht bis morgen
+p._cache["days"][heute.isoformat()] = [(a0 + i * 900, -200 if i >= 88 else boerse(i)) for i in range(96)]
+p._cache["days"][morgen.isoformat()] = [(m0 + i * 900, 300) for i in range(96)]
+r = bei(22)
+check("9r 22:00: laden bis Mitternacht, lohnt wegen morgen", r["act"] == "c" and r["why"] == "calc"
+      and r["x"]["f"][11:16] == "22:00" and r["x"]["t"][11:16] == "00:00", r)
+pls = p._plans(p.CFG["plan"], 12, 19)
+T, M = pls["2026-12-18"], pls["2026-12-19"]
+check("9s morgen: Ladung von heute, kein eigenes Laden", T["verdict"] == "vOk" and M["carry"] and M["verdict"] == "vNo"
+      and M["cls"].count("d") == M["nD"], (T["verdict"], M["verdict"], M["cls"].count("d")))
+r = dict(r, act="d", why="top", x={"n": 22, "p": 50.0, "bis": "07:30", "bisM": True})
+check("9t Logtext mit morgen", "bis morgen 07:30" in p.probe_text(r), p.probe_text(r))
+p._cache["days"] = {heute.isoformat(): [(a0 + i * 900, boerse(i)) for i in range(96)]}
+# Wirkungsgrad leer = 81 %
+check("9u Wirkungsgrad leer = 81 %", p.PLAN_DEFAULT["wirkungsgrad"] is None and p._eta(p.PLAN_DEFAULT) == 0.81
+      and p.validate_plan({"wirkungsgrad": ""})[0]["wirkungsgrad"] is None
+      and p.validate_plan({"wirkungsgrad": 85})[0]["wirkungsgrad"] == 85, p.PLAN_DEFAULT["wirkungsgrad"])
 
 print("preise_probe: {} Fehler".format(fails))
 sys.exit(1 if fails else 0)

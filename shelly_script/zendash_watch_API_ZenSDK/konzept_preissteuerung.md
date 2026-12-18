@@ -1,6 +1,6 @@
 # Konzept: Preissteuerung – die nächsten Schritte
 
-Stand 18.12.2026, nach Dashboard und Proxy 8.6.1. Die Seite beschreibt, was noch fehlt, bis der Proxy den Akku nach Strompreis steuert. Arbeitspapier, nicht Teil der Nutzer-Doku (auf der Doku-Seite ausgeschlossen über `konzept_*.md`).
+Stand 18.12.2026, nach Dashboard und Proxy 8.7.0. Die Seite beschreibt, was noch fehlt, bis der Proxy den Akku nach Strompreis steuert. Arbeitspapier, nicht Teil der Nutzer-Doku (auf der Doku-Seite ausgeschlossen über `konzept_*.md`).
 
 ## Wo wir stehen
 
@@ -9,7 +9,8 @@ Stand 18.12.2026, nach Dashboard und Proxy 8.6.1. Die Seite beschreibt, was noch
 | 8.2.0–8.3.1 | Preise holen und anzeigen, Endpreis, Ersatzquelle SMARD | fertig |
 | 8.4.0 | „Entscheidung erklären“ zum Kopieren | fertig |
 | 8.5.0 | Feste Preisgrenzen oder Rechnung, Rechnung im Proxy (`plan_day`) | fertig |
-| 8.6.0/8.6.1 | **Probelauf:** Entscheidung live alle 30 s, Grund, Abgleich mit dem Zeitplan, Log und `zendure_preise_probelauf.json`; Schalter „Schalten“ ohne Funktion | fertig, Test läuft |
+| 8.6.0/8.6.1 | **Probelauf:** Entscheidung live alle 30 s, Grund, Abgleich mit dem Zeitplan, Log und `zendure_preise_probelauf.json`; Schalter „Schalten“ ohne Funktion | fertig |
+| 8.7.0 | Echter Ladestand ab jetzt (3b), über Mitternacht (3c), Wirkungsgrad leer = 81 % | gebaut, Test läuft |
 
 Grundsätze, die bleiben:
 
@@ -17,7 +18,7 @@ Grundsätze, die bleiben:
 - Jede Stufe ist erst einmal aus und einzeln zuschaltbar.
 - Fehlt etwas (Preis, Aufschlag, Gerätedaten, Ladestand), gilt normal: Nulleinspeisung wie ohne Preis.
 
-## Schritt 3b: echter Ladestand im Probelauf (8.7.0)
+## Schritt 3b: echter Ladestand im Probelauf (8.7.0, gebaut)
 
 **Warum:** Heute nimmt die Rechnung ohne Laden aus dem Netz an, dass der Akku halb voll ist. Beispiel aus dem Test: angenommen 11 Viertelstunden Entladen, wirklich (51 % − 45 % Reserve) × 5,4 kWh = 0,32 kWh, also etwa 3 Viertelstunden.
 
@@ -34,7 +35,9 @@ Grundsätze, die bleiben:
 - Die Kapazität kennt der Proxy nur für alle Geräte zusammen. Reicht der Mittelwert der SoC, oder braucht es die Kapazität je Gerät als Einstellung?
 - Solarstrom lädt den Akku tagsüber nach. Ohne Prognose unterschätzt die Rechnung die Ladung am Abend. Vorschlag: vorerst so lassen und in der Erklärung nennen.
 
-## Schritt 3c: über Mitternacht rechnen
+**So gebaut (8.7.0):** Mittelwert der SoC über die Geräte, wie beim Hub. Solarstrom steht in der Erklärung unter „Nicht berücksichtigt“. Ladestand aus `status_api` (mitgelesen, sonst `bg=read` alle 2 min, nach 10 min veraltet → normal). Die echte Ladung von jetzt gilt bis zum nächsten Laden, auch über Mitternacht (nachts lädt keine Sonne nach). Nur wenn bis morgen 24:00 gar nicht geladen wird, wird um Mitternacht geschnitten und morgen gilt der Akku als halb voll (Solar unbekannt). Bei gleich teuren Viertelstunden gewinnt jetzt immer die laufende, der Grund „Gleichstand“ kommt daher kaum noch vor.
+
+## Schritt 3c: über Mitternacht rechnen (8.7.0, gebaut)
 
 **Warum:** Heute rechnet jeder Tag für sich. Billiger Strom um 23:00 für den teuren Morgen danach fällt durch das Raster.
 
@@ -84,7 +87,7 @@ Lässt sich mit Schritt 3b zusammen bauen, weil beide „ab jetzt“ rechnen.
 
 ## Reihenfolge
 
-1. 8.7.0: echter Ladestand und Rechnung ab jetzt, auf Wunsch zusammen mit Mitternacht (3b + 3c).
+1. ~~8.7.0: echter Ladestand und Rechnung ab jetzt, zusammen mit Mitternacht (3b + 3c).~~ Gebaut.
 2. Probelauf auswerten, offene Fragen im Abschnitt „Vor dem Schalten festlegen“ entscheiden.
 3. Absicherung gegen Proxy-Ausfall (zendash_watch), mit Speichermessung.
 4. Laden scharf.
