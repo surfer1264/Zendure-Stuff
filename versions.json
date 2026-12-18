@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-18T21:48:26Z",
+  "generated": "2026-12-18T22:04:19Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -453,13 +453,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "8.7.0",
+      "version": "8.7.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/5c0e2d94e7dc99bb48a90336806abebd8c58f811/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/1b4a3c6cb9245430fc2d771af5e9d9d76453ed2e/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
         "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel.",
         "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
-        "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Billiger Strom am Abend zählt dann auch für den teuren Morgen. Die echte Ladung gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
+        "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Die Ladung von jetzt gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -468,6 +468,15 @@
       },
       "history": [
         {
+          "version": "8.7.0",
+          "changes": [
+            "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel.",
+            "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
+            "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Billiger Strom am Abend zählt dann auch für den teuren Morgen. Die echte Ladung gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
+          ],
+          "notice": null
+        },
+        {
           "version": "8.6.1",
           "changes": [
             "**Keine Entscheidung ohne Gerätedaten:** Gleich nach dem Start rechnete der Probelauf mit Ersatzwerten (10 % Reserve) und meldete kurz „entladen“, bis die echten Daten da waren. Jetzt gilt bis dahin normal („Gerätedaten fehlen noch“), und der Proxy holt sie bei aktivem Probelauf selbst beim Shelly (`config_api`, sofort und dann höchstens alle 30 min, wenn Dashboard oder Zeitplan sie nicht ohnehin liefern).",
@@ -545,15 +554,6 @@
             "**Leistung aus der Energiebilanz:** Kachel und Energiefluss rechnen jetzt `solarInputPower` + `packInputPower` − `outputPackPower` − `gridOffPower`. Positiv heißt ins Haus, negativ vom Netz. Bisher galt `outputHomePower` − `gridInputPower`. In Issue 186 meldete ein Gerät 415 W Hausabgabe, obwohl die gesamte Solarleistung in den Akku ging; jetzt stehen dort 0 W. Auch der Wert „Haus“ im Energiefluss stimmt damit.",
             "**Fehlende Werte:** Ohne Solar- oder Offgrid-Anschluss zählt der Wert als 0. Liefert ein älteres Script keine Akkuwerte, gilt die bisherige Rechnung.",
             "**`outputHomePower` unter „Technische Details“:** Der gemeldete Wert steht dort je Gerät zum Vergleich."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.0.2",
-          "changes": [
-            "**Leistung wie in der Kachel:** Die Gerätezeile der Diagnose rechnet jetzt Hausabgabe minus Netzbezug, unabhängig von `acMode`. Bisher zählte sie die Hausabgabe nur bei `acMode` 2. Ein Gerät, das bei `acMode` 1 ins Haus abgab, stand deshalb mit 0 W in der Diagnose und mit dem richtigen Wert in der Kachel.",
-            "**Einzelwerte in der Gerätezeile:** Hausabgabe, Netzbezug, Solar, Akku (lädt/entlädt) und, falls nicht 0, Offgrid, z. B. „Leistung 387 W (ins Haus 387, vom Netz 0, Solar 851, Akku laedt 464)“. So fällt auf, wenn die Werte eines Geräts nicht zusammenpassen.",
-            "Am Dashboard, am Zeitplan und an der Regelung ändert sich nichts."
           ],
           "notice": null
         }
@@ -561,18 +561,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "8.7.0",
+      "version": "8.7.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/5c0e2d94e7dc99bb48a90336806abebd8c58f811/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/1b4a3c6cb9245430fc2d771af5e9d9d76453ed2e/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
         "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel.",
         "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
-        "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Billiger Strom am Abend zählt dann auch für den teuren Morgen. Die echte Ladung gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
+        "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Die Ladung von jetzt gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "8.7.0",
+          "changes": [
+            "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel.",
+            "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
+            "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Billiger Strom am Abend zählt dann auch für den teuren Morgen. Die echte Ladung gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
+          ],
+          "notice": null
+        },
         {
           "version": "8.6.1",
           "changes": [
@@ -651,15 +660,6 @@
             "**Leistung aus der Energiebilanz:** Kachel und Energiefluss rechnen jetzt `solarInputPower` + `packInputPower` − `outputPackPower` − `gridOffPower`. Positiv heißt ins Haus, negativ vom Netz. Bisher galt `outputHomePower` − `gridInputPower`. In Issue 186 meldete ein Gerät 415 W Hausabgabe, obwohl die gesamte Solarleistung in den Akku ging; jetzt stehen dort 0 W. Auch der Wert „Haus“ im Energiefluss stimmt damit.",
             "**Fehlende Werte:** Ohne Solar- oder Offgrid-Anschluss zählt der Wert als 0. Liefert ein älteres Script keine Akkuwerte, gilt die bisherige Rechnung.",
             "**`outputHomePower` unter „Technische Details“:** Der gemeldete Wert steht dort je Gerät zum Vergleich."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.0.2",
-          "changes": [
-            "**Leistung wie in der Kachel:** Die Gerätezeile der Diagnose rechnet jetzt Hausabgabe minus Netzbezug, unabhängig von `acMode`. Bisher zählte sie die Hausabgabe nur bei `acMode` 2. Ein Gerät, das bei `acMode` 1 ins Haus abgab, stand deshalb mit 0 W in der Diagnose und mit dem richtigen Wert in der Kachel.",
-            "**Einzelwerte in der Gerätezeile:** Hausabgabe, Netzbezug, Solar, Akku (lädt/entlädt) und, falls nicht 0, Offgrid, z. B. „Leistung 387 W (ins Haus 387, vom Netz 0, Solar 851, Akku laedt 464)“. So fällt auf, wenn die Werte eines Geräts nicht zusammenpassen.",
-            "Am Dashboard, am Zeitplan und an der Regelung ändert sich nichts."
           ],
           "notice": null
         }
