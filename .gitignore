@@ -23,6 +23,8 @@ shelly_script/Multiconfigurator/local_helper/sicherung/
 zendure_versions_cache.json
 # Zwischengespeicherte Boersenpreise (preise.py)
 zendure_prices.json
+# Wechsel im Strompreis-Probelauf (preise.py, ab 8.6.0)
+zendure_preise_probelauf.json
 # Laufzeit-Zustand des Zeitplans (zeitplan.py): minSoc-Monat, laufende Kalibrierung
 zendure_*_state.json
 
