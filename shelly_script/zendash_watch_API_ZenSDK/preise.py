@@ -18,6 +18,11 @@ fuer DE-LU und AT von SMARD (Bundesnetzagentur, ab 8.3.1), und zeigt sie auf
   8.3.0, nur gelesen). Mitgelesen wird, was Dashboard und Zeitplan ohnehin
   holen. Selbst gefragt wird nur bei offener Seite, hoechstens alle 5 min.
 - Endpreis nur fuer die Anzeige: (Boerse + Aufschlag) x (1 + MwSt).
+- Probelauf (ab 8.6.0): Bei "Nach Preis steuern" ermittelt der Proxy alle
+  30 s, was er in der laufenden Viertelstunde tun wuerde (laden, entladen,
+  warten, normal), gleicht das mit dem Zeitplan ab und schreibt jeden Wechsel
+  mit Grund ins Log und nach zendure_preise_probelauf.json (14 Tage).
+  Geschaltet wird nichts, auch nicht mit "Schalten" (noch ohne Funktion).
 
 Alle Zeiten in der Zeitzone der Gebotszone (MEZ/MESZ, Europe/Berlin).
 """
@@ -36,10 +41,14 @@ try:
 except Exception:                      # ohne tzdata (z. B. Windows ohne Paket): Rechnerzeit
     TZ = None
 
-VERSION = "8.5.0"
+VERSION = "8.6.0"
 
 CONFIG_FILE = "zendure_preise_config.json"
 CACHE_FILE = "zendure_prices.json"
+PROBE_FILE = "zendure_preise_probelauf.json"   # Wechsel im Probelauf (ab 8.6.0)
+PROBE_DAYS = 14             # so viele Tage behalten
+PROBE_MAX = 2000            # hoechstens so viele Eintraege
+PROBE_SHOW_H = 24           # so viele Stunden zeigt die Seite
 API_URL = "https://api.energy-charts.info/price?bzn={bzn}&start={start}&end={end}"
 SOURCE = "energy-charts"
 # Ausweichquelle (ab 8.3.1): Adresse, mit der smard.de seine Diagramme laedt, nicht
@@ -82,6 +91,7 @@ PLAN_FIELDS = [
     ("sparen", "b", None, None, False),       # Akku fuer teure Stunden aufheben
     ("entlade_min_ct", "o", -50, 100, None),  # feste Grenze: entladen, wenn Endpreis >= Wert (leer = Rechnung)
     ("entlade_w", "n", 50, 4000, 600),        # mittlere Entladeleistung (fuer die Rechnung)
+    ("schalten", "b", None, None, False),     # Entscheidungen umsetzen - ab 8.6.0 gespeichert, noch ohne Funktion
 ]
 PLAN_DEFAULT = {k: d for k, _a, _lo, _hi, d in PLAN_FIELDS}
 CONFIG_DEFAULT["plan"] = dict(PLAN_DEFAULT)
@@ -123,6 +133,8 @@ _cache = {"bzn": None, "license": None, "fetched_at": None, "source": None, "url
 _rt = {"next_try": 0.0, "error": None, "error_logged": False, "last_try": None}
 _dev = {"list": None, "at": None, "try_at": None, "seen": None}     # Geraetedaten aus config_api
 _get = None                 # liest einen API-Endpunkt des Shelly-Scripts (vom Proxy)
+_zp = None                  # zeitplan.jetzt (vom Proxy), None ohne zeitplan.py
+_probe = {"cur": None, "key": None, "log": []}  # Probelauf (ab 8.6.0)
 
 
 # ---------------------------------------------------------------
@@ -404,7 +416,7 @@ def handle_config(data):
     _say("[preise] Einstellungen gespeichert (nur INFO): {}, Zone {}{}{}".format(
         "an" if cfg["enabled"] else "aus", cfg["bzn"],
         "" if cfg["aufschlag_ct"] is None else ", Aufschlag {} ct, MwSt {} %".format(cfg["aufschlag_ct"], cfg["mwst"]),
-        ", Entscheidungen als Vorschau" if cfg["plan"]["aktiv"] else ""))
+        ", Entscheidungen als Vorschau und Probelauf" if cfg["plan"]["aktiv"] else ""))
     _wake.set()
     return True, None
 
@@ -665,18 +677,21 @@ def _loop():
         try:
             dev_tick()
             tick()
+            probe_tick()
         except Exception as e:             # nie den Thread verlieren
             _say("[preise] Fehler im Ablauf: {}".format(e))
         _wake.wait(30)
         _wake.clear()
 
 
-def start(data_dir, say=print, get=None):
-    global _data_dir, _say, _thread, _get
+def start(data_dir, say=print, get=None, zeitplan_jetzt=None):
+    global _data_dir, _say, _thread, _get, _zp
     _get = get
+    _zp = zeitplan_jetzt
     _data_dir = data_dir
     _say = say
     _load()
+    _probe_load()
     if _thread is None:
         _thread = threading.Thread(target=_loop, name="preise", daemon=True)
         _thread.start()
@@ -709,6 +724,200 @@ def handle_plan(data):
     if cfg is None:
         return None, err
     return _plans(plan, cfg["aufschlag_ct"], cfg["mwst"]), None
+
+
+# ---------------------------------------------------------------
+# Probelauf (ab 8.6.0): was der Proxy jetzt tun wuerde - schaltet nichts
+# ---------------------------------------------------------------
+# act: c laden, d entladen, h warten, n normal (Nulleinspeisung, wie ohne Preis).
+# Vorrang: Kalibrierung und Kaelte-Weckruf vor allem, dann ein laufendes
+# Zeitplan-Fenster. Der Preis wuerde nur ausserhalb der Fenster gelten.
+ACT_DE = {"c": "wuerde laden", "d": "wuerde entladen", "h": "wuerde warten", "n": "normal"}
+# Was eine Zeitplan-Betriebsart fuer den Akku heisst (Vergleich mit dem Preis)
+ZP_ACT = {"charge": "c", "zero": "d", "fixed": "d", "locked": "h"}
+
+
+def _r2(v):
+    return None if v is None else round(v, 2)
+
+
+def probe_decide(now=None):
+    """Entscheidung fuer die laufende Viertelstunde. None = Probelauf aus
+    (Strompreis aus oder "Nach Preis steuern" aus)."""
+    now = now or _now()
+    with _lock:
+        if not CFG["enabled"] or not CFG["plan"].get("aktiv"):
+            return None
+        plan, auf, mwst = dict(CFG["plan"]), CFG["aufschlag_ct"], CFG["mwst"]
+        devices = _dev["list"]
+        lst = list(_cache["days"].get(now.date().isoformat()) or [])
+    t = now.timestamp()
+    idx = next((i for i, (ts, _p) in enumerate(lst) if ts <= t < ts + SLOT_S), None)
+    r = {"t": now.isoformat(timespec="seconds"), "slot": None, "act": "n", "why": None, "b": None, "e": None,
+         "x": {}, "schalten": bool(plan.get("schalten"))}
+    if idx is not None:
+        r["slot"] = _iso(lst[idx][0])
+        r["b"] = round(lst[idx][1] / 10.0, 3)
+    if auf is None:
+        r["why"] = "noAuf"                 # Rueckfall: ohne Endpreis normal
+    elif idx is None:
+        r["why"] = "noPrice"               # Rueckfall: ohne Preis normal
+    else:
+        boerse = [round(p / 10.0, 3) for _ts, p in lst]
+        pd = plan_day(boerse, plan, auf, mwst, devices)
+        r["e"] = _r2(endpreis(boerse[idx], {"aufschlag_ct": auf, "mwst": mwst}))
+        c = pd["cls"][idx] if pd else ""
+        gL, gE = plan.get("lade_max_ct"), plan.get("entlade_min_ct")
+        if c == "c":
+            r["act"] = "c"
+            if gL is not None:
+                r["why"], r["x"] = "gL", {"g": gL}
+            else:
+                b0 = lst[pd["best"]][0]
+                r["why"], r["x"] = "calc", {"f": _iso(b0), "t": _iso(b0 + pd["nC"] * SLOT_S),
+                                            "c": _r2(pd["bestAvg"]), "m": _r2(pd["maxLade"])}
+        elif c == "d":
+            r["act"] = "d"
+            r["why"], r["x"] = ("gE", {"g": gE}) if gE is not None else ("top", {})
+        elif c == "h":
+            r["act"] = "h"
+            if boerse[idx] < 0:
+                r["why"] = "neg"
+            elif gE is not None:
+                r["why"], r["x"] = "holdG", {"g": gE}
+            else:
+                r["why"] = "hold"
+        else:
+            r["why"] = "free"
+    zp = None
+    if _zp is not None:
+        try:
+            zp = _zp()
+        except Exception:                  # Zeitplan nicht lesbar: so tun, als gaebe es keinen
+            zp = None
+    r["zp"] = zp
+    if zp and zp.get("special"):
+        r["wirkt"] = "special"
+    elif zp and zp.get("active") and (zp.get("window") or r["act"] == "n"):
+        r["wirkt"] = "zeitplan"
+    elif r["act"] != "n":
+        r["wirkt"] = "preis"
+    else:
+        r["wirkt"] = None
+    # Abweichung: ein Zeitplan-Fenster laeuft und der Preis wollte etwas anderes
+    r["abw"] = bool(r["wirkt"] == "zeitplan" and zp.get("window") and r["act"] != "n"
+                    and ZP_ACT.get(zp.get("mode")) != r["act"])
+    return r
+
+
+def _ct_de(v):
+    return "-" if v is None else ("%.1f ct" % (0 if abs(v) < 0.05 else v)).replace(".", ",")
+
+
+def probe_text(r):
+    """Eine Zeile fuers Log (Deutsch, ohne Umlaute wie die anderen Proxy-Meldungen)."""
+    if r is None or r.get("act") is None:
+        return "aus"
+    x = r.get("x") or {}
+    why = {
+        "noAuf": "kein Aufschlag eingetragen, ohne Endpreis normal",
+        "noPrice": "kein Preis fuer jetzt, deshalb normal",
+        "gL": "Endpreis {} <= Grenze {}".format(_ct_de(r["e"]), _ct_de(x.get("g"))),
+        "calc": "billigster Zeitraum {}-{}, Schnitt {} < hoechster sinnvoller Ladepreis {}".format(
+            str(x.get("f"))[11:16], str(x.get("t"))[11:16], _ct_de(x.get("c")), _ct_de(x.get("m"))),
+        "gE": "Endpreis {} >= Grenze {}".format(_ct_de(r["e"]), _ct_de(x.get("g"))),
+        "top": "eine der teuersten Viertelstunden ({})".format(_ct_de(r["e"])),
+        "neg": "Boersenpreis negativ ({}), nicht entladen".format(_ct_de(r["b"])),
+        "holdG": "Endpreis {} unter Grenze {}, Akku wartet".format(_ct_de(r["e"]), _ct_de(x.get("g"))),
+        "hold": "Akku fuer teurere Viertelstunden aufgehoben ({})".format(_ct_de(r["e"])),
+        "free": "keine Preisregel, Akku wie gewohnt",
+    }.get(r.get("why"), r.get("why") or "?")
+    zp = r.get("zp") or {}
+    zt = zp.get("text") or zp.get("mode") or "?"
+    if r.get("wirkt") == "special":
+        z = "{} laeuft, hat Vorrang".format("Kalibrierung" if zp.get("special") == "calib" else "Kaelte-Weckruf")
+    elif r.get("wirkt") == "zeitplan" and zp.get("window"):
+        z = "Fenster {} hat Vorrang{}".format(zt, " - Preis weicht ab" if r.get("abw") else "")
+    elif r.get("wirkt") == "zeitplan":
+        z = "kein Fenster, es gilt {}".format(zt)
+    elif zp.get("active"):
+        z = "kein Fenster ({}), Preis wuerde gelten".format(zt)
+    elif r["act"] != "n":
+        z = "aus, Preis wuerde gelten"
+    else:
+        z = "aus"
+    s = "{}: {} - {} | Zeitplan: {}".format(
+        (r.get("slot") or r["t"])[11:16], ACT_DE.get(r["act"], r["act"]), why, z)
+    if r.get("schalten"):
+        s += " | Schalten an (noch ohne Funktion)"
+    return s
+
+
+def _probe_key(r):
+    if r is None:
+        return None
+    zp = r.get("zp") or {}
+    return (r["act"], r["why"], r["wirkt"], r["abw"], r["schalten"],
+            zp.get("active"), zp.get("window"), zp.get("mode"), zp.get("special"))
+
+
+def probe_tick(now=None):
+    """Entscheidung neu ermitteln; bei einem Wechsel ins Log und in die Datei.
+    Gibt True zurueck, wenn sich etwas geaendert hat."""
+    now = now or _now()
+    r = probe_decide(now)
+    key = _probe_key(r)
+    with _lock:
+        _probe["cur"] = r
+        if key == _probe["key"]:
+            return False
+        _probe["key"] = key
+        e = r if r is not None else {"t": now.isoformat(timespec="seconds"), "act": None, "why": "off"}
+        grenze = (now - datetime.timedelta(days=PROBE_DAYS)).isoformat(timespec="seconds")
+        log = [x for x in _probe["log"] if str(x.get("t", "")) >= grenze] + [e]
+        _probe["log"] = log[-PROBE_MAX:]
+        snap = list(_probe["log"])
+    _say("[preise] Probelauf " + probe_text(r))
+    try:
+        _write_json(PROBE_FILE, {"version": 1, "log": snap})
+    except OSError as ex:
+        _say("[preise] Probelauf nicht speicherbar ({})".format(ex))
+    return True
+
+
+def _probe_load():
+    raw = _read_json(PROBE_FILE)
+    if isinstance(raw, dict) and isinstance(raw.get("log"), list):
+        _probe["log"] = [x for x in raw["log"] if isinstance(x, dict) and isinstance(x.get("t"), str)][-PROBE_MAX:]
+
+
+def probe_state(now=None):
+    """Fuer GET /prices: aktuelle Entscheidung und die Wechsel der letzten PROBE_SHOW_H Stunden."""
+    now = now or _now()
+    grenze = (now - datetime.timedelta(hours=PROBE_SHOW_H)).isoformat(timespec="seconds")
+    with _lock:
+        return {"cur": _probe["cur"], "log": [x for x in _probe["log"] if x["t"] >= grenze][-100:],
+                "zeitplan": _zp is not None}
+
+
+def describe():
+    """Zeilen fuer die Diagnose des Proxys (ohne Adressen und Namen)."""
+    with _lock:
+        cfg = dict(CFG)
+        plan = dict(CFG["plan"])
+        cur = _probe["cur"]
+        n = len([x for x in _probe["log"]
+                 if x["t"] >= (_now() - datetime.timedelta(hours=24)).isoformat(timespec="seconds")])
+    if not cfg["enabled"]:
+        return ["Strompreis: aus"]
+    z = ["Strompreis: an, Zone {}, Aufschlag {}, MwSt {} %".format(
+        cfg["bzn"], "-" if cfg["aufschlag_ct"] is None else "%s ct" % cfg["aufschlag_ct"], cfg["mwst"]),
+         "Nach Preis steuern: {}, Schalten: {} (noch ohne Funktion)".format(
+             "an" if plan.get("aktiv") else "aus", "an" if plan.get("schalten") else "aus")]
+    if plan.get("aktiv"):
+        z.append("Probelauf jetzt: " + probe_text(cur))
+        z.append("Wechsel in den letzten 24 h: {}".format(n))
+    return z
 
 
 # ---------------------------------------------------------------
@@ -762,6 +971,7 @@ def state(now=None):
             "error": _rt["error"],
         }
     res["plans"] = _plans(res["plan"], res["aufschlag_ct"], res["mwst"], now)
+    res["probe"] = probe_state(now)
     return res
 
 
@@ -883,6 +1093,13 @@ _PAGE = r"""<!DOCTYPE html>
     background:var(--teal-deep); color:#fff; }
   .btn:disabled{ opacity:.5; cursor:default; }
   .btn.sec{ background:var(--surface); color:var(--teal-text); border:1px solid var(--border); box-shadow:var(--shadow); }
+  /* Probelauf (ab 8.6.0) */
+  .pb-act{ display:flex; align-items:center; gap:.55rem; font-size:1.15rem; font-weight:600; }
+  .pb-act i{ flex-shrink:0; display:inline-block; width:.85rem; height:.85rem; border-radius:2px; }
+  .pb-act i.n{ background:transparent; border:1px solid var(--text-muted); }
+  .pb-slot{ font-size:.8rem; font-weight:400; color:var(--text-muted); margin-left:auto; }
+  .pb-abw{ color:var(--amber-text); }
+  #pbLog{ font-size:.8rem; line-height:1.45; } #pbLog div{ margin-top:.4rem; } #pbLog .num{ color:var(--text-muted); margin-right:.4rem; }
   .dg-row{ margin-top:.875rem; } #dgBox{ margin-top:.75rem; } #dgBox .hint{ margin-top:0; } #dgBox .actions{ margin-top:.75rem; }
   #dgText{ margin-top:.75rem; padding:.75rem .875rem; border-radius:var(--radius-sm); background:var(--surface-2); border:1px solid var(--border);
     font-size:.82rem; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; user-select:text; -webkit-user-select:text; }
@@ -951,6 +1168,18 @@ _PAGE = r"""<!DOCTYPE html>
       <div class="banner warn" id="errBanner" hidden></div>
     </div>
 
+    <div id="pbWrap" hidden>
+      <div class="section-title"><span data-t="pbSec"></span><span class="preview-tag" data-t="pbTag"></span></div>
+      <div class="card">
+        <div class="pb-act"><i id="pbDot"></i><span id="pbAct"></span><span class="pb-slot num" id="pbSlot"></span></div>
+        <span class="hint" id="pbWhy"></span>
+        <span class="hint" id="pbZp"></span>
+        <span class="hint" id="pbSw"></span>
+        <details class="hilfe" id="pbLogBox"><summary id="pbLogT"></summary><div id="pbLog"></div></details>
+        <span class="hint" data-t="pbHint"></span>
+      </div>
+    </div>
+
     <div class="section-title row"><span data-t="secDays"></span>
       <span class="seg" role="radiogroup" id="modeSeg">
         <button type="button" role="radio" data-m="b" aria-checked="true" data-t="segB"></button>
@@ -1014,6 +1243,8 @@ _PAGE = r"""<!DOCTYPE html>
       <span><span class="lbl" id="paLbl" data-t="paLbl"></span><span class="hint" data-t="paHint"></span></span>
       <button type="button" class="sw-btn" id="p_aktiv" role="switch" aria-checked="false" aria-labelledby="paLbl"></button>
     </div>
+    <div class="sw-row" id="swRow"><span><span class="lbl" id="swLbl" data-t="swLbl"></span><span class="hint" data-t="swHint"></span></span>
+      <button type="button" class="sw-btn" id="p_schalten" role="switch" aria-checked="false" aria-labelledby="swLbl"></button></div>
     <div class="banner warn" id="needAuf" hidden data-t="needAuf"></div>
   </div>
   <div id="planSet">
@@ -1081,7 +1312,7 @@ _PAGE = r"""<!DOCTYPE html>
       foot:'Day-Ahead-Preise: {lic}, über {q}. Stand {s}.', footNone:'Day-Ahead-Preise: {lic}, über {q}.',
       ct:'ct', perKwh:'ct/kWh', err:'Fehler: {e}',
       secPlan:'Entscheidungen', previewTag:'nur INFO – schaltet nichts',
-      paLbl:'Nach Preis steuern', paHint:'Rechnet aus den Preisen, wann der Akku lädt, entlädt oder wartet. Nur INFO: Vorschau im Diagramm, es wird nichts geschaltet.',
+      paLbl:'Nach Preis steuern', paHint:'Rechnet aus den Preisen, wann der Akku lädt, entlädt oder wartet. Nur INFO: Vorschau im Diagramm und Probelauf, es wird nichts geschaltet.',
       dgBtn:'Entscheidung erklären', dgZu:'Erklärung schließen', dgHint:'Erklärt Schritt für Schritt, wie die Lade- und Entladefenster entstehen. Der Text enthält keine Adressen und keine Gerätenamen, du kannst ihn z. B. in ein GitHub-Issue einfügen.',
       dgCopy:'Kopieren', dgCopied:'Kopiert', dgSel:'Text ist markiert, bitte von Hand kopieren',
       x0:'Strompreis-Diagnose, Proxy {v}, {s}', x1:'Nur Vorschau, es wird nichts geschaltet.', xDirty:'Achtung: enthält noch nicht gespeicherte Änderungen.',
@@ -1099,7 +1330,7 @@ _PAGE = r"""<!DOCTYPE html>
       xE1:'Menge: {e} kWh × {y} % Wirkungsgrad = {k} kWh. Bei {w} W reicht das für {n} Viertelstunden', xE2:'Vor dem Laden gilt der Akku als halb voll: höchstens {n} Viertelstunden', xE2b:'Ohne Laden aus dem Netz gilt der Akku als halb voll: höchstens {n} Viertelstunden am ganzen Tag', xE3:'Nach dem Laden reicht die geladene Menge für höchstens {n} Viertelstunden',
       xE4:'Gewählt werden immer die teuersten, Viertelstunden mit negativem Börsenpreis nie', xE6:'Feste Grenze „{EM}“ {x} ct: entladen wird in jeder Viertelstunde, die mindestens so viel kostet, bis die Reserve (minSoc) erreicht ist. Viertelstunden mit negativem Börsenpreis nie', 
       xEj:'Ergebnis: Entladen {r}. Die billigste gewählte Viertelstunde kostet {p} ct', xEn:'Ergebnis: Keine Viertelstunde passt, der Akku wartet', xEo:'„{SP}“ ist aus. Der Akku entlädt wie gewohnt, sobald das Haus Strom braucht',
-      xW:'Warten: {h} h. In dieser Zeit kommt der Strom aus dem Netz', xG:'Nicht berücksichtigt', xG1:'Echter Ladestand, Solarstrom, Zeitplan und Schutzfunktionen', xG2:'Gerechnet wird immer der ganze Tag ab 00:00, auch wenn ein Teil schon vorbei ist',
+      xW:'Warten: {h} h. In dieser Zeit kommt der Strom aus dem Netz', xG:'Nicht berücksichtigt', xG1:'Echter Ladestand, Solarstrom und Schutzfunktionen. Den Zeitplan beachtet nur der Probelauf', xG2:'Gerechnet wird immer der ganze Tag ab 00:00, auch wenn ein Teil schon vorbei ist',
       needAuf:'Entscheidungen brauchen den Endpreis: unter „Einstellungen“ einen Aufschlag eintragen. Sonst lohnt sich auf dem Papier fast alles.',
       hAkku:'Akku', kap:'Nutzbare Kapazität (alle Geräte zusammen)',
       gerS:'Reserve und Ladegrenze kommen aus den Geräten: {d}.', gerSNo:'Noch keine Gerätedaten. Gerechnet wird mit 10 % Reserve.',
@@ -1122,6 +1353,22 @@ _PAGE = r"""<!DOCTYPE html>
       lgC:'laden', lgD:'entladen', lgH:'warten',
       plC:'{f}–{t} aus dem Netz laden · Ø {p}', plD:'{f}–{t} entladen · Ø {p}', plH:'Akku wartet {h} h', plD1:'dazu {n} einzelne Viertelstunden entladen',
       plNone:'Keine Aktion nach Preis – Akku läuft wie gewohnt.',
+      pbSec:'Probelauf', pbTag:'schaltet nichts', pbAct:'Jetzt: {a}',
+      aC:'würde laden', aD:'würde entladen', aH:'würde warten', aN:'normal, wie ohne Preis', aOff:'Probelauf aus',
+      wnoAuf:'Kein Aufschlag eingetragen. Ohne Endpreis bleibt es bei normal.', wnoPrice:'Für jetzt liegt kein Preis vor, deshalb normal.',
+      wgL:'Endpreis {e} ct liegt bei höchstens {g} ct („{LM}“).', wcalc:'Billigster Zeitraum {f}–{t}, im Schnitt {c} ct, liegt unter dem höchsten sinnvollen Ladepreis von {m} ct.',
+      wgE:'Endpreis {e} ct liegt bei mindestens {g} ct („{EM}“).', wtop:'Eine der teuersten Viertelstunden des Tages ({e} ct).',
+      wneg:'Börsenpreis negativ ({b} ct), deshalb nicht entladen.', wholdG:'Endpreis {e} ct liegt unter {g} ct („{EM}“), der Akku wartet.',
+      whold:'Der Akku wird für teurere Viertelstunden aufgehoben ({e} ct).', wfree:'Keine Preisregel für jetzt, der Akku arbeitet wie gewohnt.',
+      zOff:'Zeitplan: aus. Der Preis würde gelten.', zOffN:'Zeitplan: aus.', zSp:'Zeitplan: {s} läuft und hat Vorrang.',
+      zWin:'Zeitplan: Fenster „{m}“ läuft und hat Vorrang.', zAbw:'Der Preis hätte anders entschieden.',
+      zOutN:'Zeitplan: kein Fenster, es gilt „{m}“.', zOut:'Zeitplan: kein Fenster (sonst „{m}“). Der Preis würde gelten.',
+      mzero:'Nulleinspeisung', mfixed:'Entladen fix', mcharge:'Laden', mlocked:'Gesperrt', spcalib:'Auto-Kalibrierung', spcold:'Kälte-Weckruf',
+      swLbl:'Schalten', swHint:'Noch ohne Funktion. Später setzt der Proxy damit die Entscheidungen um, bis dahin läuft nur der Probelauf.',
+      pbSwOn:'„Schalten“ ist an, hat aber noch keine Funktion.', pbSwOff:'„Schalten“ ist aus.',
+      pbLogT:'Wechsel der letzten 24 h ({n})', pbLogNone:'Noch keine Wechsel.',
+      pbHint:'Der Proxy prüft alle 30 s, was er nach Preis jetzt tun würde, und schreibt jeden Wechsel mit Grund ins Log. Geschaltet wird nichts.',
+      xPbH:'Probelauf (gespeicherte Einstellungen)', xPbN:'Noch keine Entscheidung, der Proxy prüft alle 30 s.',
       vOk:'Laden lohnt: Bei Ø {d} beim Entladen lohnt Laden bis höchstens {x}. Der günstigste Zeitraum kostet Ø {c}.', vNo:'Laden lohnt nicht: Bei Ø {d} beim Entladen lohnt Laden bis höchstens {x}. Der günstigste Zeitraum kostet Ø {c}.',
       vNoD:'Laden lohnt nicht: Nach dem günstigsten Zeitraum (Ø {c}) bleibt keine Viertelstunde zum Entladen.', vOffD:'Rechnung: Nach dem günstigsten Zeitraum (Ø {c}) bleibt keine Viertelstunde zum Entladen.', xGd:'Nach dem günstigsten Zeitraum bleibt keine Viertelstunde zum Entladen', vOff:'Rechnung: Bei Ø {d} beim Entladen lohnt Laden bis höchstens {x}. Der günstigste Zeitraum kostet Ø {c}.', },
     en: { ttl:'Power |price', infoTag:'info only', sub:'Day-ahead exchange price · info only, switches nothing',
@@ -1143,7 +1390,7 @@ _PAGE = r"""<!DOCTYPE html>
       foot:'Day-ahead prices: {lic}, via {q}. As of {s}.', footNone:'Day-ahead prices: {lic}, via {q}.',
       ct:'ct', perKwh:'ct/kWh', err:'Error: {e}',
       secPlan:'Decisions', previewTag:'info only – switches nothing',
-      paLbl:'Control by price', paHint:'Works out from the prices when the battery charges, discharges or waits. Info only: preview in the chart, nothing is switched.',
+      paLbl:'Control by price', paHint:'Works out from the prices when the battery charges, discharges or waits. Info only: preview in the chart and trial run, nothing is switched.',
       dgBtn:'Explain the decision', dgZu:'Close explanation', dgHint:'Explains step by step how the charging and discharging windows come about. The text contains no addresses and no device names, you can paste it into a GitHub issue, for example.',
       dgCopy:'Copy', dgCopied:'Copied', dgSel:'Text is selected, please copy it by hand',
       x0:'Electricity price diagnostics, proxy {v}, {s}', x1:'Preview only, nothing is switched.', xDirty:'Note: contains changes that are not saved yet.',
@@ -1161,7 +1408,7 @@ _PAGE = r"""<!DOCTYPE html>
       xE1:'Amount: {e} kWh × {y} % efficiency = {k} kWh. At {w} W this is enough for {n} quarter hours', xE2:'Before charging, the battery counts as half full: at most {n} quarter hours', xE2b:'Without charging from the grid, the battery counts as half full: at most {n} quarter hours on the whole day', xE3:'After charging, the charged amount is enough for at most {n} quarter hours',
       xE4:'The most expensive ones are always chosen, quarter hours with a negative exchange price never', xE6:'Fixed limit “{EM}” {x} ct: discharging in every quarter hour that costs at least this much, until the reserve (minSoc) is reached. Quarter hours with a negative exchange price never', 
       xEj:'Result: discharging {r}. The cheapest chosen quarter hour costs {p} ct', xEn:'Result: no quarter hour fits, the battery waits', xEo:'“{SP}” is off. The battery discharges as usual whenever the house needs power',
-      xW:'Waiting: {h} h. During this time the power comes from the grid', xG:'Not taken into account', xG1:'Actual charge level, solar power, schedule and protection functions', xG2:'The whole day from 00:00 is always calculated, even if part of it has already passed',
+      xW:'Waiting: {h} h. During this time the power comes from the grid', xG:'Not taken into account', xG1:'Actual charge level, solar power and protection functions. Only the trial run takes the schedule into account', xG2:'The whole day from 00:00 is always calculated, even if part of it has already passed',
       needAuf:'Decisions need the final price: enter a surcharge under “Settings”. Otherwise almost everything pays off on paper.',
       hAkku:'Battery', kap:'Usable capacity (all devices together)',
       gerS:'Reserve and charge limit come from the devices: {d}.', gerSNo:'No device data yet. Calculated with 10 % reserve.',
@@ -1184,6 +1431,22 @@ _PAGE = r"""<!DOCTYPE html>
       lgC:'charge', lgD:'discharge', lgH:'wait',
       plC:'{f}–{t} charge from grid · avg {p}', plD:'{f}–{t} discharge · avg {p}', plH:'Battery waits {h} h', plD1:'plus {n} single quarter hours discharging',
       plNone:'No price action – the battery runs as usual.',
+      pbSec:'Trial run', pbTag:'switches nothing', pbAct:'Now: {a}',
+      aC:'would charge', aD:'would discharge', aH:'would wait', aN:'normal, as without price', aOff:'trial run off',
+      wnoAuf:'No surcharge entered. Without the final price it stays normal.', wnoPrice:'No price for now, so normal.',
+      wgL:'Final price {e} ct is at most {g} ct (“{LM}”).', wcalc:'Cheapest period {f}–{t}, on average {c} ct, is below the highest sensible charging price of {m} ct.',
+      wgE:'Final price {e} ct is at least {g} ct (“{EM}”).', wtop:'One of the most expensive quarter hours of the day ({e} ct).',
+      wneg:'Exchange price negative ({b} ct), so no discharging.', wholdG:'Final price {e} ct is below {g} ct (“{EM}”), the battery waits.',
+      whold:'The battery is saved for more expensive quarter hours ({e} ct).', wfree:'No price rule for now, the battery works as usual.',
+      zOff:'Schedule: off. The price would apply.', zOffN:'Schedule: off.', zSp:'Schedule: {s} is running and takes priority.',
+      zWin:'Schedule: window “{m}” is running and takes priority.', zAbw:'The price would have decided differently.',
+      zOutN:'Schedule: no window, “{m}” applies.', zOut:'Schedule: no window (otherwise “{m}”). The price would apply.',
+      mzero:'Zero feed-in', mfixed:'Fixed discharge', mcharge:'Charge', mlocked:'Blocked', spcalib:'auto calibration', spcold:'cold wake-up',
+      swLbl:'Switch', swHint:'No function yet. Later the proxy will carry out the decisions with it; until then only the trial run runs.',
+      pbSwOn:'“Switch” is on but has no function yet.', pbSwOff:'“Switch” is off.',
+      pbLogT:'Changes in the last 24 h ({n})', pbLogNone:'No changes yet.',
+      pbHint:'Every 30 s the proxy checks what it would do now based on the price and logs each change with its reason. Nothing is switched.',
+      xPbH:'Trial run (saved settings)', xPbN:'No decision yet, the proxy checks every 30 s.',
       vOk:'Charging pays: at avg {d} when discharging, charging pays up to at most {x}. The cheapest period costs avg {c}.', vNo:'Charging does not pay: at avg {d} when discharging, charging pays up to at most {x}. The cheapest period costs avg {c}.',
       vNoD:'Charging does not pay: after the cheapest period (avg {c}) no quarter hour is left for discharging.', vOffD:'Calculation: after the cheapest period (avg {c}) no quarter hour is left for discharging.', xGd:'After the cheapest period no quarter hour is left for discharging', vOff:'Calculation: at avg {d} when discharging, charging pays up to at most {x}. The cheapest period costs avg {c}.', },
     fr: { ttl:'Prix |élec.', infoTag:'info seulement', sub:'Prix de bourse day-ahead · info seulement, ne commute rien',
@@ -1205,7 +1468,7 @@ _PAGE = r"""<!DOCTYPE html>
       foot:'Prix day-ahead : {lic}, via {q}. État {s}.', footNone:'Prix day-ahead : {lic}, via {q}.',
       ct:'ct', perKwh:'ct/kWh', err:'Erreur : {e}',
       secPlan:'Décisions', previewTag:'info seulement – ne commute rien',
-      paLbl:'Piloter selon le prix', paHint:'Calcule à partir des prix quand la batterie charge, décharge ou attend. Info seulement : aperçu dans le graphique, rien n’est commuté.',
+      paLbl:'Piloter selon le prix', paHint:'Calcule à partir des prix quand la batterie charge, décharge ou attend. Info seulement : aperçu dans le graphique et essai à blanc, rien n’est commuté.',
       dgBtn:'Expliquer la décision', dgZu:'Fermer l’explication', dgHint:'Explique pas à pas comment naissent les fenêtres de charge et de décharge. Le texte ne contient ni adresses ni noms d’appareils, tu peux par exemple le coller dans une issue GitHub.',
       dgCopy:'Copier', dgCopied:'Copié', dgSel:'Le texte est sélectionné, copie-le à la main',
       x0:'Diagnostic prix de l’électricité, proxy {v}, {s}', x1:'Aperçu seulement, rien n’est commuté.', xDirty:'Attention : contient des modifications non enregistrées.',
@@ -1223,7 +1486,7 @@ _PAGE = r"""<!DOCTYPE html>
       xE1:'Quantité : {e} kWh × {y} % de rendement = {k} kWh. À {w} W, cela suffit pour {n} quarts d’heure', xE2:'Avant la charge, la batterie est supposée à moitié pleine : au plus {n} quarts d’heure', xE2b:'Sans charge depuis le réseau, la batterie est supposée à moitié pleine : au plus {n} quarts d’heure sur toute la journée', xE3:'Après la charge, la quantité chargée suffit pour au plus {n} quarts d’heure',
       xE4:'Les plus chers sont toujours choisis, les quarts d’heure à prix de bourse négatif jamais', xE6:'Limite fixe « {EM} » {x} ct : décharge à chaque quart d’heure qui coûte au moins ce prix, jusqu’à la réserve (minSoc). Jamais aux quarts d’heure à prix de bourse négatif', 
       xEj:'Résultat : décharge {r}. Le quart d’heure choisi le moins cher coûte {p} ct', xEn:'Résultat : aucun quart d’heure ne convient, la batterie attend', xEo:'« {SP} » est désactivé. La batterie décharge comme d’habitude dès que la maison a besoin de courant',
-      xW:'Attente : {h} h. Pendant ce temps, le courant vient du réseau', xG:'Non pris en compte', xG1:'Niveau de charge réel, solaire, planning et fonctions de protection', xG2:'Le calcul porte toujours sur la journée entière dès 00:00, même si une partie est déjà passée',
+      xW:'Attente : {h} h. Pendant ce temps, le courant vient du réseau', xG:'Non pris en compte', xG1:'Niveau de charge réel, solaire et fonctions de protection. Seul l’essai à blanc tient compte du planning', xG2:'Le calcul porte toujours sur la journée entière dès 00:00, même si une partie est déjà passée',
       needAuf:'Les décisions ont besoin du prix final : saisir un supplément sous « Réglages ». Sinon presque tout est rentable sur le papier.',
       hAkku:'Batterie', kap:'Capacité utile (tous les appareils ensemble)',
       gerS:'La réserve et la limite de charge viennent des appareils : {d}.', gerSNo:'Pas encore de données des appareils. Calcul avec 10 % de réserve.',
@@ -1246,6 +1509,22 @@ _PAGE = r"""<!DOCTYPE html>
       lgC:'charger', lgD:'décharger', lgH:'attendre',
       plC:'{f}–{t} charge réseau · moy. {p}', plD:'{f}–{t} décharge · moy. {p}', plH:'La batterie attend {h} h', plD1:'plus {n} quarts d’heure isolés en décharge',
       plNone:'Aucune action selon le prix – la batterie fonctionne comme d’habitude.',
+      pbSec:'Essai à blanc', pbTag:'ne commute rien', pbAct:'Maintenant : {a}',
+      aC:'chargerait', aD:'déchargerait', aH:'attendrait', aN:'normal, comme sans prix', aOff:'essai désactivé',
+      wnoAuf:'Aucun supplément saisi. Sans prix final, cela reste normal.', wnoPrice:'Pas de prix pour maintenant, donc normal.',
+      wgL:'Le prix final {e} ct est au plus de {g} ct (« {LM} »).', wcalc:'La période la moins chère {f}–{t}, en moyenne {c} ct, est sous le prix de charge maximal utile de {m} ct.',
+      wgE:'Le prix final {e} ct est d’au moins {g} ct (« {EM} »).', wtop:'Un des quarts d’heure les plus chers de la journée ({e} ct).',
+      wneg:'Prix de bourse négatif ({b} ct), donc pas de décharge.', wholdG:'Le prix final {e} ct est sous {g} ct (« {EM} »), la batterie attend.',
+      whold:'La batterie est gardée pour des quarts d’heure plus chers ({e} ct).', wfree:'Pas de règle de prix pour maintenant, la batterie fonctionne comme d’habitude.',
+      zOff:'Planning : désactivé. Le prix s’appliquerait.', zOffN:'Planning : désactivé.', zSp:'Planning : {s} en cours, prioritaire.',
+      zWin:'Planning : la fenêtre « {m} » est en cours et prioritaire.', zAbw:'Le prix aurait décidé autrement.',
+      zOutN:'Planning : pas de fenêtre, « {m} » s’applique.', zOut:'Planning : pas de fenêtre (sinon « {m} »). Le prix s’appliquerait.',
+      mzero:'Injection zéro', mfixed:'Décharge fixe', mcharge:'Charge', mlocked:'Bloqué', spcalib:'calibrage automatique', spcold:'réveil par grand froid',
+      swLbl:'Commuter', swHint:'Pas encore de fonction. Plus tard, le proxy appliquera ainsi les décisions ; d’ici là, seul l’essai à blanc tourne.',
+      pbSwOn:'« Commuter » est activé mais n’a pas encore de fonction.', pbSwOff:'« Commuter » est désactivé.',
+      pbLogT:'Changements des dernières 24 h ({n})', pbLogNone:'Pas encore de changement.',
+      pbHint:'Toutes les 30 s, le proxy vérifie ce qu’il ferait maintenant selon le prix et note chaque changement avec sa raison. Rien n’est commuté.',
+      xPbH:'Essai à blanc (réglages enregistrés)', xPbN:'Pas encore de décision, le proxy vérifie toutes les 30 s.',
       vOk:'Charger est rentable : à {d} en moyenne à la décharge, charger est rentable jusqu’à {x} au plus. La période la moins chère coûte {c} en moyenne.', vNo:'Charger n’est pas rentable : à {d} en moyenne à la décharge, charger est rentable jusqu’à {x} au plus. La période la moins chère coûte {c} en moyenne.',
       vNoD:'Charger n’est pas rentable : après la période la moins chère (moy. {c}), il ne reste aucun quart d’heure pour décharger.', vOffD:'Calcul : après la période la moins chère (moy. {c}), il ne reste aucun quart d’heure pour décharger.', xGd:'Après la période la moins chère, il ne reste aucun quart d’heure pour décharger', vOff:'Calcul : à {d} en moyenne à la décharge, charger est rentable jusqu’à {x} au plus. La période la moins chère coûte {c} en moyenne.', }
   };
@@ -1262,7 +1541,8 @@ _PAGE = r"""<!DOCTYPE html>
       q_bzn:'Das Marktgebiet, für das die Börse den Preis festlegt. Wähle das Land, in dem dein Stromzähler hängt. Beim Wechsel holt der Proxy die Preise neu.',
       q_auf:'Alles, was dein Tarif zum Börsenpreis dazurechnet, ohne MwSt. Höherer Aufschlag = höherer Endpreis. Leer = nur Börsenpreis, dann gibt es auch keine Entscheidungen.',
       q_mwst:'Kommt auf Börsenpreis und Aufschlag obendrauf. Deutschland 19 %, Österreich 20 %.',
-      q_aktiv:'Ein: Die Seite zeigt unter jedem Tag, wann der Akku laden, entladen oder warten würde. Geschaltet wird dabei nichts. Aus: keine Vorschau.',
+      q_aktiv:'Ein: Die Seite zeigt unter jedem Tag, wann der Akku laden, entladen oder warten würde, und der Probelauf meldet, was der Proxy jetzt tun würde. Geschaltet wird dabei nichts. Aus: keine Vorschau, kein Probelauf.',
+      q_schalten:'Hat noch keine Funktion. In einer späteren Version setzt der Proxy damit die Entscheidungen um. Bis dahin läuft nur der Probelauf, auch wenn der Schalter an ist.',
       q_kap_kwh:'Wie viel Energie alle Akkus zusammen speichern. Größer = die Rechnung plant mehr Viertelstunden zum Laden und Entladen ein.',
       q_netz_laden:'Ein: Die Vorschau plant Laden aus dem Netz, wenn es sich rechnet oder der Preis unter deiner festen Grenze liegt. Aus: Geladen wird nur mit Solarstrom. Die Rechnung siehst du trotzdem.',
       q_ziel_soc:'Bis zu diesem Ladestand wird aus dem Netz geladen. Niedriger = kürzer laden, und es bleibt Platz für Solarstrom.',
@@ -1284,7 +1564,8 @@ _PAGE = r"""<!DOCTYPE html>
       q_bzn:'The market area for which the exchange sets the price. Choose the country your electricity meter is in. After a change the proxy fetches the prices again.',
       q_auf:'Everything your tariff adds to the exchange price, without VAT. Higher surcharge = higher final price. Empty = exchange price only, and then there are no decisions either.',
       q_mwst:'Added on top of exchange price and surcharge. Germany 19 %, Austria 20 %.',
-      q_aktiv:'On: below each day the page shows when the battery would charge, discharge or wait. Nothing is switched. Off: no preview.',
+      q_aktiv:'On: below each day the page shows when the battery would charge, discharge or wait, and the trial run reports what the proxy would do now. Nothing is switched. Off: no preview, no trial run.',
+      q_schalten:'No function yet. In a later version the proxy will carry out the decisions with it. Until then only the trial run runs, even with the switch on.',
       q_kap_kwh:'How much energy all batteries store together. Larger = the calculation plans more quarter hours for charging and discharging.',
       q_netz_laden:'On: the preview plans charging from the grid when it pays off or the price is below your fixed limit. Off: only solar power charges the battery. You still see the calculation.',
       q_ziel_soc:'Charging from the grid goes up to this level. Lower = shorter charging, and room remains for solar power.',
@@ -1306,7 +1587,8 @@ _PAGE = r"""<!DOCTYPE html>
       q_bzn:'La zone de marché pour laquelle la bourse fixe le prix. Choisis le pays où se trouve ton compteur. Après un changement, le proxy récupère à nouveau les prix.',
       q_auf:'Tout ce que ton tarif ajoute au prix de bourse, hors TVA. Supplément plus élevé = prix final plus élevé. Vide = prix de bourse seul, et donc aucune décision.',
       q_mwst:'S’ajoute au prix de bourse et au supplément. Allemagne 19 %, Autriche 20 %.',
-      q_aktiv:'Activé : sous chaque jour, la page montre quand la batterie chargerait, déchargerait ou attendrait. Rien n’est commuté. Désactivé : pas d’aperçu.',
+      q_aktiv:'Activé : sous chaque jour, la page montre quand la batterie chargerait, déchargerait ou attendrait, et l’essai à blanc indique ce que le proxy ferait maintenant. Rien n’est commuté. Désactivé : pas d’aperçu, pas d’essai.',
+      q_schalten:'Pas encore de fonction. Dans une version ultérieure, le proxy appliquera ainsi les décisions. D’ici là, seul l’essai à blanc tourne, même interrupteur activé.',
       q_kap_kwh:'L’énergie que toutes les batteries stockent ensemble. Plus grand = le calcul prévoit plus de quarts d’heure de charge et de décharge.',
       q_netz_laden:'Activé : l’aperçu prévoit une charge depuis le réseau si elle est rentable ou si le prix est sous ta limite fixe. Désactivé : seul le solaire charge la batterie. Le calcul reste affiché.',
       q_ziel_soc:'La charge depuis le réseau va jusqu’à ce niveau. Plus bas = charge plus courte, et il reste de la place pour le solaire.',
@@ -1444,7 +1726,7 @@ _PAGE = r"""<!DOCTYPE html>
   }
 
 
-  var PB = ['aktiv','netz_laden','sparen'];
+  var PB = ['aktiv','netz_laden','sparen','schalten'];
   var PN = ['kap_kwh','ziel_soc','lade_w','lade_max_ct','wirkungsgrad','verschleiss_ct','entlade_min_ct','entlade_w'];
   var PO = { lade_w:1, lade_max_ct:1, entlade_min_ct:1 };
   function formPlan(){
@@ -1509,6 +1791,49 @@ _PAGE = r"""<!DOCTYPE html>
       nAfter:R.nAfter, dAvg:R.dAvg, maxLade:R.maxLade, worth:R.worth, gL:P.lade_max_ct, gE:P.entlade_min_ct, nG:R.nG, eta:R.eta } };
   }
   var PCOL = { c:'var(--p-lo)', d:'var(--p-mid)', h:'var(--text-muted)' };
+
+  // Probelauf (ab 8.6.0): Texte zu dem, was der Proxy jetzt tun wuerde (GET /prices -> probe)
+  var PLBL = function(){ return { LM:t('ladeMax'), EM:t('entMin') }; };
+  var PW = { noAuf:'wnoAuf', noPrice:'wnoPrice', gL:'wgL', calc:'wcalc', gE:'wgE', top:'wtop', neg:'wneg', holdG:'wholdG', hold:'whold', free:'wfree' };
+  var PM = { zero:'mzero', fixed:'mfixed', charge:'mcharge', locked:'mlocked' }, PS = { calib:'spcalib', cold:'spcold' };
+  function pbAct(r){ return r && r.act ? t({ c:'aC', d:'aD', h:'aH', n:'aN' }[r.act]) : t('aOff'); }
+  function pbWhy(r){
+    if (!r || !r.act) return '';
+    var x = r.x || {}, p = PLBL();
+    p.e = ct(r.e); p.b = ct(r.b); p.g = ct(x.g); p.c = ct(x.c); p.m = ct(x.m); p.f = hm(x.f); p.t = hm(x.t);
+    return PW[r.why] ? t(PW[r.why], p) : String(r.why);
+  }
+  function pbZp(r){
+    if (!r || !r.act) return '';
+    var z = r.zp || {}, m = PM[z.mode] ? t(PM[z.mode]) : '?';
+    if (r.wirkt === 'special') return t('zSp', { s:PS[z.special] ? t(PS[z.special]) : '?' });
+    if (r.wirkt === 'zeitplan' && z.window) return t('zWin', { m:m }) + (r.abw ? ' ' + t('zAbw') : '');
+    if (r.wirkt === 'zeitplan') return t('zOutN', { m:m });
+    if (z.active) return t('zOut', { m:m });
+    return t(r.act === 'n' ? 'zOffN' : 'zOff');
+  }
+  function pbLine(r){ return pbAct(r) + (r.act ? ' – ' + pbWhy(r) + ' ' + pbZp(r) : ''); }
+  function renderProbe(){
+    var pb = S.probe, P = S.plan || {};
+    $('pbWrap').hidden = !(S.enabled && pb && (P.aktiv || (pb.log || []).length));
+    if ($('pbWrap').hidden) return;
+    var r = P.aktiv ? pb.cur : null;
+    $('pbDot').className = r && r.act === 'n' ? 'n' : '';
+    $('pbDot').style.background = r && PCOL[r.act] ? PCOL[r.act] : '';
+    $('pbDot').style.opacity = r && r.act === 'h' ? '.45' : '';
+    $('pbDot').hidden = !r;
+    $('pbAct').textContent = P.aktiv && !r ? t('xPbN') : t('pbAct', { a:pbAct(r) });
+    $('pbSlot').textContent = r && r.slot ? hm(r.slot) + '–' + plus15(r.slot) : '';
+    $('pbWhy').textContent = pbWhy(r);
+    $('pbZp').textContent = pbZp(r);
+    $('pbZp').className = 'hint' + (r && r.abw ? ' pb-abw' : '');
+    $('pbSw').textContent = r ? t(P.schalten ? 'pbSwOn' : 'pbSwOff') : '';
+    var log = (pb.log || []).slice().reverse();
+    $('pbLogT').textContent = t('pbLogT', { n:log.length });
+    $('pbLog').innerHTML = log.length ? log.map(function(e){
+      return '<div' + (e.abw ? ' class="pb-abw"' : '') + '><span class="num">' + esc(new Date(e.t).toLocaleString(lang, { day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit' })) + '</span>' + esc(pbLine(e)) + '</div>'; }).join('')
+      : '<div class="hint">' + esc(t('pbLogNone')) + '</div>';
+  }
   function planHtml(pl){
     var h = '<div class="plan">' + (pl.items.length ? pl.items.map(function(it){
       return '<div class="pl"><i style="background:' + PCOL[it[0]] + (it[0] === 'h' ? ';opacity:.45' : '') + '"></i><span class="num">' + esc(it[2]) + '</span></div>'; }).join('')
@@ -1573,6 +1898,16 @@ _PAGE = r"""<!DOCTYPE html>
       var nh = pl.cls.filter(function(c){ return c === 'h'; }).length;
       if (nh) L('xW', { h:nf.format(nh / 4) });
     });
+    var pb = S.probe;
+    if (pb && (S.plan || {}).aktiv) {
+      H(t('xPbH'));
+      var r = pb.cur;
+      if (!r) L('xPbN');
+      else { o.push('- ' + t('pbAct', { a:pbAct(r) }) + (r.slot ? ' (' + hm(r.slot) + '–' + plus15(r.slot) + ')' : '') + '. ' + pbWhy(r));
+        o.push('- ' + pbZp(r)); o.push('- ' + t((S.plan || {}).schalten ? 'pbSwOn' : 'pbSwOff')); }
+      o.push('- ' + t('pbLogT', { n:(pb.log || []).length }));
+      (pb.log || []).forEach(function(e){ o.push('  ' + zeit(e.t) + ' ' + pbLine(e)); });
+    }
     H(t('xG')); L('xG1'); L('xG2');
     return o.join('\n');
   }
@@ -1598,6 +1933,7 @@ _PAGE = r"""<!DOCTYPE html>
     var P = formPlan(), hasA = formAuf() != null;
     $('needAuf').hidden = !(P.aktiv && !hasA);
     $('planSet').classList.toggle('dis', !P.aktiv);
+    $('swRow').classList.toggle('dis', !P.aktiv);
     $('ladeSet').classList.toggle('dis', !P.netz_laden);
     $('emField').classList.toggle('dis', !P.sparen);
     var eta = (P.wirkungsgrad || 85) / 100, w = P.verschleiss_ct || 0;
@@ -1646,6 +1982,7 @@ _PAGE = r"""<!DOCTYPE html>
       $('errBanner').textContent = S.error ? t('err', { e:S.error }) : '';
       renderDay('today', $('dayToday'));
       renderDay('tomorrow', $('dayTomorrow'));
+      renderProbe();
       renderDiag();
     }
     $('curNote').hidden = !!EUR[$('bzn').value];

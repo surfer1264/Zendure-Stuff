@@ -103,7 +103,7 @@ except ImportError:
 # ts_bridge.py, zeitplan.py und preise.py tragen dieselbe Nummer als VERSION
 # (ab 6.2.2, preise.py ab 8.2.0) - bei jeder neuen Version alle mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "8.5.0"
+APP_VERSION = "8.6.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -2069,6 +2069,13 @@ def diag_sammeln(namen_behalten=False):
                     sonne["rise"], sonne["set"], "aus dem Standort" if sonne["fromLocation"] else "Ersatzzeiten"))
         except Exception as e:
             L.append("nicht lesbar: {}".format(e))
+    if preise is not None and hasattr(preise, "describe"):
+        L.append("")
+        L.append("== Strompreis ==")
+        try:
+            L.extend(preise.describe())
+        except Exception as e:
+            L.append("nicht lesbar: {}".format(e))
     if zeitplan is not None and hasattr(zeitplan, "soclog_data"):
         L.append("")
         L.append("== SoC zum Sonnenuntergang +{} min (letzte {} Tage, ab 7.8.0) ==".format(
@@ -2360,7 +2367,7 @@ def main():
     else:
         say("  Zeitplan: nicht verfuegbar (zeitplan.py fehlt)")
     if preise is not None:
-        say("  Strompreis:  http://localhost:{}/preise (nur INFO)".format(PORT))
+        say("  Strompreis:  http://localhost:{}/preise (nur INFO, Probelauf schaltet nichts)".format(PORT))
     for zeile in modul_versionen():
         say_always(zeile)
     say("(Strg+C zum Beenden)\n")
@@ -2384,7 +2391,8 @@ def main():
         zeitplan.start(data_dir(), shelly_get, say_always, standort_holen)
 
     if preise is not None:
-        preise.start(data_dir(), say_always, shelly_get)
+        preise.start(data_dir(), say_always, shelly_get,
+                     zeitplan.jetzt if zeitplan is not None and hasattr(zeitplan, "jetzt") else None)
 
     try:
         # Mehrere gleichzeitige Anfragen: waehrend der Proxy auf den Shelly

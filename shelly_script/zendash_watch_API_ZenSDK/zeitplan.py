@@ -148,7 +148,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "8.5.0"
+VERSION = "8.6.0"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -3009,6 +3009,21 @@ def state():
             "coldKick": _cold_state(cfg),
             "sun": _sun_state(now.date()),
         }
+
+
+def jetzt():
+    """Kurzer Stand fuer den Strompreis-Probelauf (ab 8.6.0), nur lesen:
+    active (Plan an und mit Fenstern), window (ein Fenster laeuft gerade),
+    mode/text (was der Plan jetzt schaltet), special (calib/cold laeuft)."""
+    day, minute, now = _now()
+    with _lock:
+        active = plan_active(PLAN)
+        d = now.date()
+        w = window_at(PLAN.get("windows"), day, minute, d) if active else None
+        mode = effective_mode(PLAN, day, minute, d) if active else None
+        special = "calib" if _cal["run"] else ("cold" if _cold["run"] else None)
+    return {"active": active, "window": w is not None, "mode": mode[0] if mode else None,
+            "text": mode_text(mode) if mode else None, "special": special}
 
 
 def _fixed_state(cfg, plan, active, mode):

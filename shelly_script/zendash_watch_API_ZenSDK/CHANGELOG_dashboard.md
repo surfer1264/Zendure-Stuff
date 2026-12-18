@@ -8,6 +8,20 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.6.0
+
+**Ziel:** Probelauf der Preissteuerung: Der Proxy entscheidet live, schaltet aber noch nichts.
+
+- **Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er in der laufenden Viertelstunde tun würde: laden, entladen, warten oder normal. Die Strompreis-Seite zeigt das mit Grund unter „Probelauf“, z. B. „Endpreis 20,2 ct liegt bei höchstens 25,0 ct“.
+- **Log:** Jeder Wechsel steht mit Grund im Proxy-Log (`[preise] Probelauf …`) und in `zendure_preise_probelauf.json` (14 Tage). Die Seite zeigt die Wechsel der letzten 24 h, „Entscheidung erklären“ und die Diagnose enthalten sie auch.
+- **Abgleich mit dem Zeitplan:** Läuft ein Zeitplan-Fenster, hat es Vorrang, Kalibrierung und Kälte-Weckruf erst recht. Der Preis würde nur außerhalb der Fenster gelten. Will der Preis im Fenster etwas anderes, ist das markiert („Der Preis hätte anders entschieden“).
+- **Rückfall:** Ohne Aufschlag oder ohne Preis für jetzt gilt normal.
+- **Neuer Schalter „Schalten“**, ab Werk aus. Er wird gespeichert, hat aber noch keine Funktion.
+- Weiterhin nur INFO, es wird nichts geschaltet. Für den Probelauf fragt der Proxy nichts zusätzlich beim Shelly ab.
+- Home-Assistant-App 8.6.0.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 8.5.0
 
 **Ziel:** Zwischenstand auf dem Weg zur Preissteuerung: feste Preisgrenzen und Rechnung sind beide möglich.

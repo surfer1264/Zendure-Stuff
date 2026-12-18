@@ -478,7 +478,7 @@ check("8g Formularfelder = Entscheidungs-Einstellungen", {i[2:] for i in ids if 
       sorted({i[2:] for i in ids if i.startswith("p_")} ^ plan_keys))
 felder = set(re.findall(r'<(?:input|select)[^>]*\sid="([\w-]+)"', page)) | set(re.findall(r'class="sw-btn" id="([\w-]+)"', page))
 hilfe = {"q_" + re.sub(r"^p_", "", i) for i in felder}
-check("8i Hilfetext fuer jede Einstellung", len(felder) == 15 and hilfe | {"q_lohnt"} == {k for k in langs["de"] if k.startswith("q_")},
+check("8i Hilfetext fuer jede Einstellung", len(felder) == 16 and hilfe | {"q_lohnt"} == {k for k in langs["de"] if k.startswith("q_")},
       sorted(hilfe ^ {k for k in langs["de"] if k.startswith("q_")}))
 check("8j jedes Eingabefeld hat eine Beschriftung (daran haengt die Hilfe)",
       all('for="%s"' % i in page or re.search(r'id="%s"[^>]*aria-labelledby="\w+"' % i, page) for i in felder))

@@ -34,6 +34,7 @@ Einzeln geht auch `python3 test_calib.py .. <Daten-Ordner>`: erstes Argument ist
 | `test_seite.py` | Seite `/zeitplan`: Texte in DE/EN/FR vollständig, alle verwendeten Elemente vorhanden, Klappblöcke (ab 8.1.0) |
 | `test_preise.py` | Strompreis (`preise.py`, nur INFO): Einstellungen, Antwort von Energy-Charts, Viertelstunden bei Zeitumstellung, Abrufzeiten, Fehler und HTTP 429, Zonen- und Tageswechsel, Neustart, Seite `/preise` in DE/EN/FR (ab 8.2.0) |
 | `test_preise_plan.py` | Strompreis: Entscheidung je Tag im Proxy (`plan_day`) Zahl für Zahl wie die frühere Browser-Rechnung (Referenz `preise_plan_faelle.json`), `POST /prices/plan` und Vorschau in `/prices` (ab 8.5.0) |
+| `test_preise_probe.py` | Strompreis-Probelauf: Entscheidung der laufenden Viertelstunde wie die Vorschau, Rückfall auf normal, Vorrang Kalibrierung/Weckruf und Zeitplan-Fenster, Log nur bei Wechseln, Datei (14 Tage), `zeitplan.jetzt`, „Schalten“ ohne Funktion (ab 8.6.0) |
 | `test_cold.py` | Kälte-Weckruf: Bedingung, Start nach Sonnenaufgang, Ende, Sicherheitsgrenze, Vorrang vor dem Plan, Vorzustand nach Neustart von zendash oder Proxy, gestörtes Schreiben (ab 7.4.0) |
 
 ## Wann laufen lassen
