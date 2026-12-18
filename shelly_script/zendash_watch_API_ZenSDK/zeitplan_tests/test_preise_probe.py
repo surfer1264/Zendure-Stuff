@@ -382,8 +382,9 @@ check("9r 22:00: laden bis Mitternacht, lohnt wegen morgen", r["act"] == "c" and
       and r["x"]["f"][11:16] == "22:00" and r["x"]["t"][11:16] == "00:00", r)
 pls = p._plans(p.CFG["plan"], 12, 19)
 T, M = pls["2026-12-18"], pls["2026-12-19"]
-check("9s morgen: Ladung von heute, kein eigenes Laden", T["verdict"] == "vOk" and M["carry"] and M["verdict"] == "vNo"
-      and M["cls"].count("d") == M["nD"], (T["verdict"], M["verdict"], M["cls"].count("d")))
+# 8.7.1: nach dem Laden zaehlt die geladene Menge (8 Viertelstunden x 200 Wh = 1,6 kWh -> 9) plus Rest (11) = 20
+check("9s morgen: Ladung von heute plus Rest, kein eigenes Laden", T["verdict"] == "vOk" and M["carry"] and M["verdict"] == "vNo"
+      and M["cls"].count("d") == 20 and T["eK"] == 1.6, (T["verdict"], M["verdict"], M["cls"].count("d"), T["eK"]))
 r = dict(r, act="d", why="top", x={"n": 22, "p": 50.0, "bis": "07:30", "bisM": True})
 check("9t Logtext mit morgen", "bis morgen 07:30" in p.probe_text(r), p.probe_text(r))
 p._cache["days"] = {heute.isoformat(): [(a0 + i * 900, boerse(i)) for i in range(96)]}
@@ -391,6 +392,26 @@ p._cache["days"] = {heute.isoformat(): [(a0 + i * 900, boerse(i)) for i in range
 check("9u Wirkungsgrad leer = 81 %", p.PLAN_DEFAULT["wirkungsgrad"] is None and p._eta(p.PLAN_DEFAULT) == 0.81
       and p.validate_plan({"wirkungsgrad": ""})[0]["wirkungsgrad"] is None
       and p.validate_plan({"wirkungsgrad": 85})[0]["wirkungsgrad"] == 85, p.PLAN_DEFAULT["wirkungsgrad"])
+
+# 10) 8.7.1: Teilladung - lohnt die volle Menge nicht, die groesste, die sich lohnt ----------
+# 24 Viertelstunden: 4 billige (10 ct Endpreis), dann 4 teure (40 ct), Rest 25 ct
+E = [10] * 4 + [40] * 4 + [25] * 16
+pl = dict(p.PLAN_DEFAULT, aktiv=True, netz_laden=True, sparen=True, kap_kwh=10, wirkungsgrad=81, verschleiss_ct=0, entlade_w=400)
+dv = [{"id": 0, "label": "x", "minSoc": 10, "maxSoc": 100, "maxInputPower": 800}]
+R = p.plan_now(E, [], 0, pl, 0, 0, dv, [10])     # Aufschlag 0, MwSt 0: Endpreis = Boerse
+T = R["today"]
+# voll: 8 kWh = 40 Viertelstunden, nur 24 da -> alle; Teilmenge: 4 x 200 Wh = 0,8 kWh -> 7 Viertelstunden
+check("10a volle Menge lohnt nicht, Teilladung mit dem groessten Gewinn: 4 Viertelstunden", T["verdict"] == "vTeil" and T["part"] and T["nC"] == 4
+      and T["nFull"] == 24 and abs(T["eK"] - 0.8) < 1e-9 and T["best"] == 0, (T["verdict"], T["nC"], T["nFull"], T["eK"]))
+check("10b Ladepreis unter der Grenze", T["bestAvg"] == 10 and T["maxLade"] > 10 and T["nDk"] == 7, (T["bestAvg"], T["maxLade"], T["nDk"]))
+check("10c geladen in den billigen, entladen in den teuren", R["cls"][:4] == ["c"] * 4 and R["cls"][4:8] == ["d"] * 4
+      and R["cls"].count("d") == 7, "".join(c or "." for c in R["cls"]))
+pl2 = dict(pl, kap_kwh=1)
+T2 = p.plan_now(E, [], 0, pl2, 0, 0, dv, [10])["today"]
+check("10d kleine Menge: volle Ladung lohnt, kein Teil", T2["verdict"] == "vOk" and not T2["part"] and T2["nC"] == T2["nFull"], (T2["verdict"], T2["nC"]))
+E3 = [30] * 24
+T3 = p.plan_now(E3, [], 0, pl, 0, 0, dv, [10])["today"]
+check("10e lohnt gar nicht: kein Laden, Werte der vollen Menge", T3["verdict"] in ("vNo", "vNoD") and T3["nC"] == T3["nFull"] == 24 and not T3["part"], (T3["verdict"], T3["nC"]))
 
 print("preise_probe: {} Fehler".format(fails))
 sys.exit(1 if fails else 0)

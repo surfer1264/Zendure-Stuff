@@ -10,7 +10,8 @@ Stand 18.12.2026, nach Dashboard und Proxy 8.7.0. Die Seite beschreibt, was noch
 | 8.4.0 | „Entscheidung erklären“ zum Kopieren | fertig |
 | 8.5.0 | Feste Preisgrenzen oder Rechnung, Rechnung im Proxy (`plan_day`) | fertig |
 | 8.6.0/8.6.1 | **Probelauf:** Entscheidung live alle 30 s, Grund, Abgleich mit dem Zeitplan, Log und `zendure_preise_probelauf.json`; Schalter „Schalten“ ohne Funktion | fertig |
-| 8.7.0 | Echter Ladestand ab jetzt (3b), über Mitternacht (3c), Wirkungsgrad leer = 81 % | gebaut, Test läuft |
+| 8.7.0 | Echter Ladestand ab jetzt (3b), über Mitternacht (3c), Wirkungsgrad leer = 81 % | fertig |
+| 8.7.1 | Teilladung: lohnt die volle Menge nicht, die Menge mit dem größten Gewinn | gebaut, Test läuft |
 
 Grundsätze, die bleiben:
 
