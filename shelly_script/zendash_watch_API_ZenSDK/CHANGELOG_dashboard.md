@@ -10,28 +10,15 @@ Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard un
 
 ## Changelog 8.6.1
 
-**Ziel:** Probelauf ohne Sprünge nach dem Start und mit verständlichen Gründen.
-
-- **Keine Entscheidung ohne Gerätedaten:** Gleich nach dem Start rechnete der Probelauf mit Ersatzwerten (10 % Reserve) und meldete kurz „entladen“, bis die echten Daten da waren. Jetzt gilt bis dahin normal („Gerätedaten fehlen noch“), und der Proxy holt sie bei aktivem Probelauf selbst beim Shelly (`config_api`, sofort und dann höchstens alle 30 min, wenn Dashboard oder Zeitplan sie nicht ohnehin liefern).
-- **Gründe mit Zahlen:** Entladen und Warten nennen, für wie viele der teuersten Viertelstunden die Akkuladung reicht, bis wann und was die günstigste davon kostet. Bei Gleichstand steht da, dass die früheren gewählt sind.
-- **Zeitplan-Satz klarer:** statt „Zeitplan: aus. Der Preis würde gelten.“ jetzt „Kein Zeitplan aktiv. Sobald „Schalten“ wirkt, würde diese Preisentscheidung umgesetzt.“, bei laufendem Fenster „… hat Vorrang, die Preisentscheidung würde nicht umgesetzt“.
-- Liste der Wechsel: Leerzeichen zwischen Uhrzeit und Text (fehlte beim Kopieren).
-- Bekannt: Der Probelauf rechnet noch nicht mit dem echten Ladestand. Ohne Laden aus dem Netz nimmt er an, dass der Akku halb voll ist.
-- Weiterhin nur INFO, es wird nichts geschaltet. Home-Assistant-App 8.6.1.0.
-
-Keine Änderung am CONFIG-Block nötig.
-
-## Changelog 8.6.0
-
 **Ziel:** Probelauf der Preissteuerung: Der Proxy entscheidet live, schaltet aber noch nichts.
 
-- **Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er in der laufenden Viertelstunde tun würde: laden, entladen, warten oder normal. Die Strompreis-Seite zeigt das mit Grund unter „Probelauf“, z. B. „Endpreis 20,2 ct liegt bei höchstens 25,0 ct“.
-- **Log:** Jeder Wechsel steht mit Grund im Proxy-Log (`[preise] Probelauf …`) und in `zendure_preise_probelauf.json` (14 Tage). Die Seite zeigt die Wechsel der letzten 24 h, „Entscheidung erklären“ und die Diagnose enthalten sie auch.
-- **Abgleich mit dem Zeitplan:** Läuft ein Zeitplan-Fenster, hat es Vorrang, Kalibrierung und Kälte-Weckruf erst recht. Der Preis würde nur außerhalb der Fenster gelten. Will der Preis im Fenster etwas anderes, ist das markiert („Der Preis hätte anders entschieden“).
-- **Rückfall:** Ohne Aufschlag oder ohne Preis für jetzt gilt normal.
-- **Neuer Schalter „Schalten“**, ab Werk aus. Er wird gespeichert, hat aber noch keine Funktion.
-- Weiterhin nur INFO, es wird nichts geschaltet. Für den Probelauf fragt der Proxy nichts zusätzlich beim Shelly ab.
-- Home-Assistant-App 8.6.0.0.
+- **Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal), und zeigt das mit Grund auf der Strompreis-Seite, z. B. „Die Akkuladung reicht bis 24:00 nur für die 11 teuersten Viertelstunden“.
+- **Log:** Jeder Wechsel steht im Proxy-Log und in `zendure_preise_probelauf.json` (14 Tage), die letzten 24 h auch auf der Seite, in „Entscheidung erklären“ und in der Diagnose.
+- **Vorrang:** Zeitplan-Fenster, Kalibrierung und Kälte-Weckruf gehen vor, der Preis würde nur außerhalb der Fenster gelten. Abweichungen sind markiert.
+- **Rückfall auf normal** ohne Aufschlag, ohne Preis oder ohne Gerätedaten. Fehlende Gerätedaten holt der Proxy selbst beim Shelly (`config_api`, höchstens alle 30 min).
+- **Neuer Schalter „Schalten“**, ab Werk aus, noch ohne Funktion.
+- Noch nicht berücksichtigt: der echte Ladestand (ohne Laden aus dem Netz gilt der Akku als halb voll).
+- Weiterhin nur INFO, es wird nichts geschaltet. Home-Assistant-App 8.6.1.0.
 
 Keine Änderung am CONFIG-Block nötig.
 

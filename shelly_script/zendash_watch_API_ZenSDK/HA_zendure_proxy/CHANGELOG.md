@@ -4,11 +4,7 @@ Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changel
 
 ## 8.6.1.0
 
-- Strompreis-Probelauf: keine Entscheidung ohne Gerätedaten, Gründe mit Zahlen, klarere Sätze zum Zeitplan (siehe Changelog Dashboard und Proxy 8.6.1)
-
-## 8.6.0.0
-
-- Strompreis: Probelauf zeigt und protokolliert, was der Proxy nach Preis jetzt tun würde, mit Abgleich zum Zeitplan; neuer Schalter „Schalten“, noch ohne Funktion. Es wird weiterhin nichts geschaltet (siehe Changelog Dashboard und Proxy 8.6.0)
+- Strompreis: Probelauf zeigt und protokolliert, was der Proxy nach Preis jetzt tun würde, mit Abgleich zum Zeitplan; neuer Schalter „Schalten“, noch ohne Funktion. Es wird weiterhin nichts geschaltet (siehe Changelog Dashboard und Proxy 8.6.1)
 
 ## 8.5.0.0
 
