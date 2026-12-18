@@ -52,18 +52,11 @@ Keine Änderung am CONFIG-Block nötig.
 
 **Ziel:** Hell und Dunkel wechseln auf Wunsch automatisch, und die Strompreis-Seite ist klarer aufgebaut und rechnet mit den Werten der Geräte (weiterhin nur INFO).
 
-- **Tag-/Nachtsicht mit drei Stufen:** Der Knopf im Menü „Ansicht“ wechselt zwischen Automatik, Hell und Dunkel. Darunter steht, was gerade gilt, z. B. „Automatik wie das Gerät (jetzt dunkel)“.
-- **Zurück zur Automatik** ging bisher nur über „Ansicht zurücksetzen“. Automatik bleibt der Standard, eine schon getroffene Wahl bleibt erhalten.
-- **Zeitplan, Strompreis und Diagnose** wechseln bei Automatik jetzt auch mit, während die Seite offen ist. Bisher galt der Stand beim Öffnen.
-- **Strompreis, Ausfall bei Energy-Charts:** Die Meldung nennt jetzt die Störung und dass gespeicherte Preise weiter gelten. Fehlen die Preise für morgen, versucht es der Proxy nach 20:00 stündlich weiter. Bisher war um 20:00 Schluss bis Mitternacht.
-- **Strompreis, Links:** In den Einstellungen führen Links zu energy-charts.info und zu den abgerufenen Preisen (Rohdaten der eingestellten Zone).
-- **Strompreis, Linien im Diagramm:** waagerechte Linien alle 10 ct mit Beschriftung rechts neben den Balken. Bei kleiner Spanne sind es 5 oder 2 ct, bei mehr als 100 ct Spanne 50 ct.
-- **Strompreis, „Laden lohnt“:** Ein „?“ neben dem Ergebnis nennt die Grundlage der Rechnung, also Wirkungsgrad und Verschleiß aus den Einstellungen.
-- **Strompreis, Hilfe zum Ausklappen:** „Wann wird geladen?“ erklärt die Rechnung, den Höchstpreis (auch wenn er leer ist) und ein Beispiel mit den eigenen Werten. „Wann wird entladen?“ erklärt ebenso die Auswahl der Viertelstunden und die Annahmen der Vorschau.
-- **Strompreis, Werte aus den Geräten:** Die Vorschau liest Ladeleistung (`maxInputPower`), Reserve (`minSoc`) und Ladegrenze (`maxSoc`) aus `config_api`. Das Feld „Reserve“ entfällt. „Ladeleistung“ leer = Summe der Geräte, ein Wert begrenzt die Summe. Wer dort noch die alte Vorgabe 1200 W stehen hat und die Summe will, leert das Feld.
-- **Keine zusätzliche Last:** Der Proxy liest mit, was Dashboard und Zeitplan ohnehin abrufen. Selbst fragt er nur bei offener Strompreis-Seite, höchstens alle 5 min.
-- **Strompreis, Aufbau:** „Einstellungen“ ist wegklappbar, zeigt einen Kurzstand und enthält jetzt auch den Akku. „Laden aus dem Netz“ und „Entladen“ sind eigene Karten. Die Hilfe „Was hat Vorrang?“ steht direkt unter den Balken. Nach einer Änderung bleibt „Speichern“ unten sichtbar.
-- **Strompreis, „Einspeisung stoppen“ entfällt:** Der Schalter hätte kaum Wirkung, weil der Controller ohnehin auf etwa 0 W Netzbezug regelt. Negative Preise bleiben als blaue Balken und als Anzahl sichtbar, und in negativen Viertelstunden plant die Vorschau kein Entladen.
+- **Tag-/Nachtsicht mit drei Stufen:** Automatik, Hell, Dunkel im Menü „Ansicht“. Zeitplan, Strompreis und Diagnose wechseln bei Automatik mit.
+- **Strompreis, Werte aus den Geräten:** Ladeleistung (`maxInputPower`), Reserve (`minSoc`) und Ladegrenze (`maxSoc`) kommen aus `config_api`, ohne zusätzliche Abfragen. „Ladeleistung“ leer = Summe der Geräte. Wer noch die alte Vorgabe 1200 W stehen hat und die Summe will, leert das Feld.
+- **Strompreis, Aufbau:** Einstellungen wegklappbar, „Laden aus dem Netz“ und „Entladen“ als eigene Karten, Preislinien im Diagramm, Hilfe zur Rechnung zum Ausklappen.
+- **Strompreis, Abruf:** Fehlen die Preise für morgen, fragt der Proxy nach 20:00 stündlich weiter.
+- **Strompreis, „Einspeisung stoppen“ entfällt:** Der Controller regelt ohnehin auf etwa 0 W Netzbezug.
 - Geschaltet wird weiterhin nichts.
 - Home-Assistant-App 8.3.0.0.
 
@@ -73,20 +66,12 @@ Keine Änderung am CONFIG-Block nötig.
 
 **Ziel:** Der Proxy zeigt den Börsenstrompreis für heute und morgen – nur INFO, es wird nichts geschaltet.
 
-- **Neue Seite `/preise`** (neue Datei `preise.py`, optional wie `zeitplan.py`): Preis jetzt als Börsen- und Endpreis, Balken je Viertelstunde für heute und morgen (günstig, mittel, teuer, negativ), Min, Max, Mittel und Anzahl negativer Viertelstunden. Ein Tipp auf einen Balken zeigt Uhrzeit und Preise. DE/EN/FR, hell und dunkel.
+- **Neue Seite `/preise`** (optionale Datei `preise.py`): Börsen- und Endpreis je Viertelstunde für heute und morgen. Endpreis = (Börsenpreis + Aufschlag) × (1 + MwSt).
 - **Ab Werk aus:** Solange es aus ist, geht keine Anfrage ins Internet.
-- **Quelle:** Day-Ahead-Preise von Energy-Charts (Fraunhofer ISE), ohne Anmeldung, Daten Bundesnetzagentur | SMARD.de unter CC BY 4.0. Wählbar sind die Gebotszonen mit dieser Lizenz: DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2, SE4.
-- **Abruf:** heute und morgen in einer Anfrage. Preise für morgen ab 13:30 alle 15 min bis 20:00. Fehler: neuer Versuch nach 15 min, bei HTTP 429 nach der Wartezeit des Servers. Im Protokoll steht ein Fehler nur einmal, dazu je Tag eine Zeile mit Min, Max und negativen Viertelstunden, z. B. `[preise] Preise fuer 17.12. geladen: min -5.0 ct (13:00), max 14.8 ct (17:45), 11 negative Viertelstunden`.
-- **Prüfung:** jede Viertelstunde des Tages vorhanden (92, 96 oder 100 bei Zeitumstellung), Preise zwischen −500 und 4000 €/MWh. Unvollständige Tage werden nicht übernommen.
-- **Endpreis:** (Börsenpreis + Aufschlag) × (1 + MwSt). Ohne Aufschlag nur Börsenpreis.
-- **Entscheidungen, nur INFO:** Einstellungen für ein späteres Steuern nach Preis (Akku, Laden aus dem Netz, Wirkungsgrad und Verschleiß, Akku für teure Stunden aufheben, negative Preise). Sie werden gespeichert, die Seite rechnet daraus nur eine Vorschau (Farbstreifen unter jedem Tag, Zeiten, „Laden lohnt“ oder nicht). Zeitplan und Geräte bleiben unberührt.
-- **Hilfe je Einstellung:** Ein „?“ neben jedem Feld und Schalter erklärt, was die Einstellung bewirkt, z. B. was ein höherer oder niedrigerer Wert ändert. Mit der Maus, durch Antippen oder per Tastatur, DE/EN/FR.
-- **Dashboard:** Eintrag „Strompreis“ im Menü „Ansicht“, wenn der Proxy `preise.py` hat.
-- **Technische Details:** Unter dem gemeldeten `outputHomePower` steht die gerechnete Hausabgabe, z. B. 415 W und darunter „gerechnet“ 0 W. So fällt ein im Gerät hängender Wert auf ([#186](https://github.com/surfer1264/Zendure-Stuff/issues/186)).
-- Neue Adressen `/preise`, `/prices` (GET) und `/prices/config` (GET über `/prices`, POST). Dateien neben dem Proxy: `zendure_preise_config.json`, `zendure_prices.json`.
-- **Zeitplan: Zeitleiste nur bei „Fenster“ feststehend ([#188](https://github.com/surfer1264/Zendure-Stuff/issues/188)):** Sie bleibt beim Blättern nur noch oben stehen, solange der Block „Fenster“ offen ist. Sonst blättert sie mit, und auf kleinen Bildschirmen ist mehr Platz.
-- **Überschriften in der gewählten Sprache ([#188](https://github.com/surfer1264/Zendure-Stuff/issues/188)):** Zeitplan, Strompreis und Diagnose, auch im Titel des Browser-Tabs. Bisher stand dort immer das deutsche Wort.
-- Tests: neues `test_preise.py` (Abruf, Prüfung, Zeitumstellung, Fehler, Zonenwechsel, Neustart, Seite DE/EN/FR).
+- **Quelle:** Day-Ahead-Preise von Energy-Charts (Fraunhofer ISE), ohne Anmeldung, Daten Bundesnetzagentur | SMARD.de unter CC BY 4.0. Preise für morgen ab 13:30.
+- **Entscheidungen als Vorschau:** Einstellungen für ein späteres Steuern nach Preis werden gespeichert, die Seite zeigt nur, wann sie laden, entladen oder warten würde.
+- **Technische Details:** Unter `outputHomePower` steht die gerechnete Hausabgabe, so fällt ein hängender Wert auf ([#186](https://github.com/surfer1264/Zendure-Stuff/issues/186)).
+- **Zeitplan:** Die Zeitleiste steht nur noch fest, solange der Block „Fenster“ offen ist. Überschriften in der gewählten Sprache ([#188](https://github.com/surfer1264/Zendure-Stuff/issues/188)).
 - Home-Assistant-App 8.2.0.0.
 
 Keine Änderung am CONFIG-Block nötig.
@@ -95,18 +80,11 @@ Keine Änderung am CONFIG-Block nötig.
 
 **Ziel:** Die Seite `/zeitplan` ist kürzer und übersichtlicher.
 
-- **Eine Zeitleiste für alle Geräte:** Sie bleibt beim Blättern oben stehen und zeigt Änderungen an den Fenstern sofort, auch vor dem Speichern. Bleibt darunter zu wenig Platz (Handy quer, sehr große Schrift), blättert sie mit.
-- **Montag bis Sonntag wählbar:** Ein Tipp auf den Tag zeigt, was an diesem Tag geplant ist. Unter der Zeitleiste stehen die Zeiten als Text, das ersetzt die Farblegende.
-- **Schalter „folgt Plan“** je Gerät direkt darunter, mit dem aktuellen Zustand.
-- **Klappblöcke:** Fenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf und „So arbeitet der Plan“ sind eingeklappt und zeigen einen Kurzstand, z. B. „3 Fenster mit festen Uhrzeiten, außerhalb gesperrt“. Es ist höchstens einer offen. Ist beim Speichern eine Eingabe falsch, klappt der passende Block auf.
-- **Hilfe eingeklappt:** Die Erklärtexte stehen unter „Hilfe“ im jeweiligen Block.
-- **Monatsbalken für die minSoc-Reserve:** zwölf Balken über den Eingabefeldern. Ein Tipp auf einen Balken führt zum Feld.
-- **Rückfrage beim Wechsel** zwischen festen Uhrzeiten und Sonnenzeit als eigener Dialog. Er nennt, wie viele Fenster gelöscht werden.
-- **Einheitliche Eingaben:** In Auto-Kalibrierung und Kälte-Weckruf steht die Beschriftung links und die Eingabe rechts.
-- Beim Abgleich alle 30 s verliert ein offener Fenster-Editor den Cursor nicht mehr.
-- **Kälte-Weckruf nicht mehr experimentell:** Er hat sich in der Praxis bewährt. Der Hinweis entfällt auf der Seite und in der Anleitung.
-- Am Schalten nach Plan und am gespeicherten Plan ändert sich nichts, bestehende Pläne laufen unverändert weiter.
-- Tests: neues `test_seite.py` prüft die Seite auf fehlende Texte (DE/EN/FR) und Elemente.
+- **Eine Zeitleiste für alle Geräte**, Montag bis Sonntag wählbar. Änderungen erscheinen sofort, auch vor dem Speichern.
+- **Klappblöcke:** Fenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf und Hilfe sind eingeklappt und zeigen einen Kurzstand.
+- **Monatsbalken** für die minSoc-Reserve.
+- **Kälte-Weckruf nicht mehr experimentell:** Er hat sich in der Praxis bewährt.
+- Am Schalten nach Plan ändert sich nichts, bestehende Pläne laufen unverändert weiter.
 - Home-Assistant-App 8.1.0.0.
 
 Keine Änderung am CONFIG-Block nötig.
