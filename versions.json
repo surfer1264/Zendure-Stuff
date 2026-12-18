@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-18T18:08:44Z",
+  "generated": "2026-12-18T21:48:26Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -453,13 +453,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "8.6.1",
+      "version": "8.7.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/26c18fc4c58b77525a814241d029eacfc67aba94/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/5c0e2d94e7dc99bb48a90336806abebd8c58f811/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Keine Entscheidung ohne Gerätedaten:** Gleich nach dem Start rechnete der Probelauf mit Ersatzwerten (10 % Reserve) und meldete kurz „entladen“, bis die echten Daten da waren. Jetzt gilt bis dahin normal („Gerätedaten fehlen noch“), und der Proxy holt sie bei aktivem Probelauf selbst beim Shelly (`config_api`, sofort und dann höchstens alle 30 min, wenn Dashboard oder Zeitplan sie nicht ohnehin liefern).",
-        "**Gründe mit Zahlen:** Entladen und Warten nennen, für wie viele der teuersten Viertelstunden die Akkuladung reicht, bis wann und was die günstigste davon kostet. Bei Gleichstand steht da, dass die früheren gewählt sind.",
-        "**Zeitplan-Satz klarer:** statt „Zeitplan: aus. Der Preis würde gelten.“ jetzt „Kein Zeitplan aktiv. Sobald „Schalten“ wirkt, würde diese Preisentscheidung umgesetzt.“, bei laufendem Fenster „… hat Vorrang, die Preisentscheidung würde nicht umgesetzt“."
+        "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel.",
+        "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
+        "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Billiger Strom am Abend zählt dann auch für den teuren Morgen. Die echte Ladung gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -468,6 +468,15 @@
       },
       "history": [
         {
+          "version": "8.6.1",
+          "changes": [
+            "**Keine Entscheidung ohne Gerätedaten:** Gleich nach dem Start rechnete der Probelauf mit Ersatzwerten (10 % Reserve) und meldete kurz „entladen“, bis die echten Daten da waren. Jetzt gilt bis dahin normal („Gerätedaten fehlen noch“), und der Proxy holt sie bei aktivem Probelauf selbst beim Shelly (`config_api`, sofort und dann höchstens alle 30 min, wenn Dashboard oder Zeitplan sie nicht ohnehin liefern).",
+            "**Gründe mit Zahlen:** Entladen und Warten nennen, für wie viele der teuersten Viertelstunden die Akkuladung reicht, bis wann und was die günstigste davon kostet. Bei Gleichstand steht da, dass die früheren gewählt sind.",
+            "**Zeitplan-Satz klarer:** statt „Zeitplan: aus. Der Preis würde gelten.“ jetzt „Kein Zeitplan aktiv. Sobald „Schalten“ wirkt, würde diese Preisentscheidung umgesetzt.“, bei laufendem Fenster „… hat Vorrang, die Preisentscheidung würde nicht umgesetzt“."
+          ],
+          "notice": null
+        },
+        {
           "version": "8.6.0",
           "changes": [
             "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er in der laufenden Viertelstunde tun würde: laden, entladen, warten oder normal. Die Strompreis-Seite zeigt das mit Grund unter „Probelauf“, z. B. „Endpreis 20,2 ct liegt bei höchstens 25,0 ct“.",
@@ -545,15 +554,6 @@
             "**Leistung wie in der Kachel:** Die Gerätezeile der Diagnose rechnet jetzt Hausabgabe minus Netzbezug, unabhängig von `acMode`. Bisher zählte sie die Hausabgabe nur bei `acMode` 2. Ein Gerät, das bei `acMode` 1 ins Haus abgab, stand deshalb mit 0 W in der Diagnose und mit dem richtigen Wert in der Kachel.",
             "**Einzelwerte in der Gerätezeile:** Hausabgabe, Netzbezug, Solar, Akku (lädt/entlädt) und, falls nicht 0, Offgrid, z. B. „Leistung 387 W (ins Haus 387, vom Netz 0, Solar 851, Akku laedt 464)“. So fällt auf, wenn die Werte eines Geräts nicht zusammenpassen.",
             "Am Dashboard, am Zeitplan und an der Regelung ändert sich nichts."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.0.1",
-          "changes": [
-            "**Versatz als Auswahl:** Der Versatz zu Sonnenaufgang/-untergang wird aus einer Liste von −60 bis +60 min in 5-min-Schritten gewählt. Das bisherige Zahlenfeld hatte in der HA-App und auf dem Handy keine Pfeile und nahm beim Tippen auch Werte außerhalb von ±60 an (abgelehnt wurden sie erst beim Übernehmen). Ein gespeicherter Versatz außerhalb des 5-min-Rasters bleibt in der Liste wählbar.",
-            "**Felder bündig:** Von und Bis stehen auf gleicher Höhe, Auswahl, Versatz und Uhrzeitfeld sind gleich breit und gleich hoch. Das Uhrzeitfeld ragt in der HA-App nicht mehr über den rechten Rand.",
-            "An der Logik ändert sich nichts."
           ],
           "notice": null
         }
@@ -561,18 +561,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "8.6.1",
+      "version": "8.7.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/26c18fc4c58b77525a814241d029eacfc67aba94/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/5c0e2d94e7dc99bb48a90336806abebd8c58f811/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Keine Entscheidung ohne Gerätedaten:** Gleich nach dem Start rechnete der Probelauf mit Ersatzwerten (10 % Reserve) und meldete kurz „entladen“, bis die echten Daten da waren. Jetzt gilt bis dahin normal („Gerätedaten fehlen noch“), und der Proxy holt sie bei aktivem Probelauf selbst beim Shelly (`config_api`, sofort und dann höchstens alle 30 min, wenn Dashboard oder Zeitplan sie nicht ohnehin liefern).",
-        "**Gründe mit Zahlen:** Entladen und Warten nennen, für wie viele der teuersten Viertelstunden die Akkuladung reicht, bis wann und was die günstigste davon kostet. Bei Gleichstand steht da, dass die früheren gewählt sind.",
-        "**Zeitplan-Satz klarer:** statt „Zeitplan: aus. Der Preis würde gelten.“ jetzt „Kein Zeitplan aktiv. Sobald „Schalten“ wirkt, würde diese Preisentscheidung umgesetzt.“, bei laufendem Fenster „… hat Vorrang, die Preisentscheidung würde nicht umgesetzt“."
+        "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel.",
+        "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
+        "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Billiger Strom am Abend zählt dann auch für den teuren Morgen. Die echte Ladung gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "8.6.1",
+          "changes": [
+            "**Keine Entscheidung ohne Gerätedaten:** Gleich nach dem Start rechnete der Probelauf mit Ersatzwerten (10 % Reserve) und meldete kurz „entladen“, bis die echten Daten da waren. Jetzt gilt bis dahin normal („Gerätedaten fehlen noch“), und der Proxy holt sie bei aktivem Probelauf selbst beim Shelly (`config_api`, sofort und dann höchstens alle 30 min, wenn Dashboard oder Zeitplan sie nicht ohnehin liefern).",
+            "**Gründe mit Zahlen:** Entladen und Warten nennen, für wie viele der teuersten Viertelstunden die Akkuladung reicht, bis wann und was die günstigste davon kostet. Bei Gleichstand steht da, dass die früheren gewählt sind.",
+            "**Zeitplan-Satz klarer:** statt „Zeitplan: aus. Der Preis würde gelten.“ jetzt „Kein Zeitplan aktiv. Sobald „Schalten“ wirkt, würde diese Preisentscheidung umgesetzt.“, bei laufendem Fenster „… hat Vorrang, die Preisentscheidung würde nicht umgesetzt“."
+          ],
+          "notice": null
+        },
         {
           "version": "8.6.0",
           "changes": [
@@ -651,15 +660,6 @@
             "**Leistung wie in der Kachel:** Die Gerätezeile der Diagnose rechnet jetzt Hausabgabe minus Netzbezug, unabhängig von `acMode`. Bisher zählte sie die Hausabgabe nur bei `acMode` 2. Ein Gerät, das bei `acMode` 1 ins Haus abgab, stand deshalb mit 0 W in der Diagnose und mit dem richtigen Wert in der Kachel.",
             "**Einzelwerte in der Gerätezeile:** Hausabgabe, Netzbezug, Solar, Akku (lädt/entlädt) und, falls nicht 0, Offgrid, z. B. „Leistung 387 W (ins Haus 387, vom Netz 0, Solar 851, Akku laedt 464)“. So fällt auf, wenn die Werte eines Geräts nicht zusammenpassen.",
             "Am Dashboard, am Zeitplan und an der Regelung ändert sich nichts."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.0.1",
-          "changes": [
-            "**Versatz als Auswahl:** Der Versatz zu Sonnenaufgang/-untergang wird aus einer Liste von −60 bis +60 min in 5-min-Schritten gewählt. Das bisherige Zahlenfeld hatte in der HA-App und auf dem Handy keine Pfeile und nahm beim Tippen auch Werte außerhalb von ±60 an (abgelehnt wurden sie erst beim Übernehmen). Ein gespeicherter Versatz außerhalb des 5-min-Rasters bleibt in der Liste wählbar.",
-            "**Felder bündig:** Von und Bis stehen auf gleicher Höhe, Auswahl, Versatz und Uhrzeitfeld sind gleich breit und gleich hoch. Das Uhrzeitfeld ragt in der HA-App nicht mehr über den rechten Rand.",
-            "An der Logik ändert sich nichts."
           ],
           "notice": null
         }
