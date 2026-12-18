@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 8.5.0.0
+
+- Strompreis: feste Preisgrenzen fürs Laden und Entladen, leere Felder = Rechnung; „Laden lohnt“ nennt den höchsten sinnvollen Ladepreis; die Rechnung läuft jetzt im Proxy (siehe Changelog Dashboard und Proxy 8.5.0)
+
 ## 8.4.0.0
 
 - Strompreis: Knopf „Entscheidung erklären“ mit Text zum Kopieren (siehe Changelog Dashboard und Proxy 8.4.0)

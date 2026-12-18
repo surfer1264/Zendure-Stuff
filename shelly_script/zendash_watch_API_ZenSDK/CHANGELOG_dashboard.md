@@ -8,6 +8,19 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.5.0
+
+**Ziel:** Zwischenstand auf dem Weg zur Preissteuerung: feste Preisgrenzen und Rechnung sind beide möglich.
+
+- **Feste Preisgrenzen:** „Laden bei höchstens“ (`lade_max_ct`) und „Entladen ab“ (`entlade_min_ct`). Leer = die Rechnung entscheidet. Mit Wert = feste Grenze für jede Viertelstunde, dazwischen wartet der Akku. Bisher grenzten die Felder die Rechnung nur ein, vorhandene Werte ergeben jetzt eine andere Vorschau.
+- **Erklärung umgedreht:** Die Seite nennt den höchsten sinnvollen Ladepreis (Entladepreis × Wirkungsgrad − Verschleiß), auch als Warnung, wenn die beiden Grenzen nicht zusammenpassen.
+- **Rechnung im Proxy:** Die Entscheidung rechnet jetzt der Proxy (`plan_day` in `preise.py`, neu `POST /prices/plan`), die Seite zeigt nur noch an. Grundlage für das spätere Schalten. Ergebnisse unverändert: 20 400 Zufallsfälle Viertelstunde für Viertelstunde gleich, 39 davon als fester Test.
+- Anzeige „-0,0 ct“ wird zu „0,0 ct“.
+- Weiterhin nur INFO, es wird nichts geschaltet.
+- Home-Assistant-App 8.5.0.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 8.4.0
 
 **Ziel:** Nachlesen können, warum die Strompreis-Seite so entscheidet, und das weitergeben können.

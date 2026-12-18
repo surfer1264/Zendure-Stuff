@@ -103,7 +103,7 @@ except ImportError:
 # ts_bridge.py, zeitplan.py und preise.py tragen dieselbe Nummer als VERSION
 # (ab 6.2.2, preise.py ab 8.2.0) - bei jeder neuen Version alle mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "8.4.0"
+APP_VERSION = "8.5.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1131,7 +1131,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path == "/einspeisung":
             self.post_einspeisung()
             return
-        if self.path == "/prices/config":
+        if self.path in ("/prices/config", "/prices/plan"):
             self.post_preise()
             return
         if self.path != "/setup":
@@ -1220,6 +1220,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._json(413, {"ok": False, "error": "zu gross"})
                 return
             data = json.loads(self.rfile.read(length).decode("utf-8"))
+            if self.path == "/prices/plan":        # nur Vorschau, speichert nichts (ab 8.5.0)
+                plans, error = preise.handle_plan(data)
+                self._json(200, {"ok": plans is not None, "plans": plans, "error": error})
+                return
             ok, error = preise.handle_config(data)
             self._json(200, {"ok": ok, "error": error})
         except Exception as e:

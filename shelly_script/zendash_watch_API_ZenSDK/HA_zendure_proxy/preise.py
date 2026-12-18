@@ -23,6 +23,7 @@ Alle Zeiten in der Zeitzone der Gebotszone (MEZ/MESZ, Europe/Berlin).
 """
 import datetime
 import json
+import math
 import os
 import threading
 import time
@@ -35,7 +36,7 @@ try:
 except Exception:                      # ohne tzdata (z. B. Windows ohne Paket): Rechnerzeit
     TZ = None
 
-VERSION = "8.4.0"
+VERSION = "8.5.0"
 
 CONFIG_FILE = "zendure_preise_config.json"
 CACHE_FILE = "zendure_prices.json"
@@ -75,11 +76,11 @@ PLAN_FIELDS = [
     ("netz_laden", "b", None, None, False),   # aus dem Netz laden, wenn es sich lohnt
     ("ziel_soc", "n", 20, 100, 90),           # bis dahin laden
     ("lade_w", "o", 100, 20000, None),        # Ladeleistung aus dem Netz, leer = Summe der Geraete
-    ("lade_max_ct", "o", -50, 100, None),     # hoechstens zu diesem Endpreis laden
+    ("lade_max_ct", "o", -50, 100, None),     # feste Grenze: laden, wenn Endpreis <= Wert (leer = Rechnung)
     ("wirkungsgrad", "n", 50, 100, 85),       # Laden + Entladen zusammen, %
     ("verschleiss_ct", "n", 0, 30, 3.0),      # Akkuverschleiss je kWh
     ("sparen", "b", None, None, False),       # Akku fuer teure Stunden aufheben
-    ("entlade_min_ct", "o", -50, 100, None),  # erst ab diesem Endpreis entladen
+    ("entlade_min_ct", "o", -50, 100, None),  # feste Grenze: entladen, wenn Endpreis >= Wert (leer = Rechnung)
     ("entlade_w", "n", 50, 4000, 600),        # mittlere Entladeleistung (fuer die Rechnung)
 ]
 PLAN_DEFAULT = {k: d for k, _a, _lo, _hi, d in PLAN_FIELDS}
@@ -204,6 +205,131 @@ def endpreis(boerse_ct, cfg=None):
     if a is None or boerse_ct is None:
         return None
     return round((boerse_ct + a) * (1 + cfg.get("mwst", 0) / 100.0), 2)
+
+
+# ---------------------------------------------------------------
+# Entscheidung je Tag (ab 8.5.0 hier statt im Browser, nur INFO)
+# ---------------------------------------------------------------
+# Rechnet Zahl fuer Zahl wie die bisherige Browser-Rechnung; der Test
+# zeitplan_tests/test_preise_plan.py prueft das an festen Faellen. Deshalb:
+# der Reihe nach addieren (sum() rechnet ab Python 3.12 genauer) und
+# Math.round/Math.ceil nachbilden (round() rundet 2,5 auf 2).
+def _avg(a):
+    if not a:
+        return None
+    s = 0
+    for x in a:
+        s += x
+    return s / len(a)
+
+
+def _jround(x):
+    return math.floor(x + 0.5)
+
+
+def _ranges(cls, c):
+    r, st = [], -1
+    for i in range(len(cls) + 1):
+        if i < len(cls) and cls[i] == c:
+            if st < 0:
+                st = i
+        elif st >= 0:
+            r.append([st, i])
+            st = -1
+    return r
+
+
+def geraete(plan, devices):
+    """Ladeleistung und Hub aus den Geraeten (config_api); ohne Daten 1200 W und 10 % Reserve.
+    Die Kapazitaet je Geraet ist nicht bekannt, deshalb zaehlt der mittlere Hub."""
+    d = [x for x in (devices or []) if x.get("maxInputPower", 0) > 0]
+    s = 0
+    for x in d:
+        s += x["maxInputPower"]
+    lw = plan.get("lade_w")
+    w = (s or 1200) if lw is None else (min(lw, s) if s else lw)
+    z = plan["ziel_soc"]
+    hub = _avg([max(0, min(z, x["maxSoc"]) - x["minSoc"]) for x in d]) if d else max(0, z - 10)
+    return {"w": w, "sum": s, "hub": hub, "n": len(d)}
+
+
+def plan_day(boerse, plan, aufschlag_ct, mwst, devices):
+    """Was der Akku an einem Tag nach Preis tun wuerde.
+    boerse: Boersenpreise des Tages in ct/kWh je Viertelstunde (wie GET /prices).
+    Gibt None zurueck (aus, keine Preise, kein Aufschlag) oder ein dict mit
+    cls (je Viertelstunde c laden, d entladen, h warten, '' nichts) und den
+    Zwischenwerten fuer Anzeige und Erklaerung."""
+    n = len(boerse)
+    if not plan.get("aktiv") or not n or aufschlag_ct is None:
+        return None
+    f = 1 + (mwst or 0) / 100
+    e = [(b + aufschlag_ct) * f for b in boerse]
+    neg = [b < 0 for b in boerse]
+    cls = [""] * n
+    eta = plan["wirkungsgrad"] / 100
+    G = geraete(plan, devices)
+    e_in = plan["kap_kwh"] * G["hub"] / 100
+    nC = min(n, max(1, math.ceil(e_in / (G["w"] / 1000) * 4)))
+    best, best_avg = 0, float("inf")
+    for i in range(n - nC + 1):
+        a = _avg(e[i:i + nC])
+        if a < best_avg:
+            best_avg, best = a, i
+    nD = max(1, math.ceil(e_in * eta / (plan["entlade_w"] / 1000) * 4))
+    after = sorted((j for j in range(best + nC, n) if not neg[j]), key=lambda k: -e[k])
+    d_avg = _avg([e[k] for k in after[:nD]])
+    # Der Abendpreis ist gegeben, entschieden wird uebers Laden:
+    # hoechster sinnvoller Ladepreis = Entladepreis x Wirkungsgrad - Verschleiss
+    max_lade = None if d_avg is None else d_avg * eta - plan["verschleiss_ct"]
+    worth = max_lade is not None and best_avg < max_lade
+    # Feste Grenzen: Feld leer = die Rechnung entscheidet, mit Wert gilt die
+    # Grenze fuer jede einzelne Viertelstunde
+    gL, gE = plan.get("lade_max_ct"), plan.get("entlade_min_ct")
+    nG, verdict = 0, None
+    if plan.get("netz_laden"):
+        if not e_in:
+            verdict = "vLeer"
+        elif gL is not None:
+            for g in range(n):
+                if e[g] <= gL:
+                    cls[g] = "c"
+                    nG += 1
+            verdict = "vGr" if nG else "vGr0"
+        elif worth:
+            verdict = "vOk"
+            for k in range(best, best + nC):
+                cls[k] = "c"
+        else:
+            verdict = "vNoD" if d_avg is None else "vNo"
+    else:
+        verdict = "vOffD" if d_avg is None else "vOff"
+    n_half = max(1, _jround(nD / 2))
+    if plan.get("sparen"):
+        def ok(r):
+            return not cls[r] and not neg[r]
+
+        def top(a, b, cnt):
+            for x in sorted((r for r in range(a, b) if ok(r)), key=lambda k: -e[k])[:cnt]:
+                cls[x] = "d"
+        cr = _ranges(cls, "c")
+        if gE is not None:
+            for r in range(n):
+                if ok(r) and e[r] >= gE:
+                    cls[r] = "d"
+        elif not cr:
+            top(0, n, n_half)
+        else:                              # vor dem ersten Laden halb voll, nach jedem Laden voll
+            top(0, cr[0][0], n_half)
+            for i, q in enumerate(cr):
+                top(q[1], cr[i + 1][0] if i + 1 < len(cr) else n, nD)
+        for w in range(n):
+            if not cls[w]:
+                cls[w] = "h"
+    warn = (bool(plan.get("netz_laden")) and bool(e_in) and gL is not None and gE is not None
+            and gE * eta - plan["verschleiss_ct"] < gL)
+    return {"cls": cls, "verdict": verdict, "warn": warn, "eIn": e_in, "nC": nC, "best": best, "bestAvg": best_avg,
+            "nD": nD, "nHalf": n_half, "nAfter": min(nD, len(after)), "dAvg": d_avg, "maxLade": max_lade,
+            "worth": worth, "nG": nG, "eta": eta, "w": G["w"], "sum": G["sum"], "hub": G["hub"]}
 
 
 def _read_json(name):
@@ -559,6 +685,33 @@ def start(data_dir, say=print, get=None):
 
 
 # ---------------------------------------------------------------
+# Vorschau je Tag: gespeicherte Werte (GET /prices) oder Formular (POST /prices/plan)
+# ---------------------------------------------------------------
+def _plans(plan, aufschlag_ct, mwst, now=None):
+    now = now or _now()
+    days = [now.date() + datetime.timedelta(days=k) for k in (0, 1)]
+    with _lock:
+        devices = _dev["list"]
+        prices = [[p for _t, p in _ct_list(d)] for d in days]
+    return {d.isoformat(): plan_day(b, plan, aufschlag_ct, mwst, devices) for d, b in zip(days, prices)}
+
+
+def handle_plan(data):
+    """POST /prices/plan: rechnet die Vorschau mit noch nicht gespeicherten Werten.
+    Gibt (plans, fehler) zurueck. Speichert nichts."""
+    if not isinstance(data, dict):
+        return None, "Daten ungueltig"
+    plan, err = validate_plan(data.get("plan"))
+    if plan is None:
+        return None, err
+    cfg, err = validate_config({"enabled": False, "bzn": CFG["bzn"], "aufschlag_ct": data.get("aufschlag_ct"),
+                                "mwst": data.get("mwst") or 0, "plan": plan})
+    if cfg is None:
+        return None, err
+    return _plans(plan, cfg["aufschlag_ct"], cfg["mwst"]), None
+
+
+# ---------------------------------------------------------------
 # GET /prices
 # ---------------------------------------------------------------
 def _ct_list(d):
@@ -592,7 +745,7 @@ def state(now=None):
                 break
         nt = _rt["next_try"]
         wait = max(0, int(nt - time.monotonic())) if nt else 0
-        return {
+        res = {
             "version": VERSION,
             "enabled": CFG["enabled"], "bzn": CFG["bzn"], "zones": ZONES,
             "aufschlag_ct": CFG["aufschlag_ct"], "mwst": CFG["mwst"], "plan": dict(CFG["plan"]),
@@ -608,6 +761,8 @@ def state(now=None):
             "try_from": "13:30",
             "error": _rt["error"],
         }
+    res["plans"] = _plans(res["plan"], res["aufschlag_ct"], res["mwst"], now)
+    return res
 
 
 # ---------------------------------------------------------------
@@ -930,45 +1085,45 @@ _PAGE = r"""<!DOCTYPE html>
       dgBtn:'Entscheidung erklären', dgZu:'Erklärung schließen', dgHint:'Erklärt Schritt für Schritt, wie die Lade- und Entladefenster entstehen. Der Text enthält keine Adressen und keine Gerätenamen, du kannst ihn z. B. in ein GitHub-Issue einfügen.',
       dgCopy:'Kopieren', dgCopied:'Kopiert', dgSel:'Text ist markiert, bitte von Hand kopieren',
       x0:'Strompreis-Diagnose, Proxy {v}, {s}', x1:'Nur Vorschau, es wird nichts geschaltet.', xDirty:'Achtung: enthält noch nicht gespeicherte Änderungen.',
-      xOn:'an', xOff:'aus', xNone:'keine Grenze', xQs:'Summe der Geräte', xQl:'von dir begrenzt', xQn:'Annahme, keine Gerätedaten',
+      xOn:'an', xOff:'aus', xNone:'leer, die Rechnung entscheidet', xQs:'Summe der Geräte', xQl:'von dir begrenzt', xQn:'Annahme, keine Gerätedaten',
       xTar:'Zone {z}, Aufschlag {a}, MwSt {m} %. Preise von {q}, Stand {s}', xSw:'{PA}: {a}. {NL}: {b}. {SP}: {c}',
       xLad:'{LB}: {z} %. Ladeleistung: {w} W ({q}). {LM}: {x}', xEff:'Kapazität {k} kWh, Wirkungsgrad {e} %, Verschleiß {w} ct',
       xEnt:'{EM}: {x}. Mittlere Entladeleistung: {w} W', xDev:'Gerät {n}: lädt mit bis zu {w} W, Reserve {a} %, Ladegrenze {b} %', xNoDev:'Keine Gerätedaten, gerechnet wird mit 10 % Reserve',
       xAkt:'„{PA}“ ist aus. Deshalb gibt es keine Lade- und Entladefenster.', xNoAuf:'Der Aufschlag fehlt. Ohne Endpreis lässt sich nicht rechnen, ob sich Laden lohnt.',
       xPr:'Endpreise: {a} bis {b} ct, Mittel {m} ct. Negative Viertelstunden (Börse): {n}',
       xL1:'Menge: {k} kWh × {h} % = {e} kWh (von der Reserve bis „{LB}“, Mittel der Geräte)', xL2:'Dauer: {e} kWh mit {w} W = {n} Viertelstunden',
-      xL3:'Billigster zusammenhängender Zeitraum dieser Länge: {f}–{t}, im Schnitt {c} ct', xL4:'Danach kosten die {n} teuersten Viertelstunden im Schnitt {d} ct', xL4n:'Danach kommen an diesem Tag keine nutzbaren Viertelstunden mehr',
-      xL5j:'Nach Verlusten und Verschleiß bleiben davon {r} ct ({d} × {e} % − {w}). Das ist mehr als {c} ct: Laden lohnt sich', xL5n:'Nach Verlusten und Verschleiß bleiben davon {r} ct ({d} × {e} % − {w}). Das ist nicht mehr als {c} ct: Laden lohnt sich nicht',
-      xL6j:'Deine Preisgrenze von {x} ct ist eingehalten', xL6n:'Deine Preisgrenze von {x} ct ist überschritten',
-      xRj:'Ergebnis: Laden von {f} bis {t}', xRn:'Ergebnis: kein Laden aus dem Netz. Grund: {g}', xGl:'„{LB}“ liegt nicht über der Reserve', xGm:'Der Zeitraum ist teurer als deine Preisgrenze', xGn:'Es lohnt sich nicht, nötig wären beim Entladen mehr als {m} ct', xGo:'„{NL}“ ist aus',
+      xL3:'Billigster zusammenhängender Zeitraum dieser Länge: {f}–{t}, im Schnitt {c} ct', xL7:'Feste Grenze „{LM}“ {x} ct: geladen wird in jeder Viertelstunde, die höchstens so viel kostet ({n} Viertelstunden), solange der Akku Platz hat. Die Rechnung oben entscheidet nicht mit', xRg:'Ergebnis: Laden {r}', xGg:'Keine Viertelstunde kostet höchstens {x} ct', xL4:'Danach kosten die {n} teuersten Viertelstunden im Schnitt {d} ct', xL4n:'Danach kommen an diesem Tag keine nutzbaren Viertelstunden mehr',
+      xL5j:'Laden lohnt also bis höchstens {r} ct ({d} × {e} % − {w}). Der Zeitraum kostet {c} ct: Laden lohnt sich', xL5n:'Laden lohnt also bis höchstens {r} ct ({d} × {e} % − {w}). Der Zeitraum kostet {c} ct: Laden lohnt sich nicht',
+      
+      xRj:'Ergebnis: Laden von {f} bis {t}', xRn:'Ergebnis: kein Laden aus dem Netz. Grund: {g}', xGl:'„{LB}“ liegt nicht über der Reserve', xGn:'Es lohnt sich nicht, Laden lohnt nur bis höchstens {m} ct', xGo:'„{NL}“ ist aus',
       xE1:'Menge: {e} kWh × {y} % Wirkungsgrad = {k} kWh. Bei {w} W reicht das für {n} Viertelstunden', xE2:'Vor dem Laden gilt der Akku als halb voll: höchstens {n} Viertelstunden', xE2b:'Ohne Laden aus dem Netz gilt der Akku als halb voll: höchstens {n} Viertelstunden am ganzen Tag', xE3:'Nach dem Laden reicht die geladene Menge für höchstens {n} Viertelstunden',
-      xE4:'Gewählt werden immer die teuersten, Viertelstunden mit negativem Börsenpreis nie', xE5:'„{EM}“ {x} ct schließt {n} Viertelstunden des Tages aus',
+      xE4:'Gewählt werden immer die teuersten, Viertelstunden mit negativem Börsenpreis nie', xE6:'Feste Grenze „{EM}“ {x} ct: entladen wird in jeder Viertelstunde, die mindestens so viel kostet, bis die Reserve (minSoc) erreicht ist. Viertelstunden mit negativem Börsenpreis nie', 
       xEj:'Ergebnis: Entladen {r}. Die billigste gewählte Viertelstunde kostet {p} ct', xEn:'Ergebnis: Keine Viertelstunde passt, der Akku wartet', xEo:'„{SP}“ ist aus. Der Akku entlädt wie gewohnt, sobald das Haus Strom braucht',
       xW:'Warten: {h} h. In dieser Zeit kommt der Strom aus dem Netz', xG:'Nicht berücksichtigt', xG1:'Echter Ladestand, Solarstrom, Zeitplan und Schutzfunktionen', xG2:'Gerechnet wird immer der ganze Tag ab 00:00, auch wenn ein Teil schon vorbei ist',
       needAuf:'Entscheidungen brauchen den Endpreis: unter „Einstellungen“ einen Aufschlag eintragen. Sonst lohnt sich auf dem Papier fast alles.',
       hAkku:'Akku', kap:'Nutzbare Kapazität (alle Geräte zusammen)',
       gerS:'Reserve und Ladegrenze kommen aus den Geräten: {d}.', gerSNo:'Noch keine Gerätedaten. Gerechnet wird mit 10 % Reserve.',
       gerW:'Ladeleistung leer = Summe der Geräte, {w} W ({d}). Ein Wert begrenzt die Summe.', gerWNo:'Ladeleistung leer = Summe der Geräte. Noch keine Gerätedaten, gerechnet wird mit 1200 W.',
-      kurz:'Zone {z} · Aufschlag {a} · Akku {k} kWh', kurzAus:'Strompreis aus', vLeer:'Nichts zu laden: „Laden bis“ {z} liegt nicht über der Reserve der Geräte.',
-      hLaden:'Laden aus dem Netz', nlLbl:'Aus dem Netz laden, wenn es sich lohnt', nlHint:'Lädt in den billigsten Stunden des Tages, aber nur, wenn der Preisunterschied zum Abend Verluste und Verschleiß deckt.',
-      ziel:'Laden bis', ladeW:'Ladeleistung', ladeMax:'Höchstens laden bis (Endpreis)', ladeMaxHint:'Leer = keine Preisgrenze, geladen wird, bis „Laden bis“ oder die Ladegrenze (maxSoc) erreicht ist. Mit Wert: Liegt der günstigste Block darüber, wird nicht geladen.',
+      kurz:'Zone {z} · Aufschlag {a} · Akku {k} kWh', kurzAus:'Strompreis aus', vLeer:'Nichts zu laden: „Laden bis“ {z} liegt nicht über der Reserve der Geräte.', vGr:'Feste Grenze: {n} Viertelstunden kosten höchstens {x}, dort wird geladen, solange der Akku Platz hat.', vGr0:'Feste Grenze: Keine Viertelstunde kostet höchstens {x}, es wird nicht geladen.', vWarn:'Achtung: Wenn du ab {e} entlädst, darfst du höchstens für {r} laden ({e} × {y} % − {v}), sonst entstehen Mehrkosten. „Laden bei höchstens“ steht auf {x}.',
+      hLaden:'Laden aus dem Netz', nlLbl:'Aus dem Netz laden, wenn es sich lohnt', nlHint:'Lädt in den billigsten Stunden des Tages, wenn der Preisunterschied zum Abend Verluste und Verschleiß deckt, oder unter deiner festen Preisgrenze.',
+      ziel:'Laden bis', ladeW:'Ladeleistung', ladeMax:'Laden bei höchstens (Endpreis)', ladeMaxHint:'Leer = die Rechnung wählt den günstigsten Zeitraum und lädt nur, wenn es sich lohnt. Mit Wert = feste Grenze: geladen wird in jeder Viertelstunde, die höchstens so viel kostet, bis „Laden bis“ oder die Ladegrenze (maxSoc) erreicht ist.',
       hLohnt:'Lohnt es sich?', eff:'Wirkungsgrad (Laden + Entladen)', wear:'Verschleiß',
-      spanF:'Laden lohnt nur, wenn Entladepreis × {e} % − {w} ct > Ladepreis. Beispiel: bei 25 ct Ladepreis braucht es mindestens {m} ct beim Entladen.',
-      hEntladen:'Entladen', spLbl:'Akku für teure Stunden aufheben', spHint:'Entlädt nur in den teuersten Viertelstunden, sonst wartet der Akku (Netzbezug).',
-      entMin:'Erst entladen ab (Endpreis)', entW:'Mittlere Entladeleistung',
-      entMinHint:'Leer = keine Preisgrenze, es zählen die teuersten Stunden, bis die Reserve (minSoc) erreicht ist.',
+      spanF:'Laden lohnt bis höchstens Entladepreis × {e} % − {w} ct. Beispiel: Kostet der Strom beim Entladen 40 ct, lohnt Laden bis höchstens {m} ct.',
+      hEntladen:'Entladen', spLbl:'Akku für teure Stunden aufheben', spHint:'Entlädt nur in den teuersten Viertelstunden oder ab deiner festen Preisgrenze, sonst wartet der Akku (Netzbezug).',
+      entMin:'Entladen ab (Endpreis)', entW:'Mittlere Entladeleistung',
+      entMinHint:'Leer = die Rechnung wählt die teuersten Viertelstunden, so viele, wie der Akku reicht. Mit Wert = feste Grenze: entladen wird in jeder Viertelstunde, die mindestens so viel kostet, bis die Reserve (minSoc) erreicht ist.',
       entWHint:'Was dein Haus in den teuren Stunden im Schnitt verbraucht. Daraus ergibt sich, wie lange der Akku reicht.',
       eiT:'Hilfe: Wann wird entladen?',
       ei1:'Die Seite nimmt die teuersten Viertelstunden des Tages, so viele, wie der Akku hergibt. Bei der Reserve (minSoc) ist Schluss.',
-      ei2:'„Erst entladen ab“ mit Wert: Viertelstunden unter diesem Endpreis fallen weg, auch wenn der Akku dann nicht leer wird.',
+      ei2:'„Entladen ab“ mit Wert: Statt der Rechnung gilt die feste Grenze. Entladen wird in jeder Viertelstunde, die mindestens so viel kostet, bis die Reserve (minSoc) erreicht ist, sonst wartet der Akku.',
       ei3:'Annahme der Vorschau: Um Mitternacht ist der Akku halb voll. Erst nach dem Laden aus dem Netz zählt die ganze Menge. Solarstrom ist nicht eingerechnet.',
       eiB:'Beispiel mit deinen Werten: Nach dem Laden gibt der Akku etwa {k} kWh ab. Bei {p} W reicht das rund {h} Stunden, also für die {n} teuersten Viertelstunden.',
       hRang:'Hilfe: Was hat Vorrang?', ra1:'Schutz: Reserve, Kältewarnung, Spannungssperre, voller Akku.', ra2:'Deine Zeitplan-Fenster.', ra3:'Entscheidungen nach Preis, nur in den Lücken des Zeitplans.', ra4:'Heute ist alles nur Vorschau, der Zeitplan ist darin noch nicht berücksichtigt. Ohne Preise läuft der normale Zeitplan.',
       lgC:'laden', lgD:'entladen', lgH:'warten',
       plC:'{f}–{t} aus dem Netz laden · Ø {p}', plD:'{f}–{t} entladen · Ø {p}', plH:'Akku wartet {h} h', plD1:'dazu {n} einzelne Viertelstunden entladen',
       plNone:'Keine Aktion nach Preis – Akku läuft wie gewohnt.',
-      vOk:'Laden lohnt: Ø {c} laden, Ø {d} entladen – nötig ab {m}.', vNo:'Laden lohnt nicht: Ø {c} laden, Ø {d} entladen – nötig wären {m}.',
-      vMax:'Günstigster Block Ø {c} liegt über deiner Grenze {x}.', vOff:'Rechnung: Ø {c} laden, Ø {d} entladen – nötig ab {m}.', },
+      vOk:'Laden lohnt: Bei Ø {d} beim Entladen lohnt Laden bis höchstens {x}. Der günstigste Zeitraum kostet Ø {c}.', vNo:'Laden lohnt nicht: Bei Ø {d} beim Entladen lohnt Laden bis höchstens {x}. Der günstigste Zeitraum kostet Ø {c}.',
+      vNoD:'Laden lohnt nicht: Nach dem günstigsten Zeitraum (Ø {c}) bleibt keine Viertelstunde zum Entladen.', vOffD:'Rechnung: Nach dem günstigsten Zeitraum (Ø {c}) bleibt keine Viertelstunde zum Entladen.', xGd:'Nach dem günstigsten Zeitraum bleibt keine Viertelstunde zum Entladen', vOff:'Rechnung: Bei Ø {d} beim Entladen lohnt Laden bis höchstens {x}. Der günstigste Zeitraum kostet Ø {c}.', },
     en: { ttl:'Power |price', infoTag:'info only', sub:'Day-ahead exchange price · info only, switches nothing',
       offTitle:'Electricity price is off', offText:'Switch it on to see the exchange prices for today and tomorrow. While it is off, the proxy queries nothing on the internet.',
       secNow:'Now', boerse:'Exchange price', endpreis:'Final price', noEnd:'Enter a surcharge under “Settings”',
@@ -992,45 +1147,45 @@ _PAGE = r"""<!DOCTYPE html>
       dgBtn:'Explain the decision', dgZu:'Close explanation', dgHint:'Explains step by step how the charging and discharging windows come about. The text contains no addresses and no device names, you can paste it into a GitHub issue, for example.',
       dgCopy:'Copy', dgCopied:'Copied', dgSel:'Text is selected, please copy it by hand',
       x0:'Electricity price diagnostics, proxy {v}, {s}', x1:'Preview only, nothing is switched.', xDirty:'Note: contains changes that are not saved yet.',
-      xOn:'on', xOff:'off', xNone:'no limit', xQs:'sum of the devices', xQl:'limited by you', xQn:'assumption, no device data',
+      xOn:'on', xOff:'off', xNone:'empty, the calculation decides', xQs:'sum of the devices', xQl:'limited by you', xQn:'assumption, no device data',
       xTar:'Zone {z}, surcharge {a}, VAT {m} %. Prices from {q}, as of {s}', xSw:'{PA}: {a}. {NL}: {b}. {SP}: {c}',
       xLad:'{LB}: {z} %. Charging power: {w} W ({q}). {LM}: {x}', xEff:'Capacity {k} kWh, efficiency {e} %, wear {w} ct',
       xEnt:'{EM}: {x}. Average discharge power: {w} W', xDev:'Device {n}: charges with up to {w} W, reserve {a} %, charge limit {b} %', xNoDev:'No device data, calculated with 10 % reserve',
       xAkt:'“{PA}” is off. That is why there are no charging and discharging windows.', xNoAuf:'The surcharge is missing. Without the final price it cannot be calculated whether charging pays off.',
       xPr:'Final prices: {a} to {b} ct, average {m} ct. Negative quarter hours (exchange): {n}',
       xL1:'Amount: {k} kWh × {h} % = {e} kWh (from the reserve to “{LB}”, average of the devices)', xL2:'Duration: {e} kWh at {w} W = {n} quarter hours',
-      xL3:'Cheapest continuous period of this length: {f}–{t}, {c} ct on average', xL4:'After that, the {n} most expensive quarter hours cost {d} ct on average', xL4n:'After that, there are no usable quarter hours left on this day',
-      xL5j:'After losses and wear, {r} ct of that remain ({d} × {e} % − {w}). That is more than {c} ct: charging pays off', xL5n:'After losses and wear, {r} ct of that remain ({d} × {e} % − {w}). That is not more than {c} ct: charging does not pay off',
-      xL6j:'Your price limit of {x} ct is met', xL6n:'Your price limit of {x} ct is exceeded',
-      xRj:'Result: charging from {f} to {t}', xRn:'Result: no charging from the grid. Reason: {g}', xGl:'“{LB}” is not above the reserve', xGm:'The period is more expensive than your price limit', xGn:'It does not pay off, more than {m} ct would be needed when discharging', xGo:'“{NL}” is off',
+      xL3:'Cheapest continuous period of this length: {f}–{t}, {c} ct on average', xL7:'Fixed limit “{LM}” {x} ct: charging in every quarter hour that costs at most this much ({n} quarter hours), as long as the battery has room. The calculation above does not decide', xRg:'Result: charging {r}', xGg:'No quarter hour costs at most {x} ct', xL4:'After that, the {n} most expensive quarter hours cost {d} ct on average', xL4n:'After that, there are no usable quarter hours left on this day',
+      xL5j:'So charging pays up to at most {r} ct ({d} × {e} % − {w}). The period costs {c} ct: charging pays off', xL5n:'So charging pays up to at most {r} ct ({d} × {e} % − {w}). The period costs {c} ct: charging does not pay off',
+      
+      xRj:'Result: charging from {f} to {t}', xRn:'Result: no charging from the grid. Reason: {g}', xGl:'“{LB}” is not above the reserve', xGn:'It does not pay off, charging only pays up to at most {m} ct', xGo:'“{NL}” is off',
       xE1:'Amount: {e} kWh × {y} % efficiency = {k} kWh. At {w} W this is enough for {n} quarter hours', xE2:'Before charging, the battery counts as half full: at most {n} quarter hours', xE2b:'Without charging from the grid, the battery counts as half full: at most {n} quarter hours on the whole day', xE3:'After charging, the charged amount is enough for at most {n} quarter hours',
-      xE4:'The most expensive ones are always chosen, quarter hours with a negative exchange price never', xE5:'“{EM}” {x} ct rules out {n} quarter hours of the day',
+      xE4:'The most expensive ones are always chosen, quarter hours with a negative exchange price never', xE6:'Fixed limit “{EM}” {x} ct: discharging in every quarter hour that costs at least this much, until the reserve (minSoc) is reached. Quarter hours with a negative exchange price never', 
       xEj:'Result: discharging {r}. The cheapest chosen quarter hour costs {p} ct', xEn:'Result: no quarter hour fits, the battery waits', xEo:'“{SP}” is off. The battery discharges as usual whenever the house needs power',
       xW:'Waiting: {h} h. During this time the power comes from the grid', xG:'Not taken into account', xG1:'Actual charge level, solar power, schedule and protection functions', xG2:'The whole day from 00:00 is always calculated, even if part of it has already passed',
       needAuf:'Decisions need the final price: enter a surcharge under “Settings”. Otherwise almost everything pays off on paper.',
       hAkku:'Battery', kap:'Usable capacity (all devices together)',
       gerS:'Reserve and charge limit come from the devices: {d}.', gerSNo:'No device data yet. Calculated with 10 % reserve.',
       gerW:'Charging power empty = sum of the devices, {w} W ({d}). A value limits the sum.', gerWNo:'Charging power empty = sum of the devices. No device data yet, calculated with 1200 W.',
-      kurz:'Zone {z} · surcharge {a} · battery {k} kWh', kurzAus:'Electricity price off', vLeer:'Nothing to charge: “Charge to” {z} is not above the reserve of the devices.',
-      hLaden:'Charging from the grid', nlLbl:'Charge from the grid when it pays off', nlHint:'Charges in the cheapest hours of the day, but only if the price difference to the evening covers losses and wear.',
-      ziel:'Charge to', ladeW:'Charging power', ladeMax:'Charge only up to (final price)', ladeMaxHint:'Empty = no price limit, charging runs until “Charge to” or the charge limit (maxSoc) is reached. With a value: if the cheapest block is above it, no charging.',
+      kurz:'Zone {z} · surcharge {a} · battery {k} kWh', kurzAus:'Electricity price off', vLeer:'Nothing to charge: “Charge to” {z} is not above the reserve of the devices.', vGr:'Fixed limit: {n} quarter hours cost at most {x}, charging there as long as the battery has room.', vGr0:'Fixed limit: no quarter hour costs at most {x}, no charging.', vWarn:'Note: if you discharge from {e}, you may charge for at most {r} ({e} × {y} % − {v}), otherwise it costs extra. “Charge at or below” is set to {x}.',
+      hLaden:'Charging from the grid', nlLbl:'Charge from the grid when it pays off', nlHint:'Charges in the cheapest hours of the day if the price difference to the evening covers losses and wear, or below your fixed price limit.',
+      ziel:'Charge to', ladeW:'Charging power', ladeMax:'Charge at or below (final price)', ladeMaxHint:'Empty = the calculation picks the cheapest period and only charges if it pays off. With a value = fixed limit: charging in every quarter hour that costs at most this much, until “Charge to” or the charge limit (maxSoc) is reached.',
       hLohnt:'Does it pay off?', eff:'Efficiency (charge + discharge)', wear:'Wear',
-      spanF:'Charging only pays if discharge price × {e} % − {w} ct > charge price. Example: at 25 ct charge price you need at least {m} ct when discharging.',
-      hEntladen:'Discharging', spLbl:'Save the battery for expensive hours', spHint:'Discharges only in the most expensive quarter hours, otherwise the battery waits (grid supply).',
-      entMin:'Discharge only from (final price)', entW:'Average discharge power',
-      entMinHint:'Empty = no price limit, the most expensive hours count until the reserve (minSoc) is reached.',
+      spanF:'Charging pays up to at most discharge price × {e} % − {w} ct. Example: if power costs 40 ct when discharging, charging pays up to at most {m} ct.',
+      hEntladen:'Discharging', spLbl:'Save the battery for expensive hours', spHint:'Discharges only in the most expensive quarter hours or from your fixed price limit, otherwise the battery waits (grid supply).',
+      entMin:'Discharge at or above (final price)', entW:'Average discharge power',
+      entMinHint:'Empty = the calculation picks the most expensive quarter hours, as many as the battery lasts. With a value = fixed limit: discharging in every quarter hour that costs at least this much, until the reserve (minSoc) is reached.',
       entWHint:'What your house uses on average in the expensive hours. This determines how long the battery lasts.',
       eiT:'Help: When does it discharge?',
       ei1:'The page takes the most expensive quarter hours of the day, as many as the battery can supply. It stops at the reserve (minSoc).',
-      ei2:'“Discharge only from” with a value: quarter hours below this final price are left out, even if the battery is then not emptied.',
+      ei2:'“Discharge at or above” with a value: the fixed limit applies instead of the calculation. Discharging in every quarter hour that costs at least this much, until the reserve (minSoc) is reached, otherwise the battery waits.',
       ei3:'Assumption of the preview: the battery is half full at midnight. The full amount only counts after charging from the grid. Solar power is not included.',
       eiB:'Example with your values: after charging, the battery supplies about {k} kWh. At {p} W this lasts around {h} hours, so for the {n} most expensive quarter hours.',
       hRang:'Help: What has priority?', ra1:'Protection: reserve, cold warning, voltage lock, full battery.', ra2:'Your schedule windows.', ra3:'Price decisions, only in the gaps of the schedule.', ra4:'For now everything is only a preview and does not yet consider the schedule. Without prices the normal schedule runs.',
       lgC:'charge', lgD:'discharge', lgH:'wait',
       plC:'{f}–{t} charge from grid · avg {p}', plD:'{f}–{t} discharge · avg {p}', plH:'Battery waits {h} h', plD1:'plus {n} single quarter hours discharging',
       plNone:'No price action – the battery runs as usual.',
-      vOk:'Charging pays: charge avg {c}, discharge avg {d} – needed from {m}.', vNo:'Charging does not pay: charge avg {c}, discharge avg {d} – would need {m}.',
-      vMax:'Cheapest block avg {c} is above your limit {x}.', vOff:'Calculation: charge avg {c}, discharge avg {d} – needed from {m}.', },
+      vOk:'Charging pays: at avg {d} when discharging, charging pays up to at most {x}. The cheapest period costs avg {c}.', vNo:'Charging does not pay: at avg {d} when discharging, charging pays up to at most {x}. The cheapest period costs avg {c}.',
+      vNoD:'Charging does not pay: after the cheapest period (avg {c}) no quarter hour is left for discharging.', vOffD:'Calculation: after the cheapest period (avg {c}) no quarter hour is left for discharging.', xGd:'After the cheapest period no quarter hour is left for discharging', vOff:'Calculation: at avg {d} when discharging, charging pays up to at most {x}. The cheapest period costs avg {c}.', },
     fr: { ttl:'Prix |élec.', infoTag:'info seulement', sub:'Prix de bourse day-ahead · info seulement, ne commute rien',
       offTitle:'Prix de l’électricité désactivé', offText:'Active-le pour voir les prix de bourse d’aujourd’hui et de demain. Tant qu’il est désactivé, le proxy n’interroge rien sur Internet.',
       secNow:'Maintenant', boerse:'Prix de bourse', endpreis:'Prix final', noEnd:'Saisir un supplément sous « Réglages »',
@@ -1054,45 +1209,45 @@ _PAGE = r"""<!DOCTYPE html>
       dgBtn:'Expliquer la décision', dgZu:'Fermer l’explication', dgHint:'Explique pas à pas comment naissent les fenêtres de charge et de décharge. Le texte ne contient ni adresses ni noms d’appareils, tu peux par exemple le coller dans une issue GitHub.',
       dgCopy:'Copier', dgCopied:'Copié', dgSel:'Le texte est sélectionné, copie-le à la main',
       x0:'Diagnostic prix de l’électricité, proxy {v}, {s}', x1:'Aperçu seulement, rien n’est commuté.', xDirty:'Attention : contient des modifications non enregistrées.',
-      xOn:'activé', xOff:'désactivé', xNone:'sans limite', xQs:'somme des appareils', xQl:'limitée par toi', xQn:'hypothèse, pas de données des appareils',
+      xOn:'activé', xOff:'désactivé', xNone:'vide, le calcul décide', xQs:'somme des appareils', xQl:'limitée par toi', xQn:'hypothèse, pas de données des appareils',
       xTar:'Zone {z}, supplément {a}, TVA {m} %. Prix de {q}, état {s}', xSw:'{PA} : {a}. {NL} : {b}. {SP} : {c}',
       xLad:'{LB} : {z} %. Puissance de charge : {w} W ({q}). {LM} : {x}', xEff:'Capacité {k} kWh, rendement {e} %, usure {w} ct',
       xEnt:'{EM} : {x}. Puissance moyenne de décharge : {w} W', xDev:'Appareil {n} : charge jusqu’à {w} W, réserve {a} %, limite de charge {b} %', xNoDev:'Pas de données des appareils, calcul avec 10 % de réserve',
       xAkt:'« {PA} » est désactivé. Il n’y a donc pas de fenêtres de charge ni de décharge.', xNoAuf:'Le supplément manque. Sans prix final, impossible de calculer si la charge est rentable.',
       xPr:'Prix finaux : {a} à {b} ct, moyenne {m} ct. Quarts d’heure négatifs (bourse) : {n}',
       xL1:'Quantité : {k} kWh × {h} % = {e} kWh (de la réserve à « {LB} », moyenne des appareils)', xL2:'Durée : {e} kWh à {w} W = {n} quarts d’heure',
-      xL3:'Période continue la moins chère de cette durée : {f}–{t}, {c} ct en moyenne', xL4:'Ensuite, les {n} quarts d’heure les plus chers coûtent {d} ct en moyenne', xL4n:'Ensuite, il ne reste aucun quart d’heure utilisable ce jour-là',
-      xL5j:'Après pertes et usure, il en reste {r} ct ({d} × {e} % − {w}). C’est plus que {c} ct : la charge est rentable', xL5n:'Après pertes et usure, il en reste {r} ct ({d} × {e} % − {w}). Ce n’est pas plus que {c} ct : la charge n’est pas rentable',
-      xL6j:'Ta limite de prix de {x} ct est respectée', xL6n:'Ta limite de prix de {x} ct est dépassée',
-      xRj:'Résultat : charge de {f} à {t}', xRn:'Résultat : pas de charge depuis le réseau. Raison : {g}', xGl:'« {LB} » n’est pas au-dessus de la réserve', xGm:'La période est plus chère que ta limite de prix', xGn:'Ce n’est pas rentable, il faudrait plus de {m} ct à la décharge', xGo:'« {NL} » est désactivé',
+      xL3:'Période continue la moins chère de cette durée : {f}–{t}, {c} ct en moyenne', xL7:'Limite fixe « {LM} » {x} ct : charge à chaque quart d’heure qui coûte au plus ce prix ({n} quarts d’heure), tant que la batterie a de la place. Le calcul ci-dessus ne décide pas', xRg:'Résultat : charge {r}', xGg:'Aucun quart d’heure ne coûte au plus {x} ct', xL4:'Ensuite, les {n} quarts d’heure les plus chers coûtent {d} ct en moyenne', xL4n:'Ensuite, il ne reste aucun quart d’heure utilisable ce jour-là',
+      xL5j:'Charger est donc rentable jusqu’à {r} ct au plus ({d} × {e} % − {w}). La période coûte {c} ct : la charge est rentable', xL5n:'Charger est donc rentable jusqu’à {r} ct au plus ({d} × {e} % − {w}). La période coûte {c} ct : la charge n’est pas rentable',
+      
+      xRj:'Résultat : charge de {f} à {t}', xRn:'Résultat : pas de charge depuis le réseau. Raison : {g}', xGl:'« {LB} » n’est pas au-dessus de la réserve', xGn:'Ce n’est pas rentable, charger n’est rentable que jusqu’à {m} ct au plus', xGo:'« {NL} » est désactivé',
       xE1:'Quantité : {e} kWh × {y} % de rendement = {k} kWh. À {w} W, cela suffit pour {n} quarts d’heure', xE2:'Avant la charge, la batterie est supposée à moitié pleine : au plus {n} quarts d’heure', xE2b:'Sans charge depuis le réseau, la batterie est supposée à moitié pleine : au plus {n} quarts d’heure sur toute la journée', xE3:'Après la charge, la quantité chargée suffit pour au plus {n} quarts d’heure',
-      xE4:'Les plus chers sont toujours choisis, les quarts d’heure à prix de bourse négatif jamais', xE5:'« {EM} » {x} ct exclut {n} quarts d’heure de la journée',
+      xE4:'Les plus chers sont toujours choisis, les quarts d’heure à prix de bourse négatif jamais', xE6:'Limite fixe « {EM} » {x} ct : décharge à chaque quart d’heure qui coûte au moins ce prix, jusqu’à la réserve (minSoc). Jamais aux quarts d’heure à prix de bourse négatif', 
       xEj:'Résultat : décharge {r}. Le quart d’heure choisi le moins cher coûte {p} ct', xEn:'Résultat : aucun quart d’heure ne convient, la batterie attend', xEo:'« {SP} » est désactivé. La batterie décharge comme d’habitude dès que la maison a besoin de courant',
       xW:'Attente : {h} h. Pendant ce temps, le courant vient du réseau', xG:'Non pris en compte', xG1:'Niveau de charge réel, solaire, planning et fonctions de protection', xG2:'Le calcul porte toujours sur la journée entière dès 00:00, même si une partie est déjà passée',
       needAuf:'Les décisions ont besoin du prix final : saisir un supplément sous « Réglages ». Sinon presque tout est rentable sur le papier.',
       hAkku:'Batterie', kap:'Capacité utile (tous les appareils ensemble)',
       gerS:'La réserve et la limite de charge viennent des appareils : {d}.', gerSNo:'Pas encore de données des appareils. Calcul avec 10 % de réserve.',
       gerW:'Puissance de charge vide = somme des appareils, {w} W ({d}). Une valeur limite la somme.', gerWNo:'Puissance de charge vide = somme des appareils. Pas encore de données, calcul avec 1200 W.',
-      kurz:'Zone {z} · supplément {a} · batterie {k} kWh', kurzAus:'Prix de l’électricité désactivé', vLeer:'Rien à charger : « Charger jusqu’à » {z} n’est pas au-dessus de la réserve des appareils.',
-      hLaden:'Charge depuis le réseau', nlLbl:'Charger depuis le réseau si rentable', nlHint:'Charge aux heures les moins chères de la journée, mais seulement si l’écart de prix avec le soir couvre les pertes et l’usure.',
-      ziel:'Charger jusqu’à', ladeW:'Puissance de charge', ladeMax:'Charger au plus jusqu’à (prix final)', ladeMaxHint:'Vide = sans limite de prix, la charge dure jusqu’à « Charger jusqu’à » ou la limite de charge (maxSoc). Avec une valeur : si le bloc le moins cher est au-dessus, pas de charge.',
+      kurz:'Zone {z} · supplément {a} · batterie {k} kWh', kurzAus:'Prix de l’électricité désactivé', vLeer:'Rien à charger : « Charger jusqu’à » {z} n’est pas au-dessus de la réserve des appareils.', vGr:'Limite fixe : {n} quarts d’heure coûtent au plus {x}, la charge y a lieu tant que la batterie a de la place.', vGr0:'Limite fixe : aucun quart d’heure ne coûte au plus {x}, pas de charge.', vWarn:'Attention : si tu décharges dès {e}, tu peux charger au plus à {r} ({e} × {y} % − {v}), sinon cela coûte plus cher. « Charger si prix ≤ » est réglé sur {x}.',
+      hLaden:'Charge depuis le réseau', nlLbl:'Charger depuis le réseau si rentable', nlHint:'Charge aux heures les moins chères de la journée si l’écart de prix avec le soir couvre les pertes et l’usure, ou sous ta limite de prix fixe.',
+      ziel:'Charger jusqu’à', ladeW:'Puissance de charge', ladeMax:'Charger si prix ≤ (prix final)', ladeMaxHint:'Vide = le calcul choisit la période la moins chère et ne charge que si c’est rentable. Avec une valeur = limite fixe : charge à chaque quart d’heure qui coûte au plus ce prix, jusqu’à « Charger jusqu’à » ou la limite de charge (maxSoc).',
       hLohnt:'Est-ce rentable ?', eff:'Rendement (charge + décharge)', wear:'Usure',
-      spanF:'Charger n’est rentable que si prix de décharge × {e} % − {w} ct > prix de charge. Exemple : à 25 ct de charge, il faut au moins {m} ct à la décharge.',
-      hEntladen:'Décharge', spLbl:'Garder la batterie pour les heures chères', spHint:'Décharge seulement aux quarts d’heure les plus chers, sinon la batterie attend (réseau).',
-      entMin:'Décharger seulement dès (prix final)', entW:'Puissance moyenne de décharge',
-      entMinHint:'Vide = sans limite de prix, les heures les plus chères comptent jusqu’à ce que la réserve (minSoc) soit atteinte.',
+      spanF:'Charger est rentable jusqu’à prix de décharge × {e} % − {w} ct au plus. Exemple : si le courant coûte 40 ct à la décharge, charger est rentable jusqu’à {m} ct au plus.',
+      hEntladen:'Décharge', spLbl:'Garder la batterie pour les heures chères', spHint:'Décharge seulement aux quarts d’heure les plus chers ou à partir de ta limite de prix fixe, sinon la batterie attend (réseau).',
+      entMin:'Décharger si prix ≥ (prix final)', entW:'Puissance moyenne de décharge',
+      entMinHint:'Vide = le calcul choisit les quarts d’heure les plus chers, autant que la batterie le permet. Avec une valeur = limite fixe : décharge à chaque quart d’heure qui coûte au moins ce prix, jusqu’à la réserve (minSoc).',
       entWHint:'Ce que ta maison consomme en moyenne aux heures chères. Cela détermine combien de temps la batterie tient.',
       eiT:'Aide : quand la décharge a-t-elle lieu ?',
       ei1:'La page prend les quarts d’heure les plus chers du jour, autant que la batterie peut en fournir. Elle s’arrête à la réserve (minSoc).',
-      ei2:'« Décharger seulement dès » avec une valeur : les quarts d’heure sous ce prix final sont exclus, même si la batterie ne se vide alors pas.',
+      ei2:'« Décharger si prix ≥ » avec une valeur : la limite fixe s’applique à la place du calcul. Décharge à chaque quart d’heure qui coûte au moins ce prix, jusqu’à la réserve (minSoc), sinon la batterie attend.',
       ei3:'Hypothèse de l’aperçu : à minuit, la batterie est à moitié pleine. La quantité entière ne compte qu’après la charge depuis le réseau. Le solaire n’est pas compté.',
       eiB:'Exemple avec tes valeurs : après la charge, la batterie fournit environ {k} kWh. À {p} W, cela dure environ {h} heures, donc pour les {n} quarts d’heure les plus chers.',
       hRang:'Aide : qu’est-ce qui a priorité ?', ra1:'Protection : réserve, alerte froid, blocage tension, batterie pleine.', ra2:'Tes fenêtres du planning.', ra3:'Décisions selon le prix, seulement dans les trous du planning.', ra4:'Pour l’instant, tout n’est qu’un aperçu qui ne tient pas encore compte du planning. Sans prix, le planning normal s’applique.',
       lgC:'charger', lgD:'décharger', lgH:'attendre',
       plC:'{f}–{t} charge réseau · moy. {p}', plD:'{f}–{t} décharge · moy. {p}', plH:'La batterie attend {h} h', plD1:'plus {n} quarts d’heure isolés en décharge',
       plNone:'Aucune action selon le prix – la batterie fonctionne comme d’habitude.',
-      vOk:'Charger est rentable : charge moy. {c}, décharge moy. {d} – nécessaire dès {m}.', vNo:'Charger n’est pas rentable : charge moy. {c}, décharge moy. {d} – il faudrait {m}.',
-      vMax:'Bloc le moins cher moy. {c} au-dessus de ta limite {x}.', vOff:'Calcul : charge moy. {c}, décharge moy. {d} – nécessaire dès {m}.', }
+      vOk:'Charger est rentable : à {d} en moyenne à la décharge, charger est rentable jusqu’à {x} au plus. La période la moins chère coûte {c} en moyenne.', vNo:'Charger n’est pas rentable : à {d} en moyenne à la décharge, charger est rentable jusqu’à {x} au plus. La période la moins chère coûte {c} en moyenne.',
+      vNoD:'Charger n’est pas rentable : après la période la moins chère (moy. {c}), il ne reste aucun quart d’heure pour décharger.', vOffD:'Calcul : après la période la moins chère (moy. {c}), il ne reste aucun quart d’heure pour décharger.', xGd:'Après la période la moins chère, il ne reste aucun quart d’heure pour décharger', vOff:'Calcul : à {d} en moyenne à la décharge, charger est rentable jusqu’à {x} au plus. La période la moins chère coûte {c} en moyenne.', }
   };
   // Hilfe je Einstellung: Schluessel = q_ + Feld-ID ohne p_
   var TQ = {
@@ -1100,67 +1255,67 @@ _PAGE = r"""<!DOCTYPE html>
       q_en:'Schaltet den Abruf der Börsenpreise ein. Aus: Der Proxy fragt nichts im Internet ab, und die Seite zeigt keine Preise.',
       hiT:'Hilfe: Wann wird geladen?',
       hi1:'Die Seite sucht den billigsten zusammenhängenden Zeitraum des Tages. Er ist so lang, dass der Akku von der Reserve bis „Laden bis“ kommt.',
-      hi2:'Diesen Preis vergleicht sie mit den teuersten Stunden danach. Laden lohnt nur, wenn der Unterschied Verluste und Verschleiß deckt.',
-      hi3:'„Höchstens laden bis“ leer: Es zählt nur diese Rechnung, auch an teuren Tagen. Mit Wert: Zusätzlich darf der Durchschnitt des Zeitraums nicht darüber liegen, einzelne Viertelstunden schon.',
-      hiB:'Beispiel mit {e} % Wirkungsgrad und {w} ct Verschleiß: Laden für 35 ct lohnt, wenn der Strom später mehr als {m35} ct kostet. Steht „Höchstens laden bis“ auf 30 ct, wird trotzdem nicht geladen.',
+      hi2:'Aus den teuersten Stunden danach ergibt sich, bis zu welchem Preis Laden lohnt: ihr Preis abzüglich Verluste und Verschleiß. Kostet der Zeitraum höchstens so viel, wird geladen.',
+      hi3:'„Laden bei höchstens“ leer: Es zählt nur diese Rechnung. Mit Wert gilt stattdessen die feste Grenze, die Rechnung steht dann nur noch zur Information da.',
+      hiB:'Beispiel mit {e} % Wirkungsgrad und {w} ct Verschleiß: Kostet der Strom später 40 ct, lohnt Laden bis höchstens {m} ct. Steht „Laden bei höchstens“ auf 30 ct, gilt stattdessen diese feste Grenze: Geladen wird in jeder Viertelstunde bis 30 ct.',
       q_lohnt:'Gerechnet mit deinen Werten: {e} % Wirkungsgrad und {w} ct Verschleiß, beides änderbar unter „{h}“. Akkugröße, Lade- und Entladeleistung bestimmen, wie viele Viertelstunden zählen. Alle Preise sind Endpreise.',
       q_bzn:'Das Marktgebiet, für das die Börse den Preis festlegt. Wähle das Land, in dem dein Stromzähler hängt. Beim Wechsel holt der Proxy die Preise neu.',
       q_auf:'Alles, was dein Tarif zum Börsenpreis dazurechnet, ohne MwSt. Höherer Aufschlag = höherer Endpreis. Leer = nur Börsenpreis, dann gibt es auch keine Entscheidungen.',
       q_mwst:'Kommt auf Börsenpreis und Aufschlag obendrauf. Deutschland 19 %, Österreich 20 %.',
       q_aktiv:'Ein: Die Seite zeigt unter jedem Tag, wann der Akku laden, entladen oder warten würde. Geschaltet wird dabei nichts. Aus: keine Vorschau.',
       q_kap_kwh:'Wie viel Energie alle Akkus zusammen speichern. Größer = die Rechnung plant mehr Viertelstunden zum Laden und Entladen ein.',
-      q_netz_laden:'Ein: Die Vorschau plant Laden aus dem Netz, wenn es sich rechnet. Aus: Geladen wird nur mit Solarstrom. Die Rechnung siehst du trotzdem.',
+      q_netz_laden:'Ein: Die Vorschau plant Laden aus dem Netz, wenn es sich rechnet oder der Preis unter deiner festen Grenze liegt. Aus: Geladen wird nur mit Solarstrom. Die Rechnung siehst du trotzdem.',
       q_ziel_soc:'Bis zu diesem Ladestand wird aus dem Netz geladen. Niedriger = kürzer laden, und es bleibt Platz für Solarstrom.',
       q_lade_w:'Leistung aller Geräte zusammen beim Laden aus dem Netz. Leer = jedes Gerät lädt mit seiner Max-Leistung. Höher = kürzer laden und die billigsten Viertelstunden besser treffen. Niedriger = längeres Laden, oft zu einem höheren Durchschnittspreis.',
-      q_lade_max_ct:'Obergrenze für den Durchschnittspreis beim Laden. Liegen die billigsten Stunden darüber, wird an dem Tag nicht geladen. Leer = keine Grenze.',
+      q_lade_max_ct:'Feste Preisgrenze fürs Laden aus dem Netz: Jede Viertelstunde, die höchstens so viel kostet, wird zum Laden genutzt, ob sich das rechnet oder nicht. Leer = die Rechnung entscheidet.',
       q_wirkungsgrad:'Was nach Laden und Entladen übrig bleibt: Bei 85 % werden aus 1 kWh noch 0,85 kWh. Niedriger = der Preisunterschied muss größer sein, damit sich Laden lohnt.',
       q_verschleiss_ct:'Was jede kWh den Akku an Lebensdauer kostet. Faustregel: Akkupreis ÷ (Kapazität × Ladezyklen), z. B. 600 € ÷ (2 kWh × 6000) = 5 ct. Höher = es wird seltener geladen. 0 = nicht mitrechnen.',
-      q_sparen:'Ein: Der Akku entlädt nur in den teuersten Viertelstunden, sonst kommt der Strom aus dem Netz. Aus: Er entlädt wie gewohnt, sobald das Haus Strom braucht.',
-      q_entlade_min_ct:'Unter diesem Endpreis bleibt der Akku stehen. Höher = weniger, dafür teurere Stunden. Leer = keine Grenze. Wirkt nur mit „Akku für teure Stunden aufheben“.',
+      q_sparen:'Ein: Der Akku entlädt nur in den teuersten Viertelstunden oder ab deiner festen Preisgrenze, sonst kommt der Strom aus dem Netz. Aus: Er entlädt wie gewohnt, sobald das Haus Strom braucht.',
+      q_entlade_min_ct:'Feste Preisgrenze fürs Entladen: In jeder Viertelstunde, die mindestens so viel kostet, entlädt der Akku, sonst wartet er. Leer = die Rechnung wählt die teuersten Viertelstunden. Wirkt nur mit „Akku für teure Stunden aufheben“.',
       q_entlade_w:'Was dein Haus in den teuren Stunden im Schnitt aus dem Akku zieht. Daraus rechnet die Seite, wie lange er reicht. Niedriger = mehr Viertelstunden zum Entladen. Die Geräte werden dadurch nicht begrenzt.' },
     en: { help:'Help: {f}',
       q_en:'Switches on fetching the exchange prices. Off: the proxy queries nothing on the internet and the page shows no prices.',
       hiT:'Help: When does it charge?',
       hi1:'The page looks for the cheapest continuous period of the day. It is long enough to charge the battery from the reserve to “Charge to”.',
-      hi2:'It compares this price with the most expensive hours afterwards. Charging only pays off if the difference covers losses and wear.',
-      hi3:'“Charge only up to” empty: only this calculation counts, even on expensive days. With a value: the average of the period must not be above it either, single quarter hours may be.',
-      hiB:'Example with {e} % efficiency and {w} ct wear: charging at 35 ct pays off if power later costs more than {m35} ct. If “Charge only up to” is set to 30 ct, there is still no charging.',
+      hi2:'The most expensive hours after it determine up to which price charging pays: their price minus losses and wear. If the period costs at most that much, it charges.',
+      hi3:'“Charge at or below” empty: only this calculation counts. With a value the fixed limit applies instead, the calculation is then only shown for information.',
+      hiB:'Example with {e} % efficiency and {w} ct wear: if power later costs 40 ct, charging pays up to at most {m} ct. If “Charge at or below” is set to 30 ct, this fixed limit applies instead: charging in every quarter hour up to 30 ct.',
       q_lohnt:'Calculated with your values: {e} % efficiency and {w} ct wear, both can be changed under “{h}”. Battery size, charging and discharge power determine how many quarter hours count. All prices are final prices.',
       q_bzn:'The market area for which the exchange sets the price. Choose the country your electricity meter is in. After a change the proxy fetches the prices again.',
       q_auf:'Everything your tariff adds to the exchange price, without VAT. Higher surcharge = higher final price. Empty = exchange price only, and then there are no decisions either.',
       q_mwst:'Added on top of exchange price and surcharge. Germany 19 %, Austria 20 %.',
       q_aktiv:'On: below each day the page shows when the battery would charge, discharge or wait. Nothing is switched. Off: no preview.',
       q_kap_kwh:'How much energy all batteries store together. Larger = the calculation plans more quarter hours for charging and discharging.',
-      q_netz_laden:'On: the preview plans charging from the grid when it pays off. Off: only solar power charges the battery. You still see the calculation.',
+      q_netz_laden:'On: the preview plans charging from the grid when it pays off or the price is below your fixed limit. Off: only solar power charges the battery. You still see the calculation.',
       q_ziel_soc:'Charging from the grid goes up to this level. Lower = shorter charging, and room remains for solar power.',
       q_lade_w:'Power of all devices together when charging from the grid. Empty = each device charges with its maximum power. Higher = shorter charging that hits the cheapest quarter hours better. Lower = longer charging, often at a higher average price.',
-      q_lade_max_ct:'Upper limit for the average price when charging. If the cheapest hours are above it, there is no charging that day. Empty = no limit.',
+      q_lade_max_ct:'Fixed price limit for charging from the grid: every quarter hour that costs at most this much is used for charging, whether it pays off or not. Empty = the calculation decides.',
       q_wirkungsgrad:'What is left after charging and discharging: at 85 %, 1 kWh becomes 0.85 kWh. Lower = the price difference must be larger for charging to pay off.',
       q_verschleiss_ct:'What each kWh costs in battery life. Rule of thumb: battery price ÷ (capacity × charge cycles), e.g. €600 ÷ (2 kWh × 6000) = 5 ct. Higher = charging happens less often. 0 = not included.',
-      q_sparen:'On: the battery discharges only in the most expensive quarter hours, otherwise power comes from the grid. Off: it discharges as usual whenever the house needs power.',
-      q_entlade_min_ct:'Below this final price the battery waits. Higher = fewer but more expensive hours. Empty = no limit. Only works with “Save the battery for expensive hours”.',
+      q_sparen:'On: the battery discharges only in the most expensive quarter hours or from your fixed price limit, otherwise power comes from the grid. Off: it discharges as usual whenever the house needs power.',
+      q_entlade_min_ct:'Fixed price limit for discharging: in every quarter hour that costs at least this much the battery discharges, otherwise it waits. Empty = the calculation picks the most expensive quarter hours. Only works with “Save the battery for expensive hours”.',
       q_entlade_w:'What your house draws from the battery on average in the expensive hours. From this the page works out how long it lasts. Lower = more quarter hours of discharging. It does not limit the devices.' },
     fr: { help:'Aide : {f}',
       q_en:'Active la récupération des prix de bourse. Désactivé : le proxy n’interroge rien sur Internet et la page n’affiche aucun prix.',
       hiT:'Aide : quand la charge a-t-elle lieu ?',
       hi1:'La page cherche la période continue la moins chère du jour. Elle est assez longue pour charger la batterie de la réserve jusqu’à « Charger jusqu’à ».',
-      hi2:'Elle compare ce prix aux heures les plus chères qui suivent. La charge n’est rentable que si l’écart couvre les pertes et l’usure.',
-      hi3:'« Charger au plus jusqu’à » vide : seul ce calcul compte, même les jours chers. Avec une valeur : la moyenne de la période ne doit pas non plus la dépasser, des quarts d’heure isolés le peuvent.',
-      hiB:'Exemple avec {e} % de rendement et {w} ct d’usure : charger à 35 ct est rentable si le courant coûte ensuite plus de {m35} ct. Si « Charger au plus jusqu’à » est réglé sur 30 ct, il n’y a quand même pas de charge.',
+      hi2:'Les heures les plus chères qui suivent déterminent jusqu’à quel prix charger est rentable : leur prix moins les pertes et l’usure. Si la période coûte au plus autant, la charge a lieu.',
+      hi3:'« Charger si prix ≤ » vide : seul ce calcul compte. Avec une valeur, la limite fixe s’applique à la place, le calcul n’est plus affiché qu’à titre d’information.',
+      hiB:'Exemple avec {e} % de rendement et {w} ct d’usure : si le courant coûte ensuite 40 ct, charger est rentable jusqu’à {m} ct au plus. Si « Charger si prix ≤ » est réglé sur 30 ct, cette limite fixe s’applique à la place : charge à chaque quart d’heure jusqu’à 30 ct.',
       q_lohnt:'Calculé avec tes valeurs : {e} % de rendement et {w} ct d’usure, modifiables sous « {h} ». La taille de la batterie et les puissances de charge et de décharge déterminent combien de quarts d’heure comptent. Tous les prix sont des prix finaux.',
       q_bzn:'La zone de marché pour laquelle la bourse fixe le prix. Choisis le pays où se trouve ton compteur. Après un changement, le proxy récupère à nouveau les prix.',
       q_auf:'Tout ce que ton tarif ajoute au prix de bourse, hors TVA. Supplément plus élevé = prix final plus élevé. Vide = prix de bourse seul, et donc aucune décision.',
       q_mwst:'S’ajoute au prix de bourse et au supplément. Allemagne 19 %, Autriche 20 %.',
       q_aktiv:'Activé : sous chaque jour, la page montre quand la batterie chargerait, déchargerait ou attendrait. Rien n’est commuté. Désactivé : pas d’aperçu.',
       q_kap_kwh:'L’énergie que toutes les batteries stockent ensemble. Plus grand = le calcul prévoit plus de quarts d’heure de charge et de décharge.',
-      q_netz_laden:'Activé : l’aperçu prévoit une charge depuis le réseau si elle est rentable. Désactivé : seul le solaire charge la batterie. Le calcul reste affiché.',
+      q_netz_laden:'Activé : l’aperçu prévoit une charge depuis le réseau si elle est rentable ou si le prix est sous ta limite fixe. Désactivé : seul le solaire charge la batterie. Le calcul reste affiché.',
       q_ziel_soc:'La charge depuis le réseau va jusqu’à ce niveau. Plus bas = charge plus courte, et il reste de la place pour le solaire.',
       q_lade_w:'Puissance de tous les appareils ensemble pendant la charge depuis le réseau. Vide = chaque appareil charge à sa puissance maximale. Plus haut = charge plus courte, mieux placée sur les quarts d’heure les moins chers. Plus bas = charge plus longue, souvent à un prix moyen plus élevé.',
-      q_lade_max_ct:'Limite du prix moyen pendant la charge. Si les heures les moins chères sont au-dessus, il n’y a pas de charge ce jour-là. Vide = sans limite.',
+      q_lade_max_ct:'Limite de prix fixe pour la charge depuis le réseau : chaque quart d’heure qui coûte au plus ce prix sert à charger, rentable ou non. Vide = le calcul décide.',
       q_wirkungsgrad:'Ce qui reste après charge et décharge : à 85 %, 1 kWh devient 0,85 kWh. Plus bas = l’écart de prix doit être plus grand pour que la charge soit rentable.',
       q_verschleiss_ct:'Ce que chaque kWh coûte en durée de vie de la batterie. Règle simple : prix de la batterie ÷ (capacité × cycles), p. ex. 600 € ÷ (2 kWh × 6000) = 5 ct. Plus haut = charge moins fréquente. 0 = non compté.',
-      q_sparen:'Activé : la batterie décharge seulement aux quarts d’heure les plus chers, sinon le courant vient du réseau. Désactivé : elle décharge comme d’habitude dès que la maison a besoin de courant.',
-      q_entlade_min_ct:'Sous ce prix final, la batterie attend. Plus haut = moins d’heures, mais plus chères. Vide = sans limite. Agit seulement avec « Garder la batterie pour les heures chères ».',
+      q_sparen:'Activé : la batterie décharge seulement aux quarts d’heure les plus chers ou à partir de ta limite de prix fixe, sinon le courant vient du réseau. Désactivé : elle décharge comme d’habitude dès que la maison a besoin de courant.',
+      q_entlade_min_ct:'Limite de prix fixe pour la décharge : à chaque quart d’heure qui coûte au moins ce prix, la batterie décharge, sinon elle attend. Vide = le calcul choisit les quarts d’heure les plus chers. Agit seulement avec « Garder la batterie pour les heures chères ».',
       q_entlade_w:'Ce que ta maison tire en moyenne de la batterie aux heures chères. La page en déduit combien de temps elle tient. Plus bas = plus de quarts d’heure de décharge. Les appareils ne sont pas limités.' }
   };
   Object.keys(TQ).forEach(function(l){ Object.keys(TQ[l]).forEach(function(k){ T[l][k] = TQ[l][k]; }); });
@@ -1220,7 +1375,7 @@ _PAGE = r"""<!DOCTYPE html>
   ['scroll', 'resize'].forEach(function(x){ window.addEventListener(x, function(){ if (tipBtn) tipOrt(); }, { passive:true }); });
   var nf = new Intl.NumberFormat(lang, { minimumFractionDigits:1, maximumFractionDigits:1 });
   var nf0 = new Intl.NumberFormat(lang, { maximumFractionDigits:1 });
-  function ct(v){ return v == null ? '–' : nf.format(v); }
+  function ct(v){ return v == null ? '–' : nf.format(Math.abs(v) < 0.05 ? 0 : v); }   // nie „-0,0“
   function hm(iso){ return String(iso || '').slice(11, 16); }
   function plus15(iso){ var h = +iso.slice(11, 13), m = +iso.slice(14, 16) + 15; if (m >= 60) { m -= 60; h = (h + 1) % 24; }
     return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; }
@@ -1317,53 +1472,41 @@ _PAGE = r"""<!DOCTYPE html>
 
   function nEntladen(kwh, P){ return Math.max(1, Math.ceil(kwh / (P.entlade_w / 1000) * 4)); }
 
-  // Vorschau: was der Akku an diesem Tag nach Preis tun wuerde
+  // Vorschau: was der Akku an diesem Tag nach Preis tun wuerde. Gerechnet wird
+  // im Proxy (plan_day in preise.py, ab 8.5.0), hier entstehen nur die Texte.
+  var PL = {}, plT = null, plN = 0;
+  function requestPlan(){
+    clearTimeout(plT);
+    plT = setTimeout(function(){
+      var nr = ++plN;
+      fetch('prices/plan', { method:'POST', headers:{ 'Content-Type':'application/json' },
+        body:JSON.stringify({ plan:formPlan(), aufschlag_ct:formAuf(), mwst:formMwst() }) })
+        .then(function(r){ return r.json(); })
+        .then(function(j){ if (nr !== plN || !j) return;
+          if (j.ok) { PL = j.plans || {}; render(); } else { $('msg').className = 'msg err'; $('msg').textContent = j.error || '?'; } })
+        .catch(function(){});
+    }, 150);
+  }
   function planDay(D){
-    var P = formPlan(), n = D.prices.length;
-    if (!P.aktiv || !n || ep(0) == null) return null;
-    var e = D.prices.map(function(x){ return ep(x[1]); }), neg = D.prices.map(function(x){ return x[1] < 0; });
-    var cls = new Array(n).fill(''), eta = P.wirkungsgrad / 100;
-    var G = geraete(P), eIn = P.kap_kwh * G.hub / 100;
-    var nC = Math.min(n, Math.max(1, Math.ceil(eIn / (G.w / 1000) * 4)));
-    var best = 0, bestAvg = Infinity;
-    for (var i = 0; i + nC <= n; i++) { var a = avg(e.slice(i, i + nC)); if (a < bestAvg) { bestAvg = a; best = i; } }
-    var nD = nEntladen(eIn * eta, P);
-    var after = []; for (var j = best + nC; j < n; j++) if (!neg[j]) after.push(j);
-    after.sort(function(x, y){ return e[y] - e[x]; });
-    var dAvg = avg(after.slice(0, nD).map(function(k){ return e[k]; }));
-    var need = (bestAvg + P.verschleiss_ct) / eta;
-    var worth = dAvg != null && dAvg * eta - P.verschleiss_ct > bestAvg;
-    var overMax = P.lade_max_ct != null && bestAvg > P.lade_max_ct;
-    var verdict = null;
-    if (P.netz_laden) {
-      if (!eIn) verdict = ['no', t('vLeer', { z:nf0.format(P.ziel_soc) + ' %' })];
-      else if (overMax) verdict = ['no', t('vMax', { c:ct(bestAvg) + ' ct', x:ct(P.lade_max_ct) + ' ct' })];
-      else if (worth) { verdict = ['ok', t('vOk', { c:ct(bestAvg) + ' ct', d:ct(dAvg) + ' ct', m:ct(need) + ' ct' })];
-        for (var k = best; k < best + nC; k++) cls[k] = 'c'; }
-      else verdict = ['no', t('vNo', { c:ct(bestAvg) + ' ct', d:dAvg == null ? '–' : ct(dAvg) + ' ct', m:ct(need) + ' ct' })];
-    }
-    if (P.sparen) {
-      // Annahme fuer die Vorschau: Akku zu Tagesbeginn halb zwischen Reserve und Ziel
-      var ok = function(r){ return !cls[r] && !neg[r] && (P.entlade_min_ct == null || e[r] >= P.entlade_min_ct); };
-      var top = function(a, b, cnt){ var c = []; for (var r = a; r < b; r++) if (ok(r)) c.push(r);
-        c.sort(function(x, y){ return e[y] - e[x]; }); c.slice(0, cnt).forEach(function(x){ cls[x] = 'd'; }); };
-      var c0 = cls.indexOf('c'), nHalf = Math.max(1, Math.round(nD / 2));
-      if (c0 >= 0) { var c1 = cls.lastIndexOf('c') + 1; top(0, c0, nHalf); top(c1, n, nD); }
-      else top(0, n, nHalf);
-      for (var w = 0; w < n; w++) if (!cls[w]) cls[w] = 'h';
-    }
+    var R = PL[D.date], n = D.prices.length;
+    if (!R || R.cls.length !== n) return null;
+    var P = formPlan(), cls = R.cls, e = D.prices.map(function(x){ return ep(x[1]); });
+    var c = function(v){ return ct(v) + ' ct'; }, v = R.verdict;
+    var verdict = [v === 'vGr' || v === 'vOk' ? 'ok' : v === 'vOff' || v === 'vOffD' ? '' : 'no',
+      t(v, { z:nf0.format(P.ziel_soc) + ' %', n:R.nG, x:c(v === 'vGr' || v === 'vGr0' ? P.lade_max_ct : R.maxLade), c:c(R.bestAvg), d:c(R.dAvg) })];
+    if (R.warn) verdict[1] += ' ' + t('vWarn', { e:c(P.entlade_min_ct), r:c(P.entlade_min_ct * R.eta - P.verschleiss_ct), x:c(P.lade_max_ct),
+      y:nf0.format(P.wirkungsgrad), v:nf.format(P.verschleiss_ct) + ' ct' });
     var items = [];
     ranges(cls, 'c').forEach(function(g){ items.push(['c', g[0], t('plC', { f:hmOf(D, g[0]), t:hmOf(D, g[1]), p:ct(avg(e.slice(g[0], g[1]))) + ' ct' })]); });
     var dr = ranges(cls, 'd').filter(function(g){ return g[1] - g[0] >= 2; });
     dr.forEach(function(g){ items.push(['d', g[0], t('plD', { f:hmOf(D, g[0]), t:hmOf(D, g[1]), p:ct(avg(e.slice(g[0], g[1]))) + ' ct' })]); });
-    var nd1 = cls.filter(function(c){ return c === 'd'; }).length - dr.reduce(function(a, g){ return a + g[1] - g[0]; }, 0);
+    var nd1 = cls.filter(function(q){ return q === 'd'; }).length - dr.reduce(function(a, g){ return a + g[1] - g[0]; }, 0);
     if (nd1) items.push(['d', n, t('plD1', { n:nd1 })]);
     items.sort(function(x, y){ return x[1] - y[1]; });
-    var nh = cls.filter(function(c){ return c === 'h'; }).length;
+    var nh = cls.filter(function(q){ return q === 'h'; }).length;
     if (nh) items.push(['h', n, t('plH', { h:nf.format(nh / 4) })]);
-    if (!P.netz_laden) verdict = ['', t('vOff', { c:ct(bestAvg) + ' ct', d:dAvg == null ? '–' : ct(dAvg) + ' ct', m:ct(need) + ' ct' })];
-    return { cls:cls, items:items, verdict:verdict, x:{ P:P, G:G, e:e, eIn:eIn, nC:nC, best:best, bestAvg:bestAvg, nD:nD, nHalf:Math.max(1, Math.round(nD / 2)),
-      nAfter:Math.min(nD, after.length), dAvg:dAvg, need:need, worth:worth, overMax:overMax, eta:eta } };
+    return { cls:cls, items:items, verdict:verdict, x:{ P:P, e:e, eIn:R.eIn, nC:R.nC, best:R.best, bestAvg:R.bestAvg, nD:R.nD, nHalf:R.nHalf,
+      nAfter:R.nAfter, dAvg:R.dAvg, maxLade:R.maxLade, worth:R.worth, gL:P.lade_max_ct, gE:P.entlade_min_ct, nG:R.nG, eta:R.eta } };
   }
   var PCOL = { c:'var(--p-lo)', d:'var(--p-mid)', h:'var(--text-muted)' };
   function planHtml(pl){
@@ -1408,19 +1551,24 @@ _PAGE = r"""<!DOCTYPE html>
         L('xL3', { f:von, t:bis, c:ct(x.bestAvg) });
         if (x.dAvg == null) L('xL4n');
         else { L('xL4', { n:x.nAfter, d:ct(x.dAvg) });
-          L(x.worth ? 'xL5j' : 'xL5n', { r:ct(x.dAvg * x.eta - P.verschleiss_ct), d:ct(x.dAvg), e:nf0.format(P.wirkungsgrad), w:nf0.format(P.verschleiss_ct), c:ct(x.bestAvg) }); }
-        if (P.lade_max_ct != null) L(x.overMax ? 'xL6n' : 'xL6j', { x:ct(P.lade_max_ct) });
+          L(x.worth ? 'xL5j' : 'xL5n', { r:ct(x.maxLade), d:ct(x.dAvg), e:nf0.format(P.wirkungsgrad), w:nf0.format(P.verschleiss_ct), c:ct(x.bestAvg) }); }
+        if (x.gL != null) L('xL7', { x:ct(x.gL), n:x.nG });
       }
-      if (laedt) L('xRj', { f:von, t:bis });
-      else L('xRn', { g:!P.netz_laden ? X('xGo') : !x.eIn ? X('xGl') : x.overMax ? t('xGm') : t('xGn', { m:ct(x.need) }) });
+      if (P.netz_laden && x.eIn && x.gL != null && x.gE != null && x.gE * x.eta - P.verschleiss_ct < x.gL)
+        o.push('- ' + t('vWarn', { e:ct(x.gE) + ' ct', r:ct(x.gE * x.eta - P.verschleiss_ct) + ' ct', x:ct(x.gL) + ' ct', y:nf0.format(P.wirkungsgrad), v:nf.format(P.verschleiss_ct) + ' ct' }));
+      var zr = function(c){ return ranges(pl.cls, c).map(function(g){ return hmOf(D, g[0]) + '–' + hmOf(D, g[1]); }).join(', '); };
+      if (laedt) { if (x.gL != null) L('xRg', { r:zr('c') }); else L('xRj', { f:von, t:bis }); }
+      else L('xRn', { g:!P.netz_laden ? X('xGo') : !x.eIn ? X('xGl') : x.gL != null ? t('xGg', { x:ct(x.gL) }) : x.maxLade == null ? t('xGd') : t('xGn', { m:ct(x.maxLade) }) });
       H(titel + ' – ' + t('hEntladen'));
       if (!P.sparen) { L('xEo'); return; }
-      L('xE1', { e:nf.format(x.eIn), y:nf0.format(P.wirkungsgrad), k:nf.format(x.eIn * x.eta), w:P.entlade_w, n:x.nD });
-      L(laedt ? 'xE2' : 'xE2b', { n:x.nHalf }); if (laedt) L('xE3', { n:x.nD });
-      L('xE4');
-      if (P.entlade_min_ct != null) L('xE5', { x:ct(P.entlade_min_ct), n:e.filter(function(v){ return v < P.entlade_min_ct; }).length });
+      if (x.gE != null) L('xE6', { x:ct(x.gE) });
+      else {
+        L('xE1', { e:nf.format(x.eIn), y:nf0.format(P.wirkungsgrad), k:nf.format(x.eIn * x.eta), w:P.entlade_w, n:x.nD });
+        L(laedt ? 'xE2' : 'xE2b', { n:x.nHalf }); if (laedt) L('xE3', { n:x.nD });
+        L('xE4');
+      }
       var dw = e.filter(function(v, i){ return pl.cls[i] === 'd'; });
-      if (dw.length) L('xEj', { r:ranges(pl.cls, 'd').map(function(g){ return hmOf(D, g[0]) + '–' + hmOf(D, g[1]); }).join(', '), p:ct(Math.min.apply(null, dw)) });
+      if (dw.length) L('xEj', { r:zr('d'), p:ct(Math.min.apply(null, dw)) });
       else L('xEn');
       var nh = pl.cls.filter(function(c){ return c === 'h'; }).length;
       if (nh) L('xW', { h:nf.format(nh / 4) });
@@ -1453,7 +1601,7 @@ _PAGE = r"""<!DOCTYPE html>
     $('ladeSet').classList.toggle('dis', !P.netz_laden);
     $('emField').classList.toggle('dis', !P.sparen);
     var eta = (P.wirkungsgrad || 85) / 100, w = P.verschleiss_ct || 0;
-    werte = { e:String(P.wirkungsgrad).replace('.', nf.format(1.5).charAt(1)), w:nf.format(w), m:nf.format((25 + w) / eta), m35:nf.format((35 + w) / eta), h:t('hLohnt') };
+    werte = { e:String(P.wirkungsgrad).replace('.', nf.format(1.5).charAt(1)), w:nf.format(w), m:nf.format(40 * eta - w), h:t('hLohnt') };
     $('spanFormula').textContent = t('spanF', werte);
     $('hiBsp').textContent = t('hiB', werte);
     var G = geraete(P), kwh = P.kap_kwh * G.hub / 100 * eta;
@@ -1514,7 +1662,7 @@ _PAGE = r"""<!DOCTYPE html>
     return fetch('prices', { cache:'no-store' }).then(function(r){ return r.ok ? r.json() : null; })
       .then(function(j){ if (!j) return;
         if (!S) $('setBox').open = !j.enabled || j.aufschlag_ct == null;     // nur aufgeklappt, wenn noch etwas fehlt
-        S = j; render();
+        S = j; if (dirty) requestPlan(); else PL = j.plans || {}; render();
         if (S.enabled && !S.devices && nach++ < 4) setTimeout(load, 3000); }).catch(function(){});
   }
 
@@ -1526,10 +1674,10 @@ _PAGE = r"""<!DOCTYPE html>
     if (mb && !mb.disabled) { mode = mb.getAttribute('data-m'); render(); return; }
     var sw = ev.target.closest('.sw-btn');
     if (sw) { sw.setAttribute('aria-checked', String(sw.getAttribute('aria-checked') !== 'true')); dirty = true; $('msg').textContent = '';
-      if (sw.id === 'p_aktiv' && formAuf() == null) $('setBox').open = true; render(); }
+      if (sw.id === 'p_aktiv' && formAuf() == null) $('setBox').open = true; render(); requestPlan(); }
   });
   ['bzn', 'auf', 'mwst'].concat(PN.map(function(k){ return 'p_' + k; })).forEach(function(id){
-    $(id).addEventListener('input', function(){ dirty = true; $('msg').textContent = ''; render(); }); });
+    $(id).addEventListener('input', function(){ dirty = true; $('msg').textContent = ''; render(); requestPlan(); }); });
   $('save').addEventListener('click', function(){
     var a = $('auf').value.trim().replace(',', '.'), m = $('mwst').value.trim().replace(',', '.');
     var body = { enabled: $('en').getAttribute('aria-checked') === 'true', bzn: $('bzn').value,
