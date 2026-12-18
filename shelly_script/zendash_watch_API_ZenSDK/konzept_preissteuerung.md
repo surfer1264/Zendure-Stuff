@@ -1,0 +1,93 @@
+# Konzept: Preissteuerung – die nächsten Schritte
+
+Stand 18.12.2026, nach Dashboard und Proxy 8.6.1. Die Seite beschreibt, was noch fehlt, bis der Proxy den Akku nach Strompreis steuert. Arbeitspapier, nicht Teil der Nutzer-Doku (auf der Doku-Seite ausgeschlossen über `konzept_*.md`).
+
+## Wo wir stehen
+
+| Version | Schritt | Stand |
+|---|---|---|
+| 8.2.0–8.3.1 | Preise holen und anzeigen, Endpreis, Ersatzquelle SMARD | fertig |
+| 8.4.0 | „Entscheidung erklären“ zum Kopieren | fertig |
+| 8.5.0 | Feste Preisgrenzen oder Rechnung, Rechnung im Proxy (`plan_day`) | fertig |
+| 8.6.0/8.6.1 | **Probelauf:** Entscheidung live alle 30 s, Grund, Abgleich mit dem Zeitplan, Log und `zendure_preise_probelauf.json`; Schalter „Schalten“ ohne Funktion | fertig, Test läuft |
+
+Grundsätze, die bleiben:
+
+- Der Proxy schreibt nie selbst in die KVS des Shelly. Geschaltet wird nur über den Zeitplan, der das heute schon sicher kann (Bestätigung, Hand-Erkennung, Wiederholungen).
+- Jede Stufe ist erst einmal aus und einzeln zuschaltbar.
+- Fehlt etwas (Preis, Aufschlag, Gerätedaten, Ladestand), gilt normal: Nulleinspeisung wie ohne Preis.
+
+## Schritt 3b: echter Ladestand im Probelauf (8.7.0)
+
+**Warum:** Heute nimmt die Rechnung ohne Laden aus dem Netz an, dass der Akku halb voll ist. Beispiel aus dem Test: angenommen 11 Viertelstunden Entladen, wirklich (51 % − 45 % Reserve) × 5,4 kWh = 0,32 kWh, also etwa 3 Viertelstunden.
+
+**Was:**
+
+- SoC je Gerät mitlesen. `status_api` rufen Dashboard und Zeitplan ohnehin ab, der Proxy liest mit wie bei `config_api`.
+- Nutzbare Ladung jetzt = Kapazität × (SoC − Reserve) × Wirkungsgrad.
+- Rechnung ab der laufenden Viertelstunde bis zum nächsten Laden statt für den ganzen Tag ab 00:00. Entladen wird in den teuersten Viertelstunden, für die die echte Ladung reicht.
+- Die Vorschau im Diagramm rechnet die restlichen Stunden von heute genauso, damit Probelauf und Vorschau zusammenpassen. Vergangene Viertelstunden werden nur noch angezeigt.
+- Kein SoC da: normal, wie bei fehlenden Gerätedaten.
+
+**Offen:**
+
+- Die Kapazität kennt der Proxy nur für alle Geräte zusammen. Reicht der Mittelwert der SoC, oder braucht es die Kapazität je Gerät als Einstellung?
+- Solarstrom lädt den Akku tagsüber nach. Ohne Prognose unterschätzt die Rechnung die Ladung am Abend. Vorschlag: vorerst so lassen und in der Erklärung nennen.
+
+## Schritt 3c: über Mitternacht rechnen
+
+**Warum:** Heute rechnet jeder Tag für sich. Billiger Strom um 23:00 für den teuren Morgen danach fällt durch das Raster.
+
+**Was:** Sobald die Preise für morgen da sind (ab etwa 13:30), heute und morgen als eine Zeitreihe ab jetzt rechnen. Vorher nur bis 24:00.
+
+Lässt sich mit Schritt 3b zusammen bauen, weil beide „ab jetzt“ rechnen.
+
+## Probelauf auswerten
+
+- 1–2 Wochen bei den Testern aus Diskussion #190, am besten mit dynamischem Tarif.
+- Prüfen anhand von Log und „Entscheidung erklären“ → Kopieren:
+  - Passen die Entscheidungen zu dem, was man selbst tun würde?
+  - Wie oft wechselt es? Springt es innerhalb einer Viertelstunde (Hinweis auf fehlende oder wechselnde Daten)?
+  - Wie oft weicht der Preis von einem Zeitplan-Fenster ab?
+- Optional: Tagesbilanz im Log (wie viel wäre geladen, entladen, gespart worden). Nur sinnvoll mit echtem Ladestand.
+
+## Vor dem Schalten festlegen
+
+| Frage | Vorschlag | Stand |
+|---|---|---|
+| Vorrang | Kalibrierung und Kälte-Weckruf vor allem, dann Zeitplan-Fenster, der Preis nur außerhalb der Fenster | im Probelauf so eingebaut, noch nicht bestätigt |
+| Schalter | „Schalten“ getrennt von „Nach Preis steuern“, ab Werk aus | eingebaut, ohne Funktion |
+| Rückfall | ohne Preis, Aufschlag, Gerätedaten oder Ladestand: normal | eingebaut |
+| Geräte | dieselben Geräte wie im Zeitplan (Liste „ausgenommen“ gilt auch für den Preis) | offen |
+| Hand-Eingriff | Ändert jemand im Dashboard, gewinnt die Hand wie beim Zeitplan | offen |
+| Proxy fällt aus | Ein laufendes Laden oder Warten bleibt in den KVS stehen. Absicherung, z. B. Höchstdauer, die zendash selbst überwacht | offen, braucht Änderung am Shelly-Script (Speicher!) |
+
+## Schritt 4: Laden scharf (Betriebsart `charge`)
+
+- Der Preis liefert dem Zeitplan außerhalb der Fenster eine Betriebsart, wie ein unsichtbares Fenster. Der Zeitplan setzt sie mit seinem vorhandenen Ablauf um.
+- Laden aus dem Netz: `charge` mit Ziel „Laden bis“ und Ladeleistung aus den Einstellungen. Endet bei Ziel, Ladegrenze, Fensterende oder wenn der Preis nicht mehr passt.
+- Vorher: Simulation mit echten Preisen mehrerer Wochen (welche Fenster wären entstanden, wie oft Start und Stopp), damit es nicht im Viertelstundentakt umschaltet. Eventuell Mindestdauer für einen Ladeblock.
+- Anzeige: Probelauf-Karte zeigt „lädt“ statt „würde laden“. Zeitplan-Seite zeigt, dass der Preis gerade steuert.
+- Tests im Zeitplan-Testsatz (`zeitplan_tests/`) mit nachgebildetem Shelly.
+
+## Schritt 5: Warten scharf (Betriebsart `locked`)
+
+- „Warten“ = Entladen gesperrt, der Strom kommt aus dem Netz. „Entladen“ und „normal“ = Nulleinspeisung.
+- Zuletzt, weil ein Fehler hier still Geld kostet: Der Akku bleibt voll, während teuer Strom gekauft wird.
+- Voraussetzung: Absicherung gegen Proxy-Ausfall (siehe oben) und echter Ladestand (Schritt 3b), sonst sperrt die Rechnung zu viel.
+
+## Später
+
+- Solarprognose in die Rechnung.
+- Einspeisung bei negativen Preisen stoppen (in 8.2.0 bewusst gestrichen, wieder ansehen, wenn Schalten läuft).
+- Feste Grenzen und Rechnung mischen, z. B. Rechnung mit Notbremse „nie über X ct laden“.
+
+## Reihenfolge
+
+1. 8.7.0: echter Ladestand und Rechnung ab jetzt, auf Wunsch zusammen mit Mitternacht (3b + 3c).
+2. Probelauf auswerten, offene Fragen im Abschnitt „Vor dem Schalten festlegen“ entscheiden.
+3. Absicherung gegen Proxy-Ausfall (zendash_watch), mit Speichermessung.
+4. Laden scharf.
+5. Warten scharf.
+
+Jede Stufe einzeln: lokal bauen, Tests, Doku DE/EN/FR, Changelog, Release erst nach Freigabe.
