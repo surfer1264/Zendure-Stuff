@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-17T19:20:11Z",
+  "generated": "2026-12-18T07:19:21Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -453,13 +453,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "8.4.0",
+      "version": "8.5.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/cc8c68eacbb3510b28babddb17523cf0c09b5c36/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/60eac4c7240aaa1c4200d8514ac6e1132ac09915/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Neuer Knopf „Entscheidung erklären“** unter den Preisbalken. Er zeigt für heute und morgen Schritt für Schritt, wie die Lade- und Entladefenster entstehen: Menge, Dauer, billigster Zeitraum, Rechnung mit Wirkungsgrad und Verschleiß, Preisgrenzen und Ergebnis.",
-        "**Grund im Klartext**, wenn nicht geladen oder entladen wird, z. B. „Der Zeitraum ist teurer als deine Preisgrenze“.",
-        "**Kopieren:** Der ganze Text samt Einstellungen geht in die Zwischenablage, z. B. für ein GitHub-Issue. Adressen und Gerätenamen stehen nicht darin, die Geräte heißen „Gerät 1“, „Gerät 2“."
+        "**Feste Preisgrenzen:** „Laden bei höchstens“ (`lade_max_ct`) und „Entladen ab“ (`entlade_min_ct`). Leer = die Rechnung entscheidet. Mit Wert = feste Grenze für jede Viertelstunde, dazwischen wartet der Akku. Bisher grenzten die Felder die Rechnung nur ein, vorhandene Werte ergeben jetzt eine andere Vorschau.",
+        "**Erklärung umgedreht:** Die Seite nennt den höchsten sinnvollen Ladepreis (Entladepreis × Wirkungsgrad − Verschleiß), auch als Warnung, wenn die beiden Grenzen nicht zusammenpassen.",
+        "**Rechnung im Proxy:** Die Entscheidung rechnet jetzt der Proxy (`plan_day` in `preise.py`, neu `POST /prices/plan`), die Seite zeigt nur noch an. Grundlage für das spätere Schalten. Ergebnisse unverändert: 20 400 Zufallsfälle Viertelstunde für Viertelstunde gleich, 39 davon als fester Test."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -468,6 +468,15 @@
       },
       "history": [
         {
+          "version": "8.4.0",
+          "changes": [
+            "**Neuer Knopf „Entscheidung erklären“** unter den Preisbalken. Er zeigt für heute und morgen Schritt für Schritt, wie die Lade- und Entladefenster entstehen: Menge, Dauer, billigster Zeitraum, Rechnung mit Wirkungsgrad und Verschleiß, Preisgrenzen und Ergebnis.",
+            "**Grund im Klartext**, wenn nicht geladen oder entladen wird, z. B. „Der Zeitraum ist teurer als deine Preisgrenze“.",
+            "**Kopieren:** Der ganze Text samt Einstellungen geht in die Zwischenablage, z. B. für ein GitHub-Issue. Adressen und Gerätenamen stehen nicht darin, die Geräte heißen „Gerät 1“, „Gerät 2“."
+          ],
+          "notice": null
+        },
+        {
           "version": "8.3.1",
           "changes": [
             "**Ausweichquelle SMARD:** Klappt der Abruf bei Energy-Charts nicht, holt der Proxy die Preise sofort bei SMARD (Bundesnetzagentur). Das gilt für Deutschland/Luxemburg und Österreich, einzustellen ist nichts.",
@@ -545,15 +554,6 @@
             "**12-Uhr-Regel entfällt:** Am Folgetag endet ein Sonnenfenster nur noch, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft. Alles andere endet am selben Tag, z. B. Sonnenuntergang bis 22:00, Sonnenaufgang bis 08:00, 05:00 bis Sonnenaufgang, 18:00 bis Sonnenuntergang.",
             "**Tag ohne Fenster:** Liegt der Start an einem Tag nicht vor dem Ende (z. B. Sonnenuntergang +30 min im Hochsommer nach 22:00), gibt es an diesem Tag kein Fenster – nie ein Fenster über Mitternacht. Die Fensterliste zeigt „heute kein Fenster (…)“, das Proxy-Protokoll meldet es einmal am Tag.",
             "**Ausfalltage im Jahr:** Für das gespeicherte Fenster zeigt die Fensterliste, an wie vielen Tagen der nächsten 365 es entfällt und in welchen Zeiträumen, z. B. „entfällt an 37 Tagen im Jahr: 07.06.–13.07.“. Gerechnet wird im Proxy mit dem Standort des Shellys, gezählt werden nur die Wochentage des Fensters."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.9.0",
-          "changes": [
-            "**Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster; Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.",
-            "**12-Uhr-Regel:** ab Sonnenaufgang Ende am selben Tag, ab Sonnenuntergang am Folgetag; geprüft auf der Seite und im Proxy. Das Ende liegt damit immer hinter dem Start, auch wenn die Sonnenzeiten wandern.",
-            "**Standort:** Sonnenzeiten aus dem Standort des Shellys, je Tag einmal berechnet. Ohne Standort nicht wählbar und nicht speicherbar; ein bekannter Standort bleibt gemerkt; fehlt er ganz, gelten 06:00/18:00 (einmal am Tag im Log, Hinweis auf der Seite). Der Selbstcheck nennt „Zeitplan mit Sonnenzeit“ beim Hinweis „Kein Standort im Shelly“."
           ],
           "notice": null
         }
@@ -561,18 +561,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "8.4.0",
+      "version": "8.5.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/cc8c68eacbb3510b28babddb17523cf0c09b5c36/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/60eac4c7240aaa1c4200d8514ac6e1132ac09915/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Neuer Knopf „Entscheidung erklären“** unter den Preisbalken. Er zeigt für heute und morgen Schritt für Schritt, wie die Lade- und Entladefenster entstehen: Menge, Dauer, billigster Zeitraum, Rechnung mit Wirkungsgrad und Verschleiß, Preisgrenzen und Ergebnis.",
-        "**Grund im Klartext**, wenn nicht geladen oder entladen wird, z. B. „Der Zeitraum ist teurer als deine Preisgrenze“.",
-        "**Kopieren:** Der ganze Text samt Einstellungen geht in die Zwischenablage, z. B. für ein GitHub-Issue. Adressen und Gerätenamen stehen nicht darin, die Geräte heißen „Gerät 1“, „Gerät 2“."
+        "**Feste Preisgrenzen:** „Laden bei höchstens“ (`lade_max_ct`) und „Entladen ab“ (`entlade_min_ct`). Leer = die Rechnung entscheidet. Mit Wert = feste Grenze für jede Viertelstunde, dazwischen wartet der Akku. Bisher grenzten die Felder die Rechnung nur ein, vorhandene Werte ergeben jetzt eine andere Vorschau.",
+        "**Erklärung umgedreht:** Die Seite nennt den höchsten sinnvollen Ladepreis (Entladepreis × Wirkungsgrad − Verschleiß), auch als Warnung, wenn die beiden Grenzen nicht zusammenpassen.",
+        "**Rechnung im Proxy:** Die Entscheidung rechnet jetzt der Proxy (`plan_day` in `preise.py`, neu `POST /prices/plan`), die Seite zeigt nur noch an. Grundlage für das spätere Schalten. Ergebnisse unverändert: 20 400 Zufallsfälle Viertelstunde für Viertelstunde gleich, 39 davon als fester Test."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "8.4.0",
+          "changes": [
+            "**Neuer Knopf „Entscheidung erklären“** unter den Preisbalken. Er zeigt für heute und morgen Schritt für Schritt, wie die Lade- und Entladefenster entstehen: Menge, Dauer, billigster Zeitraum, Rechnung mit Wirkungsgrad und Verschleiß, Preisgrenzen und Ergebnis.",
+            "**Grund im Klartext**, wenn nicht geladen oder entladen wird, z. B. „Der Zeitraum ist teurer als deine Preisgrenze“.",
+            "**Kopieren:** Der ganze Text samt Einstellungen geht in die Zwischenablage, z. B. für ein GitHub-Issue. Adressen und Gerätenamen stehen nicht darin, die Geräte heißen „Gerät 1“, „Gerät 2“."
+          ],
+          "notice": null
+        },
         {
           "version": "8.3.1",
           "changes": [
@@ -651,15 +660,6 @@
             "**12-Uhr-Regel entfällt:** Am Folgetag endet ein Sonnenfenster nur noch, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft. Alles andere endet am selben Tag, z. B. Sonnenuntergang bis 22:00, Sonnenaufgang bis 08:00, 05:00 bis Sonnenaufgang, 18:00 bis Sonnenuntergang.",
             "**Tag ohne Fenster:** Liegt der Start an einem Tag nicht vor dem Ende (z. B. Sonnenuntergang +30 min im Hochsommer nach 22:00), gibt es an diesem Tag kein Fenster – nie ein Fenster über Mitternacht. Die Fensterliste zeigt „heute kein Fenster (…)“, das Proxy-Protokoll meldet es einmal am Tag.",
             "**Ausfalltage im Jahr:** Für das gespeicherte Fenster zeigt die Fensterliste, an wie vielen Tagen der nächsten 365 es entfällt und in welchen Zeiträumen, z. B. „entfällt an 37 Tagen im Jahr: 07.06.–13.07.“. Gerechnet wird im Proxy mit dem Standort des Shellys, gezählt werden nur die Wochentage des Fensters."
-          ],
-          "notice": null
-        },
-        {
-          "version": "7.9.0",
-          "changes": [
-            "**Neuer Umschalter „Feste Uhrzeiten / Sonnenzeit“** auf `/zeitplan`: Mit Sonnenzeit gibt es genau ein Fenster; Start und Ende sind jeweils Sonnenaufgang, Sonnenuntergang oder eine Uhrzeit, ein Sonnenzeitpunkt wahlweise mit Versatz bis ±60 min. Außerhalb gilt „Außerhalb der Fenster“. Umschalten löscht nach Rückfrage die bisherigen Fenster. DE/EN/FR.",
-            "**12-Uhr-Regel:** ab Sonnenaufgang Ende am selben Tag, ab Sonnenuntergang am Folgetag; geprüft auf der Seite und im Proxy. Das Ende liegt damit immer hinter dem Start, auch wenn die Sonnenzeiten wandern.",
-            "**Standort:** Sonnenzeiten aus dem Standort des Shellys, je Tag einmal berechnet. Ohne Standort nicht wählbar und nicht speicherbar; ein bekannter Standort bleibt gemerkt; fehlt er ganz, gelten 06:00/18:00 (einmal am Tag im Log, Hinweis auf der Seite). Der Selbstcheck nennt „Zeitplan mit Sonnenzeit“ beim Hinweis „Kein Standort im Shelly“."
           ],
           "notice": null
         }
