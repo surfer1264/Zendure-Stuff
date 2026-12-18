@@ -11,16 +11,29 @@ The suite separates seven areas – each has its own colour in the diagram:
 | Amber | **Hardware being controlled** | your Zendure batteries |
 | Blue | **Hardware for operation** | Shelly 1, Shelly 2, smart meter |
 | Teal | **Software for operation** | Controller script, zendash_watch script |
-| Pink | **Software for the schedule** | schedule in the proxy: charge and discharge windows, minSoc reserve, auto calibration, cold wake-up |
+| Pink | **Software for the schedule** | schedule in the proxy: charge and discharge windows, minSoc reserve, auto calibration, cold wake-up; electricity price with price plan (info only for now) |
 | Purple | **Software for the user interface** | dashboard, dashboard proxy, Home Assistant, statistics, notifications |
 | Grey | **Software for installation** | Configurator with helper, `auto_update.py` |
 | Green | **Software for analysis** | Script Poller, log analysis, simplemon |
 
-Regulation needs only amber, blue and teal. Purple is convenience and may fail. Pink switches by time of day without you – for that the proxy must run permanently. Grey is only needed for setup and updates, green only for troubleshooting. Everything runs in your home network – no cloud needed.
+Regulation needs only amber, blue and teal. Purple is convenience and may fail. Pink switches by time of day and price without you – for that the proxy must run **around the clock**, see [What must run around the clock](#what-must-run-around-the-clock). Grey is only needed for setup and updates, green only for troubleshooting. Everything runs in your home network – no cloud needed.
 
 The dotted frame shows that dashboard page, proxy and schedule are **one program**. With its web server it belongs to the user interface, with the schedule to automation. The label "also as HA app" marks the two programs that exist as a Home Assistant app – see [Home Assistant](#home-assistant).
 
 ![Shelly Suite architecture](../img/architektur_EN.svg)
+
+## What must run around the clock
+
+Schedule, price plan and statistics run in the **dashboard proxy**, not on the Shellys. They only work while the proxy is running. If you use any of them, you need **hardware that runs 24/7**: Home Assistant (app), NAS, Raspberry Pi or an [old Android phone](../zendash_watch_API_ZenSDK/termux_EN.md). A PC or laptop that is off or asleep at night is not enough.
+
+| Module | runs on | when the device is off |
+|---|---|---|
+| **Schedule** (windows, minSoc reserve, auto calibration, cold wake-up) | proxy | stops switching, the last written state stays, e.g. "discharge blocked" |
+| **Electricity price with price plan** | proxy | no new prices, no decisions, gaps in the trial run. Later, once it switches: same as the schedule |
+| **Cloud statistics** (ThingSpeak, ThingsBoard) | proxy | no readings, gaps in the history |
+| Regulation, watchdog, notifications | Shellys | keep running, need no proxy |
+
+Just viewing and operating the dashboard also works with a proxy that only runs now and then, e.g. as an EXE on the PC.
 
 ## Hardware being controlled: the batteries
 
@@ -69,10 +82,11 @@ The **[schedule](../zendash_watch_API_ZenSDK/dashboard_EN.md#schedule)** is part
 - **minSoc reserve per month** – e.g. more reserve in winter than in summer.
 - **Auto calibration** – charges a device to 100 % if it has not been full for too long.
 - **Cold wake-up** – briefly charges a device in cold protection from the grid so it starts heating again.
+- **[Electricity price with price plan](../zendash_watch_API_ZenSDK/dashboard_EN.md#electricity-price-info-only)** (`preise.py`) – fetches exchange prices and works out when charging, discharging or waiting pays off. Info only with a trial run for now, switches nothing. Later it is meant to switch via the schedule.
 
 The schedule never writes directly to Shellys or batteries. Via the zendash_watch script (`kvs_set_api`) it sets the same KVS values you can change in the dashboard. It needs the watchdog and only switches monitored devices (`watch: true`).
 
-**Important:** The schedule runs in the proxy, not on the Shellys. If the proxy is off, the last written state stays – e.g. "discharge blocked" or grid charging that then only ends at 100 %. If you use the schedule, run the proxy permanently (Home Assistant app, NAS, Raspberry Pi or [old Android phone](../zendash_watch_API_ZenSDK/termux_EN.md)).
+**Important:** Schedule and price plan run in the proxy, not on the Shellys. If the proxy is off, the last written state stays – e.g. "discharge blocked" or grid charging that then only ends at 100 %. If you use the schedule or price plan, run the proxy around the clock on hardware that runs 24/7 (Home Assistant app, NAS, Raspberry Pi or [old Android phone](../zendash_watch_API_ZenSDK/termux_EN.md)).
 
 ## Software for the user interface
 
@@ -82,7 +96,7 @@ The schedule never writes directly to Shellys or batteries. Via the zendash_watc
 
 **Notifications** – The zendash_watch script sends alerts via Signal, WhatsApp or webhook.
 
-**Cloud statistics (optional)** – On request, the proxy sends the readings every minute to [ThingSpeak](../zendash_watch_API_ZenSDK/thingspeak.md) and/or [ThingsBoard](../zendash_watch_API_ZenSDK/thingsboard.md) (German) – also self-hosted in your home network. Only readings are transferred, no names, addresses or serial numbers. If no upload is enabled, the proxy does not poll anything. For gap-free history it must run permanently (NAS or Home Assistant).
+**Cloud statistics (optional)** – On request, the proxy sends the readings every minute to [ThingSpeak](../zendash_watch_API_ZenSDK/thingspeak.md) and/or [ThingsBoard](../zendash_watch_API_ZenSDK/thingsboard.md) (German) – also self-hosted in your home network. Only readings are transferred, no names, addresses or serial numbers. If no upload is enabled, the proxy does not poll anything. For gap-free history it must run around the clock (Home Assistant, NAS, Raspberry Pi).
 
 **Home Assistant · REST (optional)** – Home Assistant itself reads and writes the Controller's KVS directly via REST (`KVS.GetMany`, `KVS.Set`). This lets you control setpoint, reserve and more from your own automations. This has nothing to do with the two HA apps, see [Home Assistant](#home-assistant).
 
@@ -122,7 +136,7 @@ You open both via **"Open Web UI"** in Home Assistant (Ingress) – in the brows
 
 | If this fails … | Area | Result |
 |---|---|---|
-| Proxy or PC | user interface, schedule | No dashboard, no statistics. The schedule stops switching, the last state stays. **Regulation continues.** |
+| Proxy or PC | user interface, schedule | No dashboard, no statistics, no price plan. The schedule stops switching, the last state stays. **Regulation continues.** |
 | Internet | – | No statistics, no Signal/WhatsApp notifications. Regulation and dashboard continue. |
 | Shelly 2 (zendash_watch) | operation | No dashboard, no notifications, no schedule. **Regulation continues.** |
 | One battery | controlled | The Controller keeps regulating with the others, the watchdog reports the failure. |

@@ -11,16 +11,29 @@ La suite distingue sept domaines – chacun a sa propre couleur dans le schéma 
 | Ambre | **Matériel piloté** | vos batteries Zendure |
 | Bleu | **Matériel de fonctionnement** | Shelly 1, Shelly 2, compteur |
 | Turquoise | **Logiciel de fonctionnement** | script Controller, script zendash_watch |
-| Rose | **Logiciel de planning** | planning dans le proxy : fenêtres de charge et décharge, réserve minSoc, calibrage auto, réveil par grand froid |
+| Rose | **Logiciel de planning** | planning dans le proxy : fenêtres de charge et décharge, réserve minSoc, calibrage auto, réveil par grand froid ; prix de l'électricité avec plan de prix (pour l'instant info seulement) |
 | Violet | **Logiciel de pilotage** | tableau de bord, proxy, Home Assistant, statistiques, notifications |
 | Gris | **Logiciel d'installation** | Configurator avec assistant local, `auto_update.py` |
 | Vert | **Logiciel d'analyse** | Script Poller, analyse des logs, simplemon |
 
-La régulation n'a besoin que de l'ambre, du bleu et du turquoise. Le violet relève du confort et peut tomber en panne. Le rose commute selon l'heure sans vous – pour cela, le proxy doit tourner en permanence. Le gris ne sert qu'à l'installation et aux mises à jour, le vert seulement au dépannage. Tout tourne dans votre réseau local – aucun cloud n'est nécessaire.
+La régulation n'a besoin que de l'ambre, du bleu et du turquoise. Le violet relève du confort et peut tomber en panne. Le rose commute selon l'heure et le prix sans vous – pour cela, le proxy doit tourner **24 h/24**, voir [Ce qui doit tourner 24 h/24](#ce-qui-doit-tourner-24-h24). Le gris ne sert qu'à l'installation et aux mises à jour, le vert seulement au dépannage. Tout tourne dans votre réseau local – aucun cloud n'est nécessaire.
 
 Le cadre pointillé montre que la page du tableau de bord, le proxy et le planning sont **un seul programme**. Par son serveur web, il fait partie du pilotage ; par le planning, de l'automatisme. L'étiquette « aussi en appli HA » marque les deux programmes qui existent comme application Home Assistant – voir [Home Assistant](#home-assistant).
 
 ![Architecture de la Shelly Suite](../img/architektur_FR.svg)
+
+## Ce qui doit tourner 24 h/24
+
+Le planning, le plan de prix et les statistiques tournent dans le **proxy du tableau de bord**, pas sur les Shelly. Ils ne fonctionnent que tant que le proxy tourne. Si vous utilisez l'un d'eux, il vous faut **du matériel qui tourne 24 h/24** : Home Assistant (application), NAS, Raspberry Pi ou un [vieux téléphone Android](../zendash_watch_API_ZenSDK/termux_FR.md). Un PC ou un portable éteint ou en veille la nuit ne suffit pas.
+
+| Module | tourne sur | quand l'appareil est éteint |
+|---|---|---|
+| **Planning** (fenêtres, réserve minSoc, calibrage auto, réveil par grand froid) | proxy | ne commute plus, le dernier état écrit reste, p. ex. « décharge bloquée » |
+| **Prix de l'électricité avec plan de prix** | proxy | pas de nouveaux prix, pas de décisions, trous dans l'essai à blanc. Plus tard, quand il commutera : comme le planning |
+| **Statistiques cloud** (ThingSpeak, ThingsBoard) | proxy | pas de mesures, trous dans l'historique |
+| Régulation, watchdog, notifications | Shelly | continuent, sans proxy |
+
+Seulement consulter et utiliser le tableau de bord fonctionne aussi avec un proxy qui ne tourne que de temps en temps, p. ex. en EXE sur le PC.
 
 ## Matériel piloté : les batteries
 
@@ -69,10 +82,11 @@ Le **[planning](../zendash_watch_API_ZenSDK/dashboard_FR.md#planning)** fait par
 - **Réserve minSoc par mois** – p. ex. plus de réserve en hiver qu'en été.
 - **Calibrage auto** – charge un appareil à 100 % s'il n'a pas été plein depuis trop longtemps.
 - **Réveil par grand froid** – charge brièvement depuis le réseau un appareil en protection contre le froid, pour qu'il se remette à chauffer.
+- **[Prix de l'électricité avec plan de prix](../zendash_watch_API_ZenSDK/dashboard_FR.md#prix-de-lélectricité-info-seulement)** (`preise.py`) – récupère les prix de bourse et détermine quand charger, décharger ou attendre est rentable. Pour l'instant info seulement avec essai à blanc, ne commute rien. Plus tard, il doit commuter via le planning.
 
 Le planning n'écrit jamais directement sur les Shelly ou les batteries. Via le script zendash_watch (`kvs_set_api`), il règle les mêmes valeurs KVS que vous modifiez dans le tableau de bord. Il nécessite le watchdog et ne commute que les appareils surveillés (`watch: true`).
 
-**Important :** le planning tourne dans le proxy, pas sur les Shelly. Si le proxy est arrêté, le dernier état écrit reste – p. ex. « décharge bloquée » ou une charge depuis le réseau qui ne s'arrête alors qu'à 100 %. Si vous utilisez le planning, faites tourner le proxy en permanence (application Home Assistant, NAS, Raspberry Pi ou [vieux téléphone Android](../zendash_watch_API_ZenSDK/termux_FR.md)).
+**Important :** le planning et le plan de prix tournent dans le proxy, pas sur les Shelly. Si le proxy est arrêté, le dernier état écrit reste – p. ex. « décharge bloquée » ou une charge depuis le réseau qui ne s'arrête alors qu'à 100 %. Si vous utilisez le planning ou le plan de prix, faites tourner le proxy 24 h/24 sur du matériel toujours allumé (application Home Assistant, NAS, Raspberry Pi ou [vieux téléphone Android](../zendash_watch_API_ZenSDK/termux_FR.md)).
 
 ## Logiciel de pilotage
 
@@ -82,7 +96,7 @@ Le planning n'écrit jamais directement sur les Shelly ou les batteries. Via le 
 
 **Notifications** – Le script zendash_watch envoie les alertes par Signal, WhatsApp ou webhook.
 
-**Statistiques cloud (option)** – Sur demande, le proxy envoie chaque minute les mesures à [ThingSpeak](../zendash_watch_API_ZenSDK/thingspeak.md) et/ou [ThingsBoard](../zendash_watch_API_ZenSDK/thingsboard.md) (allemand) – y compris auto-hébergé dans votre réseau local. Seules des mesures sont transmises, aucun nom, adresse ou numéro de série. Si aucun envoi n'est activé, le proxy n'interroge rien. Pour un historique sans trous, il doit tourner en permanence (NAS ou Home Assistant).
+**Statistiques cloud (option)** – Sur demande, le proxy envoie chaque minute les mesures à [ThingSpeak](../zendash_watch_API_ZenSDK/thingspeak.md) et/ou [ThingsBoard](../zendash_watch_API_ZenSDK/thingsboard.md) (allemand) – y compris auto-hébergé dans votre réseau local. Seules des mesures sont transmises, aucun nom, adresse ou numéro de série. Si aucun envoi n'est activé, le proxy n'interroge rien. Pour un historique sans trous, il doit tourner 24 h/24 (Home Assistant, NAS, Raspberry Pi).
 
 **Home Assistant · REST (option)** – Home Assistant lui-même lit et écrit directement le KVS du Controller via REST (`KVS.GetMany`, `KVS.Set`). Vous pouvez ainsi piloter consigne, réserve, etc. depuis vos propres automatisations. Cela n'a rien à voir avec les deux applications HA, voir [Home Assistant](#home-assistant).
 
@@ -122,7 +136,7 @@ Vous ouvrez les deux via **« Ouvrir l'interface web »** dans Home Assistant (I
 
 | En panne … | Domaine | Conséquence |
 |---|---|---|
-| Proxy ou PC | pilotage, planning | Pas de tableau de bord, pas de statistiques. Le planning ne commute plus, le dernier état reste. **La régulation continue.** |
+| Proxy ou PC | pilotage, planning | Pas de tableau de bord, pas de statistiques, pas de plan de prix. Le planning ne commute plus, le dernier état reste. **La régulation continue.** |
 | Internet | – | Pas de statistiques, pas de notifications Signal/WhatsApp. Régulation et tableau de bord continuent. |
 | Shelly 2 (zendash_watch) | fonctionnement | Pas de tableau de bord, pas de notifications, pas de planning. **La régulation continue.** |
 | Une batterie | piloté | Le Controller continue avec les autres, le watchdog signale la panne. |

@@ -11,16 +11,29 @@ Die Suite trennt sieben Bereiche – im Bild hat jeder seine eigene Farbe:
 | Bernstein | **Hardware, die gesteuert wird** | deine Zendure-Speicher |
 | Blau | **Hardware für den Betrieb** | Shelly 1, Shelly 2, Smartmeter |
 | Türkis | **Software für den Betrieb** | Controller-Script, zendash_watch-Script |
-| Rosa | **Software für den Zeitplan** | Zeitplan im Proxy: Lade- und Entladefenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf |
+| Rosa | **Software für den Zeitplan** | Zeitplan im Proxy: Lade- und Entladefenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf; Strompreis mit Preisplan (noch nur INFO) |
 | Lila | **Software zur Bedienung** | Dashboard, Dashboard-Proxy, Home Assistant, Statistik, Meldungen |
 | Grau | **Software zur Installation** | Configurator mit Helfer, `auto_update.py` |
 | Grün | **Software zur Analyse** | Script Poller, Log-Auswertung, simplemon |
 
-Für die Regelung braucht es nur Bernstein, Blau und Türkis. Lila ist Komfort und darf ausfallen. Rosa schaltet ohne dein Zutun nach Uhrzeit – dafür muss der Proxy dauerhaft laufen. Grau wird nur beim Einrichten und bei Updates gebraucht, Grün nur bei der Fehlersuche. Alles läuft in deinem Heimnetz – eine Cloud brauchst du nicht.
+Für die Regelung braucht es nur Bernstein, Blau und Türkis. Lila ist Komfort und darf ausfallen. Rosa schaltet ohne dein Zutun nach Uhrzeit und Preis – dafür muss der Proxy **rund um die Uhr** laufen, siehe [Was rund um die Uhr laufen muss](#was-rund-um-die-uhr-laufen-muss). Grau wird nur beim Einrichten und bei Updates gebraucht, Grün nur bei der Fehlersuche. Alles läuft in deinem Heimnetz – eine Cloud brauchst du nicht.
 
 Der gepunktete Rahmen zeigt: Dashboard-Seite, Proxy und Zeitplan sind **ein Programm**. Es gehört mit dem Webserver zur Bedienung und mit dem Zeitplan zur Automatik. Das Schild „auch als HA-App“ markiert die beiden Programme, die es als Home-Assistant-App gibt – mehr dazu unter [Home Assistant](#home-assistant).
 
 ![Architektur der Shelly Suite](../img/architektur.svg)
+
+## Was rund um die Uhr laufen muss
+
+Zeitplan, Preisplan und Statistik laufen im **Dashboard-Proxy**, nicht auf den Shellys. Sie arbeiten nur, solange der Proxy läuft. Wer eines davon nutzt, braucht dafür **Hardware, die 24/7 läuft**: Home Assistant (App), NAS, Raspberry Pi oder ein [altes Android-Handy](../zendash_watch_API_ZenSDK/termux.md). Ein PC oder Laptop, der nachts aus ist oder schläft, reicht dafür nicht.
+
+| Modul | läuft auf | wenn das Gerät aus ist |
+|---|---|---|
+| **Zeitplan** (Fenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf) | Proxy | schaltet nicht mehr, der zuletzt geschriebene Zustand bleibt stehen, z. B. „Entladen gesperrt“ |
+| **Strompreis mit Preisplan** | Proxy | keine neuen Preise, keine Entscheidungen, Lücken im Probelauf. Später, wenn er schaltet: wie beim Zeitplan |
+| **Cloud-Statistik** (ThingSpeak, ThingsBoard) | Proxy | keine Messwerte, Lücken in den Verläufen |
+| Regelung, Watchdog, Meldungen | Shellys | laufen weiter, brauchen keinen Proxy |
+
+Nur das Dashboard ansehen und bedienen geht auch mit einem Proxy, der nur ab und zu läuft, z. B. als EXE auf dem PC.
 
 ## Hardware, die gesteuert wird: die Speicher
 
@@ -69,10 +82,11 @@ Der **[Zeitplan](../zendash_watch_API_ZenSDK/dashboard.md#zeitplan)** ist ein Te
 - **minSoc-Reserve je Monat** – z. B. im Winter mehr Reserve als im Sommer.
 - **Auto-Kalibrierung** – lädt ein Gerät auf 100 %, wenn es zu lange nicht voll war.
 - **Kälte-Weckruf** – lädt ein Gerät im Kälteschutz kurz aus dem Netz, damit es wieder heizt.
+- **[Strompreis mit Preisplan](../zendash_watch_API_ZenSDK/dashboard.md#strompreis-nur-info)** (`preise.py`) – holt die Börsenpreise und ermittelt, wann sich Laden, Entladen oder Warten lohnt. Noch nur INFO mit Probelauf, schaltet nichts. Später soll er über den Zeitplan schalten.
 
 Der Zeitplan schreibt nie direkt auf Shellys oder Speicher. Er setzt über das zendash_watch-Script (`kvs_set_api`) dieselben KVS-Werte, die du auch im Dashboard umstellst. Er braucht den Watchdog und schaltet nur überwachte Geräte (`watch: true`).
 
-**Wichtig:** Der Zeitplan läuft im Proxy, nicht auf den Shellys. Ist der Proxy aus, bleibt der zuletzt geschriebene Zustand stehen – z. B. „Entladen gesperrt“ oder ein Laden aus dem Netz, das dann erst bei 100 % endet. Wer den Zeitplan nutzt, betreibt den Proxy dauerhaft (Home-Assistant-App, NAS, Raspberry Pi oder [altes Android-Handy](../zendash_watch_API_ZenSDK/termux.md)).
+**Wichtig:** Zeitplan und Preisplan laufen im Proxy, nicht auf den Shellys. Ist der Proxy aus, bleibt der zuletzt geschriebene Zustand stehen – z. B. „Entladen gesperrt“ oder ein Laden aus dem Netz, das dann erst bei 100 % endet. Wer Zeitplan oder Preisplan nutzt, betreibt den Proxy rund um die Uhr auf Hardware, die 24/7 läuft (Home-Assistant-App, NAS, Raspberry Pi oder [altes Android-Handy](../zendash_watch_API_ZenSDK/termux.md)).
 
 ## Software zur Bedienung
 
@@ -82,7 +96,7 @@ Der Zeitplan schreibt nie direkt auf Shellys oder Speicher. Er setzt über das z
 
 **Meldungen** – Das zendash_watch-Script schickt Warnungen per Signal, WhatsApp oder Webhook.
 
-**Cloud-Statistik (optional)** – Der Proxy schickt auf Wunsch jede Minute die Messwerte an [ThingSpeak](../zendash_watch_API_ZenSDK/thingspeak.md) und/oder [ThingsBoard](../zendash_watch_API_ZenSDK/thingsboard.md) – auch selbst betrieben im Heimnetz. Übertragen werden nur Messwerte, keine Namen, Adressen oder Seriennummern. Ist kein Upload eingeschaltet, fragt der Proxy nichts ab. Für lückenlose Verläufe muss er dauerhaft laufen (NAS oder Home Assistant).
+**Cloud-Statistik (optional)** – Der Proxy schickt auf Wunsch jede Minute die Messwerte an [ThingSpeak](../zendash_watch_API_ZenSDK/thingspeak.md) und/oder [ThingsBoard](../zendash_watch_API_ZenSDK/thingsboard.md) – auch selbst betrieben im Heimnetz. Übertragen werden nur Messwerte, keine Namen, Adressen oder Seriennummern. Ist kein Upload eingeschaltet, fragt der Proxy nichts ab. Für lückenlose Verläufe muss er rund um die Uhr laufen (Home Assistant, NAS, Raspberry Pi).
 
 **Home Assistant · REST (optional)** – Home Assistant selbst liest und schreibt die KVS des Controllers direkt per REST (`KVS.GetMany`, `KVS.Set`). So kannst du Sollwert, Reserve & Co. aus eigenen Automationen steuern. Das hat mit den beiden HA-Apps nichts zu tun, siehe [Home Assistant](#home-assistant).
 
@@ -122,7 +136,7 @@ Beide öffnest du über **„Web-UI öffnen“** in Home Assistant (Ingress) –
 
 | Fällt aus … | Bereich | Folge |
 |---|---|---|
-| Proxy oder PC | Bedienung, Zeitplan | Kein Dashboard, keine Statistik. Der Zeitplan schaltet nicht mehr, der letzte Zustand bleibt stehen. **Die Regelung läuft weiter.** |
+| Proxy oder PC | Bedienung, Zeitplan | Kein Dashboard, keine Statistik, kein Preisplan. Der Zeitplan schaltet nicht mehr, der letzte Zustand bleibt stehen. **Die Regelung läuft weiter.** |
 | Internet | – | Keine Statistik, keine Meldungen per Signal/WhatsApp. Regelung und Dashboard laufen weiter. |
 | Shelly 2 (zendash_watch) | Betrieb | Kein Dashboard, keine Meldungen, kein Zeitplan. **Die Regelung läuft weiter.** |
 | Ein Speicher | gesteuert | Der Controller regelt mit den übrigen weiter, der Watchdog meldet den Ausfall. |
