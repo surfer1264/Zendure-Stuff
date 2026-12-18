@@ -79,7 +79,19 @@ check("1c Endpreis und Boerse der Viertelstunde", r["b"] == 5.0 and r["e"] == ro
 r = bei(18)
 check("1d teuerste Viertelstunde: entladen", r["act"] == "d" and r["why"] == "top", r)
 r = bei(12)
-check("1e mittags: warten (aufheben)", r["act"] == "h" and r["why"] == "hold", r)
+check("1e mittags: warten (aufheben)", r["act"] == "h" and r["why"] in ("hold", "holdT"), r)
+# 8.6.1: Grund nennt Anzahl, guenstigste entladene Viertelstunde und Ende des Abschnitts
+cr = p._ranges(pd["cls"], "c")
+ab = cr[-1][1]
+ds = [round((b / 10.0 + 12) * 1.19, 2) for k, (_t, b) in enumerate(p._cache["days"]["2026-12-18"]) if k >= ab and pd["cls"][k] == "d"]
+check("1m warten bei Gleichstand: Abschnitt nach dem Laden bis 24:00", r["why"] == "holdT" and r["x"]["bis"] == "24:00"
+      and r["x"]["n"] == len(ds) and abs(r["x"]["p"] - min(ds)) < 0.01 and r["e"] == r["x"]["p"], (r, len(ds), min(ds)))
+check("1m2 Logtext bei Gleichstand", "gewaehlt sind die frueheren" in p.probe_text(r), p.probe_text(r))
+r = bei(18)
+check("1n entladen: gleiche Zahlen", r["x"]["n"] == len(ds) and r["x"]["bis"] == "24:00" and r["e"] >= r["x"]["p"], r["x"])
+check("1o Logtext nennt die Zahlen", "33" not in "" and str(len(ds)) in p.probe_text(r) and "bis 24:00" in p.probe_text(r), p.probe_text(r))
+alt_e = {"t": "2026-12-18T12:00:00+01:00", "slot": "2026-12-18T12:00+01:00", "act": "h", "why": "hold", "b": 15.0, "e": 32.13, "x": {}, "schalten": False, "zp": None, "wirkt": "preis", "abw": False}
+check("1p Eintrag von 8.6.0 ohne Zahlen bleibt lesbar", "aufgehoben" in p.probe_text(alt_e), p.probe_text(alt_e))
 setze(netz_laden=True, sparen=True, lade_max_ct=22, entlade_min_ct=40)
 r = bei(1)
 check("1f feste Ladegrenze", r["act"] == "c" and r["why"] == "gL" and r["x"] == {"g": 22}, r)
@@ -108,6 +120,11 @@ p._cache["days"] = {}
 r = bei(1)
 check("2b ohne Preis fuer jetzt normal", r["act"] == "n" and r["why"] == "noPrice" and r["slot"] is None, r)
 p._cache["days"] = alt
+devs = p._dev["list"]
+p._dev["list"] = None
+r = bei(18)
+check("2c ohne Geraetedaten: nicht mit Ersatzwerten raten, normal", r["act"] == "n" and r["why"] == "noDev", r)
+p._dev["list"] = devs
 
 # 3) Vorrang ---------------------------------------------------------------------
 setze(netz_laden=True, sparen=True)
@@ -217,6 +234,35 @@ zu["m"] = 9 * 60
 uhr["h"], uhr["m"] = 9, 0
 r = p.probe_decide()
 check("6e Probelauf mit echtem Zeitplan: Fenster hat Vorrang", r["zp"]["window"] and r["wirkt"] == "zeitplan", r)
+
+# 8) Geraetedaten fuer den Probelauf selbst holen (ab 8.6.1) --------------------------
+import time as _time
+CFGJ = json.dumps({"kvs": True, "devices": [{"label": "A", "minSoc": 20, "maxSoc": 100, "maxInputPower": 800}]}).encode()
+fragen = []
+p._get = lambda ep, q, to: (fragen.append(ep), CFGJ)[1]
+p._dev.update({"list": None, "at": None, "try_at": None, "seen": None})
+setze(netz_laden=True, sparen=True)
+check("8a Probelauf ohne Daten und ohne offene Seite: fragt sofort", p.dev_tick() is True and fragen == ["config_api"]
+      and p._dev["list"][0]["minSoc"] == 20, (fragen, p._dev["list"]))
+check("8b frische Daten: fragt nicht erneut", p.dev_tick() is False and len(fragen) == 1)
+p._dev["at"] = _time.monotonic() - p.DEV_PROBE_S - 1
+p._dev["try_at"] = None
+check("8c nach 30 min wieder", p.dev_tick() is True and len(fragen) == 2)
+p._dev.update({"list": None, "at": None, "try_at": None, "seen": None})
+setze(aktiv=False)
+check("8d Probelauf aus, Seite zu: fragt nicht", p.dev_tick() is False and len(fragen) == 2)
+p._dev.update({"seen": _time.monotonic(), "try_at": None})
+check("8e Probelauf aus, Seite offen: fragt (wie bisher)", p.dev_tick() is True and len(fragen) == 3)
+p._dev["seen"] = None
+def weg(*a):
+    raise OSError("weg")
+p._get = weg
+p._dev.update({"list": None, "at": None, "try_at": None})
+setze(netz_laden=True, sparen=True)
+check("8f Shelly nicht erreichbar: kein Absturz, Probelauf meldet noDev", p.dev_tick() is True and bei(18)["why"] == "noDev")
+check("8g Wiederholung erst nach 60 s", p.dev_tick() is False)
+p._dev["list"] = devs
+p._get = lambda *a: gets.append(a)
 
 # 7) Schalten ohne Funktion ---------------------------------------------------------------
 check("7a Schalten ist eine Einstellung, Standard aus", p.PLAN_DEFAULT["schalten"] is False

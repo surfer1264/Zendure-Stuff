@@ -41,7 +41,7 @@ try:
 except Exception:                      # ohne tzdata (z. B. Windows ohne Paket): Rechnerzeit
     TZ = None
 
-VERSION = "8.6.0"
+VERSION = "8.6.1"
 
 CONFIG_FILE = "zendure_preise_config.json"
 CACHE_FILE = "zendure_prices.json"
@@ -71,6 +71,7 @@ PRICE_MIN, PRICE_MAX = -500.0, 4000.0     # Preisgrenzen der Day-Ahead-Auktion (
 SLOT_S = 900
 DEV_MAX_S = 5 * 60          # Geraetedaten so lange verwenden, bevor neu gefragt wird
 DEV_RETRY_S = 60            # nach einem Fehler fruehestens wieder
+DEV_PROBE_S = 30 * 60       # Probelauf ohne offene Seite: Geraetedaten so lange verwenden (ab 8.6.1)
 PAGE_S = 150                # so lange nach GET /prices gilt die Seite als offen
 CONFIG_TIMEOUT = 9
 
@@ -655,12 +656,17 @@ def feed_config(body):
 
 
 def dev_tick():
-    """Nur bei offener Seite und veralteten Daten selbst fragen."""
+    """Selbst fragen, wenn die Daten veraltet sind: bei offener Seite nach 5 min,
+    im Probelauf (ab 8.6.1) sofort, wenn noch keine da sind, sonst nach 30 min.
+    Meist liefern Dashboard und Zeitplan sie ohnehin mit."""
     now = time.monotonic()
     with _lock:
-        if _get is None or not CFG["enabled"] or _dev["seen"] is None or now - _dev["seen"] > PAGE_S:
+        if _get is None or not CFG["enabled"]:
             return False
-        if _dev["at"] is not None and now - _dev["at"] < DEV_MAX_S:
+        page = _dev["seen"] is not None and now - _dev["seen"] <= PAGE_S
+        if not page and not CFG["plan"].get("aktiv"):
+            return False
+        if _dev["at"] is not None and now - _dev["at"] < (DEV_MAX_S if page else DEV_PROBE_S):
             return False
         if _dev["try_at"] is not None and now - _dev["try_at"] < DEV_RETRY_S:
             return False
@@ -741,6 +747,23 @@ def _r2(v):
     return None if v is None else round(v, 2)
 
 
+def _seg(cls, idx, boerse, auf, mwst, lst):
+    """Abschnitt um idx zwischen zwei Ladezeitraeumen (wie plan_day: vor dem ersten
+    Laden halb voll, nach jedem Laden voll). n = entladene Viertelstunden darin,
+    p = Endpreis der guenstigsten davon, bis = Ende des Abschnitts (HH:MM)."""
+    a, b = 0, len(cls)
+    for q in _ranges(cls, "c"):
+        if q[1] <= idx:
+            a = q[1]
+        elif q[0] > idx:
+            b = q[0]
+            break
+    f = 1 + (mwst or 0) / 100
+    ds = [(boerse[k] + auf) * f for k in range(a, b) if cls[k] == "d"]
+    bis = "24:00" if b >= len(cls) else _iso(lst[b][0])[11:16]    # Zeitumstellung: nicht aus dem Index
+    return {"n": len(ds), "p": _r2(min(ds)) if ds else None, "bis": bis}
+
+
 def probe_decide(now=None):
     """Entscheidung fuer die laufende Viertelstunde. None = Probelauf aus
     (Strompreis aus oder "Nach Preis steuern" aus)."""
@@ -762,6 +785,8 @@ def probe_decide(now=None):
         r["why"] = "noAuf"                 # Rueckfall: ohne Endpreis normal
     elif idx is None:
         r["why"] = "noPrice"               # Rueckfall: ohne Preis normal
+    elif devices is None:
+        r["why"] = "noDev"                 # ab 8.6.1: ohne Reserve/Ladegrenze nicht mit Ersatzwerten raten
     else:
         boerse = [round(p / 10.0, 3) for _ts, p in lst]
         pd = plan_day(boerse, plan, auf, mwst, devices)
@@ -778,7 +803,7 @@ def probe_decide(now=None):
                                             "c": _r2(pd["bestAvg"]), "m": _r2(pd["maxLade"])}
         elif c == "d":
             r["act"] = "d"
-            r["why"], r["x"] = ("gE", {"g": gE}) if gE is not None else ("top", {})
+            r["why"], r["x"] = ("gE", {"g": gE}) if gE is not None else ("top", _seg(pd["cls"], idx, boerse, auf, mwst, lst))
         elif c == "h":
             r["act"] = "h"
             if boerse[idx] < 0:
@@ -786,7 +811,9 @@ def probe_decide(now=None):
             elif gE is not None:
                 r["why"], r["x"] = "holdG", {"g": gE}
             else:
-                r["why"] = "hold"
+                x = _seg(pd["cls"], idx, boerse, auf, mwst, lst)
+                # holdT: gleich teure Viertelstunden gibt es mehr, als die Ladung reicht (die frueheren gewinnen)
+                r["why"], r["x"] = (("holdT" if r["e"] >= x["p"] else "hold"), x) if x["n"] else ("hold0", {})
         else:
             r["why"] = "free"
     zp = None
@@ -822,28 +849,38 @@ def probe_text(r):
     why = {
         "noAuf": "kein Aufschlag eingetragen, ohne Endpreis normal",
         "noPrice": "kein Preis fuer jetzt, deshalb normal",
+        "noDev": "Geraetedaten (Reserve, Ladegrenze) fehlen noch, deshalb normal",
         "gL": "Endpreis {} <= Grenze {}".format(_ct_de(r["e"]), _ct_de(x.get("g"))),
         "calc": "billigster Zeitraum {}-{}, Schnitt {} < hoechster sinnvoller Ladepreis {}".format(
             str(x.get("f"))[11:16], str(x.get("t"))[11:16], _ct_de(x.get("c")), _ct_de(x.get("m"))),
         "gE": "Endpreis {} >= Grenze {}".format(_ct_de(r["e"]), _ct_de(x.get("g"))),
-        "top": "eine der teuersten Viertelstunden ({})".format(_ct_de(r["e"])),
+        "top": ("eine der {} teuersten Viertelstunden bis {}, fuer die die Akkuladung reicht ({})".format(
+            x["n"], x.get("bis"), _ct_de(r["e"])) if x.get("n") else
+                "eine der teuersten Viertelstunden ({})".format(_ct_de(r["e"]))),
         "neg": "Boersenpreis negativ ({}), nicht entladen".format(_ct_de(r["b"])),
         "holdG": "Endpreis {} unter Grenze {}, Akku wartet".format(_ct_de(r["e"]), _ct_de(x.get("g"))),
-        "hold": "Akku fuer teurere Viertelstunden aufgehoben ({})".format(_ct_de(r["e"])),
+        "hold": ("{} reicht nicht: Akkuladung reicht bis {} nur fuer die {} teuersten Viertelstunden, "
+                 "die guenstigste davon {}".format(_ct_de(r["e"]), x.get("bis"), x["n"], _ct_de(x.get("p")))
+                 if x.get("n") else "Akku fuer teurere Viertelstunden aufgehoben ({})".format(_ct_de(r["e"]))),
+        "hold0": "Akku fuer teurere Viertelstunden aufgehoben ({})".format(_ct_de(r["e"])),
+        "holdT": "Akkuladung reicht bis {} nur fuer die {} teuersten Viertelstunden, es gibt mehr zu {}, "
+                 "gewaehlt sind die frueheren".format(x.get("bis"), x.get("n"), _ct_de(r["e"])),
         "free": "keine Preisregel, Akku wie gewohnt",
     }.get(r.get("why"), r.get("why") or "?")
     zp = r.get("zp") or {}
     zt = zp.get("text") or zp.get("mode") or "?"
     if r.get("wirkt") == "special":
-        z = "{} laeuft, hat Vorrang".format("Kalibrierung" if zp.get("special") == "calib" else "Kaelte-Weckruf")
+        z = "{} laeuft, hat Vorrang - Preisentscheidung wuerde nicht umgesetzt".format(
+            "Kalibrierung" if zp.get("special") == "calib" else "Kaelte-Weckruf")
     elif r.get("wirkt") == "zeitplan" and zp.get("window"):
-        z = "Fenster {} hat Vorrang{}".format(zt, " - Preis weicht ab" if r.get("abw") else "")
+        z = "Fenster {} hat Vorrang - Preisentscheidung wuerde nicht umgesetzt{}".format(
+            zt, ", Preis weicht ab" if r.get("abw") else "")
     elif r.get("wirkt") == "zeitplan":
-        z = "kein Fenster, es gilt {}".format(zt)
+        z = "gerade kein Fenster, es gilt {}".format(zt)
     elif zp.get("active"):
-        z = "kein Fenster ({}), Preis wuerde gelten".format(zt)
+        z = "gerade kein Fenster (sonst {}) - mit Schalten wuerde die Preisentscheidung umgesetzt".format(zt)
     elif r["act"] != "n":
-        z = "aus, Preis wuerde gelten"
+        z = "aus - mit Schalten wuerde die Preisentscheidung umgesetzt"
     else:
         z = "aus"
     s = "{}: {} - {} | Zeitplan: {}".format(
@@ -1355,14 +1392,14 @@ _PAGE = r"""<!DOCTYPE html>
       plNone:'Keine Aktion nach Preis – Akku läuft wie gewohnt.',
       pbSec:'Probelauf', pbTag:'schaltet nichts', pbAct:'Jetzt: {a}',
       aC:'würde laden', aD:'würde entladen', aH:'würde warten', aN:'normal, wie ohne Preis', aOff:'Probelauf aus',
-      wnoAuf:'Kein Aufschlag eingetragen. Ohne Endpreis bleibt es bei normal.', wnoPrice:'Für jetzt liegt kein Preis vor, deshalb normal.',
+      wnoDev:'Gerätedaten (Reserve, Ladegrenze) fehlen noch, deshalb normal. Der Proxy fragt sie beim Shelly ab.', wtop0:'Eine der teuersten Viertelstunden des Tages ({e} ct).', whold0:'Der Akku wird für teurere Viertelstunden aufgehoben ({e} ct).', wholdT:'Die Akkuladung reicht bis {bis} nur für die {n} teuersten Viertelstunden. Zu {e} ct gibt es mehr davon, gewählt sind die früheren.', wnoAuf:'Kein Aufschlag eingetragen. Ohne Endpreis bleibt es bei normal.', wnoPrice:'Für jetzt liegt kein Preis vor, deshalb normal.',
       wgL:'Endpreis {e} ct liegt bei höchstens {g} ct („{LM}“).', wcalc:'Billigster Zeitraum {f}–{t}, im Schnitt {c} ct, liegt unter dem höchsten sinnvollen Ladepreis von {m} ct.',
-      wgE:'Endpreis {e} ct liegt bei mindestens {g} ct („{EM}“).', wtop:'Eine der teuersten Viertelstunden des Tages ({e} ct).',
+      wgE:'Endpreis {e} ct liegt bei mindestens {g} ct („{EM}“).', wtop:'Eine der {n} teuersten Viertelstunden bis {bis}, für die die Akkuladung reicht ({e} ct).',
       wneg:'Börsenpreis negativ ({b} ct), deshalb nicht entladen.', wholdG:'Endpreis {e} ct liegt unter {g} ct („{EM}“), der Akku wartet.',
-      whold:'Der Akku wird für teurere Viertelstunden aufgehoben ({e} ct).', wfree:'Keine Preisregel für jetzt, der Akku arbeitet wie gewohnt.',
-      zOff:'Zeitplan: aus. Der Preis würde gelten.', zOffN:'Zeitplan: aus.', zSp:'Zeitplan: {s} läuft und hat Vorrang.',
-      zWin:'Zeitplan: Fenster „{m}“ läuft und hat Vorrang.', zAbw:'Der Preis hätte anders entschieden.',
-      zOutN:'Zeitplan: kein Fenster, es gilt „{m}“.', zOut:'Zeitplan: kein Fenster (sonst „{m}“). Der Preis würde gelten.',
+      whold:'{e} ct reicht nicht: Die Akkuladung reicht bis {bis} nur für die {n} teuersten Viertelstunden, die günstigste davon kostet {p} ct.', wfree:'Keine Preisregel für jetzt, der Akku arbeitet wie gewohnt.',
+      zOff:'Kein Zeitplan aktiv. Sobald „Schalten“ wirkt, würde diese Preisentscheidung umgesetzt.', zOffN:'Kein Zeitplan aktiv.', zSp:'{s} läuft und hat Vorrang, die Preisentscheidung würde nicht umgesetzt.',
+      zWin:'Zeitplan-Fenster „{m}“ läuft und hat Vorrang, die Preisentscheidung würde nicht umgesetzt.', zAbw:'Der Preis hätte anders entschieden.',
+      zOutN:'Zeitplan: gerade kein Fenster, es gilt „{m}“.', zOut:'Zeitplan: gerade kein Fenster (sonst „{m}“). Sobald „Schalten“ wirkt, würde diese Preisentscheidung umgesetzt.',
       mzero:'Nulleinspeisung', mfixed:'Entladen fix', mcharge:'Laden', mlocked:'Gesperrt', spcalib:'Auto-Kalibrierung', spcold:'Kälte-Weckruf',
       swLbl:'Schalten', swHint:'Noch ohne Funktion. Später setzt der Proxy damit die Entscheidungen um, bis dahin läuft nur der Probelauf.',
       pbSwOn:'„Schalten“ ist an, hat aber noch keine Funktion.', pbSwOff:'„Schalten“ ist aus.',
@@ -1433,15 +1470,15 @@ _PAGE = r"""<!DOCTYPE html>
       plNone:'No price action – the battery runs as usual.',
       pbSec:'Trial run', pbTag:'switches nothing', pbAct:'Now: {a}',
       aC:'would charge', aD:'would discharge', aH:'would wait', aN:'normal, as without price', aOff:'trial run off',
-      wnoAuf:'No surcharge entered. Without the final price it stays normal.', wnoPrice:'No price for now, so normal.',
+      wnoDev:'Device data (reserve, charge limit) still missing, so normal. The proxy is asking the Shelly.', wtop0:'One of the most expensive quarter hours of the day ({e} ct).', whold0:'The battery is saved for more expensive quarter hours ({e} ct).', wholdT:'Until {bis} the battery charge only covers the {n} most expensive quarter hours. There are more at {e} ct, the earlier ones are chosen.', wnoAuf:'No surcharge entered. Without the final price it stays normal.', wnoPrice:'No price for now, so normal.',
       wgL:'Final price {e} ct is at most {g} ct (“{LM}”).', wcalc:'Cheapest period {f}–{t}, on average {c} ct, is below the highest sensible charging price of {m} ct.',
-      wgE:'Final price {e} ct is at least {g} ct (“{EM}”).', wtop:'One of the most expensive quarter hours of the day ({e} ct).',
+      wgE:'Final price {e} ct is at least {g} ct (“{EM}”).', wtop:'One of the {n} most expensive quarter hours until {bis} that the battery charge covers ({e} ct).',
       wneg:'Exchange price negative ({b} ct), so no discharging.', wholdG:'Final price {e} ct is below {g} ct (“{EM}”), the battery waits.',
-      whold:'The battery is saved for more expensive quarter hours ({e} ct).', wfree:'No price rule for now, the battery works as usual.',
-      zOff:'Schedule: off. The price would apply.', zOffN:'Schedule: off.', zSp:'Schedule: {s} is running and takes priority.',
-      zWin:'Schedule: window “{m}” is running and takes priority.', zAbw:'The price would have decided differently.',
-      zOutN:'Schedule: no window, “{m}” applies.', zOut:'Schedule: no window (otherwise “{m}”). The price would apply.',
-      mzero:'Zero feed-in', mfixed:'Fixed discharge', mcharge:'Charge', mlocked:'Blocked', spcalib:'auto calibration', spcold:'cold wake-up',
+      whold:'{e} ct is not enough: until {bis} the battery charge only covers the {n} most expensive quarter hours, the cheapest of them costs {p} ct.', wfree:'No price rule for now, the battery works as usual.',
+      zOff:'No schedule active. Once “Switch” works, this price decision would be carried out.', zOffN:'No schedule active.', zSp:'{s} is running and takes priority, the price decision would not be carried out.',
+      zWin:'Schedule window “{m}” is running and takes priority, the price decision would not be carried out.', zAbw:'The price would have decided differently.',
+      zOutN:'Schedule: no window right now, “{m}” applies.', zOut:'Schedule: no window right now (otherwise “{m}”). Once “Switch” works, this price decision would be carried out.',
+      mzero:'Zero feed-in', mfixed:'Fixed discharge', mcharge:'Charge', mlocked:'Blocked', spcalib:'Auto calibration', spcold:'Cold wake-up',
       swLbl:'Switch', swHint:'No function yet. Later the proxy will carry out the decisions with it; until then only the trial run runs.',
       pbSwOn:'“Switch” is on but has no function yet.', pbSwOff:'“Switch” is off.',
       pbLogT:'Changes in the last 24 h ({n})', pbLogNone:'No changes yet.',
@@ -1511,15 +1548,15 @@ _PAGE = r"""<!DOCTYPE html>
       plNone:'Aucune action selon le prix – la batterie fonctionne comme d’habitude.',
       pbSec:'Essai à blanc', pbTag:'ne commute rien', pbAct:'Maintenant : {a}',
       aC:'chargerait', aD:'déchargerait', aH:'attendrait', aN:'normal, comme sans prix', aOff:'essai désactivé',
-      wnoAuf:'Aucun supplément saisi. Sans prix final, cela reste normal.', wnoPrice:'Pas de prix pour maintenant, donc normal.',
+      wnoDev:'Données des appareils (réserve, limite de charge) encore manquantes, donc normal. Le proxy les demande au Shelly.', wtop0:'Un des quarts d’heure les plus chers de la journée ({e} ct).', whold0:'La batterie est gardée pour des quarts d’heure plus chers ({e} ct).', wholdT:'Jusqu’à {bis}, la charge de la batterie ne couvre que les {n} quarts d’heure les plus chers. Il y en a plus à {e} ct, les plus tôt sont choisis.', wnoAuf:'Aucun supplément saisi. Sans prix final, cela reste normal.', wnoPrice:'Pas de prix pour maintenant, donc normal.',
       wgL:'Le prix final {e} ct est au plus de {g} ct (« {LM} »).', wcalc:'La période la moins chère {f}–{t}, en moyenne {c} ct, est sous le prix de charge maximal utile de {m} ct.',
-      wgE:'Le prix final {e} ct est d’au moins {g} ct (« {EM} »).', wtop:'Un des quarts d’heure les plus chers de la journée ({e} ct).',
+      wgE:'Le prix final {e} ct est d’au moins {g} ct (« {EM} »).', wtop:'Un des {n} quarts d’heure les plus chers jusqu’à {bis} que la charge de la batterie couvre ({e} ct).',
       wneg:'Prix de bourse négatif ({b} ct), donc pas de décharge.', wholdG:'Le prix final {e} ct est sous {g} ct (« {EM} »), la batterie attend.',
-      whold:'La batterie est gardée pour des quarts d’heure plus chers ({e} ct).', wfree:'Pas de règle de prix pour maintenant, la batterie fonctionne comme d’habitude.',
-      zOff:'Planning : désactivé. Le prix s’appliquerait.', zOffN:'Planning : désactivé.', zSp:'Planning : {s} en cours, prioritaire.',
-      zWin:'Planning : la fenêtre « {m} » est en cours et prioritaire.', zAbw:'Le prix aurait décidé autrement.',
-      zOutN:'Planning : pas de fenêtre, « {m} » s’applique.', zOut:'Planning : pas de fenêtre (sinon « {m} »). Le prix s’appliquerait.',
-      mzero:'Injection zéro', mfixed:'Décharge fixe', mcharge:'Charge', mlocked:'Bloqué', spcalib:'calibrage automatique', spcold:'réveil par grand froid',
+      whold:'{e} ct ne suffit pas : jusqu’à {bis}, la charge de la batterie ne couvre que les {n} quarts d’heure les plus chers, le moins cher coûte {p} ct.', wfree:'Pas de règle de prix pour maintenant, la batterie fonctionne comme d’habitude.',
+      zOff:'Aucun planning actif. Dès que « Commuter » fonctionnera, cette décision de prix serait appliquée.', zOffN:'Aucun planning actif.', zSp:'{s} en cours et prioritaire, la décision de prix ne serait pas appliquée.',
+      zWin:'La fenêtre du planning « {m} » est en cours et prioritaire, la décision de prix ne serait pas appliquée.', zAbw:'Le prix aurait décidé autrement.',
+      zOutN:'Planning : pas de fenêtre en ce moment, « {m} » s’applique.', zOut:'Planning : pas de fenêtre en ce moment (sinon « {m} »). Dès que « Commuter » fonctionnera, cette décision de prix serait appliquée.',
+      mzero:'Injection zéro', mfixed:'Décharge fixe', mcharge:'Charge', mlocked:'Bloqué', spcalib:'Calibrage automatique', spcold:'Réveil par grand froid',
       swLbl:'Commuter', swHint:'Pas encore de fonction. Plus tard, le proxy appliquera ainsi les décisions ; d’ici là, seul l’essai à blanc tourne.',
       pbSwOn:'« Commuter » est activé mais n’a pas encore de fonction.', pbSwOff:'« Commuter » est désactivé.',
       pbLogT:'Changements des dernières 24 h ({n})', pbLogNone:'Pas encore de changement.',
@@ -1794,14 +1831,17 @@ _PAGE = r"""<!DOCTYPE html>
 
   // Probelauf (ab 8.6.0): Texte zu dem, was der Proxy jetzt tun wuerde (GET /prices -> probe)
   var PLBL = function(){ return { LM:t('ladeMax'), EM:t('entMin') }; };
-  var PW = { noAuf:'wnoAuf', noPrice:'wnoPrice', gL:'wgL', calc:'wcalc', gE:'wgE', top:'wtop', neg:'wneg', holdG:'wholdG', hold:'whold', free:'wfree' };
+  var PW = { noAuf:'wnoAuf', noPrice:'wnoPrice', noDev:'wnoDev', hold0:'whold0', holdT:'wholdT', gL:'wgL', calc:'wcalc', gE:'wgE', top:'wtop', neg:'wneg', holdG:'wholdG', hold:'whold', free:'wfree' };
   var PM = { zero:'mzero', fixed:'mfixed', charge:'mcharge', locked:'mlocked' }, PS = { calib:'spcalib', cold:'spcold' };
   function pbAct(r){ return r && r.act ? t({ c:'aC', d:'aD', h:'aH', n:'aN' }[r.act]) : t('aOff'); }
   function pbWhy(r){
     if (!r || !r.act) return '';
     var x = r.x || {}, p = PLBL();
     p.e = ct(r.e); p.b = ct(r.b); p.g = ct(x.g); p.c = ct(x.c); p.m = ct(x.m); p.f = hm(x.f); p.t = hm(x.t);
-    return PW[r.why] ? t(PW[r.why], p) : String(r.why);
+    p.n = x.n; p.bis = x.bis; p.p = ct(x.p);
+    var k = PW[r.why];
+    if ((r.why === 'top' || r.why === 'hold') && !x.n) k = r.why === 'top' ? 'wtop0' : 'whold0';   // Eintraege von 8.6.0
+    return k ? t(k, p) : String(r.why);
   }
   function pbZp(r){
     if (!r || !r.act) return '';
@@ -1831,7 +1871,7 @@ _PAGE = r"""<!DOCTYPE html>
     var log = (pb.log || []).slice().reverse();
     $('pbLogT').textContent = t('pbLogT', { n:log.length });
     $('pbLog').innerHTML = log.length ? log.map(function(e){
-      return '<div' + (e.abw ? ' class="pb-abw"' : '') + '><span class="num">' + esc(new Date(e.t).toLocaleString(lang, { day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit' })) + '</span>' + esc(pbLine(e)) + '</div>'; }).join('')
+      return '<div' + (e.abw ? ' class="pb-abw"' : '') + '><span class="num">' + esc(new Date(e.t).toLocaleString(lang, { day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit' })) + '</span> ' + esc(pbLine(e)) + '</div>'; }).join('')
       : '<div class="hint">' + esc(t('pbLogNone')) + '</div>';
   }
   function planHtml(pl){

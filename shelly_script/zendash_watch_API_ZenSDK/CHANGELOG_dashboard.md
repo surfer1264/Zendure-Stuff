@@ -8,6 +8,19 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.6.1
+
+**Ziel:** Probelauf ohne Sprünge nach dem Start und mit verständlichen Gründen.
+
+- **Keine Entscheidung ohne Gerätedaten:** Gleich nach dem Start rechnete der Probelauf mit Ersatzwerten (10 % Reserve) und meldete kurz „entladen“, bis die echten Daten da waren. Jetzt gilt bis dahin normal („Gerätedaten fehlen noch“), und der Proxy holt sie bei aktivem Probelauf selbst beim Shelly (`config_api`, sofort und dann höchstens alle 30 min, wenn Dashboard oder Zeitplan sie nicht ohnehin liefern).
+- **Gründe mit Zahlen:** Entladen und Warten nennen, für wie viele der teuersten Viertelstunden die Akkuladung reicht, bis wann und was die günstigste davon kostet. Bei Gleichstand steht da, dass die früheren gewählt sind.
+- **Zeitplan-Satz klarer:** statt „Zeitplan: aus. Der Preis würde gelten.“ jetzt „Kein Zeitplan aktiv. Sobald „Schalten“ wirkt, würde diese Preisentscheidung umgesetzt.“, bei laufendem Fenster „… hat Vorrang, die Preisentscheidung würde nicht umgesetzt“.
+- Liste der Wechsel: Leerzeichen zwischen Uhrzeit und Text (fehlte beim Kopieren).
+- Bekannt: Der Probelauf rechnet noch nicht mit dem echten Ladestand. Ohne Laden aus dem Netz nimmt er an, dass der Akku halb voll ist.
+- Weiterhin nur INFO, es wird nichts geschaltet. Home-Assistant-App 8.6.1.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 8.6.0
 
 **Ziel:** Probelauf der Preissteuerung: Der Proxy entscheidet live, schaltet aber noch nichts.
