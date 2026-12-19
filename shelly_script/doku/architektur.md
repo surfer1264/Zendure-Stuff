@@ -12,13 +12,14 @@ Die Suite trennt sieben Bereiche – im Bild hat jeder seine eigene Farbe:
 | Blau | **Hardware für den Betrieb** | Shelly 1, Shelly 2, Smartmeter |
 | Türkis | **Software für den Betrieb** | Controller-Script, zendash_watch-Script |
 | Rosa | **Software für den Zeitplan** | Zeitplan im Proxy: Lade- und Entladefenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf; Strompreis mit Preisplan (noch nur INFO) |
-| Lila | **Software zur Bedienung** | Dashboard, Dashboard-Proxy, Home Assistant, Statistik, Meldungen |
+| Lila | **Software zur Bedienung** | Dashboard, Dashboard-Proxy |
+| Weiß, grau gerahmt | **Fremdsysteme** (optional, nicht Teil der Suite) | Home Assistant, Statistik (ThingSpeak, ThingsBoard), Meldungen (Signal, WhatsApp, Webhook) |
 | Grau | **Software zur Installation** | Configurator mit Helfer, `auto_update.py` |
 | Grün | **Software zur Analyse** | Script Poller, Log-Auswertung, simplemon |
 
 Für die Regelung braucht es nur Bernstein, Blau und Türkis. Lila ist Komfort und darf ausfallen. Rosa schaltet ohne dein Zutun nach Uhrzeit und Preis – dafür muss der Proxy **rund um die Uhr** laufen, siehe [Was rund um die Uhr laufen muss](#was-rund-um-die-uhr-laufen-muss). Grau wird nur beim Einrichten und bei Updates gebraucht, Grün nur bei der Fehlersuche. Alles läuft in deinem Heimnetz – eine Cloud brauchst du nicht.
 
-Der gepunktete Rahmen zeigt: Dashboard-Seite, Proxy und Zeitplan sind **ein Programm**. Es gehört mit dem Webserver zur Bedienung und mit dem Zeitplan zur Automatik. Das Schild „auch als HA-App“ markiert die beiden Programme, die es als Home-Assistant-App gibt – mehr dazu unter [Home Assistant](#home-assistant).
+Der gepunktete Rahmen zeigt: Dashboard-Seite, Proxy und Zeitplan sind **ein Programm**. Es gehört mit dem Webserver zur Bedienung und mit dem Zeitplan zur Automatik. Das Schild „auch als Programm und HA-App“ markiert die beiden Programme, die es außer in Python auch als fertiges Programm (Windows, Mac) und als Home-Assistant-App gibt – mehr dazu unter [Home Assistant](#home-assistant).
 
 ![Architektur der Shelly Suite](../img/architektur.svg)
 
@@ -93,6 +94,10 @@ Der Zeitplan schreibt nie direkt auf Shellys oder Speicher. Er setzt über das z
 **Dashboard-Proxy** – ein kleines Programm auf PC, Mac, Raspberry Pi, NAS, Android-Handy oder als Home-Assistant-App. Es stellt das [Dashboard](../zendash_watch_API_ZenSDK/dashboard.md) bereit und leitet dessen Anfragen an das zendash_watch-Script weiter. Der Browser spricht also nie direkt mit den Shellys. Im selben Programm laufen der Zeitplan, der Statistik-Upload und die Anzeige des Log-Berichts.
 
 **Dashboard (SMDC)** – die Webseite im Browser oder als App auf dem Handy-Startbildschirm: Live-Werte, Sollwert, Reserve, manuelles Laden.
+
+## Fremdsysteme (optional)
+
+Diese Dienste stellt die Suite nicht bereit. Du bringst sie selbst mit, sie sind nicht nötig.
 
 **Meldungen** – Das zendash_watch-Script schickt Warnungen per Signal, WhatsApp oder Webhook.
 

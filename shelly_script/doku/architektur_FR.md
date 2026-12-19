@@ -12,13 +12,14 @@ La suite distingue sept domaines – chacun a sa propre couleur dans le schéma 
 | Bleu | **Matériel de fonctionnement** | Shelly 1, Shelly 2, compteur |
 | Turquoise | **Logiciel de fonctionnement** | script Controller, script zendash_watch |
 | Rose | **Logiciel de planning** | planning dans le proxy : fenêtres de charge et décharge, réserve minSoc, calibrage auto, réveil par grand froid ; prix de l'électricité avec plan de prix (pour l'instant info seulement) |
-| Violet | **Logiciel de pilotage** | tableau de bord, proxy, Home Assistant, statistiques, notifications |
+| Violet | **Logiciel de pilotage** | tableau de bord, proxy |
+| Blanc, cadre gris | **Systèmes tiers** (en option, hors de la suite) | Home Assistant, statistiques (ThingSpeak, ThingsBoard), notifications (Signal, WhatsApp, webhook) |
 | Gris | **Logiciel d'installation** | Configurator avec assistant local, `auto_update.py` |
 | Vert | **Logiciel d'analyse** | Script Poller, analyse des logs, simplemon |
 
 La régulation n'a besoin que de l'ambre, du bleu et du turquoise. Le violet relève du confort et peut tomber en panne. Le rose commute selon l'heure et le prix sans vous – pour cela, le proxy doit tourner **24 h/24**, voir [Ce qui doit tourner 24 h/24](#ce-qui-doit-tourner-24-h24). Le gris ne sert qu'à l'installation et aux mises à jour, le vert seulement au dépannage. Tout tourne dans votre réseau local – aucun cloud n'est nécessaire.
 
-Le cadre pointillé montre que la page du tableau de bord, le proxy et le planning sont **un seul programme**. Par son serveur web, il fait partie du pilotage ; par le planning, de l'automatisme. L'étiquette « aussi en appli HA » marque les deux programmes qui existent comme application Home Assistant – voir [Home Assistant](#home-assistant).
+Le cadre pointillé montre que la page du tableau de bord, le proxy et le planning sont **un seul programme**. Par son serveur web, il fait partie du pilotage ; par le planning, de l'automatisme. L'étiquette « aussi en exécutable et appli HA » marque les deux programmes qui existent, en plus de Python, comme exécutable prêt à l'emploi (Windows, Mac) et comme application Home Assistant – voir [Home Assistant](#home-assistant).
 
 ![Architecture de la Shelly Suite](../img/architektur_FR.svg)
 
@@ -93,6 +94,10 @@ Le planning n'écrit jamais directement sur les Shelly ou les batteries. Via le 
 **Proxy du tableau de bord** – un petit programme sur PC, Mac, Raspberry Pi, NAS, téléphone Android ou en tant qu'application Home Assistant. Il fournit le [tableau de bord](../zendash_watch_API_ZenSDK/dashboard_FR.md) et transmet ses requêtes au script zendash_watch. Le navigateur ne communique donc jamais directement avec les Shelly. Le planning, l'envoi des statistiques et l'affichage du rapport d'analyse tournent dans le même programme.
 
 **Tableau de bord (SMDC)** – la page web dans le navigateur ou en application sur l'écran d'accueil du téléphone : valeurs en direct, consigne, réserve, charge manuelle.
+
+## Systèmes tiers (en option)
+
+La suite ne fournit pas ces services. Vous les apportez vous-même, ils ne sont pas nécessaires.
 
 **Notifications** – Le script zendash_watch envoie les alertes par Signal, WhatsApp ou webhook.
 

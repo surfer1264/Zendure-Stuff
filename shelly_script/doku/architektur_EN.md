@@ -12,13 +12,14 @@ The suite separates seven areas – each has its own colour in the diagram:
 | Blue | **Hardware for operation** | Shelly 1, Shelly 2, smart meter |
 | Teal | **Software for operation** | Controller script, zendash_watch script |
 | Pink | **Software for the schedule** | schedule in the proxy: charge and discharge windows, minSoc reserve, auto calibration, cold wake-up; electricity price with price plan (info only for now) |
-| Purple | **Software for the user interface** | dashboard, dashboard proxy, Home Assistant, statistics, notifications |
+| Purple | **Software for the user interface** | dashboard, dashboard proxy |
+| White, grey frame | **Third-party systems** (optional, not part of the suite) | Home Assistant, statistics (ThingSpeak, ThingsBoard), notifications (Signal, WhatsApp, webhook) |
 | Grey | **Software for installation** | Configurator with helper, `auto_update.py` |
 | Green | **Software for analysis** | Script Poller, log analysis, simplemon |
 
 Regulation needs only amber, blue and teal. Purple is convenience and may fail. Pink switches by time of day and price without you – for that the proxy must run **around the clock**, see [What must run around the clock](#what-must-run-around-the-clock). Grey is only needed for setup and updates, green only for troubleshooting. Everything runs in your home network – no cloud needed.
 
-The dotted frame shows that dashboard page, proxy and schedule are **one program**. With its web server it belongs to the user interface, with the schedule to automation. The label "also as HA app" marks the two programs that exist as a Home Assistant app – see [Home Assistant](#home-assistant).
+The dotted frame shows that dashboard page, proxy and schedule are **one program**. With its web server it belongs to the user interface, with the schedule to automation. The label "also as executable and HA app" marks the two programs that exist, besides Python, as a ready-made executable (Windows, Mac) and as a Home Assistant app – see [Home Assistant](#home-assistant).
 
 ![Shelly Suite architecture](../img/architektur_EN.svg)
 
@@ -93,6 +94,10 @@ The schedule never writes directly to Shellys or batteries. Via the zendash_watc
 **Dashboard proxy** – a small program on a PC, Mac, Raspberry Pi, NAS, Android phone or as a Home Assistant app. It serves the [dashboard](../zendash_watch_API_ZenSDK/dashboard_EN.md) and forwards its requests to the zendash_watch script. The browser never talks to the Shellys directly. The schedule, the statistics upload and the log report view run in the same program.
 
 **Dashboard (SMDC)** – the web page in the browser or as an app on your phone's home screen: live values, setpoint, reserve, manual charging.
+
+## Third-party systems (optional)
+
+The suite does not provide these services. You bring them yourself, they are not required.
 
 **Notifications** – The zendash_watch script sends alerts via Signal, WhatsApp or webhook.
 
