@@ -8,18 +8,19 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
-## Changelog 8.7.1
+## Changelog 8.7.2
 
 **Ziel:** Probelauf der Preissteuerung mit echtem Ladestand. Der Proxy entscheidet live, schaltet aber noch nichts.
 
-- **Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel.
+- **Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel. Die Entscheidung gilt für die ganze Viertelstunde, kleine Schwankungen des Ladestands lassen sie nicht mehr hin- und herspringen.
 - **Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.
 - **Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Die Ladung von jetzt gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet.
-- **Teilladung:** Lohnt das volle Laden nicht, wird die Menge mit dem größten Gewinn geladen statt gar nichts. Bisher kippten große Akkus oft zu „lohnt nicht“.
+- **Teilladung:** Lohnt das volle Laden nicht, wird die Menge mit dem größten Gewinn geladen statt gar nichts.
+- **Vor dem Laden nur entladen, wenn es sich lohnt:** Was vorher abgegeben wird, muss teurer nachgeladen werden (Ladepreis ÷ Wirkungsgrad + Verschleiß). Darunter wartet der Akku, mit eigenem Grund im Probelauf.
 - **Wirkungsgrad:** Leeres Feld = 81 % (90 % Laden × 90 % Entladen), die Hilfe empfiehlt diesen Wert. Ein gespeicherter Wert bleibt.
 - **Vorrang:** Zeitplan-Fenster, Kalibrierung und Kälte-Weckruf gehen vor.
 - **Rückfall auf normal** ohne Aufschlag, Preis, Gerätedaten oder Ladestand. Fehlende Daten holt der Proxy selbst beim Shelly (`config_api`, `status_api?bg=read`, ohne zusätzlichen Poll der Speicher).
-- **Neuer Schalter „Schalten“**, ab Werk aus, noch ohne Funktion. Weiterhin nur INFO. Home-Assistant-App 8.7.1.0.
+- **Neuer Schalter „Schalten“**, ab Werk aus, noch ohne Funktion. Weiterhin nur INFO. Home-Assistant-App 8.7.2.0.
 
 Keine Änderung am CONFIG-Block nötig.
 

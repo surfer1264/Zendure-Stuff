@@ -8,6 +8,9 @@
   6) zeitplan.jetzt mit echtem Plan
   7) Schalter "Schalten": gespeichert, ohne Funktion (kein Zugriff auf den Shelly)
   9) 8.7.0: echter Ladestand, Rechnung ab jetzt und ueber Mitternacht
+ 10) 8.7.1: Teilladung
+ 11) 8.7.2: vor dem Laden nur entladen, wenn es teurer ist als das Nachladen
+ 12) 8.7.2: Entscheidung gilt fuer die ganze Viertelstunde
 Kein Netzwerk."""
 import sys, os, json, datetime
 sys.dont_write_bytecode = True
@@ -412,6 +415,81 @@ check("10d kleine Menge: volle Ladung lohnt, kein Teil", T2["verdict"] == "vOk" 
 E3 = [30] * 24
 T3 = p.plan_now(E3, [], 0, pl, 0, 0, dv, [10])["today"]
 check("10e lohnt gar nicht: kein Laden, Werte der vollen Menge", T3["verdict"] in ("vNo", "vNoD") and T3["nC"] == T3["nFull"] == 24 and not T3["part"], (T3["verdict"], T3["nC"]))
+
+# 11) 8.7.2: vor dem Laden nur entladen ueber Ladepreis / Wirkungsgrad + Verschleiss ---------
+# Nacht aus einer Tester-Diagnose (19.12.): nachts 32-34 ct, Laden 05:45 fuer 32 ct, abends 40,5 ct.
+# 8.7.1 entlud um 01:00 fuer 33,8 ct, was danach fuer 32 / 0,81 = 39,5 ct nachgeladen werden muesste.
+def nacht(h):
+    return 33.2 if h < 1 else 33.8 if h < 3.25 else 32.4 if h < 4.5 else 32.5 if h < 5.75 else \
+        32.0 if h < 7.5 else 35.0 if h < 16.5 else 40.5 if h < 19 else 36.0
+EN = [nacht(i / 4) for i in range(96)]
+pn = dict(p.PLAN_DEFAULT, aktiv=True, netz_laden=True, sparen=True, kap_kwh=5, wirkungsgrad=81, verschleiss_ct=0, entlade_w=400)
+dn = [{"id": 0, "label": "a", "minSoc": 45, "maxSoc": 100, "maxInputPower": 1000},
+      {"id": 1, "label": "b", "minSoc": 45, "maxSoc": 100, "maxInputPower": 800}]
+R = p.plan_now(EN, [], 0, pn, 0, 0, dn, [49, 50])
+cn = "".join(c or "." for c in R["cls"])
+c0 = cn.index("c")
+check("11a nachts vor dem Laden kein Entladen (alles unter 39,5 ct)", "d" not in cn[:c0], cn[:c0])
+check("11b Schwelle = Ladepreis / Wirkungsgrad + Verschleiss", abs(R["today"]["vorL"] - 32.0 / 0.81) < 1e-6
+      and R["today"]["vorC"] == 32.0, (R["today"]["vorL"], R["today"]["vorC"]))
+check("11c die Ladung von jetzt bleibt fuer den Abend: 10 statt 8 Viertelstunden Entladen",
+      cn.count("d") == 10 and all(EN[i] == 40.5 for i, c in enumerate(cn) if c == "d"), cn)
+pv = dict(pn, verschleiss_ct=3)
+Rv = p.plan_now(EN, [], 0, pv, 0, 0, dn, [49, 50])
+check("11d Verschleiss erhoeht die Schwelle", Rv["today"]["vorL"] is None or abs(Rv["today"]["vorL"] - (Rv["today"]["vorC"] / 0.81 + 3)) < 1e-6,
+      (Rv["today"]["vorL"], Rv["today"]["vorC"]))
+EH = list(EN)
+for i in range(4, 8):
+    EH[i] = 45.0                           # 01:00-02:00 teurer als das Nachladen (39,5 ct)
+RH = p.plan_now(EH, [], 0, pn, 0, 0, dn, [49, 50])
+ch = "".join(c or "." for c in RH["cls"])
+check("11e liegt der Preis vor dem Laden ueber der Schwelle, wird dort entladen", ch[4:8].count("d") == RH["today"]["nReal"]
+      and "d" not in ch[:4] + ch[8:ch.index("c")], ch[:ch.index("c")])
+# Grund im Probelauf
+p._cache["days"] = {heute.isoformat(): [(a0 + i * 900, EN[i] * 10) for i in range(96)]}   # EUR/MWh
+setze(aktiv=True, netz_laden=True, sparen=True, kap_kwh=5, wirkungsgrad=81, verschleiss_ct=0, entlade_w=400, ziel_soc=90)
+p._dev["list"] = dn
+with p._lock:
+    p.CFG["aufschlag_ct"], p.CFG["mwst"] = 0, 0
+p._soc.update({"map": {0: 49, 1: 50}, "at": _time.monotonic()})
+bei(1, 0)
+r = p.probe_decide()
+check("11f Probelauf 01:00: wartet mit Grund holdL", r["act"] == "h" and r["why"] == "holdL"
+      and abs(r["x"]["l"] - 39.51) < 0.01 and r["x"]["c"] == 32.0, (r["act"], r["why"], r.get("x")))
+check("11g Logtext holdL", "lohnt vor dem Laden nicht" in p.probe_text(r) and "39,5 ct" in p.probe_text(r), p.probe_text(r))
+
+# 12) 8.7.2: Entscheidung gilt fuer die ganze Viertelstunde ---------------------------------
+p._probe["hold"] = None
+sig = "S1"
+a = {"slot": "2026-12-18T22:45+01:00", "act": "d", "why": "top", "x": {"n": 3}, "wirkt": "preis", "zp": {}, "abw": False}
+b = dict(a, act="h", why="hold", x={"n": 1})
+check("12a erste Entscheidung gilt", p.probe_hold(dict(a), sig)["act"] == "d")
+r = p.probe_hold(dict(b), sig)
+check("12b gleiche Viertelstunde, nur Ladestand anders: bleibt entladen", r["act"] == "d" and r["why"] == "top" and r.get("held"), r)
+r = p.probe_hold(dict(b, slot="2026-12-18T23:00+01:00"), sig)
+check("12c neue Viertelstunde: neu entschieden", r["act"] == "h" and not r.get("held"), r)
+p.probe_hold(dict(a), sig)
+r = p.probe_hold(dict(b), "S2")
+check("12d Einstellungen/Preise geaendert: sofort neu", r["act"] == "h" and not r.get("held"), r)
+p.probe_hold(dict(a), sig)
+for w in ("leer", "noSoc", "noPrice", "neg"):
+    p.probe_hold(dict(a), sig)
+    r = p.probe_hold(dict(a, act="h" if w in ("leer", "neg") else "n", why=w), sig)
+    check("12e sofort bei " + w, r["why"] == w and not r.get("held"), r)
+p.probe_hold(dict(a, act="c", why="calc"), sig)
+r = p.probe_hold(dict(a, act="h", why="hold0"), sig)
+check("12f Laden am Ziel: sofort neu", r["act"] == "h" and not r.get("held"), r)
+p.probe_hold(dict(a, act="h", why="hold"), sig)
+r = p.probe_hold(dict(a, act="c", why="calc"), sig)
+check("12g warten -> laden in derselben Viertelstunde wird gehalten", r["act"] == "h" and r.get("held"), r)
+zp = {"active": True, "window": True, "mode": "locked"}   # gesperrt = warten
+p._probe["hold"] = None
+p.probe_hold(dict(a, act="d", zp=zp, wirkt="zeitplan"), sig)
+r = p.probe_hold(dict(a, act="n", why="free", zp=zp, wirkt="zeitplan"), sig)
+check("12h Vorrang Zeitplan bleibt, Abweichung neu gerechnet", r["wirkt"] == "zeitplan" and r["act"] == "d" and r["abw"] is True, r)
+check("12i ohne Viertelstunde: nichts gehalten", p.probe_hold({"slot": None, "act": "n", "why": "noPrice"}, sig)["act"] == "n"
+      and p._probe["hold"] is None)
+check("12j Signatur aendert sich mit den Einstellungen", (lambda s1: (p.CFG["plan"].__setitem__("entlade_w", 500), p._probe_sig() != s1)[1])(p._probe_sig()))
 
 print("preise_probe: {} Fehler".format(fails))
 sys.exit(1 if fails else 0)

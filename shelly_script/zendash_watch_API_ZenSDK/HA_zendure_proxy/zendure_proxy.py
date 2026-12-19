@@ -103,7 +103,7 @@ except ImportError:
 # ts_bridge.py, zeitplan.py und preise.py tragen dieselbe Nummer als VERSION
 # (ab 6.2.2, preise.py ab 8.2.0) - bei jeder neuen Version alle mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "8.7.1"
+APP_VERSION = "8.7.2"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------

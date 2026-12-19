@@ -1,6 +1,6 @@
 # Konzept: Preissteuerung – die nächsten Schritte
 
-Stand 18.12.2026, nach Dashboard und Proxy 8.7.0. Die Seite beschreibt, was noch fehlt, bis der Proxy den Akku nach Strompreis steuert. Arbeitspapier, nicht Teil der Nutzer-Doku (auf der Doku-Seite ausgeschlossen über `konzept_*.md`).
+Stand 19.12.2026, nach Dashboard und Proxy 8.7.2. Die Seite beschreibt, was noch fehlt, bis der Proxy den Akku nach Strompreis steuert. Arbeitspapier, nicht Teil der Nutzer-Doku (auf der Doku-Seite ausgeschlossen über `konzept_*.md`).
 
 ## Wo wir stehen
 
@@ -11,7 +11,8 @@ Stand 18.12.2026, nach Dashboard und Proxy 8.7.0. Die Seite beschreibt, was noch
 | 8.5.0 | Feste Preisgrenzen oder Rechnung, Rechnung im Proxy (`plan_day`) | fertig |
 | 8.6.0/8.6.1 | **Probelauf:** Entscheidung live alle 30 s, Grund, Abgleich mit dem Zeitplan, Log und `zendure_preise_probelauf.json`; Schalter „Schalten“ ohne Funktion | fertig |
 | 8.7.0 | Echter Ladestand ab jetzt (3b), über Mitternacht (3c), Wirkungsgrad leer = 81 % | fertig |
-| 8.7.1 | Teilladung: lohnt die volle Menge nicht, die Menge mit dem größten Gewinn | gebaut, Test läuft |
+| 8.7.1 | Teilladung: lohnt die volle Menge nicht, die Menge mit dem größten Gewinn | fertig |
+| 8.7.2 | Fehler aus dem Probelauf: vor dem Laden nur entladen über Ladepreis ÷ Wirkungsgrad + Verschleiß; Entscheidung gilt für die ganze Viertelstunde | gebaut, Test läuft |
 
 Grundsätze, die bleiben:
 
@@ -53,6 +54,8 @@ Lässt sich mit Schritt 3b zusammen bauen, weil beide „ab jetzt“ rechnen.
   - Passen die Entscheidungen zu dem, was man selbst tun würde?
   - Wie oft wechselt es? Springt es innerhalb einer Viertelstunde (Hinweis auf fehlende oder wechselnde Daten)?
   - Wie oft weicht der Preis von einem Zeitplan-Fenster ab?
+- Beim Lesen beachten: Der Probelauf schaltet nicht, der Ladestand steigt nach „würde laden“ also nicht. Die Rechnung will danach immer wieder ab jetzt laden, das Ladefenster wandert (19.12.: 05:45, 06:45, 07:00). Wechsel nach dem ersten „würde laden“ sind daher nicht aussagekräftig.
+- Knappe Gewinne beobachten: Am 19.12. lohnte Laden für 32,0 ct bei höchstens sinnvollen 32,6 ct, Teilladung 0,9 kWh, zusammen etwa 0,5 ct am Tag, mit Verschleiß 0 ct. Falls das häufig ist: Mindestabstand zwischen Ladepreis und höchstem sinnvollem Ladepreis (z. B. 2 ct) erwägen.
 - Optional: Tagesbilanz im Log (wie viel wäre geladen, entladen, gespart worden). Nur sinnvoll mit echtem Ladestand.
 
 ## Vor dem Schalten festlegen
