@@ -10,8 +10,10 @@ name: HA-Apps spiegeln
 # bei jedem Lauf komplett ersetzt (rsync --delete). repository.yaml,
 # README.md und LICENSE im Ziel-Repo-Root bleiben unangetastet.
 #
-# Ausloeser: Push auf main, der einen der App-Ordner aendert - ODER
-# manuell ueber "Run workflow" im Actions-Tab (workflow_dispatch).
+# Ausloeser (ab 20.12.2026): nur ein veroeffentlichtes Release, kein Push
+# auf main - Home Assistant meldet ein Update erst mit dem Release.
+# Pre-Releases zaehlen nicht. Von Hand: "Run workflow", optional mit Tag
+# (leer = neuestes Release).
 #
 # Voraussetzung: Deploy-Key MIT Schreibrecht im Ziel-Repo, privater
 # Schluessel als Secret APPS_REPO_DEPLOY_KEY in diesem Repo.
@@ -20,13 +22,14 @@ name: HA-Apps spiegeln
 # sollte dem slug aus der config.yaml der App entsprechen.
 
 "on":
-  push:
-    branches: [main]
-    paths:
-      - shelly_script/Multiconfigurator/HA_zendure_installer/**
-      - shelly_script/zendash_watch_API_ZenSDK/HA_zendure_proxy/**
-      - .github/workflows/mirror-ha-apps.yml
+  release:
+    types: [released]   # nur veroeffentlichte Releases, keine Pre-Releases (ab 20.12.2026)
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release-Tag (leer = neuestes Release)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -46,8 +49,31 @@ jobs:
   mirror:
     runs-on: ubuntu-latest
     steps:
-      - name: Repo auschecken
+      - name: Release-Tag bestimmen
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EV_TAG: ${{ github.event.release.tag_name }}
+          IN_TAG: ${{ inputs.tag }}
+        run: |
+          set -e
+          TAG="${EV_TAG:-$IN_TAG}"
+          if [ -z "$TAG" ]; then
+            # neuestes Release (ohne Pre-Releases und Entwuerfe)
+            TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          fi
+          [ -n "$TAG" ] || { echo "Kein Release gefunden."; exit 1; }
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Stand des Releases: $TAG"
+
+      - name: Repo auschecken (Stand des Releases)
         uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+
+      - name: Commit des Releases merken
+        id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Ziel-Repo auschecken
         uses: actions/checkout@v7
@@ -72,6 +98,9 @@ jobs:
 
       - name: Committen und pushen
         working-directory: target
+        env:
+          SHA: ${{ steps.sha.outputs.sha }}
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -80,6 +109,6 @@ jobs:
             echo "Keine Aenderungen - nichts zu spiegeln."
             exit 0
           fi
-          git commit -m "Sync aus Zendure-Stuff@${GITHUB_SHA::7}" \
-                     -m "https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
+          git commit -m "Sync aus Zendure-Stuff $TAG (${SHA::7})" \
+                     -m "https://github.com/${GITHUB_REPOSITORY}/commit/${SHA}"
           git push

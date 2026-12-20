@@ -116,9 +116,11 @@ Für Änderungen an der App selbst (hier im Repository Zendure-Stuff):
    drei Stellen (z. B. `2.9.0.0` → `2.10.0.0`), bei Änderungen nur an der App die
    vierte (z. B. `2.9.0.0` → `2.9.0.1`). Ohne höhere `version` bietet Home
    Assistant kein Update an.
-3. `CHANGELOG.md` ergänzen und auf `main` pushen. Der Workflow
-   [HA-Apps spiegeln](https://github.com/surfer1264/Zendure-Stuff/blob/main/.github/workflows/mirror-ha-apps.yml) überträgt
-   den Ordner nach `ha-zendure-apps`.
+3. `CHANGELOG.md` ergänzen, auf `main` pushen und ein Release anlegen. Erst das
+   Release startet den Workflow
+   [HA-Apps spiegeln](https://github.com/surfer1264/Zendure-Stuff/blob/main/.github/workflows/mirror-ha-apps.yml), der
+   den Ordner nach `ha-zendure-apps` überträgt (ab 20.12.2026; ein Push allein
+   reicht nicht, ein Pre-Release auch nicht).
 
 ## Lokale Installation (zum Testen)
 

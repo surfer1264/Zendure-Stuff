@@ -154,6 +154,7 @@ SolarFlow 800 Pro (3 Akkupacks, entlädt, Offgrid in Betrieb):
 - `zendash_watch_API_ZenSDK/` hat drei Changelogs: `CHANGELOG.md` nur für das Shelly-Script (daraus liest das Versions-Manifest die Änderungen für den Configurator), `CHANGELOG_dashboard.md` für Dashboard und Proxy, `HA_zendure_proxy/CHANGELOG.md` nur für App-Themen mit Verweis auf den Dashboard-Changelog. Die Versionsnummer bleibt gemeinsam.
 - Changelog-Stil wie bestehend: **Ziel** in einem Satz, dann Stichpunkte nach Wirkung, Messwerte (Peak, Laufzeit) wenn vorhanden, Schlusssatz „Keine Änderung am CONFIG-Block nötig.“ oder was der Nutzer anpassen muss.
 - `manifest_meta.json` (`helperMin`) anpassen, wenn ein Script eine neuere Helfer-Version voraussetzt.
+- Update-Hinweise (`versions.json`, Workflow „Versions-Manifest“) und die HA-Apps (Workflow „HA-Apps spiegeln“) folgen nur einem veröffentlichten Release, nicht einem Push und nicht einem Pre-Release. Wird ein bestehendes Release auf einen neuen Stand gesetzt, beide Workflows danach von Hand mit dem Tag starten (`gh workflow run versions-manifest.yml -f tag=<TAG>`, ebenso `mirror-ha-apps.yml`).
 
 ## Tests
 

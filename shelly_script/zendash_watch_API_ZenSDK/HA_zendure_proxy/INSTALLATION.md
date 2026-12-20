@@ -286,10 +286,12 @@ Für Änderungen an der App selbst (hier im Repository Zendure-Stuff):
 
 1. Dateien in [diesem Ordner](.) ändern.
 2. In `config.yaml` die `version` anheben – bei neuer Dashboard-Version die ersten drei Stellen (z. B. `3.5.9.5` → `3.6.0.0`), bei Änderungen nur an der App die vierte (z. B. `3.5.9.5` → `3.5.9.6`). Ohne höhere `version` bietet Home Assistant kein Update an.
-3. `CHANGELOG.md` ergänzen und auf `main` pushen. Der Workflow
-   [HA-Apps spiegeln](https://github.com/surfer1264/Zendure-Stuff/blob/main/.github/workflows/mirror-ha-apps.yml)
-   überträgt den Ordner nach `ha-zendure-apps`. Danach bekommen alle Nutzer
-   das Update angeboten (siehe [Updates](#updates)).
+3. `CHANGELOG.md` ergänzen, auf `main` pushen und ein Release anlegen. Erst das
+   Release startet den Workflow
+   [HA-Apps spiegeln](https://github.com/surfer1264/Zendure-Stuff/blob/main/.github/workflows/mirror-ha-apps.yml),
+   der den Ordner nach `ha-zendure-apps` überträgt (ab 20.12.2026; ein Push
+   allein reicht nicht, ein Pre-Release auch nicht). Danach bekommen alle
+   Nutzer das Update angeboten (siehe [Updates](#updates)).
 
 ### Lokale Installation (zum Testen)
 

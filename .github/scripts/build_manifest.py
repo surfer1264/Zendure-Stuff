@@ -49,7 +49,9 @@ wenn sie dieselbe Version tragen; die erste gefundene Datei gilt.
 Abweichende Versionen sind ein Fehler (Kopie nicht nachgezogen).
 
 Umgebungsvariablen (vom Workflow gesetzt):
-    GITHUB_SHA         Commit, aus dem die Dateien stammen
+    MANIFEST_SHA       Commit des Releases, aus dem die Dateien stammen
+                       (ab 20.12.2026; fehlt er, gilt GITHUB_SHA)
+    GITHUB_SHA         Ersatz, wenn MANIFEST_SHA fehlt
     GITHUB_REPOSITORY  z.B. surfer1264/Zendure-Stuff
 """
 
@@ -446,7 +448,7 @@ def main():
     old_path, out_path = sys.argv[1], sys.argv[2]
 
     repo = os.environ.get("GITHUB_REPOSITORY", "surfer1264/Zendure-Stuff")
-    sha = os.environ.get("GITHUB_SHA", "main")
+    sha = os.environ.get("MANIFEST_SHA") or os.environ.get("GITHUB_SHA", "main")
 
     old_manifest = load_json(old_path, {})
     old_scripts = old_manifest.get("scripts") or {}

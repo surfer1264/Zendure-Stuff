@@ -1,7 +1,7 @@
 name: Versions-Manifest
 
 # Erzeugt shelly_script-Manifest versions.json aus den minifizierten
-# Scripten auf main und veroeffentlicht es auf dem eigenen Branch
+# Scripten eines Releases und veroeffentlicht es auf dem eigenen Branch
 # "manifest" (enthaelt nur diese eine Datei). main bleibt dadurch frei von
 # Bot-Commits - kein "git pull" vor dem naechsten eigenen Push noetig.
 #
@@ -12,20 +12,24 @@ name: Versions-Manifest
 # hochgezaehlt), wird das Manifest NICHT veraendert und der Lauf ist rot -
 # GitHub schickt dann die uebliche Fehler-Mail.
 #
+# Ausloeser (ab 20.12.2026): nur ein veroeffentlichtes Release, kein Push
+# auf main. Nutzer sehen "Update verfuegbar" damit erst, wenn es das
+# Release (und seine Programmdateien) gibt. Pre-Releases zaehlen nicht.
+# Von Hand: "Run workflow", optional mit Tag (leer = neuestes Release),
+# z. B. nachdem ein bestehendes Release auf einen neuen Stand gesetzt wurde.
+#
 # Pushes mit dem GITHUB_TOKEN loesen keine weiteren Workflows aus - der
 # Push auf den Branch "manifest" erzeugt also keine Schleife.
 
 "on":
-  push:
-    branches: [main]
-    paths:
-      - "shelly_script/**/*_mini.js"
-      - "shelly_script/**/*.html"
-      - "shelly_script/**/*[Cc]hang*[Ll]og*.md"
-      - "shelly_script/manifest_meta.json"
-      - ".github/scripts/build_manifest.py"
-      - ".github/workflows/versions-manifest.yml"
-  workflow_dispatch: {}
+  release:
+    types: [released]   # nur veroeffentlichte Releases, keine Pre-Releases (ab 20.12.2026)
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release-Tag (leer = neuestes Release)"
+        required: false
+        default: ""
 
 permissions:
   contents: write   # noetig fuer den Push auf den Branch "manifest"
@@ -38,8 +42,31 @@ jobs:
   manifest:
     runs-on: ubuntu-latest
     steps:
-      - name: Repo auschecken
+      - name: Release-Tag bestimmen
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EV_TAG: ${{ github.event.release.tag_name }}
+          IN_TAG: ${{ inputs.tag }}
+        run: |
+          set -e
+          TAG="${EV_TAG:-$IN_TAG}"
+          if [ -z "$TAG" ]; then
+            # neuestes Release (ohne Pre-Releases und Entwuerfe)
+            TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          fi
+          [ -n "$TAG" ] || { echo "Kein Release gefunden."; exit 1; }
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Stand des Releases: $TAG"
+
+      - name: Repo auschecken (Stand des Releases)
         uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+
+      - name: Commit des Releases merken
+        id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Branch "manifest" als Arbeitsordner vorbereiten
         run: |
@@ -59,12 +86,17 @@ jobs:
           fi
 
       - name: Manifest erzeugen und pruefen
+        env:
+          MANIFEST_SHA: ${{ steps.sha.outputs.sha }}
         run: |
           OLD=_pub/versions.json
           [ -f "$OLD" ] || OLD=-
           python3 .github/scripts/build_manifest.py "$OLD" versions.json
 
       - name: Auf Branch "manifest" veroeffentlichen
+        env:
+          SHA: ${{ steps.sha.outputs.sha }}
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
           set -e
           cp versions.json _pub/versions.json
@@ -74,6 +106,6 @@ jobs:
             echo "Manifest unveraendert - nichts zu veroeffentlichen."
             exit 0
           fi
-          git commit -q -m "Manifest aktualisiert (main ${GITHUB_SHA::7})"
+          git commit -q -m "Manifest aktualisiert (Release $TAG, ${SHA::7})"
           git push origin manifest
           echo "Veroeffentlicht: https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/manifest/versions.json"
