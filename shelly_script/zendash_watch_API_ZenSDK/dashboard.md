@@ -289,6 +289,8 @@ Abfragetakt, Schnittstelle und Wertebereiche: [API-Beschreibung](API.md).
 
 Ab 8.2.0 zeigt der Proxy auf `/preise` den Börsenstrompreis (Day-Ahead, Viertelstunden) für heute und morgen. **Nur INFO:** Die Seite schaltet nichts, weder Zeitplan noch Geräte.
 
+**Nur für reine AC-Lader:** Die Rechnung („Nach Preis steuern“) geht davon aus, dass der Akku nur aus dem Netz geladen wird, also zum Börsenpreis. Sie passt nicht für Speicher, die Überschuss einer Dachanlage aufnehmen oder mit eigenen Modulen laden. Deren Strom im Akku kostet praktisch nichts, dafür bräuchte die Rechnung eine Solarprognose. Die ist noch nicht eingebaut.
+
 - **Ab Werk aus.** Solange es aus ist, fragt der Proxy nichts im Internet ab. Einschalten auf `/preise` unter „Einstellungen“.
 - **Quelle:** Energy-Charts (Fraunhofer ISE), ohne Anmeldung. Die Preise stammen von der Bundesnetzagentur | SMARD.de und stehen unter CC BY 4.0, der Hinweis steht unten auf der Seite. Fällt Energy-Charts aus, holt der Proxy die Preise für DE-LU und AT direkt von SMARD (ab 8.3.1), ohne dass etwas einzustellen ist. Unten steht dann „über smard.de“.
 - **Gebotszone:** DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2 oder SE4. Energy-Charts liefert alle Zonen in Euro.

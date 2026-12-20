@@ -2,6 +2,8 @@
 
 Stand 20.12.2026, nach Dashboard und Proxy 8.7.3. Die Seite beschreibt, was noch fehlt, bis der Proxy den Akku nach Strompreis steuert. Arbeitspapier, nicht Teil der Nutzer-Doku (auf der Doku-Seite ausgeschlossen über `konzept_*.md`).
 
+**Geltungsbereich:** Das Modell bis 8.7.3 ist ein reines AC-Preislademodell. Es gilt nur für AC-Lader, die ausschließlich aus dem Netz laden, ohne Dachanlage und ohne PV-Überschuss. Für Speicher mit Überschuss oder eigenen Modulen muss ein PV-Prognosemodell eingebunden werden. Vorüberlegung dazu im Abschnitt „Ladequelle“ (zurückgestellt). Ein Hinweis darauf steht in der Nutzer-Doku (`dashboard*.md`, Abschnitt Strompreis).
+
 ## Wo wir stehen
 
 | Version | Schritt | Stand |
@@ -19,7 +21,7 @@ Grundsätze, die bleiben:
 
 - Der Proxy schreibt nie selbst in die KVS des Shelly. Geschaltet wird nur über den Zeitplan, der das heute schon sicher kann (Bestätigung, Hand-Erkennung, Wiederholungen).
 - Jede Stufe ist erst einmal aus und einzeln zuschaltbar.
-- Im Preismodus gibt es nur laden, entladen, warten (entschieden 20.12.). Fehlt etwas (Preis, Aufschlag, Gerätedaten, Ladestand), gilt warten: Eine wirtschaftliche Entscheidung ist nicht möglich.
+- Im Preismodus gibt es nur laden, entladen, warten (entschieden 20.12.). Fehlt etwas (Preis, Aufschlag, Gerätedaten, Ladestand), gilt bei Ladequelle „Netz“ warten: Eine wirtschaftliche Entscheidung ist nicht möglich. Für „Sonne/Überschuss“ wäre es Nulleinspeisung (siehe Ladequelle, zurückgestellt).
 
 ## Schritt 3b: echter Ladestand im Probelauf (8.7.0, gebaut)
 
@@ -66,10 +68,55 @@ Lässt sich mit Schritt 3b zusammen bauen, weil beide „ab jetzt“ rechnen.
 |---|---|---|
 | Vorrang | **Entweder Preis oder Zeitplan, wie ein Umschalter.** Mit „Nach Preis steuern“ ruhen alle Zeitplan-Fenster (auch Sonnenfenster), der Preis steuert den ganzen Tag. Aus: Zeitplan wie bisher. Kalibrierung und Kälte-Weckruf bleiben vorrangig (Schutz der Akkus), Vorschlag | entschieden 20.12., im Probelauf ab 8.7.3 |
 | Schalter | „Schalten“ getrennt von „Nach Preis steuern“, ab Werk aus | eingebaut, ohne Funktion |
-| Rückfall | ohne Preis, Aufschlag, Gerätedaten oder Ladestand: **warten** (keine wirtschaftliche Entscheidung möglich) | entschieden 20.12., im Probelauf ab 8.7.3 |
+| Rückfall | ohne Preis, Aufschlag, Gerätedaten oder Ladestand: **warten** (keine wirtschaftliche Entscheidung möglich). Bei Ladequelle „Sonne/Überschuss“: **Nulleinspeisung** | Netz: entschieden 20.12., im Probelauf ab 8.7.3. Sonne: zurückgestellt (braucht PV-Prognose) |
+| Ladequelle | Einstellung „Netz“ oder „Sonne/Überschuss“ | zurückgestellt (braucht PV-Prognose), bis dahin gilt nur „Netz“ |
 | Geräte | dieselben Geräte wie im Zeitplan (Liste „ausgenommen“ gilt auch für den Preis) | offen |
 | Hand-Eingriff | Ändert jemand im Dashboard, gewinnt die Hand wie beim Zeitplan | offen |
 | Proxy fällt aus | Ein laufendes Laden oder Warten bleibt in den KVS stehen. Absicherung, z. B. Höchstdauer, die zendash selbst überwacht | offen, braucht Änderung am Shelly-Script (Speicher!) |
+
+## Ladequelle: Netz oder Sonne/Überschuss (zurückgestellt)
+
+**Stand 20.12.:** Bleibt als Vorüberlegung stehen, wird nicht gebaut. Für Speicher mit Überschuss oder eigenen Modulen braucht die Rechnung zuerst ein PV-Prognosemodell (siehe „Später“). Erst damit lassen sich Ladefenster aus dem Netz und Laden mit Sonne sinnvoll gegeneinander abwägen. Die Versionsangaben „8.8.0“ unten sind daher nur Platzhalter.
+
+**Warum:** Die Rechnung bis 8.7.3 nimmt an, dass jede kWh im Akku zum Netzpreis gekauft wurde. Das passt nur für reine AC-Lader mit Börsentarif. Lädt der Akku Überschuss von einer Dachanlage (AC-Lader) oder direkt von eigenen Modulen (PV-Lader), kostet die kWh im Akku praktisch nichts. Entladen lohnt dann fast immer, und ein Rückfall auf warten kostet Geld.
+
+**Entschieden (20.12.):**
+
+| | Netz (Typ A) | Sonne/Überschuss (Typ B und C) |
+|---|---|---|
+| Kosten einer kWh im Akku | Ladepreis | 0 ct (B und C vorerst gleich, ohne Einspeisevergütung) |
+| Preisladen (aus dem Netz, Betriebsart `charge`) | ja, wie bisher | nein (vorerst) |
+| Anderes Laden (Überschuss, Module) | gibt es nicht | geschieht von selbst, bei entladen und bei warten |
+| Handlungen | laden, entladen, warten | entladen, warten |
+| Fehlen Daten | warten | Nulleinspeisung |
+
+Geprüft: Warten (Zeitplan „gesperrt“, `dischargeAllowed: false`) sperrt im Controller nur das Entladen, Laden bleibt unberührt (`gesamtdoku.md`, Kapitel Gewichte). Bei „Sonne“ lädt der Akku also auch beim Warten weiter mit Überschuss.
+
+**Regel bei „Sonne“:**
+
+- Tagsüber (Sonnenaufgang bis Sonnenuntergang): entladen (Nulleinspeisung). Gibt es Überschuss, lädt der Akku ohnehin.
+- Nachts bis zum nächsten Sonnenaufgang: Ist „Akku für teure Stunden aufheben“ (`sparen`) aus, immer entladen. Ist es an, rechnet die vorhandene Rechnung: echte Ladung jetzt × Wirkungsgrad, entladen in den teuersten Viertelstunden, für die sie reicht, sonst warten. Reicht die Ladung für die ganze Nacht, wird nie gewartet.
+- Feste Entladegrenze (`entlade_min_ct`) gilt nachts wie bei „Netz“.
+- Verschleiß zählt nicht: Bis zum Sonnenaufgang wird dieselbe Menge entladen, es geht nur um die Lage.
+- Nach dem nächsten Sonnenaufgang plant die Rechnung nicht (die Ladung am Abend ist ohne Prognose unbekannt). Die Vorschau zeigt dort „Sonne“.
+- Ist es tagsüber, gilt für die Vorschau der kommenden Nacht der Ladestand von jetzt (die Sonne kann noch nachladen; im Text nennen).
+
+**Einbau (Vorschlag):**
+
+- `PLAN_FIELDS`: neues Feld `("sonne", "b", None, None, False)`. Aus = Netz, also wie bisher. Kein neuer Feldtyp, kein Umbau alter Einstellungen.
+- Seite: unter Einstellungen → Akku die Auswahl „Ladequelle: Netz / Sonne oder Überschuss“. Bei „Sonne“ sind „Aus dem Netz laden“, Ladepreis-Grenze und Verschleiß ausgegraut, mit Hinweis.
+- `plan_now`: Bei `sonne` kein Laden (`cr` leer, Ladegrenze ignoriert). Die Viertelstunden von Sonnenaufgang bis Sonnenuntergang bekommen die Klasse `s` (entladen, Sonne). Der Abschnitt der Rechnung endet am nächsten Sonnenaufgang statt am nächsten Laden oder an morgen 24:00. Danach keine Klasse.
+- Sonnenzeiten: aus dem Zeitplan (`win_sun`, Standort des Shelly). Ohne Standort gelten die Ersatzzeiten 06:00 und 18:00, Hinweis auf der Seite. `preise.start` bekommt dafür eine Funktion wie `zeitplan_jetzt`.
+- `probe_decide`: Klasse `s` ergibt `act "d"` mit Grund `sun`. Rückfallgründe (`RUECK`) ergeben bei `sonne` `act "d"` statt `"h"`.
+- Fehlen die Preise für morgen und die Nacht geht über Mitternacht: rechnen bis 24:00 mit der ganzen Ladung (entlädt eher zu früh als zu spät). Kommt selten vor, die Preise für morgen sind ab etwa 13:30 da.
+- Tests in `test_preise_probe.py`: tagsüber entladen; Nacht reicht → nie warten; Nacht reicht nicht → teuerste Viertelstunden; Rückfall → entladen; `sparen` aus → immer entladen; `netz_laden` bei Sonne ohne Wirkung; ohne Standort Ersatzzeiten.
+- Texte DE/EN/FR, Diagnose „Entscheidung erklären“, Hilfe, Doku `dashboard*.md`, Changelog 8.8.0.
+
+**Offen, später:**
+
+- Einspeisevergütung als Wert einer kWh im Akku (unterscheidet B von C bei Volleinspeisung).
+- Preisladen auch bei „Sonne“ (Winter), erst mit Solarprognose oder Monatsschalter, sonst fehlt mittags der Platz für den Strom vom Dach.
+- Sonnenaufgang als Ende der Nacht ist grob: Morgens deckt die Sonne das Haus oft erst 1–2 h später. Eventuell Versatz wie beim Sonnenfenster (±60 min).
 
 ## Schritt 4: Laden scharf (Betriebsart `charge`)
 
@@ -88,7 +135,7 @@ Lässt sich mit Schritt 3b zusammen bauen, weil beide „ab jetzt“ rechnen.
 
 ## Später
 
-- Solarprognose in die Rechnung.
+- Solarprognose in die Rechnung. Voraussetzung für Speicher mit Dachanlage oder eigenen Modulen (Abschnitt „Ladequelle“).
 - Einspeisung bei negativen Preisen stoppen (in 8.2.0 bewusst gestrichen, wieder ansehen, wenn Schalten läuft).
 - Feste Grenzen und Rechnung mischen, z. B. Rechnung mit Notbremse „nie über X ct laden“.
 

@@ -287,6 +287,8 @@ Request rate, interface and value ranges: [API description](API.md).
 
 From 8.2.0 the proxy shows the exchange electricity price (day-ahead, quarter hours) for today and tomorrow at `/preise`. **Info only:** the page switches nothing, neither the schedule nor the devices.
 
+**Only for pure AC chargers:** the calculation ("Control by price") assumes the battery is charged only from the grid, i.e. at the exchange price. It does not fit storage that takes surplus from a rooftop system or charges from its own panels. Their energy in the battery costs practically nothing, and the calculation would need a solar forecast for them. That is not built in yet.
+
 - **Off by default.** While it is off, the proxy queries nothing on the internet. Switch it on at `/preise` under "Settings".
 - **Source:** Energy-Charts (Fraunhofer ISE), no sign-up. The prices come from Bundesnetzagentur | SMARD.de under CC BY 4.0; the notice is at the bottom of the page. If Energy-Charts is down, the proxy gets the prices for DE-LU and AT directly from SMARD (from 8.3.1), nothing needs to be set. The bottom line then shows "via smard.de".
 - **Bidding zone:** DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2 or SE4. Energy-Charts returns every zone in euro.

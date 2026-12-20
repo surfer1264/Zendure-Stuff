@@ -287,6 +287,8 @@ Cadence des requêtes, interface et plages de valeurs : [description de l'API](A
 
 À partir de 8.2.0, le proxy affiche sur `/preise` le prix de bourse de l'électricité (day-ahead, quarts d'heure) pour aujourd'hui et demain. **Info seulement :** la page ne commute rien, ni le planning ni les appareils.
 
+**Uniquement pour les chargeurs AC purs :** le calcul (« Piloter selon le prix ») suppose que la batterie est chargée uniquement depuis le réseau, donc au prix de bourse. Il ne convient pas aux batteries qui absorbent le surplus d’une installation sur le toit ou qui se chargent avec leurs propres panneaux. Leur énergie dans la batterie ne coûte pratiquement rien, et le calcul aurait besoin d’une prévision solaire. Elle n’est pas encore intégrée.
+
 - **Désactivé par défaut.** Tant qu'il est désactivé, le proxy n'interroge rien sur Internet. L'activer sur `/preise` sous « Réglages ».
 - **Source :** Energy-Charts (Fraunhofer ISE), sans inscription. Les prix proviennent de Bundesnetzagentur | SMARD.de sous CC BY 4.0 ; la mention figure en bas de la page. Si Energy-Charts est en panne, le proxy récupère les prix DE-LU et AT directement chez SMARD (à partir de 8.3.1), sans réglage. La ligne du bas indique alors « via smard.de ».
 - **Zone de dépôt des offres :** DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2 ou SE4. Energy-Charts fournit toutes les zones en euros.
