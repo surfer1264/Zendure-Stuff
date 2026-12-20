@@ -11,6 +11,7 @@
  10) 8.7.1: Teilladung
  11) 8.7.2: vor dem Laden nur entladen, wenn es teurer ist als das Nachladen
  12) 8.7.2: Entscheidung gilt fuer die ganze Viertelstunde
+ 13) 8.7.3: Laden von heute ueber Mitternacht, Log nur bei anderer Handlung
 Kein Netzwerk."""
 import sys, os, json, datetime
 sys.dont_write_bytecode = True
@@ -123,7 +124,7 @@ r = bei(4)
 check("1i negativer Boersenpreis: warten, nicht entladen", r["act"] == "h" and r["why"] == "neg", r)
 setze(netz_laden=False, sparen=False)
 r = bei(12)
-check("1j ohne Regel: normal", r["act"] == "n" and r["why"] == "free", r)
+check("1j ohne Regel: entladen wie gewohnt (Nulleinspeisung, ab 8.7.3)", r["act"] == "d" and r["why"] == "free", r)
 setze(aktiv=False)
 check("1k Nach Preis steuern aus: kein Probelauf", bei(12) is None)
 p.CFG = dict(p.CFG, enabled=False, plan=dict(p.CFG["plan"], aktiv=True))
@@ -132,17 +133,17 @@ check("1l Strompreis aus: kein Probelauf", bei(12) is None)
 # 2) Rueckfall ------------------------------------------------------------------
 setze(netz_laden=True, sparen=True, auf=None)
 r = bei(1)
-check("2a ohne Aufschlag normal", r["act"] == "n" and r["why"] == "noAuf", r)
+check("2a ohne Aufschlag warten (ab 8.7.3)", r["act"] == "h" and r["why"] == "noAuf", r)
 setze(netz_laden=True, sparen=True)
 alt = p._cache["days"]
 p._cache["days"] = {}
 r = bei(1)
-check("2b ohne Preis fuer jetzt normal", r["act"] == "n" and r["why"] == "noPrice" and r["slot"] is None, r)
+check("2b ohne Preis fuer jetzt warten", r["act"] == "h" and r["why"] == "noPrice" and r["slot"] is None, r)
 p._cache["days"] = alt
 devs = p._dev["list"]
 p._dev["list"] = None
 r = bei(18)
-check("2c ohne Geraetedaten: nicht mit Ersatzwerten raten, normal", r["act"] == "n" and r["why"] == "noDev", r)
+check("2c ohne Geraetedaten: nicht mit Ersatzwerten raten, warten", r["act"] == "h" and r["why"] == "noDev", r)
 p._dev["list"] = devs
 
 # 3) Vorrang ---------------------------------------------------------------------
@@ -155,18 +156,18 @@ ZP["v"] = {"active": False, "window": False, "mode": None, "text": None, "specia
 check("3b Zeitplan aus: Preis", bei(3)["wirkt"] == "preis")
 ZP["v"] = {"active": True, "window": True, "mode": "charge", "text": "Laden", "special": None}
 r = bei(3)
-check("3c Fenster laeuft: Zeitplan hat Vorrang, gleiche Richtung", r["wirkt"] == "zeitplan" and not r["abw"], r)
+check("3c Fenster laeuft: ruht, Preis hat Vorrang (ab 8.7.3), gleiche Richtung", r["wirkt"] == "preis" and not r["abw"], r)
 ZP["v"] = {"active": True, "window": True, "mode": "zero", "text": "Nulleinspeisung", "special": None}
 r = bei(3)
-check("3d Fenster Nulleinspeisung, Preis will laden: Abweichung", r["wirkt"] == "zeitplan" and r["abw"], r)
+check("3d Fenster Nulleinspeisung ruht, Preis laedt: Fenster haette anders entschieden", r["wirkt"] == "preis" and r["abw"], r)
 r = bei(18)
 check("3e Fenster Nulleinspeisung, Preis will entladen: keine Abweichung", r["act"] == "d" and not r["abw"], r)
 ZP["v"] = {"active": True, "window": False, "mode": "locked", "text": "gesperrt", "special": None}
 r = bei(1)
-check("3f ausserhalb der Fenster: Preis wuerde gelten", r["wirkt"] == "preis" and not r["abw"], r)
+check("3f ausserhalb der Fenster: Preis", r["wirkt"] == "preis" and not r["abw"], r)
 setze(netz_laden=False, sparen=False)
 r = bei(12)
-check("3g ausserhalb, Preis ohne Regel: es gilt der Zeitplan", r["wirkt"] == "zeitplan" and not r["abw"], r)
+check("3g Preis ohne Regel: entladen wie gewohnt, Zeitplan ruht trotzdem (ab 8.7.3)", r["act"] == "d" and r["wirkt"] == "preis", r)
 setze(netz_laden=True, sparen=True)
 ZP["v"] = {"active": True, "window": True, "mode": "zero", "text": "Nulleinspeisung", "special": "calib"}
 r = bei(1)
@@ -250,7 +251,7 @@ p._zp = z.jetzt
 zu["m"] = 9 * 60
 uhr["h"], uhr["m"] = 9, 0
 r = p.probe_decide()
-check("6e Probelauf mit echtem Zeitplan: Fenster hat Vorrang", r["zp"]["window"] and r["wirkt"] == "zeitplan", r)
+check("6e Probelauf mit echtem Zeitplan: Fenster ruht, Preis hat Vorrang", r["zp"]["window"] and r["wirkt"] in ("preis", None), r)
 
 # 8) Geraetedaten fuer den Probelauf selbst holen (ab 8.6.1) --------------------------
 import time as _time
@@ -318,7 +319,7 @@ check("9c bei Laden bis erreicht: heute kein Laden, vVoll", pl["mode"] == "now" 
 check("9d vergangene Viertelstunden bleiben leer", pl["cls"][:36] == [""] * 36 and pl["cls"][36] != "", pl["cls"][30:40])
 p._soc["at"] = _time.monotonic() - p.SOC_OLD_S - 1
 r = bei(18)
-check("9e Ladestand aelter als 10 min: normal, noSoc", r["act"] == "n" and r["why"] == "noSoc", r)
+check("9e Ladestand aelter als 10 min: warten, noSoc", r["act"] == "h" and r["why"] == "noSoc", r)
 check("9e2 Vorschau ohne Ladestand: wie bisher ganzer Tag (plan_day)", "mode" not in p._plans(p.CFG["plan"], 12, 19)["2026-12-18"])
 # status_api mitlesen
 p.feed_status(json.dumps({"hubs": [{"id": 0, "soc": 67, "online": True}, {"id": 1, "soc": None, "online": False}]}).encode())
@@ -386,8 +387,10 @@ check("9r 22:00: laden bis Mitternacht, lohnt wegen morgen", r["act"] == "c" and
 pls = p._plans(p.CFG["plan"], 12, 19)
 T, M = pls["2026-12-18"], pls["2026-12-19"]
 # 8.7.1: nach dem Laden zaehlt die geladene Menge (8 Viertelstunden x 200 Wh = 1,6 kWh -> 9) plus Rest (11) = 20
-check("9s morgen: Ladung von heute plus Rest, kein eigenes Laden", T["verdict"] == "vOk" and M["carry"] and M["verdict"] == "vNo"
-      and M["cls"].count("d") == 20 and T["eK"] == 1.6, (T["verdict"], M["verdict"], M["cls"].count("d"), T["eK"]))
+# 8.7.3: die volle Menge reicht ueber Mitternacht in teure Viertelstunden -> Teilladung 22:00-24:00
+check("9s morgen: Ladung von heute plus Rest, kein eigenes Laden", T["verdict"] == "vTeil" and T["nC"] == 8 and T["nFull"] > 8
+      and M["carry"] and M["verdict"] == "vNo"
+      and M["cls"].count("d") == 20 and T["eK"] == 1.6, (T["verdict"], T["nC"], T["nFull"], M["verdict"], M["cls"].count("d"), T["eK"]))
 r = dict(r, act="d", why="top", x={"n": 22, "p": 50.0, "bis": "07:30", "bisM": True})
 check("9t Logtext mit morgen", "bis morgen 07:30" in p.probe_text(r), p.probe_text(r))
 p._cache["days"] = {heute.isoformat(): [(a0 + i * 900, boerse(i)) for i in range(96)]}
@@ -484,12 +487,81 @@ r = p.probe_hold(dict(a, act="c", why="calc"), sig)
 check("12g warten -> laden in derselben Viertelstunde wird gehalten", r["act"] == "h" and r.get("held"), r)
 zp = {"active": True, "window": True, "mode": "locked"}   # gesperrt = warten
 p._probe["hold"] = None
-p.probe_hold(dict(a, act="d", zp=zp, wirkt="zeitplan"), sig)
-r = p.probe_hold(dict(a, act="n", why="free", zp=zp, wirkt="zeitplan"), sig)
-check("12h Vorrang Zeitplan bleibt, Abweichung neu gerechnet", r["wirkt"] == "zeitplan" and r["act"] == "d" and r["abw"] is True, r)
+p.probe_hold(dict(a, act="d", zp=zp, wirkt="preis"), sig)
+r = p.probe_hold(dict(a, act="n", why="free", zp=zp, wirkt=None), sig)
+check("12h gehalten: Preis hat Vorrang, Abweichung neu gerechnet", r["wirkt"] == "preis" and r["act"] == "d" and r["abw"] is True, r)
 check("12i ohne Viertelstunde: nichts gehalten", p.probe_hold({"slot": None, "act": "n", "why": "noPrice"}, sig)["act"] == "n"
       and p._probe["hold"] is None)
 check("12j Signatur aendert sich mit den Einstellungen", (lambda s1: (p.CFG["plan"].__setitem__("entlade_w", 500), p._probe_sig() != s1)[1])(p._probe_sig()))
+
+# 13) 8.7.3: Laden von heute darf ueber Mitternacht laufen -----------------------------------
+# Diagnose 19.12. 23:52: um 23:45 fehlen 1,8 kWh = 4 Viertelstunden bei 1800 W; 8.7.2 kuerzte auf 1.
+f19 = 1.19
+H13 = [35.0] * 95 + [36.6]
+M13 = [38.5] * 8 + [41.0] * 56 + [47.5] * 10 + [45.5] * 9 + [42.0] * 13
+pm = dict(p.PLAN_DEFAULT, aktiv=True, netz_laden=True, sparen=True, ziel_soc=90, kap_kwh=5, wirkungsgrad=81,
+          verschleiss_ct=1, entlade_w=400)
+R = p.plan_now([x / f19 - 17 for x in H13], [x / f19 - 17 for x in M13], 95, pm, 17, 19, dn, [55, 55])
+T = R["today"]
+check("13a volle Menge 4 Viertelstunden ueber Mitternacht (23:45-00:45), nicht 1", T["nFull"] == 4 and T["best"] == 95, (T["nFull"], T["best"]))
+check("13b volle Menge lohnt nicht (Ø 38,0 ct), Teilladung 23:45 (36,6 ct)", T["verdict"] == "vTeil" and T["nC"] == 1
+      and abs(T["bestAvg"] - 36.6) < 1e-6, (T["verdict"], T["nC"], T["bestAvg"]))
+check("13c morgen gilt die Ladung von heute weiter", R["tomorrow"]["carry"] is True)
+# Gleich teuer vor Mitternacht (30 ct wie das Ende des Blocks): der Block von morgen rueckt nicht vor.
+H14 = [42.0] * 94 + [30.0] * 2
+M14 = [30.0] * 2 + [48.0] * 4 + [39.0] * 90
+R = p.plan_now(H14, M14, 94, dict(pm, verschleiss_ct=0), 0, 0, dn, [55, 55])
+c14 = "".join(x or "." for x in R["cls"])
+check("13d gleich teuer: morgen laedt ab 00:00, heute nicht", R["tomorrow"]["worth"] and R["tomorrow"]["best"] == 0
+      and c14[94:96] == "hh" and c14[96:98] == "cc", c14[94:100])
+# morgen lohnt das Laden ab 00:00: das Laden von heute endet spaetestens dort, kein Ueberlappen
+H15 = [42.0] * 95 + [36.0]
+M15 = [30.0] * 6 + [48.0] * 20 + [39.0] * 70
+R = p.plan_now(H15, M15, 95, dict(pm, verschleiss_ct=0), 0, 0, dn, [55, 55])
+T, M = R["today"], R["tomorrow"]
+check("13g morgen lohnt ab 00:00: heute endet vor dem Laden von morgen", M["worth"] and M["best"] == 0
+      and (T["nC"] == 0 or T["best"] + T["nC"] <= 96), (T["best"], T["nC"], M["best"], M["nC"]))
+# ohne Preise fuer morgen: Laden endet wie bisher um 24:00
+R = p.plan_now(H13, [], 95, pm, 0, 0, dn, [55, 55])
+check("13h ohne morgen: hoechstens bis 24:00", R["today"]["best"] == 95 and R["today"]["nFull"] == 1, (R["today"]["best"], R["today"]["nFull"]))
+
+# 8.7.3: Block von morgen rueckt in den heutigen Tag, wenn die Viertelstunde davor billiger ist
+# als seine letzte (Menge gleich). Beispiel: heute 23:00-24:00 20 ct, morgen ab 00:00 30 ct.
+pv = dict(pm, verschleiss_ct=0)
+M16 = [30.0] * 6 + [48.0] * 20 + [39.0] * 70
+R = p.plan_now([42.0] * 92 + [20.0] * 4, M16, 92, pv, 0, 0, dn, [50, 50])
+T, M = R["today"], R["tomorrow"]
+c16 = "".join(x or "." for x in R["cls"])
+check("13l vorgezogen: heute 23:00-24:00 laden, morgen bis 00:15", c16[92:96] == "cccc" and c16[96] == "c" and c16[97] != "c"
+      and T["verdict"] == "vVorM" and T["mAb"] == 92 and T["mBis"] == 97, (c16[92:100], T["verdict"], T.get("mAb")))
+check("13m morgen: gleiche Menge, Beginn 4 Viertelstunden vorher, Ø neu", M["nC"] == 5 and M["vorN"] == 4 and M["best"] == -4
+      and abs(M["bestAvg"] - 22.0) < 1e-6 and M["carry"], (M["nC"], M.get("vorN"), M["best"], M["bestAvg"]))
+# Durchschnitt waere falsch: Block 25,25,28,28 (Ø 26,5), heute 30 -> nicht vorziehen
+R = p.plan_now([42.0] * 95 + [30.0], [25.0] * 2 + [28.0] * 2 + [50.0] * 10 + [45.0] * 82, 95, pv, 0, 0, dn, [55, 55])
+check("13n teurer als das Ende des Blocks: nicht vorziehen", R["today"].get("mAb") is None and R["tomorrow"]["best"] == 0,
+      (R["today"].get("mAb"), R["tomorrow"]["best"]))
+# hoechstens bis jetzt
+R = p.plan_now([42.0] * 90 + [20.0] * 6, M16, 94, pv, 0, 0, dn, [50, 50])
+check("13o vorziehen hoechstens bis jetzt", R["today"]["mAb"] == 94 and R["tomorrow"]["vorN"] == 2,
+      (R["today"].get("mAb"), R["tomorrow"].get("vorN")))
+# negative Preise vor Mitternacht: ebenfalls vorziehen
+R = p.plan_now([42.0] * 92 + [-5.0] * 4, M16, 88, pv, 0, 0, dn, [50, 50])
+check("13p negativ vor Mitternacht: vorgezogen", R["today"]["mAb"] == 92 and "".join(R["cls"][92:96]) == "cccc", R["today"].get("mAb"))
+# laedt heute selbst: nichts verschieben
+R = p.plan_now(H13, M13, 95, pm, 0, 0, dn, [55, 55])
+check("13q heute laedt selbst: kein Vorziehen", R["today"].get("mAb") is None and not R["tomorrow"].get("vorN"))
+
+# Log nur bei anderer Handlung (8.7.3)
+k1 = p._probe_key({"act": "h", "why": "holdL", "wirkt": "preis", "abw": False, "schalten": False, "zp": {}})
+k2 = p._probe_key({"act": "h", "why": "hold", "wirkt": "preis", "abw": False, "schalten": False, "zp": {}})
+k3 = p._probe_key({"act": "d", "why": "top", "wirkt": "preis", "abw": False, "schalten": False, "zp": {}})
+k4 = p._probe_key({"act": "h", "why": "noSoc", "wirkt": "preis", "abw": False, "schalten": False, "zp": {}})
+k5 = p._probe_key({"act": "h", "why": "noPrice", "wirkt": "preis", "abw": False, "schalten": False, "zp": {}})
+check("13i warten mit anderem Grund: kein neuer Eintrag", k1 == k2)
+check("13j andere Handlung: neuer Eintrag", k1 != k3)
+check("13k Rueckfall mit anderem Grund: neuer Eintrag", k4 != k5)
+k6 = p._probe_key({"act": "h", "why": "noSoc", "wirkt": "preis", "abw": False, "schalten": False, "zp": {}})
+check("13r Rueckfall warten vs. Preis warten: neuer Eintrag", k6 != k1)
 
 print("preise_probe: {} Fehler".format(fails))
 sys.exit(1 if fails else 0)

@@ -1,6 +1,6 @@
 # Konzept: Preissteuerung – die nächsten Schritte
 
-Stand 19.12.2026, nach Dashboard und Proxy 8.7.2. Die Seite beschreibt, was noch fehlt, bis der Proxy den Akku nach Strompreis steuert. Arbeitspapier, nicht Teil der Nutzer-Doku (auf der Doku-Seite ausgeschlossen über `konzept_*.md`).
+Stand 20.12.2026, nach Dashboard und Proxy 8.7.3. Die Seite beschreibt, was noch fehlt, bis der Proxy den Akku nach Strompreis steuert. Arbeitspapier, nicht Teil der Nutzer-Doku (auf der Doku-Seite ausgeschlossen über `konzept_*.md`).
 
 ## Wo wir stehen
 
@@ -12,13 +12,14 @@ Stand 19.12.2026, nach Dashboard und Proxy 8.7.2. Die Seite beschreibt, was noch
 | 8.6.0/8.6.1 | **Probelauf:** Entscheidung live alle 30 s, Grund, Abgleich mit dem Zeitplan, Log und `zendure_preise_probelauf.json`; Schalter „Schalten“ ohne Funktion | fertig |
 | 8.7.0 | Echter Ladestand ab jetzt (3b), über Mitternacht (3c), Wirkungsgrad leer = 81 % | fertig |
 | 8.7.1 | Teilladung: lohnt die volle Menge nicht, die Menge mit dem größten Gewinn | fertig |
-| 8.7.2 | Fehler aus dem Probelauf: vor dem Laden nur entladen über Ladepreis ÷ Wirkungsgrad + Verschleiß; Entscheidung gilt für die ganze Viertelstunde | gebaut, Test läuft |
+| 8.7.2 | Fehler aus dem Probelauf: vor dem Laden nur entladen über Ladepreis ÷ Wirkungsgrad + Verschleiß; Entscheidung gilt für die ganze Viertelstunde | fertig |
+| 8.7.3 | Laden von heute über Mitternacht; Block von morgen rückt in den billigeren Abend vor; Probelauf-Log nur bei anderer Handlung | gebaut, Test läuft |
 
 Grundsätze, die bleiben:
 
 - Der Proxy schreibt nie selbst in die KVS des Shelly. Geschaltet wird nur über den Zeitplan, der das heute schon sicher kann (Bestätigung, Hand-Erkennung, Wiederholungen).
 - Jede Stufe ist erst einmal aus und einzeln zuschaltbar.
-- Fehlt etwas (Preis, Aufschlag, Gerätedaten, Ladestand), gilt normal: Nulleinspeisung wie ohne Preis.
+- Im Preismodus gibt es nur laden, entladen, warten (entschieden 20.12.). Fehlt etwas (Preis, Aufschlag, Gerätedaten, Ladestand), gilt warten: Eine wirtschaftliche Entscheidung ist nicht möglich.
 
 ## Schritt 3b: echter Ladestand im Probelauf (8.7.0, gebaut)
 
@@ -30,7 +31,7 @@ Grundsätze, die bleiben:
 - Nutzbare Ladung jetzt = Kapazität × (SoC − Reserve) × Wirkungsgrad.
 - Rechnung ab der laufenden Viertelstunde bis zum nächsten Laden statt für den ganzen Tag ab 00:00. Entladen wird in den teuersten Viertelstunden, für die die echte Ladung reicht.
 - Die Vorschau im Diagramm rechnet die restlichen Stunden von heute genauso, damit Probelauf und Vorschau zusammenpassen. Vergangene Viertelstunden werden nur noch angezeigt.
-- Kein SoC da: normal, wie bei fehlenden Gerätedaten.
+- Kein SoC da: warten, wie bei fehlenden Gerätedaten (ab 8.7.3; vorher normal).
 
 **Offen:**
 
@@ -55,6 +56,7 @@ Lässt sich mit Schritt 3b zusammen bauen, weil beide „ab jetzt“ rechnen.
   - Wie oft wechselt es? Springt es innerhalb einer Viertelstunde (Hinweis auf fehlende oder wechselnde Daten)?
   - Wie oft weicht der Preis von einem Zeitplan-Fenster ab?
 - Beim Lesen beachten: Der Probelauf schaltet nicht, der Ladestand steigt nach „würde laden“ also nicht. Die Rechnung will danach immer wieder ab jetzt laden, das Ladefenster wandert (19.12.: 05:45, 06:45, 07:00). Wechsel nach dem ersten „würde laden“ sind daher nicht aussagekräftig.
+- Grenze behoben (8.7.3): Lohnt morgen das Laden ab 00:00, rückt der Block in den heutigen Abend vor, solange die Viertelstunde davor billiger ist als seine letzte. Menge gleich, nur die Lage ändert sich. Vergleich mit der letzten Viertelstunde, nicht mit dem Durchschnitt (der könnte verschlechtern), und nur bei „billiger“, damit gleiche Preise nicht hin- und herspringen.
 - Knappe Gewinne beobachten: Am 19.12. lohnte Laden für 32,0 ct bei höchstens sinnvollen 32,6 ct, Teilladung 0,9 kWh, zusammen etwa 0,5 ct am Tag, mit Verschleiß 0 ct. Falls das häufig ist: Mindestabstand zwischen Ladepreis und höchstem sinnvollem Ladepreis (z. B. 2 ct) erwägen.
 - Optional: Tagesbilanz im Log (wie viel wäre geladen, entladen, gespart worden). Nur sinnvoll mit echtem Ladestand.
 
@@ -62,24 +64,25 @@ Lässt sich mit Schritt 3b zusammen bauen, weil beide „ab jetzt“ rechnen.
 
 | Frage | Vorschlag | Stand |
 |---|---|---|
-| Vorrang | Kalibrierung und Kälte-Weckruf vor allem, dann Zeitplan-Fenster, der Preis nur außerhalb der Fenster | im Probelauf so eingebaut, noch nicht bestätigt |
+| Vorrang | **Entweder Preis oder Zeitplan, wie ein Umschalter.** Mit „Nach Preis steuern“ ruhen alle Zeitplan-Fenster (auch Sonnenfenster), der Preis steuert den ganzen Tag. Aus: Zeitplan wie bisher. Kalibrierung und Kälte-Weckruf bleiben vorrangig (Schutz der Akkus), Vorschlag | entschieden 20.12., im Probelauf ab 8.7.3 |
 | Schalter | „Schalten“ getrennt von „Nach Preis steuern“, ab Werk aus | eingebaut, ohne Funktion |
-| Rückfall | ohne Preis, Aufschlag, Gerätedaten oder Ladestand: normal | eingebaut |
+| Rückfall | ohne Preis, Aufschlag, Gerätedaten oder Ladestand: **warten** (keine wirtschaftliche Entscheidung möglich) | entschieden 20.12., im Probelauf ab 8.7.3 |
 | Geräte | dieselben Geräte wie im Zeitplan (Liste „ausgenommen“ gilt auch für den Preis) | offen |
 | Hand-Eingriff | Ändert jemand im Dashboard, gewinnt die Hand wie beim Zeitplan | offen |
 | Proxy fällt aus | Ein laufendes Laden oder Warten bleibt in den KVS stehen. Absicherung, z. B. Höchstdauer, die zendash selbst überwacht | offen, braucht Änderung am Shelly-Script (Speicher!) |
 
 ## Schritt 4: Laden scharf (Betriebsart `charge`)
 
-- Der Preis liefert dem Zeitplan außerhalb der Fenster eine Betriebsart, wie ein unsichtbares Fenster. Der Zeitplan setzt sie mit seinem vorhandenen Ablauf um.
+- Ist „Nach Preis steuern“ an, ruhen die Zeitplan-Fenster. Der Preis liefert dem Zeitplan die Betriebsart, wie ein unsichtbares Fenster, der Zeitplan setzt sie mit seinem vorhandenen Ablauf um. Kalibrierung und Kälte-Weckruf laufen weiter vorrangig.
 - Laden aus dem Netz: `charge` mit Ziel „Laden bis“ und Ladeleistung aus den Einstellungen. Endet bei Ziel, Ladegrenze, Fensterende oder wenn der Preis nicht mehr passt.
 - Vorher: Simulation mit echten Preisen mehrerer Wochen (welche Fenster wären entstanden, wie oft Start und Stopp), damit es nicht im Viertelstundentakt umschaltet. Eventuell Mindestdauer für einen Ladeblock.
-- Anzeige: Probelauf-Karte zeigt „lädt“ statt „würde laden“. Zeitplan-Seite zeigt, dass der Preis gerade steuert.
+- Anzeige: Probelauf-Karte zeigt „lädt“ statt „würde laden“. Zeitplan-Seite zeigt, dass der Preis steuert und die Fenster ruhen.
 - Tests im Zeitplan-Testsatz (`zeitplan_tests/`) mit nachgebildetem Shelly.
 
 ## Schritt 5: Warten scharf (Betriebsart `locked`)
 
-- „Warten“ = Entladen gesperrt, der Strom kommt aus dem Netz. „Entladen“ und „normal“ = Nulleinspeisung.
+- „Warten“ = Entladen gesperrt, der Strom kommt aus dem Netz. „Entladen“ = Nulleinspeisung (auch ohne Preisregel). Ein „normal“ gibt es im Preismodus nicht mehr.
+- Rückfall ist warten. Fällt der Preisdienst länger aus, sperrt der Akku entsprechend lange; Hinweis auf der Seite und im Log reicht vorerst, eine Höchstdauer ist offen.
 - Zuletzt, weil ein Fehler hier still Geld kostet: Der Akku bleibt voll, während teuer Strom gekauft wird.
 - Voraussetzung: Absicherung gegen Proxy-Ausfall (siehe oben) und echter Ladestand (Schritt 3b), sonst sperrt die Rechnung zu viel.
 

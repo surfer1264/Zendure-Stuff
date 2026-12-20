@@ -2,9 +2,9 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
-## 8.7.2.0
+## 8.7.3.0
 
-- Strompreis: Probelauf zeigt und protokolliert, was der Proxy nach Preis jetzt tun würde, mit echtem Ladestand, über Mitternacht und mit Teilladung; vor dem Laden nur entladen, wenn es sich lohnt; Wirkungsgrad leer = 81 %; neuer Schalter „Schalten“, noch ohne Funktion. Es wird weiterhin nichts geschaltet (siehe Changelog Dashboard und Proxy 8.7.2)
+- Strompreis: Probelauf zeigt und protokolliert, was der Proxy nach Preis jetzt tun würde, mit echtem Ladestand, über Mitternacht (Laden darf in den nächsten Tag laufen, billiger Abend wird mitgenutzt) und mit Teilladung; vor dem Laden nur entladen, wenn es sich lohnt; Preis oder Zeitplan (Fenster ruhen, Kalibrierung und Kälte-Weckruf gehen vor); fehlen Daten, wartet der Akku; Wirkungsgrad leer = 81 %; neuer Schalter „Schalten“, noch ohne Funktion. Es wird weiterhin nichts geschaltet (siehe Changelog Dashboard und Proxy 8.7.3)
 
 ## 8.5.0.0
 
