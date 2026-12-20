@@ -1,0 +1,49 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Am schnellsten / fastest:** Dashboard → **Diagnose** → „Frage auf GitHub stellen“ / "Ask on GitHub". Dann ist alles Nötige schon dabei. / Everything needed is included.
+
+        Sonst bitte kurz ausfüllen. Keine Passwörter, Schlüssel, Seriennummern oder öffentlichen IP-Adressen posten.
+        Otherwise please fill in briefly. Do not post passwords, keys, serial numbers or public IP addresses.
+  - type: input
+    id: version
+    attributes:
+      label: Version (unten im Dashboard / bottom of the dashboard)
+      placeholder: "z. B. Dashboard 8.7.3, Controller 5.4.0, zendash 4.9.0"
+    validations:
+      required: true
+  - type: input
+    id: speicher
+    attributes:
+      label: Speicher / Storage
+      placeholder: "z. B. 1× SolarFlow 800 Pro, 2× SolarFlow 2400 AC"
+    validations:
+      required: true
+  - type: textarea
+    id: was
+    attributes:
+      label: Was ist passiert, was hätte passieren sollen? / What happened, what was expected?
+    validations:
+      required: true
+  - type: input
+    id: netzsensor
+    attributes:
+      label: Netzsensor / Grid meter (optional)
+      placeholder: "z. B. Shelly Pro 3EM, Zendure 3CT, Tasmota"
+  - type: dropdown
+    id: proxy
+    attributes:
+      label: Wo läuft der Proxy? / Where does the proxy run? (optional)
+      options:
+        - Windows-Programm / Windows program
+        - Home Assistant App
+        - Python (Raspberry Pi, Linux, NAS)
+        - Handy / Phone (Termux)
+        - macOS
+        - Kein Proxy / No proxy
+  - type: textarea
+    id: diagnose
+    attributes:
+      label: Diagnose / Diagnostics (optional)
+      description: Dashboard → Diagnose → Herunterladen, Datei hier hineinziehen. / Dashboard → Diagnostics → Download, drag the file here.

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Frage oder Idee / Question or idea
+    url: https://github.com/surfer1264/Zendure-Stuff/discussions
+    about: Fragen, Ideen und Wünsche bitte als Diskussion. Am schnellsten über Dashboard → Diagnose → „Frage auf GitHub stellen“. / Please ask in Discussions, fastest via Dashboard → Diagnostics → "Ask on GitHub".
+  - name: Anleitung / Documentation
+    url: https://surfer1264.github.io/Zendure-Stuff/
+    about: Doku der Shelly Suite / Documentation of the Shelly Suite
