@@ -60,8 +60,8 @@ details>summary{cursor:pointer;font-weight:600} details[open]>summary{margin-bot
   <section class="card" id="vglBox" hidden><div class="kopf"><h2>Gemerkte Ergebnisse</h2><button id="leeren">Liste leeren</button></div><div class="roll"><table id="vgl"></table></div></section>
   <section class="card">
     <div class="kopf"><h2 id="tagTitel"></h2>
-      <div class="nav"><button id="zur" aria-label="Voriger Tag">←</button><input type="date" id="datum" aria-label="Tag wählen"><button id="vor" aria-label="Nächster Tag">→</button><button id="best">Bester Tag</button><button id="schl">Schlechtester Tag</button></div></div>
-    <div class="tiles" id="tagTiles"></div>
+      <div class="nav"><button id="zur" aria-label="Voriger Tag">←</button><input type="date" id="datum" aria-label="Tag wählen"><button id="vor" aria-label="Nächster Tag">→</button><button id="best">Bester Tag</button></div></div>
+    <div class="tiles" id="tagTiles"></div><p class="mu kl" id="tagText" style="margin-top:8px"></p>
     <div class="leg"><span><i style="background:var(--lade)"></i>laden</span><span><i style="background:var(--ent)"></i>entladen</span><span><i style="background:var(--wart)"></i>warten oder Akku leer</span></div>
     <p class="cap">Endpreis in ct/kWh je Viertelstunde</p><svg id="cPreis" height="210" role="img" aria-label="Endpreis je Viertelstunde, Werte in der Tabelle „Ablauf des Tages“"></svg>
     <p class="cap">Ladestand in %</p><svg id="cSoc" height="120" role="img" aria-label="Ladestand über den Tag"></svg>
@@ -72,12 +72,12 @@ details>summary{cursor:pointer;font-weight:600} details[open]>summary{margin-bot
       <div class="leg"><span><i style="background:var(--typ);height:3px;vertical-align:4px"></i>Typischer Haushalt</span><span><i style="background:var(--gl);height:3px;vertical-align:4px"></i>Gleichmäßig</span></div></div>
     <div><p class="cap" id="mTitel"></p><svg id="cMon" height="190" role="img" aria-label="Verbrauch je Monat, Werte stehen über den Balken"></svg></div></div>
     <p class="mu kl" id="kurvText" style="margin-top:8px"></p></section>
-  <section class="card"><h2>Gewinn je Tag</h2><p class="cap">Euro, mit Standby, ohne Verschleiß. Ein Klick auf einen Balken öffnet den Tag. Lädt der Akku abends für den nächsten Tag, steht der Preis am ersten und der Erlös am zweiten Tag.</p><svg id="cJahr" height="170" role="img" aria-label="Gewinn je Tag, Monatssummen in der Tabelle darunter"></svg></section>
+  <section class="card"><h2>Gewinn je Tag</h2><p class="cap">Euro, mit Standby, ohne Verschleiß. Ein Klick auf einen Balken öffnet den Tag. Die Ladekosten zählen an dem Tag, an dem die Energie entladen wird.</p><svg id="cJahr" height="170" role="img" aria-label="Gewinn je Tag, Monatssummen in der Tabelle darunter"></svg></section>
   <section class="card"><h2 style="margin-bottom:8px">Monate</h2><div class="roll"><table id="monate"></table></div></section>
 </main>
 </div>
 <section class="card"><h2>Was man wissen sollte</h2>
-<ul><li><b>Gewinn</b> = Endpreis des Stroms, den der Akku ersetzt, minus Kosten fürs Laden und für den Standby der Geräte. Verglichen wird mit demselben dynamischen Tarif ohne Akku. „Nach Verschleiß“ zieht den eingestellten Betrag je geladener kWh ab.</li>
+<ul><li><b>Gewinn</b> = Endpreis des Stroms, den der Akku ersetzt, minus Ladekosten dieser Energie und Standby der Geräte. Ladekosten zählen erst beim Entladen, auch über Mitternacht. Was am Ende noch im Akku ist, zählt nicht als Verlust. Verglichen wird mit demselben dynamischen Tarif ohne Akku. „Nach Verschleiß“ zieht den eingestellten Betrag je geladener kWh ab.</li>
 <li><b>Echt</b> sind nur die Preise. Verbrauch und Akku sind angenommen: Das typische Tagesprofil hat Spitzen morgens, mittags und abends und im Winter mehr Verbrauch.</li>
 <li><b>Standby</b> läuft rund um die Uhr und wird vereinfacht als Netzbezug zum jeweiligen Endpreis gerechnet. 5 W sind 0,12 kWh am Tag.</li>
 <li><b>Nicht enthalten:</b> Einspeisung, Solarstrom, Kalibrierung und Kälteschutz. In Wirklichkeit fällt der Gewinn eher kleiner aus.</li>
@@ -222,13 +222,18 @@ $('std').onclick = function(){ P = Object.assign({}, STD); schreib(); lies(); re
 function rechne(){ var my = ++nr, i = 0, soc = P.res, T = [], Q = Object.assign({ }, P, { sparen:P.art === 'preis' });
   $('erg').classList.add('alt'); $('merken').disabled = true;
   (function weiter(){ if (my !== nr) return; var t0 = performance.now();
-    while (i < N && performance.now() - t0 < 40) { var r = tagRechnen(TAGE[i], TAGE[i + 1], Q, soc); r.gew = r.erloes - r.kosten - r.stby; soc = r.soc1; T.push(r); i++; }
+    while (i < N && performance.now() - t0 < 40) { var r = tagRechnen(TAGE[i], TAGE[i + 1], Q, soc); soc = r.soc1; T.push(r); i++; }
     if (i < N) { $('lauf').textContent = 'rechnet … ' + Math.round(100 * i / N) + ' %'; setTimeout(weiter, 0); return; }
     $('lauf').textContent = ''; $('erg').classList.remove('alt'); $('merken').disabled = false; E = auswerten(T); zeigAlles(); })(); }
-function summe(T){ var s = { tage:T.length, lade:0, ent:0, kosten:0, erloes:0, ohne:0, verbr:0, stby:0, bl:0, ww:0, leer:0 }; T.forEach(function(r){ for (var k in { lade:1, ent:1, kosten:1, erloes:1, ohne:1, verbr:1, stby:1, bl:1, ww:1 }) s[k] += r[k]; s.leer += r.lade < 1e-9; }); s.gew = s.erloes - s.kosten - s.stby; s.netto = s.gew - s.lade * P.ver / 100; s.festK = s.verbr * P.fest / 100; s.mit = s.ohne - s.gew; s.vort = s.festK - s.mit; return s; }
-function auswerten(T){ var prev = null; T.forEach(function(r){ r.bl = r.ww = 0; r.sl.forEach(function(x){ var a = x[0] === 'l' ? 'h' : x[0]; if (a !== prev) { r.ww++; if (a === 'c') r.bl++; } prev = a; }); });
+function summe(T){ var s = { tage:T.length, lade:0, ent:0, kosten:0, erloes:0, ohne:0, verbr:0, stby:0, eins:0, bl:0, ww:0, leer:0 }; T.forEach(function(r){ for (var k in { lade:1, ent:1, kosten:1, erloes:1, ohne:1, verbr:1, stby:1, eins:1, bl:1, ww:1 }) s[k] += r[k]; s.leer += r.lade < 1e-9; }); s.gew = s.erloes - s.eins - s.stby; s.netto = s.gew - s.lade * P.ver / 100; s.festK = s.verbr * P.fest / 100; s.mit = s.ohne - s.gew; s.vort = s.festK - s.mit; return s; }
+// Ladekosten zaehlen erst, wenn die Energie entladen wird (Durchschnittspreis der Ladung im Akku)
+function einsatz(T){ var kwh = 0, eur = 0; T.forEach(function(r, i){ r.eins = 0; r.sl.forEach(function(x, j){
+    if (x[0] === 'c') { kwh += x[1]; eur += x[1] * endp(TAGE[i].b[j]) / 100; }
+    else if (x[0] === 'd') { var k = Math.min(1, x[1] / (P.eta / 100) / kwh), a = eur * k; if (!(k < 1 - 1e-6)) { a = eur; kwh = eur = 0; } else { kwh -= kwh * k; eur -= a; } r.eins += a; } });
+    r.gew = r.erloes - r.eins - r.stby; }); return eur; }
+function auswerten(T){ var prev = null, rest = einsatz(T); T.forEach(function(r){ r.bl = r.ww = 0; r.sl.forEach(function(x){ var a = x[0] === 'l' ? 'h' : x[0]; if (a !== prev) { r.ww++; if (a === 'c') r.bl++; } prev = a; }); });
   var M = {}; T.forEach(function(r){ (M[r.d.slice(0, 7)] = M[r.d.slice(0, 7)] || []).push(r); });
-  return { T:T, S:summe(T), M:Object.keys(M).map(function(k){ return [k, summe(M[k])]; }) }; }
+  return { T:T, rest:rest, S:summe(T), M:Object.keys(M).map(function(k){ return [k, summe(M[k])]; }) }; }
 function tiles(box, L){ box.replaceChildren.apply(box, L.map(function(x){ var v = el('div', { class:'v', text:x[1] + ' ' }); v.appendChild(el('small', { text:x[2] || '' })); return el('div', { class:'t' + (x[3] ? ' gr' : '') }, [el('div', { class:'k', text:x[0] }), v]); })); }
 function tab(t, kopf, zeilen, fuss){ var tr = function(z, h){ return el('tr', {}, z.map(function(c){ return c instanceof Node ? el(h, {}, [c]) : el(h, { text:c }); })); };
   t.replaceChildren(el('thead', {}, [tr(kopf, 'th')]), el('tbody', {}, zeilen.map(function(x){ return tr(x, 'td'); }))); if (fuss) t.appendChild(el('tfoot', {}, [tr(fuss, 'td')])); }
@@ -265,6 +270,7 @@ function geh(i){ tag = Math.max(0, Math.min(N - 1, i)); if (E) { zeigTag(); jahr
 function zeigTag(){ var r = E.T[tag], b = TAGE[tag].b, n = b.length, e = b.map(endp), i;
   $('tagTitel').textContent = dat(r.d, 1); $('datum').value = r.d; $('zur').disabled = !tag; $('vor').disabled = tag === N - 1;
   tiles($('tagTiles'), [['Gewinn', z(r.gew, 2), '€'], ['geladen', z(r.lade, 1), r.lade > 1e-9 ? 'kWh zu ' + q100(r.kosten, r.lade) + ' ct' : 'kWh'], ['entladen', z(r.ent, 1), r.ent > 1e-9 ? 'kWh zu ' + q100(r.erloes, r.ent) + ' ct' : 'kWh'], ['Verbrauch', z(r.verbr, 1), 'kWh'], ['Standby', z(-r.stby, 2), '€'], ['gegenüber Festpreis', z(Math.abs(r.verbr * P.fest / 100 - r.ohne + r.gew), 2), r.verbr * P.fest / 100 - r.ohne + r.gew < 0 ? '€ teurer' : '€ günstiger'], ['Ladestand abends', z(r.soc1, 0), '%']]);
+  $('tagText').textContent = r.ent > 1e-9 ? 'Gewinn: ' + z(r.erloes, 2) + ' € ersetzter Netzstrom ' + (r.eins < 0 ? '+ ' + z(-r.eins, 2) + ' € Gutschrift, weil der Ladepreis negativ war − ' : '− ' + z(r.eins, 2) + ' € Ladekosten dieser Energie − ') + z(r.stby, 2) + ' € Standby.' : r.lade > 1e-9 ? 'Heute nur geladen. Die Ladekosten von ' + z(r.kosten, 2) + ' € zählen erst an dem Tag, an dem die Energie entladen wird.' : 'Weder geladen noch entladen, es bleibt nur der Standby.';
   var s = $('cPreis'), A = achse(Math.min(0, Math.min.apply(null, e)), Math.max(P.fest, Math.max.apply(null, e)), 5), o = rahmen(s, A, 210), bw = stunden(s, o, n), lk = bw > 6 ? 2 : bw > 3.5 ? 1 : .5;
   for (i = 0; i < n; i++) if (Math.abs(e[i]) > 1e-6) s.appendChild(sv('path', { d:balken(o.l + i * bw + lk / 2, bw - lk, o.y(0), o.y(e[i])), fill:FARB[r.sl[i][0]] }));
   if (A.lo < 0) s.appendChild(sv('line', { x1:o.l, x2:o.w - o.r, y1:o.y(0), y2:o.y(0), stroke:'var(--mu)' }));
@@ -304,7 +310,7 @@ $('merken').onclick = function(){ var S = E.S, n = name(), x = [n, z(S.gew, 0), 
 $('leeren').onclick = function(){ merk = []; vgl(); };
 $('zur').onclick = function(){ geh(tag - 1); }; $('vor').onclick = function(){ geh(tag + 1); };
 function ext(f){ var b = 0; E.T.forEach(function(r, i){ if (f(r.gew, E.T[b].gew)) b = i; }); geh(b); }
-$('best').onclick = function(){ if (E) ext(function(a, b){ return a > b; }); }; $('schl').onclick = function(){ if (E) ext(function(a, b){ return a < b; }); };
+$('best').onclick = function(){ if (E) ext(function(a, b){ return a > b; }); };
 $('datum').min = TAGE[0].d; $('datum').max = TAGE[N - 1].d;
 $('datum').onchange = function(){ var v = this.value, i = TAGE.findIndex(function(x){ return x.d === v; }); if (i >= 0 && i < N) geh(i); };
 addEventListener('keydown', function(ev){ if (/INPUT|SELECT/.test(ev.target.tagName) || ev.ctrlKey || ev.altKey || ev.metaKey) return; if (ev.key === 'ArrowLeft') geh(tag - 1); if (ev.key === 'ArrowRight') geh(tag + 1); });
