@@ -41,7 +41,8 @@ Der Controller braucht den aktuellen Netzbezug:
 
 - **Shelly Pro 3EM** – beste Wahl: Läuft der Controller direkt darauf, liest er die Werte ohne Netzwerkabfrage.
 - **Ein anderer Shelly Pro 3EM** im Netz.
-- **Messgeräte mit JSON-Schnittstelle** (`http_json`), z. B. Zendure Smart Meter 3CT und D0, everHome EcoTracker, Tasmota-Lesekopf, Shelly 3EM ohne Pro. Für diese Geräte hat der [Configurator](../Multiconfigurator/readme.md) fertige Vorlagen.
+- **Messgeräte mit JSON-Schnittstelle** (`http_json`), z. B. Zendure Smart Meter 3CT und D0, everHome EcoTracker, Tasmota-Lesekopf, Shelly 3EM ohne Pro, Shelly Pro 3EM einphasig (Profil `monophase`). Für diese Geräte hat der [Configurator](../Multiconfigurator/readme.md) fertige Vorlagen.
+- **Shelly Pro 3EM einphasig (Profil `monophase`): funktioniert nur über `http_json`,** nicht über `local` oder `remote`, auch wenn der Controller direkt darauf läuft.
 
 ## Zendure-Speicher
 

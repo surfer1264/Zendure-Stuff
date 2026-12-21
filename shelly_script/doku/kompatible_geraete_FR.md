@@ -41,7 +41,8 @@ Le Controller a besoin de la puissance réseau actuelle :
 
 - **Shelly Pro 3EM** – le meilleur choix : si le Controller tourne directement dessus, il lit les valeurs sans requête réseau.
 - **Un autre Shelly Pro 3EM** du réseau.
-- **Compteurs avec interface JSON** (`http_json`), par ex. Zendure Smart Meter 3CT et D0, everHome EcoTracker, tête de lecture Tasmota, Shelly 3EM sans Pro. Le [configurateur](../Multiconfigurator/readme_FR.md) propose des modèles prêts à l’emploi pour ces appareils.
+- **Compteurs avec interface JSON** (`http_json`), par ex. Zendure Smart Meter 3CT et D0, everHome EcoTracker, tête de lecture Tasmota, Shelly 3EM sans Pro, Shelly Pro 3EM monophasé (profil `monophase`). Le [configurateur](../Multiconfigurator/readme_FR.md) propose des modèles prêts à l’emploi pour ces appareils.
+- **Shelly Pro 3EM monophasé (profil `monophase`) : fonctionne uniquement via `http_json`,** pas via `local` ni `remote`, même si le Controller tourne directement dessus.
 
 ## Batteries Zendure
 

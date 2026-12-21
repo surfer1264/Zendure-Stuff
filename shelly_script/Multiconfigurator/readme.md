@@ -73,7 +73,7 @@ Helfer starten, im Startdialog **„Neu konfigurieren oder manuell updaten“** 
 | --- | --- |
 | **Funktionen** | Controller, zenDash-API und/oder Watchdog wählen, **IP-Adressen beider Shellys** eintragen. Vorhandene Konfiguration hier [einlesen](#konfiguration-einlesen). |
 | **Geräte** | Speicher mit IP, maximaler Leistung, Reserve (`minSoc`), Ladegrenze (`maxSoc`) und Watchdog-Überwachung. „Testen“ öffnet den Report des Speichers. |
-| **Netzquelle** | Controller auf einem Shelly Pro 3EM, ein anderer Pro 3EM im Netz oder ein Messgerät mit JSON-Schnittstelle (Vorlagen: Zendure Smart Meter 3CT, Zendure D0, everHome EcoTracker, Shelly 3EM ohne Pro, Tasmota). „Testen“ öffnet die URL, „So findest du den Feldnamen“ hilft beim Feld. |
+| **Netzquelle** | Controller auf einem Shelly Pro 3EM, ein anderer Pro 3EM im Netz oder ein Messgerät mit JSON-Schnittstelle (Vorlagen: Zendure Smart Meter 3CT, Zendure D0, everHome EcoTracker, Shelly 3EM ohne Pro, Shelly Pro 3EM einphasig, Tasmota). „Testen“ öffnet die URL, „So findest du den Feldnamen“ hilft beim Feld. |
 | **Laden vom Netz** | Geräte, die Überschuss aus anderen Anlagen aufnehmen. |
 | **Benachrichtigungen** | Webhook, Signal oder WhatsApp, gemeinsam für Controller und Watchdog. |
 | **Watchdog-Schwellen** | Melde- und Rücksetzwerte für Akku voll, Zellspannung, Temperatur. Standard 99/90 %, 2,9/3,1 V, 45/30 °C. |
@@ -81,7 +81,7 @@ Helfer starten, im Startdialog **„Neu konfigurieren oder manuell updaten“** 
 | **Regelparameter** | Sollwert, Hysterese, Schwellen für die Leistungsverteilung, vorausgefüllt aus der Geräteliste oder der eingelesenen Konfiguration. Bei späteren Geräteänderungen werden sie **nicht** angepasst, siehe [Controller-Dokumentation](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/readme.md). |
 | **Ergebnis** | fertige Scripte, Upload, siehe unten. |
 
-Hinweise zur Netzquelle: Zendure D0 einmalig über HEMS in der Zendure-App freischalten (betrifft nur den Zähler, die Speicher bleiben aus dem HEMS entfernt). EcoTracker: „Lokaler HTTP-Server“ in der everHome-App einschalten. Tasmota: `<Gerät>` im Feldnamen ersetzen. Verschachtelte Felder mit Punkten, z. B. `StatusSNS.DVS7420.power`.
+Hinweise zur Netzquelle: Zendure D0 einmalig über HEMS in der Zendure-App freischalten (betrifft nur den Zähler, die Speicher bleiben aus dem HEMS entfernt). EcoTracker: „Lokaler HTTP-Server“ in der everHome-App einschalten. **Shelly Pro 3EM einphasig (Profil `monophase`): funktioniert nur über `http_json`,** nicht über `local` oder `remote`, auch wenn der Controller direkt darauf läuft. Dazu die Vorlage wählen, am Ende der URL die Zange am Netzanschluss wählen (`id=0`, `1` oder `2`) und die echte IP eintragen, nicht `127.0.0.1`. Tasmota: `<Gerät>` im Feldnamen ersetzen. Verschachtelte Felder mit Punkten, z. B. `StatusSNS.DVS7420.power`.
 
 ### Ergebnis-Schritt
 

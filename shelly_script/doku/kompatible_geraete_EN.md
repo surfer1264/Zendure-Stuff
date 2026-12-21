@@ -41,7 +41,8 @@ The Controller needs the current grid power:
 
 - **Shelly Pro 3EM** – best choice: if the Controller runs directly on it, it reads the values without a network request.
 - **Another Shelly Pro 3EM** in the network.
-- **Meters with a JSON interface** (`http_json`), e.g. Zendure Smart Meter 3CT and D0, everHome EcoTracker, Tasmota IR reader, Shelly 3EM non-Pro. The [configurator](../Multiconfigurator/readme_EN.md) has ready-made templates for these devices.
+- **Meters with a JSON interface** (`http_json`), e.g. Zendure Smart Meter 3CT and D0, everHome EcoTracker, Tasmota IR reader, Shelly 3EM non-Pro, Shelly Pro 3EM single-phase (`monophase` profile). The [configurator](../Multiconfigurator/readme_EN.md) has ready-made templates for these devices.
+- **Shelly Pro 3EM single-phase (`monophase` profile): works only via `http_json`,** not via `local` or `remote`, even if the Controller runs directly on it.
 
 ## Zendure batteries
 

@@ -64,6 +64,7 @@ For the first run it is usually enough to set `ip`, `label`, `maxInputPower` and
 - `"local"` (default): the script runs directly on a **Shelly Pro 3EM**. Nothing else to do.
 - `"remote"`: **another** Shelly Pro 3EM in the network, also set `gridSourceIp`.
 - `"http_json"`: a meter with a JSON interface (e.g. Zendure Smart Meter 3CT or D0, everHome EcoTracker, Tasmota, Shelly 3EM non-Pro), also set `gridSourceUrl` and `gridSourceField`. Nested fields as an array, e.g. `["StatusSNS","DVS7420","power"]`. The Configurator has ready-made templates for this.
+- **Shelly Pro 3EM single-phase (`monophase` profile): works only via `http_json`,** not via `local` or `remote`, even if the Controller runs directly on it. `gridSourceUrl: "http://<IP>/rpc/EM1.GetStatus?id=0"` (`id` = clamp on the grid connection: 0, 1 or 2) and `gridSourceField: "act_power"`.
 
 Details: [chapter 5](gesamtdoku.md#5-smartmeter-anbindung---die-drei-grid-quellen-im-überblick) (German).
 

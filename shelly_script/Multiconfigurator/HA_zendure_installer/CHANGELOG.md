@@ -3,6 +3,10 @@
 Ausführliche Historie inklusive EXE:
 https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md
 
+## 3.4.6.0
+
+- Multi-Configurator 3.4.6: neue Vorlage „Shelly Pro 3EM (einphasig)“ für die Netzquelle
+
 ## 3.4.5.0
 
 - Multi-Configurator 3.4.5: Ein zweiter Helfer auf demselben Port bricht mit klarer Meldung ab. In der App ohne Wirkung, sonst unverändert

@@ -292,7 +292,7 @@
 // shelly_script/Multiconfigurator/CHANGELOG.md eintragen - der
 // Manifest-Workflow uebernimmt beides (APP_TYPE = fester Bezeichner).
 const APP_TYPE = "zdmc-configurator";
-const APP_VERSION = "3.4.5";
+const APP_VERSION = "3.4.6";
 
 const I18N = {
 de: {
@@ -366,10 +366,12 @@ de: {
   grid_preset_label: "Vorlage (optional)",
   grid_preset_choose: "– Gerät wählen oder unten selbst eintragen –",
   grid_preset_nopro: "ohne Pro",
+  grid_preset_mono: "einphasig",
   grid_preset_reader: "Lesekopf",
   grid_preset_hint: "Füllt URL und Feldname aus. Bei Tasmota danach <code>&lt;Gerät&gt;</code> im Feldnamen durch den Namen deines Zählers ersetzen.",
   grid_preset_note_zendured0: "Zendure Smart Meter D0: Die lokale Schnittstelle ist ab Werk aus. Einmalig in der Zendure-App HEMS hinzufügen und wieder verlassen – danach antwortet der D0 unter <code>/properties/report</code>. Feste IP im Router vergeben. Das Vorzeichen bei Einspeisung mit „Testen“ prüfen.",
   grid_preset_note_ecotracker: "everHome EcoTracker: In der everHome-App „Lokaler HTTP-Server“ einschalten und im Router eine feste IP vergeben. Das Feld <code>power</code> ist die aktuelle Gesamtleistung in W (<code>powerAvg</code> ist für die Regelung zu träge). Das Vorzeichen bei Einspeisung mit „Testen“ prüfen.",
+  grid_preset_note_shellyem1: "Shelly Pro 3EM im Profil <code>monophase</code>: Jede Zange misst einzeln. Am Ende der URL steht die Zange am Netzanschluss: <code>id=0</code> (A), <code>id=1</code> (B) oder <code>id=2</code> (C). Immer die echte IP eintragen, nicht <code>127.0.0.1</code>, denn beide Scripte nutzen dieselbe URL. Das Vorzeichen bei Einspeisung mit „Testen“ prüfen.",
     grid_field_help_summary: "So findest du den Feldnamen",
   grid_field_help: "Die URL mit „Testen“ öffnen und in der Antwort das Feld mit der <b>gesamten Netzleistung in Watt</b> suchen.<br><br><b>Flache Antwort</b> (z. B. Zendure 3CT): <code>{\"a_aprt_power\":0, …, \"total_power\":2}</code> → Feldname <code>total_power</code><br><br><b>Verschachtelte Antwort</b> (z. B. Tasmota): <code>{\"StatusSNS\":{\"Time\":\"…\",\"DVS7420\":{\"energy\":20302,\"power\":353}}}</code> → die Namen vor den geschweiften Klammern mit Punkten verbinden: <code>StatusSNS.DVS7420.power</code>. Der mittlere Name hängt von deinem Zähler ab.<br><br>Das Vorzeichen prüfst du später: Bei Netzbezug muss der Wert positiv sein, sonst „Vorzeichen umkehren“ setzen.",
   nav_err_httpjson: "Bitte URL und Feldname eintragen – Platzhalter wie &lt;IP&gt; oder &lt;Gerät&gt; durch deine Werte ersetzen, keine leeren Teile zwischen den Punkten.",
@@ -873,10 +875,12 @@ en: {
   grid_preset_label: "Template (optional)",
   grid_preset_choose: "– choose a device or enter it yourself below –",
   grid_preset_nopro: "non-Pro",
+  grid_preset_mono: "single-phase",
   grid_preset_reader: "IR reader",
   grid_preset_hint: "Fills in URL and field name. For Tasmota, then replace <code>&lt;Gerät&gt;</code> in the field name with the name of your meter.",
   grid_preset_note_zendured0: "Zendure Smart Meter D0: the local interface is off by default. Add HEMS once in the Zendure app and leave it again – after that the D0 answers at <code>/properties/report</code>. Give it a fixed IP in your router. Check the sign while feeding in using “Test”.",
   grid_preset_note_ecotracker: "everHome EcoTracker: switch on “Local HTTP server” in the everHome app and give it a fixed IP in your router. The field <code>power</code> is the current total power in W (<code>powerAvg</code> is too slow for control). Check the sign while feeding in using “Test”.",
+  grid_preset_note_shellyem1: "Shelly Pro 3EM in the <code>monophase</code> profile: each clamp measures separately. The end of the URL selects the clamp on the grid connection: <code>id=0</code> (A), <code>id=1</code> (B) or <code>id=2</code> (C). Always enter the real IP, not <code>127.0.0.1</code>, because both scripts use the same URL. Check the sign while feeding in using “Test”.",
     grid_field_help_summary: "How to find the field name",
   grid_field_help: "Open the URL with “Test” and look for the field holding the <b>total grid power in watts</b>.<br><br><b>Flat response</b> (e.g. Zendure 3CT): <code>{\"a_aprt_power\":0, …, \"total_power\":2}</code> → field name <code>total_power</code><br><br><b>Nested response</b> (e.g. Tasmota): <code>{\"StatusSNS\":{\"Time\":\"…\",\"DVS7420\":{\"energy\":20302,\"power\":353}}}</code> → join the names in front of the curly braces with dots: <code>StatusSNS.DVS7420.power</code>. The middle name depends on your meter.<br><br>Check the sign later: when drawing from the grid, the value must be positive – otherwise tick “Invert sign”.",
   nav_err_httpjson: "Please enter URL and field name – replace placeholders like &lt;IP&gt; or &lt;Gerät&gt; with your values, no empty parts between the dots.",
@@ -1380,10 +1384,12 @@ fr: {
   grid_preset_label: "Modèle (facultatif)",
   grid_preset_choose: "– choisir un appareil ou saisir ci-dessous –",
   grid_preset_nopro: "sans Pro",
+  grid_preset_mono: "monophasé",
   grid_preset_reader: "tête de lecture",
   grid_preset_hint: "Remplit l’URL et le nom du champ. Pour Tasmota, remplace ensuite <code>&lt;Gerät&gt;</code> dans le nom du champ par le nom de ton compteur.",
   grid_preset_note_zendured0: "Zendure Smart Meter D0 : l’interface locale est désactivée d’usine. Ajoute une fois HEMS dans l’app Zendure puis quitte-le – ensuite le D0 répond sous <code>/properties/report</code>. Attribue-lui une IP fixe dans ton routeur. Vérifie le signe en injection avec « Tester ».",
   grid_preset_note_ecotracker: "everHome EcoTracker : active « Serveur HTTP local » dans l’app everHome et attribue-lui une IP fixe dans ton routeur. Le champ <code>power</code> est la puissance totale actuelle en W (<code>powerAvg</code> est trop lent pour la régulation). Vérifie le signe en injection avec « Tester ».",
+  grid_preset_note_shellyem1: "Shelly Pro 3EM en profil <code>monophase</code> : chaque pince mesure séparément. La fin de l’URL désigne la pince du raccordement au réseau : <code>id=0</code> (A), <code>id=1</code> (B) ou <code>id=2</code> (C). Saisis toujours la vraie IP, pas <code>127.0.0.1</code>, car les deux scripts utilisent la même URL. Vérifie le signe en injection avec « Tester ».",
     grid_field_help_summary: "Comment trouver le nom du champ",
   grid_field_help: "Ouvre l’URL avec « Tester » et cherche dans la réponse le champ contenant la <b>puissance réseau totale en watts</b>.<br><br><b>Réponse plate</b> (par ex. Zendure 3CT) : <code>{\"a_aprt_power\":0, …, \"total_power\":2}</code> → nom du champ <code>total_power</code><br><br><b>Réponse imbriquée</b> (par ex. Tasmota) : <code>{\"StatusSNS\":{\"Time\":\"…\",\"DVS7420\":{\"energy\":20302,\"power\":353}}}</code> → relie par des points les noms placés avant les accolades : <code>StatusSNS.DVS7420.power</code>. Le nom du milieu dépend de ton compteur.<br><br>Vérifie le signe ensuite : en cas de soutirage réseau, la valeur doit être positive – sinon coche « Inverser le signe ».",
   nav_err_httpjson: "Saisis l’URL et le nom du champ – remplace les espaces réservés comme &lt;IP&gt; ou &lt;Gerät&gt; par tes valeurs, sans partie vide entre les points.",
@@ -2488,6 +2494,7 @@ function renderGridSource(){
         ${gridPresetOption('zendured0', 'Zendure Smart Meter D0')}
         ${gridPresetOption('ecotracker', 'everHome EcoTracker')}
         ${gridPresetOption('shelly3em', 'Shelly 3EM (' + t('grid_preset_nopro') + ')')}
+        ${gridPresetOption('shellyem1', 'Shelly Pro 3EM (' + t('grid_preset_mono') + ')')}
         ${gridPresetOption('tasmota', 'Tasmota (' + t('grid_preset_reader') + ')')}
       </select>
       <p class="hint" style="margin-top:4px; margin-bottom:0;">${t('grid_preset_hint')}</p>
@@ -2581,6 +2588,8 @@ const GRID_PRESETS = {
   // (power, powerAvg, powerPhase1-3, energyCounterIn/Out)
   ecotracker: { path: '/v1/json', field: 'power', note: 'grid_preset_note_ecotracker' },
   shelly3em:  { path: '/status', field: 'total_power' },
+  // Pro 3EM im Profil monophase: em1:0..2 statt em:0, je Zange act_power
+  shellyem1:  { path: '/rpc/EM1.GetStatus?id=0', field: 'act_power', note: 'grid_preset_note_shellyem1' },
   tasmota:    { path: '/cm?cmnd=STATUS%2010', field: 'StatusSNS.<Gerät>.power' }
 };
 function gridPresetOption(key, label){

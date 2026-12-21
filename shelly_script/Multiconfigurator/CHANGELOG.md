@@ -1,5 +1,15 @@
 # Changelog Multi-Configurator und lokaler Helfer
 
+## 3.4.6
+
+**Ziel:** Ein Shelly Pro 3EM im einphasigen Betrieb lässt sich ohne Codeänderung als Netzquelle nutzen.
+
+- **Neue Vorlage „Shelly Pro 3EM (einphasig)“** bei der Netzquelle http_json: setzt `/rpc/EM1.GetStatus?id=0` und das Feld `act_power`. Im Profil `monophase` misst jede Zange einzeln (`em1:0` bis `em1:2`), die Summe `em:0` für „lokal“ und „remote“ fehlt dort (#197).
+- Hinweis zur Vorlage (DE/EN/FR): richtige Zange über `id=0`, `1` oder `2`, echte IP statt `127.0.0.1` (Controller und zendash nutzen dieselbe URL), Vorzeichen prüfen.
+- Home-Assistant-App 3.4.6.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## 3.4.5
 
 **Ziel:** Es läuft nie unbemerkt ein zweiter Helfer auf demselben Port.

@@ -73,7 +73,7 @@ Start the helper, choose **"Configure from scratch or update manually"** in the 
 | --- | --- |
 | **Functions** | choose Controller, zenDash-API and/or Watchdog, enter the **IP addresses of both Shellys**. [Import](#importing-a-configuration) an existing configuration here. |
 | **Devices** | batteries with IP, maximum power, reserve (`minSoc`), charge limit (`maxSoc`) and Watchdog monitoring. "Test" opens the battery's report. |
-| **Grid source** | Controller on a Shelly Pro 3EM, another Pro 3EM in the network, or a meter with a JSON interface (templates: Zendure Smart Meter 3CT, Zendure D0, everHome EcoTracker, Shelly 3EM non-Pro, Tasmota). "Test" opens the URL, "How to find the field name" helps with the field. |
+| **Grid source** | Controller on a Shelly Pro 3EM, another Pro 3EM in the network, or a meter with a JSON interface (templates: Zendure Smart Meter 3CT, Zendure D0, everHome EcoTracker, Shelly 3EM non-Pro, Shelly Pro 3EM single-phase, Tasmota). "Test" opens the URL, "How to find the field name" helps with the field. |
 | **Charge from grid** | devices that take surplus from other systems. |
 | **Notifications** | webhook, Signal or WhatsApp, shared by Controller and Watchdog. |
 | **Watchdog thresholds** | alert and re-arm values for battery full, cell voltage, temperature. Defaults 99/90 %, 2.9/3.1 V, 45/30 °C. |
@@ -81,7 +81,7 @@ Start the helper, choose **"Configure from scratch or update manually"** in the 
 | **Control parameters** | setpoint, hysteresis, thresholds for power distribution, prefilled from the device list or the imported configuration. They are **not** adjusted when devices change later, see the [Controller documentation](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/readme_EN.md). |
 | **Result** | finished scripts, upload, see below. |
 
-Notes on the grid source: enable Zendure D0 once via HEMS in the Zendure app (affects only the meter; the batteries stay removed from HEMS). EcoTracker: switch on "Local HTTP server" in the everHome app. Tasmota: replace `<Gerät>` in the field name. Nested fields with dots, e.g. `StatusSNS.DVS7420.power`.
+Notes on the grid source: enable Zendure D0 once via HEMS in the Zendure app (affects only the meter; the batteries stay removed from HEMS). EcoTracker: switch on "Local HTTP server" in the everHome app. **Shelly Pro 3EM single-phase (`monophase` profile): works only via `http_json`,** not via `local` or `remote`, even if the Controller runs directly on it. Select the template, choose the clamp on the grid connection at the end of the URL (`id=0`, `1` or `2`) and enter the real IP, not `127.0.0.1`. Tasmota: replace `<Gerät>` in the field name. Nested fields with dots, e.g. `StatusSNS.DVS7420.power`.
 
 ### Result step
 

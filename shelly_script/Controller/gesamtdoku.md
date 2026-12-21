@@ -427,12 +427,17 @@ von `[DRYRUN] wuerde schreiben: X W (Export)` bzw. `(Laden vom Netz)`.
 | --- | --- | --- | --- |
 | **Wo läuft das Script?** | zwingend **auf dem Shelly Pro 3EM** selbst | auf **jedem** Shelly Gen2/3-Gerät | auf **jedem** Shelly Gen2/3-Gerät |
 | **Messquelle** | `Shelly.getComponentStatus("em:X")` – interner Gerätespeicher | HTTP RPC `/rpc/EM.GetStatus` eines Shelly Pro 3EM | HTTP GET auf eine beliebige, frei konfigurierbare JSON-URL |
-| **Unterstützte Geräte** | nur der Pro 3EM, auf dem das Script selbst läuft | ausschließlich Shelly Pro 3EM (Standard-Firmware, unverändert) | **beliebige** Smart Meter mit JSON über HTTP GET (flach oder – per Array in `gridSourceField` – verschachtelt), z. B. Zendure Smart Meter 3CT, **Shelly 3EM (ohnePro)** |
+| **Unterstützte Geräte** | nur der Pro 3EM, auf dem das Script selbst läuft, im Profil `triphase` | ausschließlich Shelly Pro 3EM (Standard-Firmware, unverändert) im Profil `triphase` | **beliebige** Smart Meter mit JSON über HTTP GET (flach oder – per Array in `gridSourceField` – verschachtelt), z. B. Zendure Smart Meter 3CT, **Shelly 3EM (ohnePro)** |
 | **Relevante Config-Felder** | `gridSourceEmId` | `gridSourceIp`, `gridSourceEmId` | `gridSourceUrl`, `gridSourceField`, `gridSourceInvert` |
 | **Feldname der Leistung** | fest `total_act_power` (Shelly-intern) | fest `total_act_power` | frei konfigurierbar über `gridSourceField` (z. B. `"total_power"` beim 3CT) |
 | **Latenz** | keine – synchroner, lokaler Zugriff, kein Netzwerk-Roundtrip | ein zusätzlicher HTTP-Call pro Zyklus | ein zusätzlicher HTTP-Call pro Zyklus |
 | **Netzwerk nötig?** | nein | ja, zum Pro 3EM | ja, zum jeweiligen Meter |
 | **Besonderheit** | schnellste & robusteste Variante, da kein HTTP-Fehlerfall möglich | Pro 3EM bleibt unangetastet mit Standard-Firmware; Script selbst kann auf schwächerer Hardware laufen | **Vorzeichen vorher prüfen!** Nicht jeder Hersteller definiert „positiv = Bezug vom Netz" gleich – ggf. `gridSourceInvert: true` setzen |
+
+> **Shelly Pro 3EM einphasig (Profil `monophase`): funktioniert nur über `http_json`,** nicht über `local` oder `remote`, auch wenn der Controller direkt darauf läuft. In diesem Profil gibt es statt `em:0` je Zange eine
+> eigene Messung (`em1:0` bis `em1:2`) mit dem Feld `act_power`:
+> `gridSourceUrl: "http://<IP>/rpc/EM1.GetStatus?id=0"`,
+> `gridSourceField: "act_power"`.
 
 ### 5.1) Eigene/weitere Smart Meter einbinden “http_json”
 
