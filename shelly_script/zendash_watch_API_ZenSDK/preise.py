@@ -44,7 +44,7 @@ try:
 except Exception:                      # ohne tzdata (z. B. Windows ohne Paket): Rechnerzeit
     TZ = None
 
-VERSION = "8.7.4"
+VERSION = "8.7.5"
 
 CONFIG_FILE = "zendure_preise_config.json"
 CACHE_FILE = "zendure_prices.json"
@@ -1316,6 +1316,25 @@ def probe_state(now=None):
                 "zeitplan": _zp is not None}
 
 
+def probe_export(now=None):
+    """GET /prices/probelauf (ab 8.7.5): alle gespeicherten Wechsel als Datei, je Eintrag eine
+    Zeile mit lesbarem "text", dazu Einstellungen. Keine Adressen, keine Schluessel."""
+    now = now or _now()
+    with _lock:
+        log = list(_probe["log"])
+        kopf = {"version": 1, "proxy": VERSION, "export": now.isoformat(timespec="seconds"), "tage": PROBE_DAYS,
+                "bzn": CFG["bzn"], "aufschlag_ct": CFG["aufschlag_ct"], "mwst": CFG["mwst"], "plan": dict(CFG["plan"])}
+    zeilen = []
+    for r in log:
+        try:
+            text = probe_text(r)
+        except Exception:                  # Eintrag einer aelteren Version: Rohdaten genuegen
+            text = None
+        zeilen.append(json.dumps(dict(r, text=text), ensure_ascii=False))
+    s = json.dumps(kopf, ensure_ascii=False)[:-1] + ', "log": [' + ("\n" + ",\n".join(zeilen) + "\n" if zeilen else "") + "]}\n"
+    return "zendure_preise_probelauf_{}.json".format(now.date().isoformat()), s.encode("utf-8")
+
+
 def describe():
     """Zeilen fuer die Diagnose des Proxys (ohne Adressen und Namen)."""
     with _lock:
@@ -1592,6 +1611,7 @@ _PAGE = r"""<!DOCTYPE html>
         <span class="hint" id="pbZp"></span>
         <span class="hint" id="pbSw"></span>
         <details class="hilfe" id="pbLogBox"><summary id="pbLogT"></summary><div id="pbLog"></div></details>
+        <div class="links"><a href="prices/probelauf" download data-t="pbDl"></a></div>
         <span class="hint" data-t="pbHint"></span>
       </div>
     </div>
@@ -1786,7 +1806,7 @@ _PAGE = r"""<!DOCTYPE html>
       mzero:'Nulleinspeisung', mfixed:'Entladen fix', mcharge:'Laden', mlocked:'Gesperrt', spcalib:'Auto-Kalibrierung', spcold:'Kälte-Weckruf',
       swLbl:'Schalten', swHint:'Noch ohne Funktion. Später setzt der Proxy damit die Entscheidungen um, bis dahin läuft nur der Probelauf.',
       pbSwOn:'„Schalten“ ist an, hat aber noch keine Funktion.', pbSwOff:'„Schalten“ ist aus.',
-      pbLogT:'Wechsel der letzten 24 h ({n})', pbLogNone:'Noch keine Wechsel.',
+      pbLogT:'Wechsel der letzten 24 h ({n})', pbLogNone:'Noch keine Wechsel.', pbDl:'Entscheidungslog herunterladen (14 Tage) ↓',
       pbHint:'Der Proxy prüft alle 30 s, was er nach Preis jetzt tun würde, und schreibt jeden Wechsel mit Grund ins Log. Geschaltet wird nichts.',
       xPbH:'Probelauf (gespeicherte Einstellungen)', xPbN:'Noch keine Entscheidung, der Proxy prüft alle 30 s.',
       vOk:'Laden lohnt: Bei Ø {d} beim Entladen lohnt Laden bis höchstens {x}. Der günstigste Zeitraum kostet Ø {c}.', vNo:'Laden lohnt nicht: Bei Ø {d} beim Entladen lohnt Laden bis höchstens {x}. Der günstigste Zeitraum kostet Ø {c}.',
@@ -1869,7 +1889,7 @@ _PAGE = r"""<!DOCTYPE html>
       mzero:'Zero feed-in', mfixed:'Fixed discharge', mcharge:'Charge', mlocked:'Blocked', spcalib:'Auto calibration', spcold:'Cold wake-up',
       swLbl:'Switch', swHint:'No function yet. Later the proxy will carry out the decisions with it; until then only the trial run runs.',
       pbSwOn:'“Switch” is on but has no function yet.', pbSwOff:'“Switch” is off.',
-      pbLogT:'Changes in the last 24 h ({n})', pbLogNone:'No changes yet.',
+      pbLogT:'Changes in the last 24 h ({n})', pbLogNone:'No changes yet.', pbDl:'Download decision log (14 days) ↓',
       pbHint:'Every 30 s the proxy checks what it would do now based on the price and logs each change with its reason. Nothing is switched.',
       xPbH:'Trial run (saved settings)', xPbN:'No decision yet, the proxy checks every 30 s.',
       vOk:'Charging pays: at avg {d} when discharging, charging pays up to at most {x}. The cheapest period costs avg {c}.', vNo:'Charging does not pay: at avg {d} when discharging, charging pays up to at most {x}. The cheapest period costs avg {c}.',
@@ -1952,7 +1972,7 @@ _PAGE = r"""<!DOCTYPE html>
       mzero:'Injection zéro', mfixed:'Décharge fixe', mcharge:'Charge', mlocked:'Bloqué', spcalib:'Calibrage automatique', spcold:'Réveil par grand froid',
       swLbl:'Commuter', swHint:'Pas encore de fonction. Plus tard, le proxy appliquera ainsi les décisions ; d’ici là, seul l’essai à blanc tourne.',
       pbSwOn:'« Commuter » est activé mais n’a pas encore de fonction.', pbSwOff:'« Commuter » est désactivé.',
-      pbLogT:'Changements des dernières 24 h ({n})', pbLogNone:'Pas encore de changement.',
+      pbLogT:'Changements des dernières 24 h ({n})', pbLogNone:'Pas encore de changement.', pbDl:'Télécharger le journal des décisions (14 jours) ↓',
       pbHint:'Toutes les 30 s, le proxy vérifie ce qu’il ferait maintenant selon le prix et note chaque changement avec sa raison. Rien n’est commuté.',
       xPbH:'Essai à blanc (réglages enregistrés)', xPbN:'Pas encore de décision, le proxy vérifie toutes les 30 s.',
       vOk:'Charger est rentable : à {d} en moyenne à la décharge, charger est rentable jusqu’à {x} au plus. La période la moins chère coûte {c} en moyenne.', vNo:'Charger n’est pas rentable : à {d} en moyenne à la décharge, charger est rentable jusqu’à {x} au plus. La période la moins chère coûte {c} en moyenne.',

@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 8.7.5.0
+
+- Strompreis: Entscheidungslog des Probelaufs (14 Tage) als Datei herunterladen, bisher lag es nur in `/data` (siehe Changelog Dashboard und Proxy 8.7.5)
+
 ## 8.7.4.0
 
 - Strompreis: Endpreis ist vorausgewählt, die letzte Auswahl „Börse | Endpreis“ wird je Browser gemerkt (siehe Changelog Dashboard und Proxy 8.7.4)

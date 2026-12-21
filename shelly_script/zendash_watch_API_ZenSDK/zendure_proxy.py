@@ -103,7 +103,7 @@ except ImportError:
 # ts_bridge.py, zeitplan.py und preise.py tragen dieselbe Nummer als VERSION
 # (ab 6.2.2, preise.py ab 8.2.0) - bei jeder neuen Version alle mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "8.7.4"
+APP_VERSION = "8.7.5"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1065,6 +1065,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._json(404, {"ok": False, "error": "preise.py fehlt neben dem Proxy"})
             else:
                 self._json(200, preise.state())
+            return
+
+        if path == "/prices/probelauf":        # Entscheidungslog als Datei (ab 8.7.5)
+            if preise is None:
+                self._json(404, {"ok": False, "error": "preise.py fehlt neben dem Proxy"})
+                return
+            name, body = preise.probe_export()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="{}"'.format(name))
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
             return
 
         if path == "/fonts.css":

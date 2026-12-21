@@ -8,6 +8,14 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.7.5
+
+**Ziel:** Das Entscheidungslog der Preissteuerung lässt sich ohne Zugriff auf den Rechner oder die App auswerten.
+
+- **Download auf der Strompreis-Seite:** Unter „Probelauf“ lädt „Entscheidungslog herunterladen (14 Tage)“ alle gespeicherten Wechsel als JSON-Datei, je Eintrag mit lesbarem Text, dazu die Einstellungen des Strompreises. Die Seite selbst zeigt weiter nur die letzten 24 h.
+- Direkt abrufbar unter `/prices/probelauf`. Die Datei enthält keine Adressen und keine Schlüssel.
+- Home-Assistant-App 8.7.5.0.
+
 ## Changelog 8.7.4
 
 **Ziel:** Die Strompreis-Seite zeigt gleich den Preis, den man wirklich zahlt.

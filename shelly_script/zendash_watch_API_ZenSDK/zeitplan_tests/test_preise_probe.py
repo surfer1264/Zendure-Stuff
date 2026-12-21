@@ -563,5 +563,21 @@ check("13k Rueckfall mit anderem Grund: neuer Eintrag", k4 != k5)
 k6 = p._probe_key({"act": "h", "why": "noSoc", "wirkt": "preis", "abw": False, "schalten": False, "zp": {}})
 check("13r Rueckfall warten vs. Preis warten: neuer Eintrag", k6 != k1)
 
+# Download des Entscheidungslogs (8.7.5)
+import json as _j
+alt = p._probe["log"]
+ein = {"t": "2026-12-20T17:00:00+01:00", "slot": "2026-12-20T17:00:00+01:00", "act": "h", "why": "noPrice", "b": None,
+       "e": None, "x": {}, "wirkt": "preis", "abw": False, "schalten": False, "zp": None}
+p._probe["log"] = [ein, {"t": "2026-12-20T18:00:00+01:00", "act": None, "why": "off"}, {"t": "2026-12-20T19:00:00+01:00", "act": "c"}]
+name, body = p.probe_export()
+j = _j.loads(body.decode("utf-8"))
+check("14a Export: alle Eintraege, Name mit Datum", len(j["log"]) == 3 and name.startswith("zendure_preise_probelauf_2") and name.endswith(".json"), name)
+check("14b Export: lesbarer Text und Rohdaten", "kein Preis" in j["log"][0]["text"] and j["log"][0]["why"] == "noPrice"
+      and j["log"][1]["text"] == "aus", j["log"][0])
+check("14c Export: Einstellungen dabei, keine Geraetedaten", "plan" in j and "aufschlag_ct" in j and "devices" not in j, sorted(j))
+p._probe["log"] = []
+check("14d Export: leeres Log ist gueltiges JSON", _j.loads(p.probe_export()[1].decode("utf-8"))["log"] == [])
+p._probe["log"] = alt
+
 print("preise_probe: {} Fehler".format(fails))
 sys.exit(1 if fails else 0)
