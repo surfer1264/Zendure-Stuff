@@ -36,6 +36,7 @@ Einzeln geht auch `python3 test_calib.py .. <Daten-Ordner>`: erstes Argument ist
 | `test_preise_plan.py` | Strompreis: Entscheidung je Tag im Proxy (`plan_day`) Zahl für Zahl wie die frühere Browser-Rechnung (Referenz `preise_plan_faelle.json`), `POST /prices/plan` und Vorschau in `/prices` (ab 8.5.0) |
 | `test_preise_probe.py` | Strompreis-Probelauf: Entscheidung der laufenden Viertelstunde wie die Vorschau, Rückfall auf normal, Vorrang Kalibrierung/Weckruf und Zeitplan-Fenster, Log nur bei Wechseln, Datei (14 Tage), `zeitplan.jetzt` (ab 8.6.0) |
 | `test_preis_schalten.py` | Strompreis schaltet: drei Geräte, Aufteilung der Ladeleistung, Standby, Eingriff von Hand und Pause, Aufräumen, Neustart, Schreibfehler, Kalibrierung, `preise.steuerung` (ab 8.8.0) |
+| `test_protokoll.py` | Protokolldatei des Proxys (`zendure_proxy.py`): Schreiben, Begrenzung auf 1000 Zeilen und 14 Tage, keine Schlüssel, kaputte oder nicht beschreibbare Datei, Beenden, echter Proxy zweimal gestartet (ab 8.9.0) |
 | `test_cold.py` | Kälte-Weckruf: Bedingung, Start nach Sonnenaufgang, Ende, Sicherheitsgrenze, Vorrang vor dem Plan, Vorzustand nach Neustart von zendash oder Proxy, gestörtes Schreiben (ab 7.4.0) |
 
 ## Wann laufen lassen

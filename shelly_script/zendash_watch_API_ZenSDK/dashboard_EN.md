@@ -426,7 +426,7 @@ For the Python script and the program (started from a console):
 
 Port (`PORT`, default 8000) and interface (`BIND_ADDRESS`) are set at the top of the Python script.
 
-Output only appears in the console window; there is no log file. To keep it, redirect it, e.g. `Dashboard_smdc.exe -q >> proxy.log 2>&1` (the file grows without limit).
+**Log file** (from 8.9.0): the proxy also writes its log to `zendure_proxy.log` next to the proxy configuration (Home Assistant: `/data`) and reads it again at startup, so it survives restarts and updates. It keeps the last 1000 to 1200 lines, at most 14 days, about 100 KB. Lines are written every 10 minutes and on exit. If the computer is switched off hard or the console window is closed, at most the last 10 minutes are missing. Single requests and uploads (only without `-q`) are not included. Download: the "Diagnostics" page (`/diagnose`).
 
 ### Log analysis report
 
@@ -472,7 +472,7 @@ All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant 
 **First step: diagnostics** (from 7.0.0) – in the dashboard footer next to "Help", or directly `http://<proxy>:8000/diagnose`.
 
 - **Self-check:** checks versions (from 7.1.0 with zendash 4.7.1 also the Controller's, and whether its script is running), reachability of the Shelly and the KVS, devices offline, watchdog, schedule, disabled discharging with its reason, cells below the warning and below the release threshold, devices and battery packs below 5 °C, access errors and (from 7.7.1) a missing location in the Shelly when the reserve, calibration at sunset or the cold wake-up needs it. Red = error, amber = warning, blue = note.
-- **Diagnostics for support:** collects versions, findings, device values, schedule (from 7.7.1 with "location present/missing" and today's sun times, without coordinates; from 7.8.0 with the SoC at sunset for the last 30 days), `config_api`, `status_api`, (from 7.2.0) memory, errors and uptime of the zendash and Controller scripts and the last 300 lines of the proxy log in one text file. Addresses, serial numbers, keys, e-mail addresses and user names in paths are replaced, device names optionally too. Read it before passing it on – the page shows the full text.
+- **Diagnostics for support:** collects versions, findings, device values, schedule (from 7.7.1 with "location present/missing" and today's sun times, without coordinates; from 7.8.0 with the SoC at sunset for the last 30 days), `config_api`, `status_api`, (from 7.2.0) memory, errors and uptime of the zendash and Controller scripts and the last 300 lines of the proxy log in one text file. Addresses, serial numbers, keys, e-mail addresses and user names in paths are replaced, device names optionally too. Read it before passing it on – the page shows the full text. **Full log (14 days)** (from 8.9.0) also downloads all stored log lines, with the same replacements.
 - **Ask a question:** opens a new question in the [GitHub discussions](https://github.com/surfer1264/Zendure-Stuff/discussions) with a template. Attach the diagnostics file there.
 
 | Symptom | Solution |

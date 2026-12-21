@@ -428,7 +428,7 @@ Für Python-Script und Programm (aus einer Konsole gestartet):
 
 Port (`PORT`, Standard 8000) und Schnittstelle (`BIND_ADDRESS`) stehen oben im Python-Script.
 
-Die Ausgabe steht nur im Konsolenfenster, eine Logdatei gibt es nicht. Zum Aufheben umleiten, z. B. `Dashboard_smdc.exe -q >> proxy.log 2>&1` (die Datei wächst ohne Grenze).
+**Protokolldatei** (ab 8.9.0): Der Proxy schreibt sein Protokoll zusätzlich in `zendure_proxy.log` neben der Proxy-Konfiguration (Home Assistant: `/data`) und liest es beim Start wieder ein. So übersteht es Neustart und Update. Behalten werden die letzten 1000 bis 1200 Zeilen, höchstens 14 Tage, das sind rund 100 KB. Geschrieben wird gesammelt alle 10 Minuten und beim Beenden. Wird der Rechner hart ausgeschaltet oder das Konsolenfenster geschlossen, fehlen höchstens die letzten 10 Minuten. Einzelne Anfragen und Uploads (nur ohne `-q`) stehen nicht darin. Herunterladen: Seite [Diagnose](#wenn-es-nicht-klappt).
 
 ### Bericht der Log-Auswertung
 
@@ -474,7 +474,7 @@ Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an di
 **Erster Schritt: Diagnose** (ab 7.0.0) – in der Fußzeile des Dashboards neben „Hilfe“, oder direkt `http://<Proxy>:8000/diagnose`.
 
 - **Selbstcheck:** prüft Versionen (ab 7.1.0 mit zendash 4.7.1 auch die des Controllers und ob sein Script läuft), Erreichbarkeit des Shellys und der KVS, Geräte offline, Watchdog, Zeitplan, gesperrtes Entladen samt Grund, Zellen unter der Warn- und unter der Freigabeschwelle, Geräte und Akkupacks unter 5 °C, Fehler beim Zugriff und (ab 7.7.1) einen fehlenden Standort im Shelly, wenn Reserve, Kalibrierung zum Sonnenuntergang oder Kälte-Weckruf ihn brauchen. Rot = Fehler, gelb = Warnung, blau = Hinweis.
-- **Diagnose für den Support:** fasst Versionen, Befunde, Gerätewerte, Zeitplan (ab 7.7.1 mit „Standort vorhanden/fehlt“ und den heutigen Sonnenzeiten, ohne Koordinaten; ab 7.8.0 mit dem SoC zum Sonnenuntergang der letzten 30 Tage), `config_api`, `status_api`, (ab 7.2.0) Speicher, Fehler und Laufzeit von zendash- und Controller-Script und die letzten 300 Zeilen des Proxy-Protokolls in einer Textdatei zusammen. Adressen, Seriennummern, Schlüssel, Mailadressen und Benutzernamen in Pfaden werden ersetzt, Gerätenamen wahlweise auch. Vor dem Weitergeben lesen – die Seite zeigt den ganzen Text.
+- **Diagnose für den Support:** fasst Versionen, Befunde, Gerätewerte, Zeitplan (ab 7.7.1 mit „Standort vorhanden/fehlt“ und den heutigen Sonnenzeiten, ohne Koordinaten; ab 7.8.0 mit dem SoC zum Sonnenuntergang der letzten 30 Tage), `config_api`, `status_api`, (ab 7.2.0) Speicher, Fehler und Laufzeit von zendash- und Controller-Script und die letzten 300 Zeilen des Proxy-Protokolls in einer Textdatei zusammen. Adressen, Seriennummern, Schlüssel, Mailadressen und Benutzernamen in Pfaden werden ersetzt, Gerätenamen wahlweise auch. Vor dem Weitergeben lesen – die Seite zeigt den ganzen Text. **Ganzes Protokoll (14 Tage)** (ab 8.9.0) lädt zusätzlich alle gespeicherten Protokollzeilen herunter, ebenso ersetzt.
 - **Frage stellen:** öffnet eine neue Frage in den [GitHub-Diskussionen](https://github.com/surfer1264/Zendure-Stuff/discussions) mit Vorlage. Die Diagnosedatei dort anhängen.
 
 | Symptom | Lösung |

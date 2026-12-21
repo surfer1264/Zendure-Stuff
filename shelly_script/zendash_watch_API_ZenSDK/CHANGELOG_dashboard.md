@@ -8,6 +8,16 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.9.0
+
+**Ziel:** Das Protokoll des Proxys übersteht Neustart und Update, damit es bei einer Fehlersuche nicht fehlt.
+
+- **Protokolldatei:** Der Proxy schreibt sein Protokoll zusätzlich in `zendure_proxy.log` (Home Assistant: `/data`) und liest es beim Start wieder ein. Bisher stand es nur im Arbeitsspeicher.
+- **Begrenzt:** letzte 1000 bis 1200 Zeilen, höchstens 14 Tage, rund 100 KB. Geschrieben wird alle 10 Minuten und beim Beenden.
+- **Diagnose:** zeigt jetzt auch die Zeilen von vor dem Neustart (weiter die letzten 300). Neuer Knopf „Ganzes Protokoll (14 Tage)“ lädt alles herunter. Adressen, Seriennummern und Schlüssel werden ersetzt wie bisher.
+- Schlüssel und Mailadressen kommen gar nicht erst in die Datei, einzelne Anfragen und Uploads auch nicht.
+- Keine Änderung an den Shelly-Scripten. Home-Assistant-App 8.9.0.0.
+
 ## Changelog 8.8.0
 
 **Ziel:** Der Proxy steuert die Speicher nach dem Strompreis, wenn du „Schalten“ einschaltest. Ab Werk ist es aus.

@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 8.9.0.0
+
+- Das Protokoll des Proxys übersteht jetzt Neustart und App-Update (`/data/zendure_proxy.log`, letzte 14 Tage, rund 100 KB). Herunterladen auf der Seite „Diagnose“ (siehe Changelog Dashboard und Proxy 8.9.0)
+
 ## 8.8.0.0
 
 - **Hinweis: Die Preissteuerung ist im Testmodus (experimentell)**, bitte die Speicher anfangs beobachten

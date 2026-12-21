@@ -72,7 +72,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import webbrowser
+import atexit
+import datetime
 import re
+import signal
 import threading
 import time
 
@@ -103,7 +106,7 @@ except ImportError:
 # ts_bridge.py, zeitplan.py und preise.py tragen dieselbe Nummer als VERSION
 # (ab 6.2.2, preise.py ab 8.2.0) - bei jeder neuen Version alle mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "8.8.0"
+APP_VERSION = "8.9.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1572,10 +1575,24 @@ def say_always(msg):
 # ---------------------------------------------------------------
 # Diagnose (ab 7.0.0): Selbstcheck und Diagnosepaket fuer den Support
 # ---------------------------------------------------------------
-# Das Protokoll des Proxys (letzte LOGBUF_MAX Zeilen) wird nur im Speicher
+# Das Protokoll des Proxys (letzte LOGBUF_MAX Zeilen) wird im Speicher
 # mitgeschrieben - die Ausgabe auf der Konsole bleibt unveraendert.
 LOGBUF_MAX = 300
 LOGBUF = collections.deque(maxlen=LOGBUF_MAX)
+# Ab 8.9.0 zusaetzlich in einer Datei, damit es Neustart und App-Update
+# uebersteht. Beim Start wird sie wieder eingelesen.
+LOG_FILENAME = "zendure_proxy.log"
+LOG_MAX = 1000                  # so viele Zeilen (rund 100 KB) ...
+LOG_TAGE = 14                   # ... und hoechstens so alt
+LOG_LUFT = 200                  # erst mit so vielen Zeilen zu viel neu schreiben, sonst nur anhaengen
+LOG_TAKT_S = 600                # gesammelt alle 10 Minuten schreiben (SD-Karten schonen)
+LOG_ZEILE_MAX = 500             # laengere Zeilen kuerzen
+RE_LOG_ZEIT = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} ")
+# Zeilen, die es nur ohne -q gibt (jede Anfrage, jeder Upload) - sie wuerden alles andere verdraengen
+RE_LOG_OHNE = re.compile(r"^\[proxy\] |^\[(?:bridge|thingspeak|thingsboard)\] .*(?:gesendet|eigene Abfrage|: keine Daten)")
+LOGDATEI = {"zeilen": collections.deque(maxlen=LOG_MAX), "neu": [], "n": 0, "fehler": None}
+LOG_LOCK = threading.Lock()         # Zeilen im Speicher (kurz gehalten)
+LOG_DATEI_LOCK = threading.Lock()   # Schreiben der Datei
 DIAG_ZENDASH_DABY = "4.7.0"     # ab dieser Version meldet zendash den Grund einer Sperre
 DIAG_KALT_C = 5                 # Geraet oder Akkupack darunter: Befund "kalt"
 DIAG_FROST_C = 10               # kuehlstes Pack darunter + is_error 1: Kaelteschutz (wie Schneeflocke und Kaelte-Weckruf)
@@ -1605,6 +1622,7 @@ class LogMitschnitt:
                 for z in zeilen:
                     if z.strip():
                         LOGBUF.append(stempel + z)
+                        logdatei_merken(stempel, z)
         return len(text) if text else 0
 
     def flush(self):
@@ -1612,6 +1630,104 @@ class LogMitschnitt:
 
     def __getattr__(self, name):
         return getattr(self._s, name)
+
+
+def logdatei_merken(stempel, zeile):
+    """Zeile fuer die Protokolldatei vormerken, geschrieben wird gesammelt."""
+    if RE_LOG_OHNE.search(zeile):
+        return
+    z = stempel + diag_schluessel(RE_DIAG_MAIL.sub("<Mail>", zeile.strip("\r")[:LOG_ZEILE_MAX]))
+    with LOG_LOCK:
+        LOGDATEI["zeilen"].append(z)
+        LOGDATEI["neu"].append(z)
+        del LOGDATEI["neu"][:-LOG_MAX]
+
+
+def _log_grenze():
+    return (datetime.date.today() - datetime.timedelta(days=LOG_TAGE)).isoformat()
+
+
+def logdatei_pfad():
+    return os.path.join(data_dir(), LOG_FILENAME)
+
+
+def logdatei_laden():
+    """Beim Start: Protokoll von vor dem Neustart uebernehmen."""
+    try:
+        with open(logdatei_pfad(), encoding="utf-8", errors="replace") as f:
+            alle = [z.rstrip("\r\n") for z in f]
+    except OSError:
+        return                                       # noch keine Datei
+    ab = _log_grenze()
+    gut = [z for z in alle if RE_LOG_ZEIT.match(z) and z[:10] >= ab][-LOG_MAX:]
+    with LOG_LOCK:
+        LOGDATEI["zeilen"].extend(gut)
+        LOGDATEI["n"] = len(alle)
+    LOGBUF.extend(gut[-LOGBUF_MAX:])
+
+
+def logdatei_schreiben(warten=5):
+    """Vorgemerkte Zeilen anhaengen. Wird die Datei zu lang, einmal neu
+    schreiben (erst daneben, dann tauschen). Meldet Fehler nur in der
+    Diagnose - eine Meldung im Protokoll wuerde sich selbst ausloesen."""
+    if not LOG_DATEI_LOCK.acquire(timeout=warten):
+        return
+    try:
+        if not LOG_LOCK.acquire(timeout=warten):
+            return
+        try:
+            neu, LOGDATEI["neu"] = LOGDATEI["neu"], []
+            alle = list(LOGDATEI["zeilen"])
+        finally:
+            LOG_LOCK.release()
+        if not neu:
+            return
+        pfad = logdatei_pfad()
+        try:
+            if LOGDATEI["n"] + len(neu) > LOG_MAX + LOG_LUFT:
+                ab = _log_grenze()
+                alle = [z for z in alle if z[:10] >= ab]
+                with open(pfad + ".tmp", "w", encoding="utf-8", newline="\n") as f:
+                    f.write("\n".join(alle) + "\n")
+                os.replace(pfad + ".tmp", pfad)
+                LOGDATEI["n"] = len(alle)
+            else:
+                with open(pfad, "a", encoding="utf-8", newline="\n") as f:
+                    f.write("\n".join(neu) + "\n")
+                LOGDATEI["n"] += len(neu)
+            LOGDATEI["fehler"] = None
+        except OSError as e:
+            LOGDATEI["fehler"] = e.strerror or type(e).__name__
+            if LOG_LOCK.acquire(timeout=warten):     # beim naechsten Mal erneut
+                try:
+                    LOGDATEI["neu"] = (neu + LOGDATEI["neu"])[-LOG_MAX:]
+                finally:
+                    LOG_LOCK.release()
+    finally:
+        LOG_DATEI_LOCK.release()
+
+
+def _logdatei_schleife():
+    while True:
+        time.sleep(LOG_TAKT_S)
+        logdatei_schreiben()
+
+
+def _beenden(signum, _frame):
+    """SIGTERM (Home Assistant, Docker, systemd): Rest sichern, dann wie bisher enden."""
+    logdatei_schreiben(1)
+    signal.signal(signum, signal.SIG_DFL)
+    os.kill(os.getpid(), signum)
+
+
+def logdatei_start():
+    threading.Thread(target=_logdatei_schleife, daemon=True).start()
+    atexit.register(logdatei_schreiben)
+    if os.name != "nt":
+        try:
+            signal.signal(signal.SIGTERM, _beenden)
+        except (ValueError, OSError):
+            pass
 
 
 def _ver_tuple(v):
@@ -1636,6 +1752,14 @@ RE_DIAG_HOME = re.compile(r"(?i)\b([a-z]:[\\/](?:users|benutzer)[\\/]|/users/|/h
 RE_DIAG_LANG = re.compile(r"(?<![\w-])[A-Za-z0-9]{12,}(?![\w-])")
 
 
+def diag_schluessel(text):
+    """Schluessel, Tokens, Seriennummern (lang, Ziffern UND Buchstaben) ersetzen."""
+    def lang(m):
+        z = m.group(0)
+        return "<SCHLUESSEL>" if any(c.isdigit() for c in z) and any(c.isalpha() for c in z) else z
+    return RE_DIAG_LANG.sub(lang, text)
+
+
 def diag_anonym(text, namen):
     """Adressen, Mailadressen und lange Schluessel/Seriennummern ersetzen,
     Geraetenamen (namen: {name: ersatz}) ebenso, wenn uebergeben."""
@@ -1653,14 +1777,7 @@ def diag_anonym(text, namen):
     text = RE_DIAG_MAIL.sub("<Mail>", text)
     text = RE_DIAG_HOME.sub(lambda m: m.group(1) + "<Benutzer>", text)
 
-    def lang(m):
-        s = m.group(0)
-        # Schluessel, Tokens, Seriennummern: Ziffern UND Buchstaben
-        if any(c.isdigit() for c in s) and any(c.isalpha() for c in s):
-            return "<SCHLUESSEL>"
-        return s
-
-    text = RE_DIAG_LANG.sub(lang, text)
+    text = diag_schluessel(text)
     for name in sorted(namen, key=len, reverse=True):
         if name and len(name) >= 3:
             text = text.replace(name, namen[name])
@@ -2123,13 +2240,20 @@ def diag_sammeln(namen_behalten=False):
     L.append("== status_api ==")
     L.append(json.dumps(st, ensure_ascii=False, indent=1))
     L.append("")
-    L.append("== Proxy-Protokoll (letzte {} Zeilen) ==".format(len(LOGBUF)))
-    L.extend(list(LOGBUF))
+    buf = list(LOGBUF)
+    L.append("== Proxy-Protokoll (letzte {} Zeilen) ==".format(len(buf)))
+    if LOGDATEI["fehler"]:
+        L.append("Protokolldatei nicht beschreibbar: {}".format(LOGDATEI["fehler"]))
+    L.extend(buf)
 
-    report = diag_anonym("\n".join(L), {} if namen_behalten else namen)
+    # Ganzes Protokoll (ab 8.9.0) im selben Durchgang ersetzen: gleiche Adresse = gleiche Nummer
+    with LOG_LOCK:
+        ganz = list(LOGDATEI["zeilen"])
+    report, ganz = diag_anonym("\n".join(L) + "\0" + "\n".join(ganz),
+                               {} if namen_behalten else namen).split("\0", 1)
     return {"checks": [dict(c, p=json.loads(diag_anonym(json.dumps(c["p"], ensure_ascii=False),
                                                         {} if namen_behalten else namen))) for c in checks],
-            "report": report, "created": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "report": report, "log": ganz, "created": time.strftime("%Y-%m-%d %H:%M:%S"),
             "discussionUrl": DIAG_DISCUSSION_URL}
 
 DIAG_PAGE = r"""<!DOCTYPE html>
@@ -2181,7 +2305,7 @@ DIAG_PAGE = r"""<!DOCTYPE html>
     border-radius:var(--radius-sm); min-height:var(--tap); padding:.5rem .875rem; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; }
   .btn.ok{ background:var(--teal-deep); color:#06201D; border-color:transparent; }
   .btn[disabled]{ opacity:.5; cursor:default; }
-  .btns[hidden]{ display:none; }
+  .btns[hidden], .btn[hidden]{ display:none; }
   .opt{ display:flex; align-items:center; gap:.5rem; font-size:.88rem; margin-top:.75rem; }
   textarea{ width:100%; min-height:18rem; margin-top:.875rem; font-family:'IBM Plex Mono', ui-monospace, monospace; font-size:.75rem;
     color:var(--text); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:.625rem; }
@@ -2214,6 +2338,7 @@ DIAG_PAGE = r"""<!DOCTYPE html>
     <div class="btns" id="packBtns" hidden>
       <button type="button" class="btn" id="copy" data-t="copy"></button>
       <button type="button" class="btn" id="dl" data-t="download"></button>
+      <button type="button" class="btn" id="dlLog" data-t="dlLog"></button>
     </div>
   </div>
 
@@ -2229,7 +2354,7 @@ DIAG_PAGE = r"""<!DOCTYPE html>
   'use strict';
   var T = {
     de: { ttl:'Diag|nose', sub:'Selbstcheck und Hilfe bei Problemen', back:'Zurück zum Dashboard', checkTitle:'Selbstcheck', again:'Erneut prüfen', checking:'Prüfe …',
-      packTitle:'Diagnose für den Support', make:'Diagnose erstellen', copy:'Kopieren', download:'Herunterladen', copied:'In die Zwischenablage kopiert',
+      packTitle:'Diagnose für den Support', make:'Diagnose erstellen', copy:'Kopieren', download:'Herunterladen', dlLog:'Ganzes Protokoll (14 Tage)', copied:'In die Zwischenablage kopiert',
       packHint:'Fasst Versionen, Befunde, Gerätewerte, Zeitplan und die letzten Zeilen des Proxy-Protokolls zusammen. Adressen, Seriennummern, Schlüssel und Mailadressen werden ersetzt. Bitte vor dem Weitergeben lesen – du siehst genau, was drinsteht.',
       keepNames:'Gerätenamen behalten (sonst „Gerät 1“, „Gerät 2“ …)', askTitle:'Frage stellen', ask:'Frage auf GitHub stellen',
       steps:['Diagnose oben erstellen und herunterladen.','Auf „Frage auf GitHub stellen“ tippen (GitHub-Konto nötig).','Beschreiben: Was ist passiert, wann, was hast du erwartet?','Die Diagnosedatei per Ziehen in das Textfeld anhängen.'],
@@ -2246,7 +2371,7 @@ DIAG_PAGE = r"""<!DOCTYPE html>
       f:{ minSoc:'Reserve (minSoc)', calib:'Auto-Kalibrierung', cold:'Kälte-Weckruf', sunwin:'Zeitplan mit Sonnenzeit' },
       g:{ volt:' – Spannungssperre', plan:' – Zeitplan', dash:' – von Hand', ext:' – extern (z. B. Home Assistant)' } },
     en: { ttl:'Diag|nostics', sub:'Self-check and help with problems', back:'Back to the dashboard', checkTitle:'Self-check', again:'Check again', checking:'Checking …',
-      packTitle:'Diagnostics for support', make:'Create diagnostics', copy:'Copy', download:'Download', copied:'Copied to the clipboard',
+      packTitle:'Diagnostics for support', make:'Create diagnostics', copy:'Copy', download:'Download', dlLog:'Full log (14 days)', copied:'Copied to the clipboard',
       packHint:'Collects versions, findings, device values, schedule and the latest lines of the proxy log. Addresses, serial numbers, keys and e-mail addresses are replaced. Please read it before passing it on – you see exactly what it contains.',
       keepNames:'Keep device names (otherwise "Gerät 1", "Gerät 2" …)', askTitle:'Ask a question', ask:'Ask on GitHub',
       steps:['Create and download the diagnostics above.','Tap "Ask on GitHub" (GitHub account needed).','Describe what happened, when, and what you expected.','Attach the diagnostics file by dragging it into the text box.'],
@@ -2263,7 +2388,7 @@ DIAG_PAGE = r"""<!DOCTYPE html>
       f:{ minSoc:'reserve (minSoc)', calib:'auto calibration', cold:'cold wake-up', sunwin:'schedule with sun times' },
       g:{ volt:' – voltage lock', plan:' – schedule', dash:' – by hand', ext:' – external (e.g. Home Assistant)' } },
     fr: { ttl:'Diag|nostic', sub:'Autocontrôle et aide en cas de problème', back:'Retour au tableau de bord', checkTitle:'Autocontrôle', again:'Vérifier à nouveau', checking:'Vérification …',
-      packTitle:'Diagnostic pour le support', make:'Créer le diagnostic', copy:'Copier', download:'Télécharger', copied:'Copié dans le presse-papiers',
+      packTitle:'Diagnostic pour le support', make:'Créer le diagnostic', copy:'Copier', download:'Télécharger', dlLog:'Journal complet (14 jours)', copied:'Copié dans le presse-papiers',
       packHint:'Rassemble les versions, constats, valeurs des appareils, le planning et les dernières lignes du journal du proxy. Les adresses, numéros de série, clés et adresses e-mail sont remplacés. Merci de le lire avant de le transmettre – tu vois exactement ce qu’il contient.',
       keepNames:'Garder les noms des appareils (sinon « Gerät 1 », « Gerät 2 » …)', askTitle:'Poser une question', ask:'Poser la question sur GitHub',
       steps:['Créer et télécharger le diagnostic ci-dessus.','Toucher « Poser la question sur GitHub » (compte GitHub nécessaire).','Décrire ce qui s’est passé, quand, et ce que tu attendais.','Joindre le fichier de diagnostic en le glissant dans la zone de texte.'],
@@ -2317,13 +2442,13 @@ DIAG_PAGE = r"""<!DOCTYPE html>
       }).join('');
     }).catch(function(e){ $('checks').innerHTML = '<div class="chk"><span class="dot err"></span><span>' + esc(fill(L.loadFail, { e:e.message })) + '</span></div>'; });
   }
-  var created = '';
+  var created = '', log = '';
   $('again').addEventListener('click', showChecks);
   $('make').addEventListener('click', function(){
     var btn = $('make'); btn.disabled = true;
     load($('names').checked).then(function(j){
       created = (j.created || '').replace(/[^0-9]/g, '').slice(0, 12);
-      $('report').value = j.report || ''; $('report').hidden = false; $('packBtns').hidden = false;
+      log = j.log || ''; $('dlLog').hidden = !log; $('report').value = j.report || ''; $('report').hidden = false; $('packBtns').hidden = false;
     }).catch(function(e){ toast(fill(L.loadFail, { e:e.message })); }).then(function(){ btn.disabled = false; });
   });
   $('copy').addEventListener('click', function(){
@@ -2331,12 +2456,14 @@ DIAG_PAGE = r"""<!DOCTYPE html>
     (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function(){ toast(L.copied); },
       function(){ t.focus(); t.select(); try { document.execCommand('copy'); toast(L.copied); } catch (e) {} });
   });
-  $('dl').addEventListener('click', function(){
-    var blob = new Blob([$('report').value], { type:'text/plain;charset=utf-8' });
+  function laden(text, name){
+    var blob = new Blob([text], { type:'text/plain;charset=utf-8' });
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-    a.download = 'zendure-diagnose-' + (created || 'jetzt') + '.txt';
+    a.download = name + (created || 'jetzt') + '.txt';
     document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  });
+  }
+  $('dl').addEventListener('click', function(){ laden($('report').value, 'zendure-diagnose-'); });
+  $('dlLog').addEventListener('click', function(){ laden(log + '\n', 'zendure-protokoll-'); });
   $('ask').href = 'https://github.com/surfer1264/Zendure-Stuff/discussions/new?category=q-a&body=' + encodeURIComponent(L.askBody);
   showChecks();
 })();
@@ -2348,6 +2475,8 @@ DIAG_PAGE = r"""<!DOCTYPE html>
 
 def main():
     parse_args()
+    logdatei_laden()                       # Protokoll von vor dem Neustart (ab 8.9.0)
+    logdatei_start()
     # Diagnose (ab 7.0.0): letzte Zeilen der Ausgabe mitschreiben, Konsole unveraendert
     if sys.stdout is not None:
         sys.stdout = LogMitschnitt(sys.stdout)
