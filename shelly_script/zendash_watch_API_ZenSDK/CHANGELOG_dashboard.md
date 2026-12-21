@@ -8,6 +8,14 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.7.4
+
+**Ziel:** Die Strompreis-Seite zeigt gleich den Preis, den man wirklich zahlt.
+
+- **Endpreis vorausgewählt:** Der Umschalter „Börse | Endpreis“ steht beim ersten Aufruf auf Endpreis. Danach gilt die letzte Auswahl, je Browser gemerkt.
+- **Ohne Aufschlag** zeigt die Seite wie bisher den Börsenpreis. Die gemerkte Auswahl bleibt erhalten.
+- Home-Assistant-App 8.7.4.0.
+
 ## Changelog 8.7.3
 
 **Ziel:** Probelauf der Preissteuerung mit echtem Ladestand. Der Proxy entscheidet live, schaltet aber noch nichts.

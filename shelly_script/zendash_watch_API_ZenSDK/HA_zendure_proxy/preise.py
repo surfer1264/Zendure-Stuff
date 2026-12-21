@@ -44,7 +44,7 @@ try:
 except Exception:                      # ohne tzdata (z. B. Windows ohne Paket): Rechnerzeit
     TZ = None
 
-VERSION = "8.7.3"
+VERSION = "8.7.4"
 
 CONFIG_FILE = "zendure_preise_config.json"
 CACHE_FILE = "zendure_prices.json"
@@ -1598,8 +1598,8 @@ _PAGE = r"""<!DOCTYPE html>
 
     <div class="section-title row"><span data-t="secDays"></span>
       <span class="seg" role="radiogroup" id="modeSeg">
-        <button type="button" role="radio" data-m="b" aria-checked="true" data-t="segB"></button>
-        <button type="button" role="radio" data-m="e" aria-checked="false" data-t="segE"></button>
+        <button type="button" role="radio" data-m="b" aria-checked="false" data-t="segB"></button>
+        <button type="button" role="radio" data-m="e" aria-checked="true" data-t="segE"></button>
       </span></div>
     <div class="card" id="dayToday"></div>
     <div class="card" id="dayTomorrow" style="margin-top:.875rem"></div>
@@ -2095,7 +2095,10 @@ _PAGE = r"""<!DOCTYPE html>
   function plus15(iso){ var h = +iso.slice(11, 13), m = +iso.slice(14, 16) + 15; if (m >= 60) { m -= 60; h = (h + 1) % 24; }
     return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; }
 
-  var S = null, nach = 0, mode = 'b', sel = { day:null, i:-1 }, dirty = false;
+  var S = null, nach = 0, mode = 'e', sel = { day:null, i:-1 }, dirty = false;
+  // Gewünschte Ansicht: letzte Auswahl im Browser, sonst Endpreis. Ohne Aufschlag zeigt render() trotzdem Börse.
+  var wahl = 'e';
+  try { if (localStorage.getItem('zendash_preis_modus') === 'b') wahl = 'b'; } catch(e){}
   function endp(b){ if (!S || S.aufschlag_ct == null || b == null) return null; return (b + S.aufschlag_ct) * (1 + S.mwst / 100); }
   function val(b){ return mode === 'e' ? endp(b) : b; }
 
@@ -2423,7 +2426,7 @@ _PAGE = r"""<!DOCTYPE html>
     var hasE = S.aufschlag_ct != null;
     var eb = document.querySelector('#modeSeg [data-m="e"]');
     eb.disabled = !hasE;
-    if (!hasE && mode === 'e') mode = 'b';
+    mode = hasE ? wahl : 'b';
     document.querySelectorAll('#modeSeg button').forEach(function(b){ b.setAttribute('aria-checked', String(b.getAttribute('data-m') === mode)); });
     if (!dirty) {
       $('en').setAttribute('aria-checked', String(!!S.enabled));
@@ -2473,7 +2476,11 @@ _PAGE = r"""<!DOCTYPE html>
     if (bar) { var d = bar.getAttribute('data-d'), i = +bar.getAttribute('data-i');
       sel = (sel.day === d && sel.i === i) ? { day:null, i:-1 } : { day:d, i:i }; render(); return; }
     var mb = ev.target.closest('#modeSeg button');
-    if (mb && !mb.disabled) { mode = mb.getAttribute('data-m'); render(); return; }
+    if (mb && !mb.disabled) {
+      wahl = mb.getAttribute('data-m');
+      try { localStorage.setItem('zendash_preis_modus', wahl); } catch(e){}
+      render(); return;
+    }
     var sw = ev.target.closest('.sw-btn');
     if (sw) { sw.setAttribute('aria-checked', String(sw.getAttribute('aria-checked') !== 'true')); dirty = true; $('msg').textContent = '';
       if (sw.id === 'p_aktiv' && formAuf() == null) $('setBox').open = true; render(); requestPlan(); }
