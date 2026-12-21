@@ -6,6 +6,7 @@
 
 - **Neue Vorlage „Shelly Pro 3EM (einphasig)“** bei der Netzquelle http_json: setzt `/rpc/EM1.GetStatus?id=0` und das Feld `act_power`. Im Profil `monophase` misst jede Zange einzeln (`em1:0` bis `em1:2`), die Summe `em:0` für „lokal“ und „remote“ fehlt dort (#197).
 - Hinweis zur Vorlage (DE/EN/FR): richtige Zange über `id=0`, `1` oder `2`, echte IP statt `127.0.0.1` (Controller und zendash nutzen dieselbe URL), Vorzeichen prüfen.
+- Der Hilfetext der Auswahl „JSON-über-HTTP-Schnittstelle“ nennt den Shelly Pro 3EM (einphasig, Profil „monophase“) ebenfalls.
 - Home-Assistant-App 3.4.6.0.
 
 Keine Änderung am CONFIG-Block nötig.
