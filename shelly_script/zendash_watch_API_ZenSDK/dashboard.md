@@ -291,6 +291,8 @@ Ab 8.2.0 zeigt der Proxy auf `/preise` den Börsenstrompreis (Day-Ahead, Viertel
 
 **Nur für reine AC-Lader:** Die Rechnung („Nach Preis steuern“) geht davon aus, dass der Akku nur aus dem Netz geladen wird, also zum Börsenpreis. Sie passt nicht für Speicher, die Überschuss einer Dachanlage aufnehmen oder mit eigenen Modulen laden. Deren Strom im Akku kostet praktisch nichts, dafür bräuchte die Rechnung eine Solarprognose. Die ist noch nicht eingebaut.
 
+**Lohnt sich das?** Die [Preis-Simulation 2026](https://surfer1264.github.io/Zendure-Stuff/zendash_watch_API_ZenSDK/preis_simulation/preis_simulation.html) rechnet mit den echten Börsenpreisen vom 1.1. bis 20.12.2026, was die Preissteuerung gebracht hätte. Akku, Aufschlag, Verbrauch und Festpreis sind einstellbar, jeder Tag lässt sich einzeln ansehen. Verbrauch und Akku sind angenommen, das Ergebnis zeigt also die Größenordnung.
+
 - **Ab Werk aus.** Solange es aus ist, fragt der Proxy nichts im Internet ab. Einschalten auf `/preise` unter „Einstellungen“.
 - **Quelle:** Energy-Charts (Fraunhofer ISE), ohne Anmeldung. Die Preise stammen von der Bundesnetzagentur | SMARD.de und stehen unter CC BY 4.0, der Hinweis steht unten auf der Seite. Fällt Energy-Charts aus, holt der Proxy die Preise für DE-LU und AT direkt von SMARD (ab 8.3.1), ohne dass etwas einzustellen ist. Unten steht dann „über smard.de“.
 - **Gebotszone:** DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2 oder SE4. Energy-Charts liefert alle Zonen in Euro.

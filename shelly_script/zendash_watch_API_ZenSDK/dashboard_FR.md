@@ -289,6 +289,8 @@ Cadence des requêtes, interface et plages de valeurs : [description de l'API](A
 
 **Uniquement pour les chargeurs AC purs :** le calcul (« Piloter selon le prix ») suppose que la batterie est chargée uniquement depuis le réseau, donc au prix de bourse. Il ne convient pas aux batteries qui absorbent le surplus d’une installation sur le toit ou qui se chargent avec leurs propres panneaux. Leur énergie dans la batterie ne coûte pratiquement rien, et le calcul aurait besoin d’une prévision solaire. Elle n’est pas encore intégrée.
 
+**Est-ce rentable ?** La [simulation des prix 2026](https://surfer1264.github.io/Zendure-Stuff/zendash_watch_API_ZenSDK/preis_simulation/preis_simulation.html) (page en allemand) calcule, avec les vrais prix de bourse du 1er janvier au 20 décembre 2026, ce que le pilotage selon le prix aurait rapporté. Batterie, supplément, consommation et prix fixe sont réglables, et chaque jour peut être affiché séparément. La consommation et la batterie sont supposées, le résultat donne donc un ordre de grandeur.
+
 - **Désactivé par défaut.** Tant qu'il est désactivé, le proxy n'interroge rien sur Internet. L'activer sur `/preise` sous « Réglages ».
 - **Source :** Energy-Charts (Fraunhofer ISE), sans inscription. Les prix proviennent de Bundesnetzagentur | SMARD.de sous CC BY 4.0 ; la mention figure en bas de la page. Si Energy-Charts est en panne, le proxy récupère les prix DE-LU et AT directement chez SMARD (à partir de 8.3.1), sans réglage. La ligne du bas indique alors « via smard.de ».
 - **Zone de dépôt des offres :** DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2 ou SE4. Energy-Charts fournit toutes les zones en euros.

@@ -72,6 +72,7 @@ nav:
   - Statistik & Auswertung:
       - Easy Statistik: stat/auswertung/readme.md
       - Beispiel-Bericht: stat/auswertung/bericht.html
+      - Preis-Simulation 2026: zendash_watch_API_ZenSDK/preis_simulation/preis_simulation.html
       - Referenz-Report: doku/referenz.md
       - ThingSpeak: zendash_watch_API_ZenSDK/thingspeak.md
       - ThingsBoard: zendash_watch_API_ZenSDK/thingsboard.md
