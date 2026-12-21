@@ -6,9 +6,9 @@
 <title>Preis-Simulation 2026</title>
 <style>
 :root{ --bg:#EEF3F1; --sf:#fff; --sf2:#F3F7F6; --bd:rgba(15,23,32,.12); --tx:#10192B; --mu:#536379; --grid:rgba(15,23,32,.08);
-  --lade:#1FA394; --ent:#D08A1F; --wart:#C3CCD3; --gew:#2F6FC4; --neg:#CF2E22; --ak:#177A6F; color-scheme:light; }
+  --lade:#1FA394; --ent:#D08A1F; --wart:#C3CCD3; --gew:#2F6FC4; --neg:#CF2E22; --ak:#177A6F; --typ:#2F6FC4; --gl:#C2497F; color-scheme:light; }
 @media (prefers-color-scheme:dark){ :root{ --bg:#0B1220; --sf:#141E33; --sf2:#1B2740; --bd:rgba(255,255,255,.12); --tx:#EAF0F6; --mu:#9AA9C0; --grid:rgba(255,255,255,.08);
-  --wart:#46546E; --gew:#6CB6FF; --neg:#F0776B; --ak:#1B8478; color-scheme:dark; } }
+  --wart:#46546E; --gew:#6CB6FF; --neg:#F0776B; --ak:#1B8478; --typ:#4A8FE0; --gl:#D4588E; color-scheme:dark; } }
 *{box-sizing:border-box} [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 'IBM Plex Sans',system-ui,'Segoe UI',sans-serif;padding:20px 16px 48px}
 .wrap{max-width:1240px;margin:0 auto}
@@ -34,6 +34,7 @@ button:disabled{opacity:.4;cursor:default}
 .leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.82rem;color:var(--mu);margin:10px 0 2px}
 .leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 svg{display:block;width:100%;overflow:visible} svg text{fill:var(--mu);font-size:11px;font-variant-numeric:tabular-nums}
+.zwei{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:8px 24px}
 .cap{font-size:.82rem;color:var(--mu);margin:12px 0 4px}
 .roll{overflow-x:auto} table{border-collapse:collapse;width:100%;font-size:.86rem;font-variant-numeric:tabular-nums}
 th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap} th{font-weight:600;color:var(--mu);white-space:normal;vertical-align:bottom}
@@ -66,6 +67,11 @@ details>summary{cursor:pointer;font-weight:600} details[open]>summary{margin-bot
     <p class="cap">Ladestand in %</p><svg id="cSoc" height="120" role="img" aria-label="Ladestand über den Tag"></svg>
     <details style="margin-top:14px" open><summary>Ablauf des Tages</summary><div class="roll"><table id="ablauf"></table></div></details>
   </section>
+  <section class="card"><h2>Angenommener Verbrauch des Hauses</h2>
+    <div class="zwei"><div><p class="cap">Tageskurve in W, Mittel über das Jahr</p><svg id="cKurve" height="190" role="img" aria-label="Verbrauch je Stunde für beide Verläufe"></svg>
+      <div class="leg"><span><i style="background:var(--typ);height:3px;vertical-align:4px"></i>Typischer Haushalt</span><span><i style="background:var(--gl);height:3px;vertical-align:4px"></i>Gleichmäßig</span></div></div>
+    <div><p class="cap" id="mTitel"></p><svg id="cMon" height="190" role="img" aria-label="Verbrauch je Monat, Werte stehen über den Balken"></svg></div></div>
+    <p class="mu kl" id="kurvText" style="margin-top:8px"></p></section>
   <section class="card"><h2>Gewinn je Tag</h2><p class="cap">Euro, mit Standby, ohne Verschleiß. Ein Klick auf einen Balken öffnet den Tag. Lädt der Akku abends für den nächsten Tag, steht der Preis am ersten und der Erlös am zweiten Tag.</p><svg id="cJahr" height="170" role="img" aria-label="Gewinn je Tag, Monatssummen in der Tabelle darunter"></svg></section>
   <section class="card"><h2 style="margin-bottom:8px">Monate</h2><div class="roll"><table id="monate"></table></div></section>
 </main>
@@ -141,9 +147,10 @@ function planNow(V, start, P, soc){
 // ===== Fortschreiben des Akkus =====
 var FORM = [220,200,190,190,200,260,400,480,450,420,430,500,560,480,420,400,450,600,720,740,680,560,420,300];
 var FSUM = 0; FORM.forEach(function(x){ FSUM += x; });
-var SAISON = {1:1.2,2:1.15,3:1.05,4:.95,10:1,11:1.1,12:1.2};
+// Typischer Haushalt: November bis Februar um P.wi Prozent mehr als in den anderen Monaten, das Jahr (365 Tage) ergibt genau P.verbrauch
+function saison(P, monat){ var f = 1 + (P.wi || 0) / 100, s = 365 / (120 * f + 245); return monat >= 11 || monat <= 2 ? s * f : s; }
 function minuten(i, n){ var s = i; if (n === 92 && i >= 8) s = i + 4; if (n === 100 && i >= 12) s = i - 4; return s * 15; }   // Zeitumstellung
-function last(P, monat, hm){ return P.profil === 'konst' ? P.verbrauch / 8.76 : FORM[Math.floor(hm / 60)] / (FSUM / 24) * (SAISON[monat] || .87) * P.verbrauch / 8.76; }
+function last(P, monat, hm){ return P.profil === 'konst' ? P.verbrauch / 8.76 : FORM[Math.floor(hm / 60)] / (FSUM / 24) * saison(P, monat) * P.verbrauch / 8.76; }
 function tagRechnen(D, morgen, P, soc){   // D = {d:'2026-01-01', b:[ct]}
   var b = D.b, n = b.length, monat = +D.d.slice(5, 7), f = 1 + P.mwst / 100, sl = [], V0 = null, V1 = null;
   var R = { d:D.d, lade:0, ent:0, kosten:0, erloes:0, verbr:0, ohne:0, stby:0, soc0:soc, sl:sl };
@@ -167,13 +174,13 @@ var ROH = [["2026-01-01",[6364,6148,5800,4999,6001,4890,3674,2393,3601,1992,1499
 var TAGE = ROH.map(function(x){ return { d:x[0], b:x[1].map(function(v){ return v / 1000; }) }; });
 var N = TAGE.length - 1;                       // der letzte Tag dient nur als "morgen"
 var $ = function(id){ return document.getElementById(id); }, NS = 'http://www.w3.org/2000/svg';
-var STD = { art:'preis', kap:5.4, res:15, ziel:90, lw:3200, ew:600, eta:81, ver:3, stby:5, auf:18, mwst:19, fest:35, gL:null, gE:null, profil:'h0', verbrauch:3500, zWi:120, zSo:720, zEnt:1020 };
+var STD = { art:'preis', kap:5.4, res:15, ziel:90, lw:3200, ew:600, eta:81, ver:3, stby:5, auf:18, mwst:19, fest:35, gL:null, gE:null, profil:'h0', verbrauch:3500, wi:15, zWi:120, zSo:720, zEnt:1020 };
 var F = [
  ['Steuerung', [['art','Art','s',[['preis','Laden und warten nach Preis'],['laden','Nur Laden nach Preis'],['zeit','Feste Uhrzeiten']]],
    ['zWi','Laden ab, Okt.–März','t'],['zSo','Laden ab, Apr.–Sept.','t'],['zEnt','Entladen ab','t']]],
  ['Akku', [['kap','Kapazität','n',.5,100,.1,'kWh'],['res','Reserve','n',0,95,1,'%'],['ziel','Laden bis','n',20,100,1,'%'],['lw','Ladeleistung','n',100,20000,100,'W'],['eta','Wirkungsgrad','n',50,100,1,'%'],['ver','Verschleiß','n',0,30,.5,'ct'],['stby','Standby, alle Geräte','n',0,200,1,'W']]],
  ['Tarif', [['auf','Aufschlag, netto','n',0,60,.5,'ct'],['mwst','MwSt','n',0,30,1,'%'],['fest','Festpreis, brutto','n',5,100,.1,'ct']]],
- ['Haushalt', [['verbrauch','Verbrauch im Jahr','n',200,30000,100,'kWh'],['profil','Verlauf','s',[['h0','Typischer Haushalt'],['konst','Gleichmäßig']]]]],
+ ['Haushalt', [['verbrauch','Verbrauch im Jahr','n',200,30000,100,'kWh'],['profil','Verlauf','s',[['h0','Typischer Haushalt'],['konst','Gleichmäßig']]],['wi','Mehr von Nov. bis Feb.','n',0,15,1,'%']]],
  ['Rechnung', [['ew','Mittlere Entladeleistung','n',50,4000,50,'W'],['gL','Laden bis Endpreis','o',-50,100,.5,'ct'],['gE','Entladen ab Endpreis','o',-50,100,.5,'ct']]]
 ];
 var NAME = {}, EINH = {}, P = Object.assign({}, STD), E = null, tag = N - 1, nr = 0, zeit = 0, merk = [];
@@ -199,12 +206,12 @@ F.forEach(function(g){ var fs = el('fieldset', {}, [el('legend', { text:g[0] })]
 $('par').appendChild(el('button', { id:'std', type:'button', text:'Auf Standard zurücksetzen' }));
 $('par').appendChild(el('p', { class:'mu kl', id:'fehler', role:'alert', style:'margin-top:8px;color:var(--neg)' }));
 function schreib(){ for (var k in STD) { var x = $('p_' + k); x.value = P[k] === null ? '' : /^z(Wi|So|Ent)$/.test(k) ? hhmm(P[k]) : P[k]; } sicht(); }
-function sicht(){ var t = $('p_art').value === 'zeit'; ['zWi','zSo','zEnt'].forEach(function(k){ $('z_' + k).hidden = !t; }); $('fsR').hidden = t;
+function sicht(){ var t = $('p_art').value === 'zeit'; ['zWi','zSo','zEnt'].forEach(function(k){ $('z_' + k).hidden = !t; }); $('fsR').hidden = t; $('z_wi').hidden = $('p_profil').value === 'konst';
   $('artText').textContent = { preis:'Lädt im billigsten Zeitraum, wenn der Preisabstand Verluste und Verschleiß deckt. Entlädt nur in den teuersten Viertelstunden, für die die Ladung reicht. Dazwischen wartet der Akku und das Haus nimmt Netzstrom. So ist es für preise.py geplant.',
     laden:'Lädt nach derselben Rechnung, wartet aber nie: Nach dem Laden versorgt der Akku sofort das Haus, bis er leer ist, auch wenn der Strom gerade billig ist. Zeigt, was das Warten wert ist.',
     zeit:'Achtet nicht auf Preise, wie eine Zeitschaltuhr: Lädt jeden Tag ab der eingestellten Uhrzeit (höchstens 3 Stunden, bis „Laden bis“) und entlädt ab „Entladen ab“ bis Mitternacht. Von April bis September entlädt er auch danach weiter, bis das Laden beginnt. Sonst wartet er.' }[$('p_art').value];
   $('profilText').textContent = $('p_profil').value === 'konst' ? 'Gleichmäßig: rund um die Uhr dieselbe Leistung, an jedem Tag im Jahr. Bei 3500 kWh sind das 400 W. Passt zu Dauerverbrauchern oder als einfache Gegenprobe.'
-    : 'Typischer Haushalt: nachts wenig (etwa 190 W), Spitzen um 7, 12 und 19 Uhr (abends etwa 700 W), im Winter rund 20 % mehr, im Sommer 13 % weniger. Werte für 3500 kWh, angenommen und nicht gemessen. Alle Wochentage sind gleich.'; }
+    : 'Typischer Haushalt: nachts wenig (etwa 180 W), Spitzen um 7, 12 und 19 Uhr (abends etwa 700 W). Von November bis Februar liegt der Verbrauch höher, einstellbar bis 15 %. Werte für 3500 kWh, angenommen und nicht gemessen. Alle Wochentage sind gleich.'; }
 function lies(){ var q = {}, bad = null; for (var k in STD) { var x = $('p_' + k); if (!x.checkValidity()) { bad = bad || NAME[k] + ': ' + (x.min !== '' && x.type === 'number' ? 'Wert von ' + x.min + ' bis ' + x.max + ' eintragen.' : 'Bitte ausfüllen.'); continue; }
     q[k] = /^z(Wi|So|Ent)$/.test(k) ? +x.value.slice(0, 2) * 60 + +x.value.slice(3, 5) : x.tagName === 'SELECT' ? x.value : x.value === '' ? null : +x.value; }
   if (!bad && q.ziel <= q.res) bad = '„Laden bis“ muss über der Reserve liegen.';
@@ -238,7 +245,7 @@ function zeigAlles(){ var S = E.S;
   tab($('monate'), ['Monat','Verbrauch Haus kWh','Gewinn €','nach Verschl. €','geladen kWh','Ladepreis ct','Entladepreis ct','Ladeblöcke','Tage ohne Laden','gegenüber Festpreis €'], E.M.map(function(m){ var s = m[1], b = el('button', { class:'lk', type:'button', text:new Date(+m[0].slice(0, 4), m[0].slice(5) - 1, 1).toLocaleDateString('de-DE', { month:'long' }) });
     b.onclick = function(){ geh(E.T.findIndex(function(r){ return r.d.slice(0, 7) === m[0]; })); $('tagTitel').scrollIntoView({ block:'center' }); }; return [b, z(s.verbr, 0), z(s.gew, 2), z(s.netto, 2), z(s.lade, 0), q100(s.kosten, s.lade), q100(s.erloes, s.ent), s.bl, s.leer, gegen(s.vort, 2)]; }),
     ['Summe', z(S.verbr, 0), z(S.gew, 2), z(S.netto, 2), z(S.lade, 0), q100(S.kosten, S.lade), q100(S.erloes, S.ent), S.bl, S.leer, gegen(S.vort, 2)]);
-  zeigTag(); jahr(); }
+  zeigTag(); jahr(); kurven(); }
 // ---- Achsen
 function achse(lo, hi, ziel){ var s = (hi - lo) / ziel || 1, p = Math.pow(10, Math.floor(Math.log10(s))), q = s / p, st = (q <= 1 ? 1 : q <= 2 ? 2 : q <= 5 ? 5 : 10) * p, a = [], v; lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st - 1e-9) * st; for (v = lo; v <= hi + st / 1e3; v += st) a.push(Math.round(v / st) * st); return { lo:lo, hi:hi, t:a, n:st < 1 ? st < .1 ? 2 : 1 : 0 }; }
 function rahmen(s, A, H){ var w = s.clientWidth || 700; s.setAttribute('viewBox', '0 0 ' + w + ' ' + H); s.replaceChildren(); var o = { l:34, r:6, t:8, b:20, w:w, H:H }; o.y = function(v){ return o.t + (A.hi - v) / (A.hi - A.lo) * (H - o.t - o.b); };
@@ -276,8 +283,22 @@ function jahr(){ var g = E.T.map(function(r){ return r.gew; }), s = $('cJahr'), 
     if (i === tag) s.appendChild(sv('rect', { x:o.l + i * bw - 1, width:bw + 2, y:o.t, height:o.H - o.t - o.b, fill:'var(--tx)', opacity:.18 }));
     if (Math.abs(r.gew) > 1e-4) s.appendChild(sv('rect', { x:o.l + i * bw, width:bw * (bw > 3 ? .7 : .85), y:Math.min(o.y(0), o.y(r.gew)), height:Math.abs(o.y(0) - o.y(r.gew)), fill:'var(--gew)' })); });
   zeiger(s, o, bw, N, function(ev, i){ var r = E.T[i]; tip(ev, z(r.gew, 2) + ' €', [dat(r.d, 1), 'geladen ' + z(r.lade, 1) + ' kWh, entladen ' + z(r.ent, 1) + ' kWh']); }, function(i){ geh(i); $('tagTitel').scrollIntoView({ block:'center' }); }); }
+// ---- Verbrauch des Hauses
+var MT = [31,28,31,30,31,30,31,31,30,31,30,31], MN = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+function kurven(){ var T = Object.assign({}, P, { profil:'h0' }), G = P.verbrauch / 8.76, konst = P.profil === 'konst';
+  var w = FORM.map(function(_, h){ return FORM[h] / (FSUM / 24) * G; }), s = $('cKurve'), o = rahmen(s, achse(0, Math.max.apply(null, w), 4), 190), bw = (o.w - o.l - o.r) / 24, d = '';
+  for (var h = 0; h < 24; h += o.w < 330 ? 6 : 3) s.appendChild(sv('text', { x:o.l + h * bw, y:o.H - 4, 'text-anchor':h ? 'middle' : 'start' }, hhmm(h * 60)));
+  w.forEach(function(v, h){ d += (h ? 'V' : 'M' + o.l + ' ') + o.y(v) + 'H' + (o.l + (h + 1) * bw); });
+  [[d, 'var(--typ)', !konst], ['M' + o.l + ' ' + o.y(G) + 'H' + (o.w - o.r), 'var(--gl)', konst]].forEach(function(x){ s.appendChild(sv('path', { d:x[0], fill:'none', stroke:x[1], 'stroke-width':x[2] ? 3 : 1.5, 'stroke-linejoin':'round' })); });
+  zeiger(s, o, bw, 24, function(ev, h){ tip(ev, hhmm(h * 60) + '–' + hhmm(h * 60 + 60) + ' Uhr', ['Typisch, Nov.–Feb.: ' + z(last(T, 1, h * 60), 0) + ' W', 'Typisch, März–Okt.: ' + z(last(T, 6, h * 60), 0) + ' W', 'Gleichmäßig: ' + z(G, 0) + ' W']); });
+  var m = MT.map(function(t, i){ return P.verbrauch / 365 * t * (konst ? 1 : saison(P, i + 1)); });
+  $('mTitel').textContent = 'Verbrauch je Monat in kWh, ganzes Jahr: ' + (konst ? 'Gleichmäßig' : 'Typischer Haushalt');
+  s = $('cMon'); o = rahmen(s, achse(0, Math.max.apply(null, m) * 1.08, 4), 190); bw = (o.w - o.l - o.r) / 12; var br = Math.min(24, bw - 4);
+  m.forEach(function(v, i){ var x = o.l + i * bw; s.appendChild(sv('path', { d:balken(x + (bw - br) / 2, br, o.y(0), o.y(v)), fill:konst ? 'var(--gl)' : 'var(--typ)' })); s.appendChild(sv('text', { x:x + bw / 2, y:o.y(v) - 4, 'text-anchor':'middle', style:'fill:var(--tx);font-size:' + (bw < 26 ? 9 : 11) + 'px' }, z(v, 0))); s.appendChild(sv('text', { x:x + bw / 2, y:o.H - 4, 'text-anchor':'middle' }, MN[i])); });
+  zeiger(s, o, bw, 12, function(ev, i){ tip(ev, z(m[i], 0) + ' kWh', [MN[i] + ', ' + MT[i] + ' Tage', 'im Schnitt ' + z(m[i] / MT[i], 1) + ' kWh am Tag']); });
+  $('kurvText').textContent = 'Die dickere Linie ist die gewählte Kurve. ' + (konst ? 'Unterschiede zwischen den Monaten kommen hier nur von der Zahl der Tage.' : 'Von November bis Februar verbraucht das Haus je Tag ' + z(P.wi, 0) + ' % mehr als in den anderen Monaten.') + ' Zusammen sind es ' + z(P.verbrauch, 0) + ' kWh im Jahr.'; }
 // ---- Merken
-function name(){ var L = []; for (var k in STD) { if (P[k] === STD[k] || (/^z(Wi|So|Ent)$/.test(k) && P.art !== 'zeit') || (/^(ew|gL|gE)$/.test(k) && P.art === 'zeit')) continue; var o = NAME[k + '_']; L.push(o ? o.find(function(x){ return x[0] === P[k]; })[1] : NAME[k] + ' ' + (P[k] === null ? 'leer' : /^z(Wi|So|Ent)$/.test(k) ? hhmm(P[k]) : P[k].toLocaleString('de-DE') + ' ' + EINH[k])); } return L.join(', ') || 'Standard'; }
+function name(){ var L = []; for (var k in STD) { if (P[k] === STD[k] || (/^z(Wi|So|Ent)$/.test(k) && P.art !== 'zeit') || (/^(ew|gL|gE)$/.test(k) && P.art === 'zeit') || (k === 'wi' && P.profil === 'konst')) continue; var o = NAME[k + '_']; L.push(o ? o.find(function(x){ return x[0] === P[k]; })[1] : NAME[k] + ' ' + (P[k] === null ? 'leer' : /^z(Wi|So|Ent)$/.test(k) ? hhmm(P[k]) : P[k].toLocaleString('de-DE') + ' ' + EINH[k])); } return L.join(', ') || 'Standard'; }
 function vgl(){ $('vglBox').hidden = !merk.length; tab($('vgl'), ['Einstellung','Gewinn €','nach Verschl. €','geladen kWh','Ladeblöcke','Wechsel am Tag','Tage ohne Laden','gegenüber Festpreis €'], merk); $('vgl').querySelectorAll('td:first-child').forEach(function(x){ x.className = 'w'; }); }
 $('merken').onclick = function(){ var S = E.S, n = name(), x = [n, z(S.gew, 0), z(S.netto, 0), z(S.lade, 0), S.bl, z(S.ww / N, 1), S.leer, gegen(S.vort, 0)]; merk = merk.filter(function(y){ return y[0] !== n; }).concat([x]); vgl(); };
 $('leeren').onclick = function(){ merk = []; vgl(); };
@@ -287,7 +308,7 @@ $('best').onclick = function(){ if (E) ext(function(a, b){ return a > b; }); }; 
 $('datum').min = TAGE[0].d; $('datum').max = TAGE[N - 1].d;
 $('datum').onchange = function(){ var v = this.value, i = TAGE.findIndex(function(x){ return x.d === v; }); if (i >= 0 && i < N) geh(i); };
 addEventListener('keydown', function(ev){ if (/INPUT|SELECT/.test(ev.target.tagName) || ev.ctrlKey || ev.altKey || ev.metaKey) return; if (ev.key === 'ArrowLeft') geh(tag - 1); if (ev.key === 'ArrowRight') geh(tag + 1); });
-addEventListener('scroll', weg, { passive:true }); var bz = 0, br = innerWidth; addEventListener('resize', function(){ if (innerWidth === br) return; br = innerWidth; clearTimeout(bz); bz = setTimeout(function(){ if (E) { zeigTag(); jahr(); } }, 120); });
+addEventListener('scroll', weg, { passive:true }); var bz = 0, br = innerWidth; addEventListener('resize', function(){ if (innerWidth === br) return; br = innerWidth; clearTimeout(bz); bz = setTimeout(function(){ if (E) { zeigTag(); jahr(); kurven(); } }, 120); });
 schreib(); rechne();
 })();
 </script>
