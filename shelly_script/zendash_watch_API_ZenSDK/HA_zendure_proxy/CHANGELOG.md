@@ -2,6 +2,11 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 8.8.0.0
+
+- **Hinweis: Die Preissteuerung ist im Testmodus (experimentell)**, bitte die Speicher anfangs beobachten
+- Strompreis: „Schalten“ setzt die Entscheidungen jetzt um (laden, entladen, warten), ab Werk aus. Ein Eingriff von Hand pausiert den Preis für alle Geräte bis zum nächsten Wechsel des Preisplans oder bis zum Knopf „Preisplan fortsetzen“. Ein früher gesetztes „Schalten“ wird beim Update ausgeschaltet (siehe Changelog Dashboard und Proxy 8.8.0)
+
 ## 8.7.5.0
 
 - Strompreis: Entscheidungslog des Probelaufs (14 Tage) als Datei herunterladen, bisher lag es nur in `/data` (siehe Changelog Dashboard und Proxy 8.7.5)

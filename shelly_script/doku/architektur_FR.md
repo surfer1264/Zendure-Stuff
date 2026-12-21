@@ -11,7 +11,7 @@ La suite distingue sept domaines – chacun a sa propre couleur dans le schéma 
 | Ambre | **Matériel piloté** | vos batteries Zendure |
 | Bleu | **Matériel de fonctionnement** | Shelly 1, Shelly 2, compteur |
 | Turquoise | **Logiciel de fonctionnement** | script Controller, script zendash_watch |
-| Rose | **Logiciel de planning** | planning dans le proxy : fenêtres de charge et décharge, réserve minSoc, calibrage auto, réveil par grand froid ; prix de l'électricité avec plan de prix (pour l'instant info seulement) |
+| Rose | **Logiciel de planning** | planning dans le proxy : fenêtres de charge et décharge, réserve minSoc, calibrage auto, réveil par grand froid ; prix de l'électricité avec plan de prix (commutation désactivée par défaut) |
 | Violet | **Logiciel de pilotage** | tableau de bord, proxy |
 | Blanc, cadre gris | **Systèmes tiers** (en option, hors de la suite) | Home Assistant, statistiques (ThingSpeak, ThingsBoard), notifications (Signal, WhatsApp, webhook) |
 | Gris | **Logiciel d'installation** | Configurator avec assistant local, `auto_update.py` |
@@ -30,7 +30,7 @@ Le planning, le plan de prix et les statistiques tournent dans le **proxy du tab
 | Module | tourne sur | quand l'appareil est éteint |
 |---|---|---|
 | **Planning** (fenêtres, réserve minSoc, calibrage auto, réveil par grand froid) | proxy | ne commute plus, le dernier état écrit reste, p. ex. « décharge bloquée » |
-| **Prix de l'électricité avec plan de prix** | proxy | pas de nouveaux prix, pas de décisions, trous dans l'essai à blanc. Plus tard, quand il commutera : comme le planning |
+| **Prix de l'électricité avec plan de prix** | proxy | pas de nouveaux prix, pas de décisions, trous dans l'essai à blanc. Avec « Commuter » activé : comme le planning |
 | **Statistiques cloud** (ThingSpeak, ThingsBoard) | proxy | pas de mesures, trous dans l'historique |
 | Régulation, watchdog, notifications | Shelly | continuent, sans proxy |
 
@@ -83,7 +83,7 @@ Le **[planning](../zendash_watch_API_ZenSDK/dashboard_FR.md#planning)** fait par
 - **Réserve minSoc par mois** – p. ex. plus de réserve en hiver qu'en été.
 - **Calibrage auto** – charge un appareil à 100 % s'il n'a pas été plein depuis trop longtemps.
 - **Réveil par grand froid** – charge brièvement depuis le réseau un appareil en protection contre le froid, pour qu'il se remette à chauffer.
-- **[Prix de l'électricité avec plan de prix](../zendash_watch_API_ZenSDK/dashboard_FR.md#prix-de-lélectricité-info-seulement)** (`preise.py`) – récupère les prix de bourse et détermine quand charger, décharger ou attendre est rentable. Pour l'instant info seulement avec essai à blanc, ne commute rien. Plus tard, il doit commuter via le planning.
+- **[Prix de l'électricité avec plan de prix](../zendash_watch_API_ZenSDK/dashboard_FR.md#prix-de-lélectricité)** (`preise.py`) – récupère les prix de bourse et détermine quand charger, décharger ou attendre est rentable. Avec « Commuter » (désactivé par défaut), le planning l'applique et ses fenêtres sont suspendues.
 
 Le planning n'écrit jamais directement sur les Shelly ou les batteries. Via le script zendash_watch (`kvs_set_api`), il règle les mêmes valeurs KVS que vous modifiez dans le tableau de bord. Il nécessite le watchdog et ne commute que les appareils surveillés (`watch: true`).
 

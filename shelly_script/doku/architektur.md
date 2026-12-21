@@ -11,7 +11,7 @@ Die Suite trennt sieben Bereiche – im Bild hat jeder seine eigene Farbe:
 | Bernstein | **Hardware, die gesteuert wird** | deine Zendure-Speicher |
 | Blau | **Hardware für den Betrieb** | Shelly 1, Shelly 2, Smartmeter |
 | Türkis | **Software für den Betrieb** | Controller-Script, zendash_watch-Script |
-| Rosa | **Software für den Zeitplan** | Zeitplan im Proxy: Lade- und Entladefenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf; Strompreis mit Preisplan (noch nur INFO) |
+| Rosa | **Software für den Zeitplan** | Zeitplan im Proxy: Lade- und Entladefenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf; Strompreis mit Preisplan (Schalten ab Werk aus) |
 | Lila | **Software zur Bedienung** | Dashboard, Dashboard-Proxy |
 | Weiß, grau gerahmt | **Fremdsysteme** (optional, nicht Teil der Suite) | Home Assistant, Statistik (ThingSpeak, ThingsBoard), Meldungen (Signal, WhatsApp, Webhook) |
 | Grau | **Software zur Installation** | Configurator mit Helfer, `auto_update.py` |
@@ -30,7 +30,7 @@ Zeitplan, Preisplan und Statistik laufen im **Dashboard-Proxy**, nicht auf den S
 | Modul | läuft auf | wenn das Gerät aus ist |
 |---|---|---|
 | **Zeitplan** (Fenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf) | Proxy | schaltet nicht mehr, der zuletzt geschriebene Zustand bleibt stehen, z. B. „Entladen gesperrt“ |
-| **Strompreis mit Preisplan** | Proxy | keine neuen Preise, keine Entscheidungen, Lücken im Probelauf. Später, wenn er schaltet: wie beim Zeitplan |
+| **Strompreis mit Preisplan** | Proxy | keine neuen Preise, keine Entscheidungen, Lücken im Probelauf. Mit „Schalten“ an: wie beim Zeitplan |
 | **Cloud-Statistik** (ThingSpeak, ThingsBoard) | Proxy | keine Messwerte, Lücken in den Verläufen |
 | Regelung, Watchdog, Meldungen | Shellys | laufen weiter, brauchen keinen Proxy |
 
@@ -83,7 +83,7 @@ Der **[Zeitplan](../zendash_watch_API_ZenSDK/dashboard.md#zeitplan)** ist ein Te
 - **minSoc-Reserve je Monat** – z. B. im Winter mehr Reserve als im Sommer.
 - **Auto-Kalibrierung** – lädt ein Gerät auf 100 %, wenn es zu lange nicht voll war.
 - **Kälte-Weckruf** – lädt ein Gerät im Kälteschutz kurz aus dem Netz, damit es wieder heizt.
-- **[Strompreis mit Preisplan](../zendash_watch_API_ZenSDK/dashboard.md#strompreis-nur-info)** (`preise.py`) – holt die Börsenpreise und ermittelt, wann sich Laden, Entladen oder Warten lohnt. Noch nur INFO mit Probelauf, schaltet nichts. Später soll er über den Zeitplan schalten.
+- **[Strompreis mit Preisplan](../zendash_watch_API_ZenSDK/dashboard.md#strompreis)** (`preise.py`) – holt die Börsenpreise und ermittelt, wann sich Laden, Entladen oder Warten lohnt. Mit „Schalten“ (ab Werk aus) setzt der Zeitplan das um, seine Fenster ruhen dann.
 
 Der Zeitplan schreibt nie direkt auf Shellys oder Speicher. Er setzt über das zendash_watch-Script (`kvs_set_api`) dieselben KVS-Werte, die du auch im Dashboard umstellst. Er braucht den Watchdog und schaltet nur überwachte Geräte (`watch: true`).
 

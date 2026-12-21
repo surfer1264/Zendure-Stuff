@@ -78,7 +78,7 @@
   <text x="522" y="258" class="t" fill="#72243E">Plan de prix</text>
   <text x="522" y="274" class="s" fill="#993556">prix de bourse jour, lendemain</text>
   <text x="522" y="292" class="s" fill="#993556">charger, décharger, attendre</text>
-  <text x="522" y="308" class="s" fill="#993556">essai à blanc, info seulement</text>
+  <text x="522" y="308" class="s" fill="#993556">commutation désactivée</text>
   <text x="150" y="258" class="t2" fill="#72243E">Commute sans intervention</text>
   <text x="150" y="277" class="s2" fill="#993556">– uniquement via le KVS du Controller</text>
   <text x="150" y="294" class="s2" fill="#993556">– nécessite le watchdog et un proxy</text>

@@ -8,6 +8,24 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.8.0
+
+**Ziel:** Der Proxy steuert die Speicher nach dem Strompreis, wenn du „Schalten“ einschaltest. Ab Werk ist es aus.
+
+**Hinweis: Die Preissteuerung ist im Testmodus (experimentell).** Sie ist bisher nur mit simulierten Geräten geprüft. Bitte die Speicher anfangs beobachten.
+
+- **„Schalten“ wirkt jetzt:** Der Proxy lädt aus dem Netz, gibt das Entladen frei (Nulleinspeisung) oder sperrt es (warten). Es gilt für alle Geräte, die der Watchdog überwacht, nacheinander und mit einer Minute Standby zwischen Laden und Entladen. Die Zeitplan-Fenster ruhen, die Liste „folgt Plan“ gilt hier nicht.
+- **Ladeleistung aufgeteilt:** Der eingestellte Wert gilt für alle Geräte zusammen und wird im Verhältnis ihrer Höchstleistung verteilt. Leer = jedes mit seinem Maximum.
+- **Eingriff von Hand pausiert den Preis für alle Geräte**, im Dashboard wie in Home Assistant. Das geänderte Gerät bleibt, wie es ist, bei den anderen endet das Laden und das Entladen ist frei. Beim nächsten Wechsel des Preisplans geht es von selbst weiter, früher mit dem Knopf „Preisplan fortsetzen“ auf der Strompreis-Seite. Die Pause steht auch auf der Zeitplan-Seite und in jeder Gerätekarte und übersteht einen Neustart.
+- **Anzeige:** Gerätekarten und Zeitplan-Seite nennen, was der Preis gerade schaltet und bis wann etwa („Strompreis · lädt bis ca. 05:00“).
+- **Text im Probelauf korrigiert:** Dort stand „Zeitplan ruht, der Preis hat Vorrang“, auch wenn „Schalten“ aus war und der Zeitplan normal geschaltet hat. Jetzt steht dort, dass der Zeitplan schaltet, auf der Seite, im Log und in der Diagnose.
+- **Vorrang:** Kalibrierung und Kälte-Weckruf gehen auf ihrem Gerät vor. Voller Akku, Spannungssperre und offline zählen nicht als Eingriff.
+- **Ausschalten räumt auf:** Laden beenden, Entladen freigeben, danach gilt wieder der Zeitplan. Nach einem Proxy-Neustart gilt die aktuelle Entscheidung sofort.
+- **Verlorene Antwort:** Fehlt der Ladestand mitten in der Viertelstunde, gilt die letzte Entscheidung weiter. Erst zur nächsten wartet der Akku.
+- Rechnung und Vorschau berücksichtigen nur noch Geräte, die der Watchdog überwacht.
+- **Nach dem Update:** Ein bis 8.7.5 gesetztes „Schalten“ (damals ohne Funktion) wird ausgeschaltet. Bitte neu einschalten, wenn der Preis steuern soll. Nur für reine AC-Lader ohne Solarstrom geeignet.
+- Keine Änderung an den Shelly-Scripten. Home-Assistant-App 8.8.0.0.
+
 ## Changelog 8.7.5
 
 **Ziel:** Das Entscheidungslog der Preissteuerung lässt sich ohne Zugriff auf den Rechner oder die App auswerten.

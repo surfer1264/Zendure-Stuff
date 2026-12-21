@@ -78,7 +78,7 @@
   <text x="522" y="258" class="t" fill="#72243E">Preisplan im Proxy</text>
   <text x="522" y="274" class="s" fill="#993556">Börsenpreis heute und morgen</text>
   <text x="522" y="292" class="s" fill="#993556">laden, entladen oder warten</text>
-  <text x="522" y="308" class="s" fill="#993556">Probelauf, noch nur INFO</text>
+  <text x="522" y="308" class="s" fill="#993556">Schalten ab Werk aus</text>
   <text x="150" y="258" class="t2" fill="#72243E">Schaltet ohne Eingriff</text>
   <text x="150" y="277" class="s2" fill="#993556">– nur über die KVS des Controllers</text>
   <text x="150" y="294" class="s2" fill="#993556">– braucht Watchdog und einen Proxy</text>

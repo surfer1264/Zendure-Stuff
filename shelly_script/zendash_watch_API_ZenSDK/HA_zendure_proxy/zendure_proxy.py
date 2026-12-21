@@ -103,7 +103,7 @@ except ImportError:
 # ts_bridge.py, zeitplan.py und preise.py tragen dieselbe Nummer als VERSION
 # (ab 6.2.2, preise.py ab 8.2.0) - bei jeder neuen Version alle mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "8.7.5"
+APP_VERSION = "8.8.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1145,7 +1145,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path == "/einspeisung":
             self.post_einspeisung()
             return
-        if self.path in ("/prices/config", "/prices/plan"):
+        if self.path in ("/prices/config", "/prices/plan", "/prices/weiter"):
             self.post_preise()
             return
         if self.path != "/setup":
@@ -1237,6 +1237,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if self.path == "/prices/plan":        # nur Vorschau, speichert nichts (ab 8.5.0)
                 plans, error = preise.handle_plan(data)
                 self._json(200, {"ok": plans is not None, "plans": plans, "error": error})
+                return
+            if self.path == "/prices/weiter":      # "Preisplan fortsetzen" nach einem Eingriff von Hand (ab 8.8.0)
+                if zeitplan is None or not hasattr(zeitplan, "preis_weiter"):
+                    self._json(404, {"ok": False, "error": "zeitplan.py fehlt oder ist zu alt"})
+                    return
+                ok, error = zeitplan.preis_weiter()
+                self._json(200, {"ok": ok, "error": error})
                 return
             ok, error = preise.handle_config(data)
             self._json(200, {"ok": ok, "error": error})
@@ -2404,13 +2411,23 @@ def main():
         ts_bridge.LOG = not (QUIET or SILENT)
         ts_bridge.start(data_dir(), fetch_status_for_bridge, fetch_config_for_bridge)
 
+    # Der Strompreis schaltet nur ueber den Zeitplan (ab 8.8.0), beide in derselben Version
+    schaltet = zeitplan is not None and hasattr(zeitplan, "preis_stand") and hasattr(preise, "steuerung")
+    if schaltet:
+        preise.laden(data_dir(), say_always)       # vor dem Zeitplan: er muss wissen, ob der Preis schaltet
     if zeitplan is not None:
         zeitplan.LOG = not (QUIET or SILENT)
-        zeitplan.start(data_dir(), shelly_get, say_always, standort_holen)
+        if schaltet:
+            zeitplan.start(data_dir(), shelly_get, say_always, standort_holen, preise.steuerung)
+        else:
+            zeitplan.start(data_dir(), shelly_get, say_always, standort_holen)
 
     if preise is not None:
-        preise.start(data_dir(), say_always, shelly_get,
-                     zeitplan.jetzt if zeitplan is not None and hasattr(zeitplan, "jetzt") else None)
+        jetzt = zeitplan.jetzt if zeitplan is not None and hasattr(zeitplan, "jetzt") else None
+        if schaltet:
+            preise.start(data_dir(), say_always, shelly_get, jetzt, zeitplan.preis_stand, zeitplan.wecken)
+        else:
+            preise.start(data_dir(), say_always, shelly_get, jetzt)
 
     try:
         # Mehrere gleichzeitige Anfragen: waehrend der Proxy auf den Shelly

@@ -11,7 +11,7 @@ The suite separates seven areas – each has its own colour in the diagram:
 | Amber | **Hardware being controlled** | your Zendure batteries |
 | Blue | **Hardware for operation** | Shelly 1, Shelly 2, smart meter |
 | Teal | **Software for operation** | Controller script, zendash_watch script |
-| Pink | **Software for the schedule** | schedule in the proxy: charge and discharge windows, minSoc reserve, auto calibration, cold wake-up; electricity price with price plan (info only for now) |
+| Pink | **Software for the schedule** | schedule in the proxy: charge and discharge windows, minSoc reserve, auto calibration, cold wake-up; electricity price with price plan (switching off by default) |
 | Purple | **Software for the user interface** | dashboard, dashboard proxy |
 | White, grey frame | **Third-party systems** (optional, not part of the suite) | Home Assistant, statistics (ThingSpeak, ThingsBoard), notifications (Signal, WhatsApp, webhook) |
 | Grey | **Software for installation** | Configurator with helper, `auto_update.py` |
@@ -30,7 +30,7 @@ Schedule, price plan and statistics run in the **dashboard proxy**, not on the S
 | Module | runs on | when the device is off |
 |---|---|---|
 | **Schedule** (windows, minSoc reserve, auto calibration, cold wake-up) | proxy | stops switching, the last written state stays, e.g. "discharge blocked" |
-| **Electricity price with price plan** | proxy | no new prices, no decisions, gaps in the trial run. Later, once it switches: same as the schedule |
+| **Electricity price with price plan** | proxy | no new prices, no decisions, gaps in the trial run. With "Switch" on: same as the schedule |
 | **Cloud statistics** (ThingSpeak, ThingsBoard) | proxy | no readings, gaps in the history |
 | Regulation, watchdog, notifications | Shellys | keep running, need no proxy |
 
@@ -83,7 +83,7 @@ The **[schedule](../zendash_watch_API_ZenSDK/dashboard_EN.md#schedule)** is part
 - **minSoc reserve per month** – e.g. more reserve in winter than in summer.
 - **Auto calibration** – charges a device to 100 % if it has not been full for too long.
 - **Cold wake-up** – briefly charges a device in cold protection from the grid so it starts heating again.
-- **[Electricity price with price plan](../zendash_watch_API_ZenSDK/dashboard_EN.md#electricity-price-info-only)** (`preise.py`) – fetches exchange prices and works out when charging, discharging or waiting pays off. Info only with a trial run for now, switches nothing. Later it is meant to switch via the schedule.
+- **[Electricity price with price plan](../zendash_watch_API_ZenSDK/dashboard_EN.md#electricity-price)** (`preise.py`) – fetches exchange prices and works out when charging, discharging or waiting pays off. With "Switch" (off by default) the schedule carries this out and its windows rest.
 
 The schedule never writes directly to Shellys or batteries. Via the zendash_watch script (`kvs_set_api`) it sets the same KVS values you can change in the dashboard. It needs the watchdog and only switches monitored devices (`watch: true`).
 

@@ -78,7 +78,7 @@
   <text x="522" y="258" class="t" fill="#72243E">Price plan in the proxy</text>
   <text x="522" y="274" class="s" fill="#993556">exchange price today, tomorrow</text>
   <text x="522" y="292" class="s" fill="#993556">charge, discharge or wait</text>
-  <text x="522" y="308" class="s" fill="#993556">trial run, info only for now</text>
+  <text x="522" y="308" class="s" fill="#993556">switching off by default</text>
   <text x="150" y="258" class="t2" fill="#72243E">Switches unattended</text>
   <text x="150" y="277" class="s2" fill="#993556">– only via the Controller’s KVS</text>
   <text x="150" y="294" class="s2" fill="#993556">– needs the watchdog and a proxy</text>

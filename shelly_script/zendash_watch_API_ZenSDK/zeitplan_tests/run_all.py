@@ -36,6 +36,7 @@ TESTS = [
     "test_preise.py",     # Strompreis: Abruf, Pruefung, Anzeige, Entscheidungen nur INFO (preise.py, ab 8.2.0)
     "test_preise_plan.py",  # Strompreis: Entscheidung im Proxy exakt wie bisher im Browser (ab 8.5.0)
     "test_preise_probe.py",  # Strompreis: Probelauf, Vorrang Zeitplan, Log bei Wechseln (ab 8.6.0)
+    "test_preis_schalten.py",  # Strompreis schaltet: drei Geraete, Pause von Hand, Aufraeumen (ab 8.8.0)
 ]
 
 

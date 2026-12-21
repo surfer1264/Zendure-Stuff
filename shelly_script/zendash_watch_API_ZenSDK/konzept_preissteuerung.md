@@ -1,6 +1,6 @@
 # Konzept: Preissteuerung – die nächsten Schritte
 
-Stand 20.12.2026, nach Dashboard und Proxy 8.7.3. Die Seite beschreibt, was noch fehlt, bis der Proxy den Akku nach Strompreis steuert. Arbeitspapier, nicht Teil der Nutzer-Doku (auf der Doku-Seite ausgeschlossen über `konzept_*.md`).
+Stand 21.12.2026, Dashboard und Proxy 8.8.0. Die Seite beschreibt, wie der Proxy den Akku nach Strompreis steuert und was noch offen ist. Arbeitspapier, nicht Teil der Nutzer-Doku (auf der Doku-Seite ausgeschlossen über `konzept_*.md`).
 
 **Geltungsbereich:** Das Modell bis 8.7.3 ist ein reines AC-Preislademodell. Es gilt nur für AC-Lader, die ausschließlich aus dem Netz laden, ohne Dachanlage und ohne PV-Überschuss. Für Speicher mit Überschuss oder eigenen Modulen muss ein PV-Prognosemodell eingebunden werden. Vorüberlegung dazu im Abschnitt „Ladequelle“ (zurückgestellt). Ein Hinweis darauf steht in der Nutzer-Doku (`dashboard*.md`, Abschnitt Strompreis).
 
@@ -15,12 +15,14 @@ Stand 20.12.2026, nach Dashboard und Proxy 8.7.3. Die Seite beschreibt, was noch
 | 8.7.0 | Echter Ladestand ab jetzt (3b), über Mitternacht (3c), Wirkungsgrad leer = 81 % | fertig |
 | 8.7.1 | Teilladung: lohnt die volle Menge nicht, die Menge mit dem größten Gewinn | fertig |
 | 8.7.2 | Fehler aus dem Probelauf: vor dem Laden nur entladen über Ladepreis ÷ Wirkungsgrad + Verschleiß; Entscheidung gilt für die ganze Viertelstunde | fertig |
-| 8.7.3 | Laden von heute über Mitternacht; Block von morgen rückt in den billigeren Abend vor; Probelauf-Log nur bei anderer Handlung | gebaut, Test läuft |
+| 8.7.3 | Laden von heute über Mitternacht; Block von morgen rückt in den billigeren Abend vor; Probelauf-Log nur bei anderer Handlung | fertig |
+| 8.7.4/8.7.5 | Endpreis vorausgewählt; Entscheidungslog als Datei | fertig |
+| 8.8.0 | **Schalten:** laden, entladen und warten werden umgesetzt, Pause bei Eingriff von Hand (Schritte 4 und 5) | gebaut, Test am Gerät offen |
 
 Grundsätze, die bleiben:
 
 - Der Proxy schreibt nie selbst in die KVS des Shelly. Geschaltet wird nur über den Zeitplan, der das heute schon sicher kann (Bestätigung, Hand-Erkennung, Wiederholungen).
-- Jede Stufe ist erst einmal aus und einzeln zuschaltbar.
+- „Schalten“ ist ab Werk aus.
 - Im Preismodus gibt es nur laden, entladen, warten (entschieden 20.12.). Fehlt etwas (Preis, Aufschlag, Gerätedaten, Ladestand), gilt bei Ladequelle „Netz“ warten: Eine wirtschaftliche Entscheidung ist nicht möglich. Für „Sonne/Überschuss“ wäre es Nulleinspeisung (siehe Ladequelle, zurückgestellt).
 
 ## Schritt 3b: echter Ladestand im Probelauf (8.7.0, gebaut)
@@ -67,12 +69,13 @@ Lässt sich mit Schritt 3b zusammen bauen, weil beide „ab jetzt“ rechnen.
 | Frage | Vorschlag | Stand |
 |---|---|---|
 | Vorrang | **Entweder Preis oder Zeitplan, wie ein Umschalter.** Mit „Nach Preis steuern“ ruhen alle Zeitplan-Fenster (auch Sonnenfenster), der Preis steuert den ganzen Tag. Aus: Zeitplan wie bisher. Kalibrierung und Kälte-Weckruf bleiben vorrangig (Schutz der Akkus), Vorschlag | entschieden 20.12., im Probelauf ab 8.7.3 |
-| Schalter | „Schalten“ getrennt von „Nach Preis steuern“, ab Werk aus | eingebaut, ohne Funktion |
+| Schalter | „Schalten“ getrennt von „Nach Preis steuern“, ab Werk aus | eingebaut, wirkt ab 8.8.0 |
 | Rückfall | ohne Preis, Aufschlag, Gerätedaten oder Ladestand: **warten** (keine wirtschaftliche Entscheidung möglich). Bei Ladequelle „Sonne/Überschuss“: **Nulleinspeisung** | Netz: entschieden 20.12., im Probelauf ab 8.7.3. Sonne: zurückgestellt (braucht PV-Prognose) |
 | Ladequelle | Einstellung „Netz“ oder „Sonne/Überschuss“ | zurückgestellt (braucht PV-Prognose), bis dahin gilt nur „Netz“ |
-| Geräte | dieselben Geräte wie im Zeitplan (Liste „ausgenommen“ gilt auch für den Preis) | offen |
-| Hand-Eingriff | Ändert jemand im Dashboard, gewinnt die Hand wie beim Zeitplan | offen |
-| Proxy fällt aus | Ein laufendes Laden oder Warten bleibt in den KVS stehen. Absicherung, z. B. Höchstdauer, die zendash selbst überwacht | offen, braucht Änderung am Shelly-Script (Speicher!) |
+| Geräte | alle, die der Watchdog überwacht (`watch: true`). Die Zeitplan-Liste „ausgenommen“ gilt **nicht** | entschieden 21.12. |
+| Hand-Eingriff | pausiert den Preisplan für **alle** Geräte bis zum nächsten Wechsel des Preisplans, früher mit dem Knopf „Preisplan fortsetzen“ (siehe unten) | entschieden 21.12. |
+| Ladeleistung | ein Wert für alle, im Verhältnis der Höchstleistungen aufgeteilt, leer = Maximum | entschieden 21.12. |
+| Proxy fällt aus | Ein laufendes Laden oder Warten bleibt in den KVS stehen. Laden endet bei vollem Akku (Auto-Stop in zendash), Entladen an der Reserve, Warten kostet nur Ersparnis | Lebenszeichen zurückgestellt 21.12., bis es Ausfälle gibt. Dadurch keine Änderung an den Shelly-Scripten |
 
 ## Ladequelle: Netz oder Sonne/Überschuss (zurückgestellt)
 
@@ -118,20 +121,39 @@ Geprüft: Warten (Zeitplan „gesperrt“, `dischargeAllowed: false`) sperrt im 
 - Preisladen auch bei „Sonne“ (Winter), erst mit Solarprognose oder Monatsschalter, sonst fehlt mittags der Platz für den Strom vom Dach.
 - Sonnenaufgang als Ende der Nacht ist grob: Morgens deckt die Sonne das Haus oft erst 1–2 h später. Eventuell Versatz wie beim Sonnenfenster (±60 min).
 
-## Schritt 4: Laden scharf (Betriebsart `charge`)
+## Schalten (Schritte 4 und 5, zusammen ab 8.8.0)
 
-- Ist „Nach Preis steuern“ an, ruhen die Zeitplan-Fenster. Der Preis liefert dem Zeitplan die Betriebsart, wie ein unsichtbares Fenster, der Zeitplan setzt sie mit seinem vorhandenen Ablauf um. Kalibrierung und Kälte-Weckruf laufen weiter vorrangig.
-- Laden aus dem Netz: `charge` mit Ziel „Laden bis“ und Ladeleistung aus den Einstellungen. Endet bei Ziel, Ladegrenze, Fensterende oder wenn der Preis nicht mehr passt.
-- Vorher: Simulation mit echten Preisen mehrerer Wochen (welche Fenster wären entstanden, wie oft Start und Stopp), damit es nicht im Viertelstundentakt umschaltet. Eventuell Mindestdauer für einen Ladeblock.
-- Anzeige: Probelauf-Karte zeigt „lädt“ statt „würde laden“. Zeitplan-Seite zeigt, dass der Preis steuert und die Fenster ruhen.
-- Tests im Zeitplan-Testsatz (`zeitplan_tests/`) mit nachgebildetem Shelly.
+Laden und Warten kommen gemeinsam, weil der Preis sonst nur halb steuert. Beschlossen am 21.12.
 
-## Schritt 5: Warten scharf (Betriebsart `locked`)
+**Ablauf**
 
-- „Warten“ = Entladen gesperrt, der Strom kommt aus dem Netz. „Entladen“ = Nulleinspeisung (auch ohne Preisregel). Ein „normal“ gibt es im Preismodus nicht mehr.
-- Rückfall ist warten. Fällt der Preisdienst länger aus, sperrt der Akku entsprechend lange; Hinweis auf der Seite und im Log reicht vorerst, eine Höchstdauer ist offen.
-- Zuletzt, weil ein Fehler hier still Geld kostet: Der Akku bleibt voll, während teuer Strom gekauft wird.
-- Voraussetzung: Absicherung gegen Proxy-Ausfall (siehe oben) und echter Ladestand (Schritt 3b), sonst sperrt die Rechnung zu viel.
+- `preise.steuerung()` liefert die Betriebsart, `zeitplan.tick()` setzt sie um: laden = `charge`, entladen = `zero`, warten = `locked`. Das ist derselbe Weg wie für ein Fenster, mit Bestätigung, Wiederholung und 1,5 s Pause zwischen den Geräten.
+- Zwischen Laden und Entladen liegt eine Minute Standby. Eine Prüfung „sind alle gesperrt?“ ist nicht nötig: Der Regler rechnet ladende Geräte heraus, manuelles Laden wird nie über die anderen Akkus ausgeglichen.
+- Kalibrierung und Kälte-Weckruf gehen auf ihrem Gerät vor, die anderen folgen weiter dem Preis.
+- Die Ladeleistung wird auf alle überwachten Geräte verteilt, auch wenn eines gerade kalibriert oder voll ist. Die anderen übernehmen seinen Anteil nicht (3000 W auf 800 + 2400: 750 + 2250 W).
+- Fehlt der Ladestand mitten in der Viertelstunde, gilt die Entscheidung bis zur nächsten, danach warten.
+- Nach einem Proxy-Neustart gilt die aktuelle Entscheidung sofort. Fehlen dann noch Daten, bleibt bis zur nächsten Viertelstunde alles, wie es ist.
+
+**Eingriff von Hand**
+
+- Zählt: Entladen sperren oder freigeben, manuelles Laden starten oder beenden, Fix-Leistung ändern, auch aus Home Assistant.
+- Zählt nicht: voller Akku, Spannungssperre, Kalibrierung, Kälte-Weckruf, Gerät offline, geänderte Reserve.
+- Folge: Der Preisplan pausiert für alle Geräte, die Zeitplan-Fenster ruhen weiter. Das geänderte Gerät bleibt, wie es ist. Die anderen: Laden beenden, Entladen freigeben.
+- Die Pause endet von selbst, sobald der Preis eine andere Handlung will als beim Eingriff (z. B. laden → entladen), früher mit dem Knopf „Preisplan fortsetzen“ auf `/preise`. So legt eine vergessene Pause die Steuerung nicht tagelang still. Warten nur wegen fehlender Daten beendet sie nicht. Vor dem Laden liegt auch hier eine Minute Standby. Die Pause ist gespeichert und übersteht einen Neustart.
+- Hinweis „Preisplan pausiert, von Hand geändert“ auf `/preise`, `/zeitplan` und in jeder Gerätekarte.
+
+**Ausschalten** („Schalten“ oder „Nach Preis steuern“ aus): Laden beenden, Entladen freigeben (Spannungssperre beachten), danach gilt wieder der Zeitplan.
+
+**Beim Bauen festgelegt**
+
+- Wurde von Hand das Laden beendet, wird auch dieses Gerät freigegeben. Die Sperre danach stammt aus dem Vorzustand (Warten), nicht von Hand, und bliebe sonst unbemerkt stehen.
+- Ein voller Akku wartet wie jeder andere. Der Zeitplan gibt ihn frei, damit Solarstrom durchkommt. Das passt nicht zum reinen AC-Lader.
+- Ein bis 8.7.5 gesetztes „Schalten“ wird beim Update ausgeschaltet, weil es damals ohne Funktion war.
+
+**Offen**
+
+- Test an echten Geräten.
+- Ist eines von mehreren Geräten offline, fehlt sein Ladestand, und nach 10 min warten alle. Alternative: ohne das fehlende Gerät weiterrechnen.
 
 ## Später
 
@@ -141,10 +163,10 @@ Geprüft: Warten (Zeitplan „gesperrt“, `dischargeAllowed: false`) sperrt im 
 
 ## Reihenfolge
 
-1. ~~8.7.0: echter Ladestand und Rechnung ab jetzt, zusammen mit Mitternacht (3b + 3c).~~ Gebaut.
-2. Probelauf auswerten, offene Fragen im Abschnitt „Vor dem Schalten festlegen“ entscheiden.
-3. Absicherung gegen Proxy-Ausfall (zendash_watch), mit Speichermessung.
-4. Laden scharf.
-5. Warten scharf.
+1. ~~Echter Ladestand und Rechnung ab jetzt, zusammen mit Mitternacht (3b + 3c).~~ Fertig.
+2. ~~Offene Fragen im Abschnitt „Vor dem Schalten festlegen“ entscheiden.~~ Entschieden 21.12.
+3. ~~Laden und Warten scharf.~~ Gebaut in 8.8.0.
+4. Test an echten Geräten, Probelauf-Log und Schalt-Log vergleichen.
+5. Absicherung gegen Proxy-Ausfall nur, wenn es Ausfälle gibt (`konzept_proxy_lebenszeichen.md`).
 
 Jede Stufe einzeln: lokal bauen, Tests, Doku DE/EN/FR, Changelog, Release erst nach Freigabe.

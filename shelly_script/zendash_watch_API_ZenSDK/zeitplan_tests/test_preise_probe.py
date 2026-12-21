@@ -111,6 +111,12 @@ check("1n mittags warten: billiger als die 3 gewaehlten am Abend", r["act"] == "
       and r["x"]["n"] == 3 and r["e"] < r["x"]["p"], r)
 soc(50)
 alt_e = {"t": "2026-12-18T12:00:00+01:00", "slot": "2026-12-18T12:00+01:00", "act": "h", "why": "hold", "b": 15.0, "e": 32.13, "x": {}, "schalten": False, "zp": None, "wirkt": "preis", "abw": False}
+zt_e = dict(alt_e, zp={"active": True, "window": True, "mode": "charge", "text": "Laden"}, abw=True)
+t1, t2 = p.probe_text(zt_e), p.probe_text(dict(zt_e, scharf="an"))
+t3 = p.probe_text(dict(zt_e, zp={"active": True, "window": False, "mode": "locked", "text": "gesperrt"}, abw=False))
+check("1q Probelauf: Logtext sagt, dass der Zeitplan schaltet (ab 8.8.0)", "Fenster Laden laeuft und schaltet" in t1
+      and "Preis haette anders" in t1 and "es gilt: gesperrt" in t3 and "ruht" not in t1 + t3, (t1, t3))
+check("1r mit Schalten: Fenster ruhen", "Fenster ruhen" in t2, t2)
 check("1p Eintrag von 8.6.0 ohne Zahlen bleibt lesbar", "aufgehoben" in p.probe_text(alt_e), p.probe_text(alt_e))
 setze(netz_laden=True, sparen=True, lade_max_ct=22, entlade_min_ct=40)
 r = bei(1)
@@ -196,7 +202,7 @@ check("4d Datei mit allen Wechseln", len(f["log"]) == n, (len(f["log"]), n))
 uhr["h"], uhr["m"] = 23, 59
 check("4e gleiche Lage: kein neuer Eintrag", p.probe_tick() is False)
 p.CFG = dict(p.CFG, plan=dict(p.CFG["plan"], schalten=True))
-check("4f Schalten umgelegt: Eintrag", p.probe_tick() is True and "Schalten an (noch ohne Funktion)" in log[-1], log[-1])
+check("4f Schalten umgelegt: Eintrag", p.probe_tick() is True and log[-1].endswith("umgesetzt") and p._probe["cur"]["schalten"] is True, log[-1])
 p.CFG = dict(p.CFG, plan=dict(p.CFG["plan"], aktiv=False))
 check("4g Probelauf aus: ein Eintrag 'aus'", p.probe_tick() is True and log[-1].endswith("Probelauf aus")
       and p._probe["log"][-1]["act"] is None, log[-1])
@@ -475,10 +481,17 @@ p.probe_hold(dict(a), sig)
 r = p.probe_hold(dict(b), "S2")
 check("12d Einstellungen/Preise geaendert: sofort neu", r["act"] == "h" and not r.get("held"), r)
 p.probe_hold(dict(a), sig)
-for w in ("leer", "noSoc", "noPrice", "neg"):
+for w in ("leer", "noDev", "noPrice", "neg"):
     p.probe_hold(dict(a), sig)
     r = p.probe_hold(dict(a, act="h" if w in ("leer", "neg") else "n", why=w), sig)
     check("12e sofort bei " + w, r["why"] == w and not r.get("held"), r)
+for w0 in ("top", "calc"):                          # ab 8.8.0: eine verlorene Antwort bricht nichts ab
+    p._probe["hold"] = None
+    p.probe_hold(dict(a, act="c" if w0 == "calc" else "d", why=w0), sig)
+    r = p.probe_hold(dict(a, act="h", why="noSoc"), sig)
+    check("12k Ladestand fehlt mitten in der Viertelstunde: gehalten (%s)" % w0, r["why"] == w0 and r.get("held"), r)
+    r = p.probe_hold(dict(a, slot="2026-12-18T23:00+01:00", act="h", why="noSoc"), sig)
+    check("12l neue Viertelstunde: warten (%s)" % w0, r["act"] == "h" and r["why"] == "noSoc", r)
 p.probe_hold(dict(a, act="c", why="calc"), sig)
 r = p.probe_hold(dict(a, act="h", why="hold0"), sig)
 check("12f Laden am Ziel: sofort neu", r["act"] == "h" and not r.get("held"), r)

@@ -689,6 +689,7 @@
   .plan-line .pl-fix{ color:var(--amber-text); } .plan-line .pl-chg{ color:var(--blue-text); }
   .plan-line .pl-cal{ display:block; padding:.5rem .75rem; border-radius:var(--radius-sm, .625rem); font-weight:700; font-size:.88rem; color:var(--text);
     background:rgba(108,182,255,0.22); box-shadow:inset 3px 0 0 var(--blue-text); }
+  .plan-line .pl-cal.pl-hold{ background:rgba(255,180,84,0.2); box-shadow:inset 3px 0 0 var(--amber-text); }
   .plan-bar .now{ position:absolute; top:0; bottom:0; width:2px; background:var(--alert-text); }
 
   .hub-settings{
@@ -1028,7 +1029,7 @@
             <div class="set-row" id="fsRow" hidden><span class="lbl" data-i18n="setFs">Vollbild</span><button type="button" class="icon-btn fs-toggle" id="fullscreenToggle" aria-label="Vollbild umschalten" data-i18n-aria="fsAria" title="Vollbild" hidden>⛶</button></div>
             <div class="set-row"><span><span class="lbl" id="viewResetLbl" data-i18n="setReset">Ansicht zurücksetzen</span><span class="hint" data-i18n="setResetHint">Größe, Tag/Nacht, Details, Übersicht und Geräte/Energiefluss auf Standard</span></span><button type="button" class="icon-btn" id="viewReset" aria-labelledby="viewResetLbl">↺</button></div>
             <div class="set-row" id="planRow" hidden><span><span class="lbl" id="planLbl" data-i18n="setPlan">Zeitplan</span><span class="hint" data-i18n="setPlanHint">Lade- und Entladefenster festlegen</span></span><a class="icon-btn" href="zeitplan" aria-labelledby="planLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M12 14v3l2 1"/></svg></a></div>
-            <div class="set-row" id="priceRow" hidden><span><span class="lbl" id="priceLbl" data-i18n="setPrice">Strompreis</span><span class="hint" data-i18n="setPriceHint">Börsenpreis heute und morgen · nur INFO</span></span><a class="icon-btn" href="preise" aria-labelledby="priceLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M6 16v-4M10 16V8M14 16v-6M18 16V5"/></svg></a></div>
+            <div class="set-row" id="priceRow" hidden><span><span class="lbl" id="priceLbl" data-i18n="setPrice">Strompreis</span><span class="hint" data-i18n="setPriceHint">Börsenpreis heute und morgen, Steuern nach Preis</span></span><a class="icon-btn" href="preise" aria-labelledby="priceLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M6 16v-4M10 16V8M14 16v-6M18 16V5"/></svg></a></div>
             <div class="set-row"><span><span class="lbl" data-i18n="setKeys">Tastenkürzel</span><span class="hint" data-i18n="setKeysHint">Z Zeitplan · T Details · O Übersicht · ? Hilfe</span></span></div>
             <div class="set-row" id="feedRow" hidden><span><span class="lbl" id="feedLbl" data-i18n="setFeed">Einspeisung</span><span class="hint" data-i18n="setFeedHint">Zusätzliche Einspeisung (Shelly) im Energiefluss</span></span><button type="button" class="sw-btn" id="feedToggle" role="switch" aria-checked="false" aria-labelledby="feedLbl"></button></div>
             <div class="feed-form" id="feedForm" hidden>
@@ -1238,7 +1239,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "8.7.5";
+  const APP_VERSION = "8.8.0";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -1698,7 +1699,7 @@
   Object.assign(STRINGS.de, {
     viewDevices: 'Geräte', viewFlow: 'Energiefluss', viewDetails: 'Details', viewAria: 'Ansicht wählen', flowScopeAria: 'Geräte im Energiefluss',
     setPlan: 'Zeitplan', setPlanHint: 'Lade- und Entladefenster festlegen',
-    setPrice: 'Strompreis', setPriceHint: 'Börsenpreis heute und morgen · nur INFO',
+    setPrice: 'Strompreis', setPriceHint: 'Börsenpreis heute und morgen, Steuern nach Preis', priceBis: ' bis ca. {t}', priceBisM: ' bis ca. morgen {t}', pricePaused: 'Preisplan pausiert, von Hand geändert', priceCharge: 'Strompreis · lädt', priceFree: 'Strompreis · Nulleinspeisung', priceLocked: 'Strompreis · wartet, Entladen gesperrt', priceWait: 'Strompreis · wird geprüft',
     setKeys: 'Tastenkürzel', setKeysHint: 'Z Zeitplan · T Details · O Übersicht · ? Hilfe',
     kbHelp: 'Tasten: Z Zeitplan · T Details · O Übersicht · Esc Menü schließen', kbNoPlan: 'Zeitplan nicht verfügbar',
     planFree: 'Plan · {m} {w}', planCharge: 'Plan · lädt {w}', planChargeSoc: 'Plan · lädt bis {s} %, längstens {w}', planChargeW: 'Plan · lädt mit {p} W {w}', planChargeSocW: 'Plan · lädt mit {p} W bis {s} %, längstens {w}', planZero: 'Nulleinspeisung', planFixedW: 'fix {p} W', planLocked: 'Plan · gesperrt {w}', planManual: 'Plan · pausiert {w} (manuelles Laden)', planCalib: 'Kalibrierung läuft – lädt auf 100 % (seit {t}{s})', planCalibSoc: ', jetzt {v} %', planCold: 'Plan · pausiert – Kälte-Weckruf läuft (seit {t}{s})', planColdT: ', kühlstes Akkupack {v} °C',
@@ -1739,7 +1740,7 @@
   Object.assign(STRINGS.en, {
     viewDevices: 'Devices', viewFlow: 'Energy flow', viewDetails: 'Details', viewAria: 'Choose view', flowScopeAria: 'Devices in the energy flow',
     setPlan: 'Schedule', setPlanHint: 'Set charge and discharge windows',
-    setPrice: 'Electricity price', setPriceHint: 'Exchange price today and tomorrow · info only',
+    setPrice: 'Electricity price', setPriceHint: 'Exchange price today and tomorrow, control by price', priceBis: ' until approx. {t}', priceBisM: ' until approx. {t} tomorrow', pricePaused: 'Price plan paused, changed by hand', priceCharge: 'Price · charging', priceFree: 'Price · zero feed-in', priceLocked: 'Price · waiting, discharging blocked', priceWait: 'Price · being checked',
     setKeys: 'Keyboard shortcuts', setKeysHint: 'Z schedule · T details · O overview · ? help',
     kbHelp: 'Keys: Z schedule · T details · O overview · Esc close menu', kbNoPlan: 'Schedule not available',
     planFree: 'Schedule · {m} {w}', planCharge: 'Schedule · charging {w}', planChargeSoc: 'Schedule · charging to {s} %, at most {w}', planChargeW: 'Schedule · charging at {p} W {w}', planChargeSocW: 'Schedule · charging at {p} W to {s} %, at most {w}', planZero: 'zero feed-in', planFixedW: 'fixed {p} W', planLocked: 'Schedule · blocked {w}', planManual: 'Schedule · paused {w} (manual charging)', planCalib: 'Calibration running – charging to 100 % (since {t}{s})', planCalibSoc: ', now {v} %', planCold: 'Schedule · paused – cold wake-up running (since {t}{s})', planColdT: ', coolest battery pack {v} °C',
@@ -1780,7 +1781,7 @@
   Object.assign(STRINGS.fr, {
     viewDevices: 'Appareils', viewFlow: 'Flux d’énergie', viewDetails: 'Détails', viewAria: 'Choisir l’affichage', flowScopeAria: 'Appareils dans le flux d’énergie',
     setPlan: 'Planning', setPlanHint: 'Définir les plages de charge et de décharge',
-    setPrice: 'Prix de l’électricité', setPriceHint: 'Prix de bourse aujourd’hui et demain · info seulement',
+    setPrice: 'Prix de l’électricité', setPriceHint: 'Prix de bourse aujourd’hui et demain, pilotage selon le prix', priceBis: ' jusqu’à env. {t}', priceBisM: ' jusqu’à env. {t} demain', pricePaused: 'Plan de prix en pause, modifié à la main', priceCharge: 'Prix · charge', priceFree: 'Prix · zéro injection', priceLocked: 'Prix · attente, décharge bloquée', priceWait: 'Prix · vérification',
     setKeys: 'Raccourcis clavier', setKeysHint: 'Z planning · T détails · O vue d’ensemble · ? aide',
     kbHelp: 'Touches : Z planning · T détails · O vue d’ensemble · Échap fermer le menu', kbNoPlan: 'Planning non disponible',
     planFree: 'Planning · {m} {w}', planCharge: 'Planning · charge {w}', planChargeSoc: 'Planning · charge jusqu’à {s} %, au plus {w}', planChargeW: 'Planning · charge à {p} W {w}', planChargeSocW: 'Planning · charge à {p} W jusqu’à {s} %, au plus {w}', planZero: 'injection zéro', planFixedW: 'fixe {p} W', planLocked: 'Planning · bloqué {w}', planManual: 'Planning · en pause {w} (charge manuelle)', planCalib: 'Calibrage en cours – charge jusqu’à 100 % (depuis {t}{s})', planCalibSoc: ', maintenant {v} %', planCold: 'Planning · en pause – réveil par grand froid en cours (depuis {t}{s})', planColdT: ', pack le plus froid {v} °C',
@@ -3277,9 +3278,10 @@
       });
 
       const planLineEl = document.getElementById('planLine-' + d.id);
-      planLineEl.addEventListener('click', function(){ location.href = 'zeitplan'; });
+      const planHref = function(){ return schedState && schedState.price ? 'preise' : 'zeitplan'; };   // ab 8.8.0: der Preis schaltet
+      planLineEl.addEventListener('click', function(){ location.href = planHref(); });
       planLineEl.addEventListener('keydown', function(e){
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); location.href = 'zeitplan'; }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); location.href = planHref(); }
       });
 
       const fullLineEl = document.getElementById('fullLine-' + d.id);
@@ -3713,7 +3715,7 @@
       renderPlanLines();
     }).then(loadPriceRow);
   }
-  /* Strompreis (ab 8.2.0, nur INFO): Menueeintrag, wenn der Proxy preise.py
+  /* Strompreis (ab 8.2.0): Menueeintrag, wenn der Proxy preise.py
      hat (/prices antwortet). Liest nur den Stand im Proxy, kein Internet. */
   let priceChecked = false;
   function loadPriceRow(){
@@ -3781,6 +3783,21 @@
         const pt = typeof d.packTempLow === 'number' ? d.packTempLow : cold.temp;
         el.innerHTML = '<span class="pl-cal" role="status">❄ ' + t('planCold', { t: String(cold.since || '').replace(/[^0-9:]/g, ''), s: typeof pt === 'number' ? t('planColdT', { v: pt }) : '' }) + '</span>';
         el.hidden = false;
+        return;
+      }
+      // Der Strompreis schaltet (ab 8.8.0): die Fenster ruhen, deshalb kein Balken
+      if (s && s.price) {
+        const pv = (s.devices || []).find(function(x){ return x.id === d.id; }) || {};
+        // Naechster Wechsel, voraussichtlich: der Preisplan rechnet jede Viertelstunde neu
+        const pb = s.price.bis;
+        const bis = pb ? t(pb.slice(0, 10) === s.today ? 'priceBis' : 'priceBisM', { t: pb.slice(11, 16) }) : '';
+        const pp = s.price.pause ? ['pl-cal pl-hold', '⏸ ' + t('pricePaused') + bis]
+          : pv.state === 'nowd' ? ['pl-warn', t('planNoWd')] : pv.state === 'offline' ? ['pl-warn', t('planOffline')]
+          : pv.state === 'voltlock' || pv.state === 'volt' ? ['pl-warn', t(pv.state === 'volt' ? 'planVolt' : 'planVoltLock')]
+          : pv.state === 'charge' ? ['pl-chg', t('priceCharge') + bis] : pv.state === 'free' ? ['pl-ok', t('priceFree') + bis]
+          : pv.state === 'locked' ? ['pl-lock', t('priceLocked') + bis] : ['pl-pause', t('priceWait')];
+        el.innerHTML = '<span class="' + pp[0] + '"' + (s.price.pause ? ' role="status"' : '') + '>' + pp[1] + '</span>';
+        el.hidden = pv.state === 'nowatch';
         return;
       }
       let dv = s && s.active ? (s.devices || []).find(function(x){ return x.id === d.id; }) : null;

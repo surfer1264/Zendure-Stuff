@@ -148,12 +148,13 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "8.7.5"
+VERSION = "8.8.0"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
 CALIB_FILE = "zendure_calib_state.json"          # laufende Kalibrierung (ab 6.7.0)
 
+PREIS_FILE = "zendure_preis_schalten.json"        # Strompreis steuert: Pause, Aufraeumen (ab 8.8.0)
 COLD_FILE = "zendure_coldkick_state.json"        # Kaelte-Weckruf (ab 7.4.0)
 
 LOG = True
@@ -257,6 +258,8 @@ _rt = {
     "last_check": 0.0,      # monotonic des letzten Pruefens
     "no_watchdog": False,   # Watchdog aus: Plan schaltet nicht
     "kvs_bad": None,        # monotonic seit "KVS nicht lesbar" (ab 6.6.1)
+    "hand_fix": None,       # monotonic der letzten Fix-Leistung aus dem Dashboard (ab 8.8.0)
+    "hand_neu": False,      # Dashboard-Eingabe seit der letzten Pruefung (ab 8.8.0)
     "hand_at": {},          # id -> monotonic der letzten Dashboard-Eingabe (ab 6.6.1)
     "calib_back": set(),    # Kalibrierung bzw. Kaelte-Weckruf vorbei: wie an einer Planzeit schalten (ab 6.7.0)
 }
@@ -280,6 +283,23 @@ _cold = {
     "sun": None,            # (Datum, (von, bis, True)) aus dem Standort
     "last": -1e9,           # monotonic des letzten Pruefens
     "err": False,
+}
+
+# Strompreis steuert (ab 8.8.0): preise.py liefert die Betriebsart, tick() setzt sie
+# mit dem Ablauf der Fenster um. an, pause, raeum und laden werden gespeichert.
+_preis = None               # vom Proxy gesetzt: () -> None (aus) | {"mode": Betriebsart | None}
+_pr = {
+    "soll": False,          # "Schalten" ist an (auch pausiert): Zeitplan-Fenster ruhen
+    "an": False,            # der Preis hat die Geraete uebernommen
+    "mode": None,           # zuletzt umgesetzte Betriebsart
+    "sb": None,             # Minute, in der zwischen Laden und Entladen gewartet wird
+    "pause": None,          # Eingriff von Hand: {"t", "id", "art", "mode"} (art: da|laden|ladeende|fix);
+                            # mode: was der Preis beim Eingriff wollte - aendert sich das, endet die Pause
+    "nach_pause": False,    # vor dem Laden erst eine Minute Standby (die Geraete waren frei)
+    "bis": None,            # voraussichtlich naechster Wechsel des Preisplans (ISO)
+    "raeum": None,          # Aufraeumen: {"keep": [ids bleiben, wie sie sind], "neu": noch nicht begonnen}
+    "laden": [],            # Geraete, die fuer den Preis laden
+    "cnt": {},              # Bestaetigung eines Eingriffs (wie CONFIRM_N)
 }
 
 # minSoc-Reserve: Laufzeitzustand ("applied" wird gespeichert)
@@ -508,8 +528,11 @@ def outside_mode(plan):
     return ("zero", 0) if plan.get("outside") == "zero" else ("locked", 0)
 
 
-def _cpow(mode):
-    """Ladeleistung je Geraet aus der Betriebsart, 0 = Max."""
+def _cpow(mode, i=None):
+    """Ladeleistung je Geraet aus der Betriebsart, 0 = Max. Beim Strompreis
+    (ab 8.8.0) gilt der Wert fuer alle zusammen; mit i der Anteil des Geraets."""
+    if i is not None and mode and len(mode) > 3 and mode[3]:
+        return mode[3].get(i, 0)
     return mode[2] if mode and mode[0] == "charge" and len(mode) > 2 else 0
 
 
@@ -876,7 +899,7 @@ def handle_post(data):
         _wsun["note"] = None                     # Zeiten des Sonnenfensters neu ins Log
         _rt["apply_now"] = plan_active(plan)
         _rt["write_error"] = None
-        if not plan_active(plan):
+        if not plan_active(plan) and not _pr["soll"] and not _pr["raeum"]:
             _rt["prev_key"] = None
             _rt["devices"] = {}
             _rt["fixed"] = {"owned": True, "want": None}
@@ -1030,6 +1053,8 @@ def feed_kvs(query, body):
         cfg = _rt["cfg"] or {}
         devs = {d.get("id"): d for d in (cfg.get("devices") or [])}
         for k, v in data.items():
+            if k == "zdmc_dischargeFixed":
+                _rt["hand_fix"], _rt["hand_neu"] = time.monotonic(), True
             if k == "zdmc_dischargeFixed" and cfg:
                 try:
                     cfg["dischargeFixed"] = int(float(v))
@@ -1039,6 +1064,7 @@ def feed_kvs(query, body):
             m = RE_DEV_KEY.match(str(k))
             if m:
                 _rt["hand_at"][int(m.group(1))] = time.monotonic()   # klare Aktion von Hand
+                _rt["hand_neu"] = True
             if not m or int(m.group(1)) not in devs:
                 continue
             d = devs[int(m.group(1))]
@@ -1127,7 +1153,7 @@ def _confirm(r, hub, key, sure=False):
     return True, n
 
 
-def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=(), notes=None, busy=(), hand=(), skip=()):
+def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=(), notes=None, busy=(), hand=(), skip=(), voll=True):
     """Reine Entscheidung ohne Ein-/Ausgabe (auch fuer Tests).
     Aendert rt_devices und gibt {id: 0/1} zurueck, was geschrieben werden soll.
     force: Geraete, fuer die dieser Durchlauf wie eine Planzeit zaehlt
@@ -1136,7 +1162,9 @@ def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=(), notes=None,
     als ladend fuehrt (ab 6.6.1) - gelten hier als manuell. hand: Geraete mit
     frischer Eingabe im Dashboard - Abweichung gilt sofort als von Hand.
     skip: Geraete in der Kalibrierung (ab 6.7.0) bzw. im Kaelte-Weckruf
-    (ab 7.4.0) - wie ausgenommen."""
+    (ab 7.4.0) - wie ausgenommen. voll: vollen Akku trotz Sperre freigeben
+    (PV-Durchleitung); False beim Strompreis (ab 8.8.0): reines Laden aus dem
+    Netz, ein voller Akku soll warten wie jeder andere."""
     writes = {}
     edge_all = edge
     wd = cfg.get("watchdog") or {}
@@ -1157,7 +1185,7 @@ def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=(), notes=None,
         # naechsten Wechsel - wie beim Watchdog nur von Hand)
         da = bool(d.get("dischargeAllowed"))
         hub = hubs.get(i) or {}
-        soc_limit = hub.get("socLimit")
+        soc_limit = hub.get("socLimit") if voll else None
         edge = edge_all or i in force
         man = _manual(d) or i in busy
         sus = False                              # Schalter weicht ab, noch unbestaetigt
@@ -1357,7 +1385,6 @@ def evaluate_charge(cfg, status, mode, edge, restart, follow, rc, notes=None, ha
     start, stop, reedge = {}, {}, set()
     charging = bool(mode) and mode[0] == "charge"
     target = mode[1] if charging else 0
-    want = _cpow(mode)
     lock_after = bool(mode) and mode[0] not in DISCHARGE_MODES
     end = {"inputLimit": 0}
     if lock_after:
@@ -1465,7 +1492,7 @@ def evaluate_charge(cfg, status, mode, edge, restart, follow, rc, notes=None, ha
             elif hub.get("online") is not False:
                 if not tried:
                     r["pre"] = {"da": bool(d.get("dischargeAllowed")), "rv": bool(d.get("reverse"))}
-                start[i] = charge_power(d, want)
+                start[i] = charge_power(d, _cpow(mode, i))
         if r["st"] == "run":
             if not man:
                 r["st"] = "stop"                          # beendet (voll/Hand): unten bestaetigen
@@ -1476,7 +1503,7 @@ def evaluate_charge(cfg, status, mode, edge, restart, follow, rc, notes=None, ha
             elif edge or r.get("adj"):
                 # Ladeleistung im laufenden Fenster geaendert (ab 6.5.0): nur
                 # inputLimit nachziehen; "adj" haelt den Wunsch bis zum Erfolg
-                p = charge_power(d, want)
+                p = charge_power(d, _cpow(mode, i))
                 if p and abs(float(d.get("inputLimit") or 0) - p) >= 1:
                     start[i] = p
                     r["adj"] = True
@@ -1663,9 +1690,10 @@ def tick():
     """Ein Durchlauf. Laeuft im Thread einmal pro Minute; zwischen den
     Planzeiten wird nur alle CHECK_S geprueft."""
     day, minute, _ = _now()
+    pj = _preis_job()                                # None: der Zeitplan schaltet wie immer
     with _lock:
-        plan = PLAN
-        active = plan_active(plan)
+        plan = pj["plan"] if pj else PLAN
+        active = pj["art"] != "ruhe" if pj else plan_active(plan)
         if not active:
             _rt["prev_key"] = None
             _rt["devices"] = {}
@@ -1696,17 +1724,21 @@ def tick():
                 except Exception:
                     pass
             return
-        mode = effective_mode(plan, day, minute)    # Sonnenfenster: Datum aus _now()
+        mode = pj["mode"] if pj else effective_mode(plan, day, minute)    # Sonnenfenster: Datum aus _now()
         key = mode_key(mode)
         allowed = mode[0] in DISCHARGE_MODES
         prev = _rt["prev_key"]
         edge = _rt["apply_now"] or (prev is not None and prev != key)
         restart = prev is None and not edge
+        if pj:
+            edge, restart = pj["edge"], False
         retry = any(r["want"] is not None for r in _rt["devices"].values()) or _rt["fixed"]["want"] is not None
         # Laden: jede Minute pruefen (Ziel-SoC, Ende, offener Start)
         charging = any(r["st"] in ("wait", "run", "stop", "ended", "fix") for r in _rt["charge"].values())
         due = time.monotonic() - _rt["last_check"] >= CHECK_S - 5
-        if not (edge or due or retry or charging or prev is None or _rt["calib_back"]):
+        wach = pj and (_rt["hand_neu"] or _pr["raeum"] or _pr["cnt"] or
+                       any(r.get("susp") for r in _rt["devices"].values()))
+        if not (edge or due or retry or charging or prev is None or _rt["calib_back"] or wach):
             return                                   # zwischen den Planzeiten: alle zwei Minuten
     try:
         cfg = _config(CACHE_EDGE_S if edge else CACHE_CONFIG_S)
@@ -1734,24 +1766,37 @@ def tick():
         if bad is not None:
             _note("KVS wieder lesbar nach {:.0f} s - Zeitplan arbeitet weiter".format(time.monotonic() - bad))
         if edge:
-            _note("Wechsel: {} ({:s})".format(mode_text(mode), _fmt(minute)))
+            _note("{}: {} ({:s})".format("Wechsel" if not pj else "Strompreis" if pj["art"] == "preis"
+                                         else "Strompreis, aufraeumen", mode_text(mode), _fmt(minute)))
             _rt["write_error"] = None
         now = time.monotonic()
         hand = set(i for i, t in _rt["hand_at"].items() if now - t < HAND_S)
         _rt["hand_at"] = {i: _rt["hand_at"][i] for i in hand}
         skip = set(_cal["run"]) | set(_cold["run"])  # Kalibrierung, Kaelte-Weckruf: fuer alle Plaene nicht vorhanden
+        ein = None
+        if pj:
+            mode, hand = _preis_vor(pj, cfg, status, plan, mode, edge, skip, hand)
+            ein = pj.get("ein")
+            vor = {i: r["st"] for i, r in _rt["charge"].items()}
+    if ein:                                          # Eingriff kurz vor dem Wechsel: pausieren statt ueberschreiben
+        _preis_pause(cfg, pj["soll"], *ein)
+        return tick()
+    with _lock:
         back, _rt["calib_back"] = _rt["calib_back"], set()
         start, stop, reedge = evaluate_charge(cfg, status, mode, edge, restart,
                                               follow_ids(plan, cfg) - skip, _rt["charge"], notes, hand)
         reedge = set(reedge) | (back - skip)
         busy = set(i for i, r in _rt["charge"].items() if r["st"] in ("run", "stop"))
-        writes = evaluate(plan, cfg, status, allowed, edge, _rt["devices"], reedge, notes, busy, hand, skip)
+        writes = evaluate(plan, cfg, status, allowed, edge, _rt["devices"], reedge, notes, busy, hand, skip,
+                          voll=not pj)
         follow_any = bool(_rt["devices"])            # leer, wenn Watchdog aus oder kein Geraet folgt
         fixed = None
         if follow_any and mode[0] == "fixed" and power_error(plan, cfg):
             # Fix-Leistung passt nicht (mehr) zum Regler: nicht schreiben, melden
             _rt["write_error"] = power_error(plan, cfg)
             _rt["fixed"]["want"] = None
+        elif pj and pj["art"] == "raeum" and (_pr["pause"] or {}).get("art") == "fix":
+            _rt["fixed"] = {"owned": True, "want": None}     # von Hand gesetzte Fix-Leistung bleibt stehen
         elif not _rt["write_error"]:
             fixed = evaluate_fixed(cfg, mode, edge, _rt["fixed"], follow_any)
         if _rt["write_error"]:
@@ -1760,15 +1805,322 @@ def tick():
         if no_wd and not _rt["no_watchdog"]:
             _err("Watchdog im zendash-Script ist aus - der Zeitplan schaltet nicht")
         _rt["no_watchdog"] = no_wd
+        if pj and pj["art"] == "preis":
+            ein = _preis_eingriff(cfg, status, notes, vor, _rt["devices"], _rt["charge"], _rt["fixed"], hand, _pr["cnt"])
+            if not ein:
+                _pr.update({"an": True, "mode": pj["mode"], "sb": pj["sb"], "nach_pause": False})
+        elif pj and _pr["raeum"]:
+            _pr["raeum"].pop("neu", None)
+        _rt["hand_neu"] = False
         _rt["prev_key"] = key
         _rt["apply_now"] = False
         _rt["error"] = None
         _rt["last_run"] = time.time()
         _rt["last_check"] = time.monotonic()
+    if ein:
+        _preis_pause(cfg, pj["soll"], *ein)
+        return tick()                                # gleich aufraeumen
     for i, kind, n in notes:
         _note(note_text(cfg, i, kind, n))
     if writes or fixed is not None or start or stop:
         _write(writes, fixed, cfg, start, stop)
+    if pj:
+        _preis_nach(pj, cfg, skip)
+
+
+# ---------------------------------------------------------------
+# Strompreis steuert (ab 8.8.0)
+# ---------------------------------------------------------------
+# preise.py entscheidet laden, entladen oder warten, geschaltet wird hier, mit
+# demselben Ablauf wie fuer die Fenster: Bestaetigung, Wiederholung, Pausen
+# zwischen den Aufrufen, Kalibrierung und Kaelte-Weckruf gehen vor.
+# Unterschiede zum Zeitplan: Es gilt fuer alle Geraete, die der Watchdog
+# ueberwacht ("ausgenommen" gilt nicht), die Ladeleistung wird aufgeteilt, und
+# ein Eingriff von Hand pausiert den Preis fuer alle Geraete, bis der Preisplan
+# das naechste Mal wechselt oder jemand ihn auf /preise fortsetzt.
+def _preis_path():
+    return os.path.join(_data_dir, PREIS_FILE)
+
+
+def _preis_load():
+    try:
+        with open(_preis_path(), encoding="utf-8") as fh:
+            d = json.load(fh)
+        ids = lambda v: [int(i) for i in (v or [])]
+        p, ra = d.get("pause"), d.get("raeum")
+        if isinstance(p, dict) and p.get("art") in PREIS_ART:
+            _pr["pause"] = {"t": str(p.get("t")), "id": p.get("id") if isinstance(p.get("id"), int) else None,
+                            "art": p["art"], "mode": p.get("mode") if p.get("mode") in MODES else None}
+        _pr["laden"] = ids(d.get("laden"))
+        if isinstance(ra, dict):
+            _pr["raeum"] = {"keep": ids(ra.get("keep")), "neu": True}
+        elif d.get("an") and not _pr["pause"]:
+            _pr["war_an"] = True                     # Preis hat vor dem Neustart geschaltet
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError, AttributeError, TypeError) as e:
+        _err("Strompreis: Zustandsdatei nicht lesbar ({}) - beginnt neu".format(e))
+
+
+def _preis_save():
+    with _lock:
+        d = {"version": 1, "an": _pr["an"], "pause": _pr["pause"], "laden": _pr["laden"],
+             "raeum": {"keep": _pr["raeum"]["keep"]} if _pr["raeum"] else None}
+    try:
+        tmp = _preis_path() + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(d, fh)
+        os.replace(tmp, _preis_path())
+    except OSError as e:
+        _err("Strompreis: Zustand nicht gespeichert ({})".format(e))
+
+
+PREIS_ART = {"da": "Entladen von Hand geaendert", "laden": "von Hand geladen",
+             "ladeende": "Laden von Hand beendet", "fix": "Fix-Leistung von Hand geaendert"}
+
+
+def _preis_plan(keep=()):
+    return {"enabled": True, "outside": "zero", "windows": [], "excluded": list(keep)}
+
+
+def _preis_job():
+    """Was tick() fuer den Strompreis tun soll. None = Zeitplan wie immer,
+    sonst {"art": preis | raeum | ruhe, "plan", "mode", "edge", ...}.
+    ruhe: pausiert bzw. noch keine Entscheidung - auch die Fenster ruhen."""
+    ruhe = {"art": "ruhe", "plan": _preis_plan(), "mode": None, "edge": False}
+    if _preis is None:
+        pr = None
+    else:
+        try:
+            pr = _preis()                            # ausserhalb des Locks: rechnet und fragt jetzt()
+        except Exception as e:
+            _err("Strompreis: keine Entscheidung ({})".format(e))
+            return ruhe
+    _d, minute, now = _now()
+    txt = None
+    try:
+        with _lock:
+            soll_vor, _pr["soll"] = _pr["soll"], pr is not None
+            if pr is None:
+                if _pr["pause"]:
+                    txt = "Strompreis schaltet nicht mehr, Pause aufgehoben"
+                    _pr.update({"pause": None, "an": False, "mode": None})
+                    if not _pr["raeum"]:
+                        _preis_zurueck()
+                elif _pr["an"] or _pr.pop("war_an", False):
+                    txt = "Strompreis schaltet nicht mehr - Laden beenden, Entladen freigeben"
+                    _pr.update({"an": False, "mode": None, "raeum": {"keep": [], "neu": True}})
+                elif soll_vor and not _pr["raeum"]:
+                    _preis_zurueck()                 # an, aber nie zum Zug gekommen
+                if not _pr["raeum"]:
+                    return None
+            _pr.pop("war_an", None)
+            _pr["bis"] = pr.get("bis") if pr else None
+            p = _pr["pause"]
+            if p and pr.get("mode") and not pr.get("rueck"):
+                # Wechsel des Preisplans beendet die Pause. Warten nur wegen fehlender Daten zaehlt nicht.
+                if p["mode"] is None:
+                    p["mode"] = pr["mode"][0]
+                elif p["mode"] != pr["mode"][0]:
+                    txt = "Preisplan wechselt zu {} - Pause beendet, der Preis schaltet wieder alle Geraete".format(
+                        mode_text(pr["mode"]))
+                    _preis_pause_ende()
+            ra = _pr["raeum"]
+            if ra and (pr is None or _pr["pause"]):
+                if ra.get("neu"):
+                    for i in _pr["laden"]:           # nach einem Neustart: was fuer den Preis laedt, beenden
+                        if i not in ra["keep"]:
+                            _rt["charge"].setdefault(i, {"st": "run"})
+                return {"art": "raeum", "plan": _preis_plan(ra["keep"]), "mode": ("zero", 0),
+                        "edge": bool(ra.get("neu"))}
+            if _pr["pause"] or pr.get("mode") is None:
+                return ruhe
+            _pr["raeum"] = None
+            neu = not _pr["an"]                      # eingeschaltet, fortgesetzt oder Proxy-Start
+            soll, mode, sb, cur, jetzt_m = pr["mode"][0], pr["mode"], None, _pr["mode"], [now.date().isoformat(), minute]
+            if neu:
+                if _pr["nach_pause"] and _kind(mode) == "charge":
+                    mode, sb = ("locked", 0), jetzt_m
+            else:
+                if _pr["sb"] is not None:
+                    if _pr["sb"] == jetzt_m:
+                        mode, sb = ("locked", 0), jetzt_m
+                elif _kind(cur) and _kind(mode) and _kind(cur) != _kind(mode):
+                    mode, sb = ("locked", 0), jetzt_m    # eine Minute Standby zwischen Laden und Entladen
+            return {"art": "preis", "plan": _preis_plan(), "mode": mode, "sb": sb, "neu": neu, "soll": soll,
+                    "edge": neu or mode_key(mode) != mode_key(cur)}
+    finally:
+        if txt:
+            _note(txt)
+            _preis_save()
+
+
+def _preis_zurueck():
+    """Zurueck zum Zeitplan: Er schaltet im naechsten Durchlauf wie an einer Planzeit."""
+    _rt["prev_key"] = None
+    _rt["apply_now"] = plan_active(PLAN)
+    _rt["devices"] = {}
+    _rt["fixed"] = {"owned": True, "want": None}
+
+
+def preis_anteile(cfg, w):
+    """Ladeleistung w (alle zusammen) im Verhaeltnis der Hoechstleistungen auf die
+    ueberwachten Geraete verteilen. {} = jedes mit seinem Maximum."""
+    ids = follow_ids(_preis_plan(), cfg)
+    mx = {d["id"]: charge_power(d) or 0 for d in cfg.get("devices") or [] if d.get("id") in ids}
+    s = sum(mx.values())
+    if not w or w >= s:
+        return {}
+    return {i: min(m, max(CHARGE_MIN_W, int(w * m / s))) for i, m in mx.items() if m}
+
+
+def _preis_vor(pj, cfg, status, plan, mode, edge, skip, hand):
+    """Vor der Entscheidung, unter _lock. Gibt (mode, hand) zurueck; pj["ein"]
+    ist ein Eingriff von Hand, den der anstehende Wechsel sonst ueberschriebe."""
+    if pj["art"] != "preis":
+        return mode, hand
+    follow = follow_ids(plan, cfg) - skip
+    if pj["neu"]:
+        # Uebernahme aller Geraete: auch laufendes manuelles Laden gehoert jetzt dem Preis
+        for d in cfg.get("devices") or []:
+            if d.get("id") in follow and _manual(d):
+                _rt["charge"][d["id"]] = {"st": "run"}
+        _rt["hand_at"], _rt["hand_fix"], _pr["cnt"], hand = {}, None, {}, set()
+    elif edge and (hand or _hand_fix()):
+        alt, notes = _pr["mode"], []
+        rc, devs, fx = json.loads(json.dumps([list(_rt["charge"].items()), list(_rt["devices"].items()), _rt["fixed"]]))
+        rc, devs = {i: r for i, r in rc}, {i: r for i, r in devs}
+        vor = {i: r["st"] for i, r in rc.items()}
+        evaluate_charge(cfg, status, alt, False, False, follow, rc, notes, hand)
+        busy = set(i for i, r in rc.items() if r["st"] in ("run", "stop"))
+        evaluate(plan, cfg, status, alt[0] in DISCHARGE_MODES, False, devs, (), notes, busy, hand, skip, voll=False)
+        evaluate_fixed(cfg, alt, False, fx, bool(devs))
+        pj["ein"] = _preis_eingriff(cfg, status, notes, vor, devs, rc, fx, hand, dict(_pr["cnt"]), nur_sicher=True)
+    if mode[0] == "charge":
+        mode = tuple(mode[:3]) + (preis_anteile(cfg, _cpow(mode)),)
+    return mode, hand
+
+
+def _hand_fix():
+    return _rt["hand_fix"] is not None and time.monotonic() - _rt["hand_fix"] < HAND_S
+
+
+def _preis_eingriff(cfg, status, notes, vor, devs, rc, fx, hand, cnt, nur_sicher=False):
+    """Hat jemand von Hand eingegriffen? (id, art) oder None. Nicht dazu zaehlen
+    voller Akku, Spannungssperre, offline (wie beim Zeitplan). Ohne eindeutiges
+    Signal aus dem Dashboard erst nach CONFIRM_N Pruefungen (cnt)."""
+    hubs = {h.get("id"): h for h in ((status or {}).get("hubs") or []) if isinstance(h, dict)}
+    cdev = {d.get("id"): d for d in cfg.get("devices") or []}
+    for i, kind, _n in notes:
+        if kind in ("hand1", "hand0"):
+            return i, "da"
+        if kind in ("byhand", "gone") and vor.get(i) == "run":
+            s, mx = _soc(hubs.get(i)), (cdev.get(i) or {}).get("maxSoc")
+            if kind == "byhand" or s is None or s < min(mx if isinstance(mx, (int, float)) else 100, 100) - 1:
+                return i, "ladeende"                 # sonst: voll, zendash hat das Laden selbst beendet
+    for i, r in devs.items():
+        if r["owned"] or r["reason"] != "manual" or (rc.get(i) or {}).get("st") in ("wait", "run", "stop"):
+            cnt.pop(i, None)
+            continue
+        cnt[i] = cnt.get(i, 0) + 1
+        if i in hand or (cnt[i] >= CONFIRM_N and not nur_sicher):
+            return i, "laden"
+    if fx["owned"]:
+        cnt.pop("fix", None)
+    else:
+        cnt["fix"] = cnt.get("fix", 0) + 1
+        if _hand_fix() or (cnt["fix"] >= CONFIRM_N and not nur_sicher):
+            return None, "fix"
+    return None
+
+
+def _preis_pause_ende():
+    _pr.update({"pause": None, "raeum": None, "an": False, "mode": None, "sb": None, "cnt": {}, "nach_pause": True})
+    _rt["hand_at"], _rt["hand_fix"] = {}, None
+
+
+def _preis_pause(cfg, soll, i, art):
+    """Eingriff von Hand: Preis fuer alle Geraete pausieren, bis der Preisplan etwas
+    anderes will als jetzt (soll) oder jemand ihn auf /preise fortsetzt. Das geaenderte Geraet
+    bleibt, wie es ist, die anderen werden aufgeraeumt (Laden beenden, Entladen frei).
+    Ausnahme Laden beendet: Die Entladesperre danach stammt aus dem Vorzustand, also vom
+    Preis und nicht von Hand. Sie bliebe sonst unbemerkt stehen, deshalb wird freigegeben."""
+    with _lock:
+        _pr.update({"pause": {"t": _now()[2].isoformat(timespec="seconds"), "id": i, "art": art, "mode": soll}, "an": False,
+                    "mode": None, "sb": None, "cnt": {}, "raeum": {"keep": [] if i is None or art == "ladeende" else [i], "neu": True}})
+        if i is not None:
+            _rt["charge"].pop(i, None)
+    lbl = next((d.get("label") for d in cfg.get("devices") or [] if d.get("id") == i), None)
+    _note("{}{} - Preisplan pausiert fuer alle Geraete bis zum naechsten Wechsel, frueher mit \"Preisplan fortsetzen\" auf /preise".format(
+        "{}: ".format(lbl or "dev%d" % i) if i is not None else "", PREIS_ART[art]))
+    _preis_save()
+
+
+def _preis_nach(pj, cfg, skip):
+    """Nach dem Schreiben: merken, wer laedt, und das Aufraeumen abschliessen."""
+    with _lock:
+        alt = [_pr["laden"], bool(_pr["raeum"]), _pr["an"]]
+        _pr["laden"] = sorted(i for i, r in _rt["charge"].items() if r["st"] in ("run", "stop") or "pre" in r)
+        fertig = False
+        if pj["art"] == "raeum" and _pr["raeum"]:
+            offen = any(r["st"] in ("wait", "run", "stop", "ended", "fix") for r in _rt["charge"].values()) or \
+                any(r["want"] is not None for r in _rt["devices"].values()) or _rt["fixed"]["want"] is not None
+            if not (plan_active(PLAN) and not _pr["soll"]):
+                # Ohne Zeitplan danach: auch auf die Zellspannung und auf das Ende einer
+                # Kalibrierung warten, sonst bliebe das Geraet gesperrt
+                offen = offen or any(r["pending"] is True for r in _rt["devices"].values()) or \
+                    bool((follow_ids(_preis_plan(_pr["raeum"]["keep"]), cfg)) & skip)
+            if not offen or _rt["write_error"]:
+                fertig = True
+                _pr["raeum"] = None
+                _preis_zurueck()
+                if _pr["soll"]:
+                    _rt["apply_now"] = False
+        neu = alt != [_pr["laden"], bool(_pr["raeum"]), _pr["an"]] or pj.get("neu")
+    if fertig:
+        _note("Strompreis: aufgeraeumt" + (", Zeitplan uebernimmt" if _rt["apply_now"] else ""))
+    if neu:
+        _preis_save()
+
+
+def preis_weiter():
+    """POST /prices/weiter: Knopf "Preisplan fortsetzen". Gibt (ok, fehler) zurueck."""
+    with _lock:
+        if not _pr["pause"]:
+            return False, "Der Preisplan ist nicht pausiert"
+        _preis_pause_ende()
+    _note("Preisplan fortgesetzt - der Strompreis schaltet wieder alle Geraete")
+    _preis_save()
+    _wake.set()
+    return True, None
+
+
+def preis_stand():
+    """Fuer /prices, /schedule und Diagnose: None (Strompreis schaltet nicht) oder
+    {"an", "mode", "pause": {"t", "id", "label", "art"} | None, "raeum"}."""
+    with _lock:
+        if not _pr["soll"] and not _pr["raeum"]:
+            return None
+        p = dict(_pr["pause"]) if _pr["pause"] else None
+        if p:
+            p["label"] = next((d.get("label") for d in (_rt["cfg"] or {}).get("devices") or []
+                               if d.get("id") == p["id"]), None) if p["id"] is not None else None
+        m = _pr["mode"] if _pr["an"] else None
+        return {"soll": _pr["soll"], "an": _pr["an"], "mode": m[0] if m else None, "pause": p,
+                "raeum": bool(_pr["raeum"]), "bis": _pr["bis"], "error": _rt["error"] or _rt["write_error"],
+                "noWd": _rt["no_watchdog"]}
+
+
+def wecken():
+    """Vom Strompreis nach geaenderten Einstellungen: gleich pruefen statt zur naechsten Minute."""
+    _wake.set()
+
+
+def _gilt(day, minute, d=None):
+    """Betriebsart, die gerade geschaltet wird: Preis oder Fenster; None = keine."""
+    if _pr["soll"] or _pr["raeum"]:
+        return _pr["mode"] if _pr["an"] else None
+    return effective_mode(PLAN, day, minute, d) if plan_active(PLAN) else None
 
 
 def note_text(cfg, i, kind, n):
@@ -2767,7 +3119,7 @@ def cold_tick():
         _cold["err"] = False
         nowm = time.monotonic()
         hand = set(i for i, t in _rt["hand_at"].items() if nowm - t < HAND_S)
-        mode = effective_mode(PLAN, day, minute) if plan_active(PLAN) else None
+        mode = _gilt(day, minute)
         cwkey = mode_key(mode) if mode and mode[0] == "charge" else None
         before = json.dumps([_cold["run"], _cold["days"]], sort_keys=True)
         cold_watch(on, hubs, _cold["seen"], notes)
@@ -2909,16 +3261,21 @@ def _loop(stop):
                 break
 
 
-def start(data_dir, get, say=print, location=None):
+def start(data_dir, get, say=print, location=None, preis=None):
     """Vom Proxy beim Start aufgerufen. get(endpoint, query, timeout) -> bytes,
-    location() -> {"lat", "lon"} (Standort des Shellys, fuer den Sonnenuntergang)."""
-    global _data_dir, _get, _say, _thread, _location
+    location() -> {"lat", "lon"} (Standort des Shellys, fuer den Sonnenuntergang),
+    preis() -> Betriebsart des Strompreises (preise.steuerung, ab 8.8.0)."""
+    global _data_dir, _get, _say, _thread, _location, _preis
+    _preis = preis
     _data_dir, _get, _say, _location = data_dir, get, say, location
     _load()
     _ms_load()
     _cal_load()
     _cold_load()
+    _preis_load()
     _note("Plan " + describe())
+    if _pr["pause"]:
+        _note("Preisplan pausiert seit {} ({})".format(_pr["pause"]["t"], PREIS_ART[_pr["pause"]["art"]]))
     _note("Kalibrierung " + calib_describe() +
           ("".join(" - dev{} lief vor dem Neustart (seit {})".format(
               i, time.strftime("%d.%m. %H:%M", time.localtime(r["since"]))) for i, r in sorted(_cal["run"].items()))))
@@ -2940,10 +3297,11 @@ def state():
     _wsun_refresh()                                  # ausserhalb des Locks (evtl. Netz)
     with _lock:
         plan = json.loads(json.dumps(PLAN))
-        active = plan_active(plan)
-        mode = effective_mode(plan, day, minute, now.date()) if active else None
-        allowed = (mode[0] in DISCHARGE_MODES) if active else None
-        nc = next_change(plan, day, minute, now.date())
+        preis = preis_stand()                        # der Strompreis schaltet, die Fenster ruhen (ab 8.8.0)
+        active = plan_active(plan) if not preis else preis["an"]
+        mode = _gilt(day, minute, now.date())
+        allowed = (mode[0] in DISCHARGE_MODES) if mode else None
+        nc = next_change(plan, day, minute, now.date()) if not preis else None
         cfg = _rt["cfg"] or {}
         wd_on = bool((cfg.get("watchdog") or {}).get("enabled")) if cfg else None
         # Erreichbarkeit nur zur Anzeige: Am Verhalten aendert "offline"
@@ -2955,18 +3313,20 @@ def state():
             i = d.get("id")
             if not isinstance(i, int):
                 continue
-            follows = i not in plan["excluded"]
+            follows = i not in plan["excluded"]      # Zeitplan-Liste, gilt nicht fuer den Strompreis
             r = _rt["devices"].get(i)
             rc = _rt["charge"].get(i)
             if i in _cal["run"]:
                 st = "calib"                         # ab 6.7.0: vor allem anderen
             elif i in _cold["run"]:
                 st = "cold"                          # Kaelte-Weckruf (ab 7.4.0)
-            elif not plan["enabled"]:
+            elif preis and not preis["an"] and d.get("watch"):
+                st = "pricepause"                    # Preisplan pausiert bzw. noch keine Entscheidung
+            elif not preis and not plan["enabled"]:
                 st = "off"
-            elif not plan["windows"]:
+            elif not preis and not plan["windows"]:
                 st = "empty"
-            elif not follows:
+            elif not preis and not follows:
                 st = "excluded"
             elif wd_on is False:
                 st = "nowd"
@@ -3008,6 +3368,7 @@ def state():
             "calib": _calib_state(cfg),
             "coldKick": _cold_state(cfg),
             "sun": _sun_state(now.date()),
+            "price": preis,
         }
 
 
@@ -3294,6 +3655,7 @@ _PAGE = r"""<!DOCTYPE html>
       <span><span class="lbl" id="planLbl" data-t="active"></span></span>
       <button type="button" class="sw-btn" id="planSw" role="switch" aria-checked="false" aria-labelledby="planLbl"></button>
     </div>
+    <div class="banner" id="priceBanner" hidden></div>
     <div class="banner warn" id="errBanner" hidden></div>
     <div class="banner" id="clockBanner" hidden></div>
     <div class="banner" id="fixBanner" hidden></div>
@@ -3625,18 +3987,21 @@ _PAGE = r"""<!DOCTYPE html>
   // Klappbloecke, Wochentage und Rueckfrage (ab 8.1.0)
   var TU = {
     de: { wdLong:['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'],
+      prBis:' bis ca. {t}', prBisM:' bis ca. morgen {t}', prHead:'Der Strompreis steuert', prPause:'Preisplan pausiert, von Hand geändert', prCharge:'Strompreis · lädt', prFree:'Strompreis · Nulleinspeisung', prLocked:'Strompreis · wartet, Entladen gesperrt', prWait:'Strompreis · wird geprüft', prBan:'Der Strompreis steuert die Geräte, alle Fenster ruhen.', prBanP:'Der Preisplan ist pausiert, weil von Hand etwas geändert wurde. Beim nächsten Wechsel des Preisplans geht es von selbst weiter, früher mit dem Knopf dort. Die Fenster ruhen so lange.', prLink:'Zum Strompreis',
       dayToday:'Heute, {d}', dayPlan:'So ist es geplant', wdAria:'Wochentag der Zeitleiste', restOfDay:'übrige Zeit', allDay:'ganzer Tag', help:'Hilfe',
       sumOff:'Aus', sumNoDev:'An, aber kein Gerät gewählt', sumFor:'An für {d}', sumEvery:'{d} alle {n} Tage',
       sumFix1:'1 Fenster mit festen Uhrzeiten, außerhalb {o}', sumFixN:'{n} Fenster mit festen Uhrzeiten, außerhalb {o}', sumSun1:'1 Fenster nach Sonnenzeit, außerhalb {o}',
       askSun:'Auf Sonnenzeit umstellen?', askFix:'Auf feste Uhrzeiten umstellen?', askSunP:'Mit Sonnenzeit gibt es genau ein Fenster.',
       askDel1:'Das bisherige Fenster wird gelöscht.', askDelN:'Die bisherigen {n} Fenster werden gelöscht.', askSave:'Wirksam wird das erst mit „Plan speichern“.', askOk:'Umstellen' },
     en: { wdLong:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],
+      prBis:' until approx. {t}', prBisM:' until approx. {t} tomorrow', prHead:'The price is in control', prPause:'Price plan paused, changed by hand', prCharge:'Price · charging', prFree:'Price · zero feed-in', prLocked:'Price · waiting, discharging blocked', prWait:'Price · being checked', prBan:'The electricity price controls the devices, all windows rest.', prBanP:'The price plan is paused because something was changed by hand. It continues by itself at the next change of the price plan, or earlier with the button there. The windows rest until then.', prLink:'Go to electricity price',
       dayToday:'Today, {d}', dayPlan:'This is planned', wdAria:'Weekday of the timeline', restOfDay:'other times', allDay:'all day', help:'Help',
       sumOff:'Off', sumNoDev:'On, but no device selected', sumFor:'On for {d}', sumEvery:'{d} every {n} days',
       sumFix1:'1 window with fixed times, outside: {o}', sumFixN:'{n} windows with fixed times, outside: {o}', sumSun1:'1 window by sun times, outside: {o}',
       askSun:'Switch to sun times?', askFix:'Switch to fixed times?', askSunP:'With sun times there is exactly one window.',
       askDel1:'The existing window will be deleted.', askDelN:'The {n} existing windows will be deleted.', askSave:'This only takes effect with “Save schedule”.', askOk:'Switch' },
     fr: { wdLong:['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'],
+      prBis:' jusqu’à env. {t}', prBisM:' jusqu’à env. {t} demain', prHead:'Le prix pilote', prPause:'Plan de prix en pause, modifié à la main', prCharge:'Prix · charge', prFree:'Prix · zéro injection', prLocked:'Prix · attente, décharge bloquée', prWait:'Prix · vérification', prBan:'Le prix de l’électricité pilote les appareils, toutes les fenêtres sont suspendues.', prBanP:'Le plan de prix est en pause car quelque chose a été modifié à la main. Il reprend de lui-même au prochain changement du plan de prix, ou plus tôt avec le bouton là-bas. D’ici là, les fenêtres restent suspendues.', prLink:'Vers le prix de l’électricité',
       dayToday:'Aujourd’hui, {d}', dayPlan:'Voici ce qui est prévu', wdAria:'Jour affiché sur la frise', restOfDay:'reste du temps', allDay:'toute la journée', help:'Aide',
       sumOff:'Désactivé', sumNoDev:'Activé, mais aucun appareil choisi', sumFor:'Activé pour {d}', sumEvery:'{d} tous les {n} jours',
       sumFix1:'1 plage à heures fixes, en dehors : {o}', sumFixN:'{n} plages à heures fixes, en dehors : {o}', sumSun1:'1 plage selon l’heure solaire, en dehors : {o}',
@@ -3749,11 +4114,20 @@ _PAGE = r"""<!DOCTYPE html>
     var d = ((S.weekday - 1 + nd) % 7);
     return t('untilDay', { d:L.days[d], t:nt });
   }
+  // Naechster Wechsel des Preisplans, voraussichtlich (er rechnet jede Viertelstunde neu)
+  function prBis(){
+    var b = S && S.price && S.price.bis;
+    return b ? t(b.slice(0, 10) === S.today ? 'prBis' : 'prBisM', { t:b.slice(11, 16) }) : '';
+  }
   function stateLine(dv){
     var w = whenText(), st = dv.state;
     // "von Hand" erkennt der Proxy erst bei seiner Pruefung (alle 2 min) -
     // weicht der Schalter schon ab, gleich so anzeigen
     var cur = S && S.mode === 'fixed' ? { mode:'fixed', power:S.power } : { mode:'zero' };
+    // Der Strompreis schaltet (ab 8.8.0): die Fenster ruhen, auch die Liste "folgt Plan"
+    if (S && S.price && ['free', 'locked', 'charge', 'hand', 'manual', 'unknown', 'pricepause', 'full'].indexOf(st) >= 0)
+      return S.price.pause ? ['st-pause', t('prPause') + prBis()] : st === 'charge' ? ['st-chg', t('prCharge') + prBis()] : st === 'free' ? ['st-ok', t('prFree') + prBis()]
+        : st === 'locked' ? ['st-lock', t('prLocked') + prBis()] : ['st-pause', t('prWait')];
     if (typeof dv.dischargeAllowed === 'boolean' && S && typeof S.allowed === 'boolean') {
       if ((st === 'free' || st === 'locked') && dv.dischargeAllowed !== (st === 'free')) st = (dv.daBy === 'volt' && !dv.dischargeAllowed) ? 'voltlock' : 'hand';
       else if (st === 'hand' && dv.dischargeAllowed === S.allowed) st = S.allowed ? 'free' : 'locked';
@@ -3799,7 +4173,7 @@ _PAGE = r"""<!DOCTYPE html>
     devs.forEach(function(dv){
       var follows = plan.excluded.indexOf(dv.id) < 0;
       var keep = dv.state === 'nowd' || dv.state === 'nowatch' || dv.state === 'offline' || busyState(dv) || dv.state === 'voltlock';
-      var shown = dirty ? { state: busyState(dv) ? dv.state : !plan.enabled ? 'off' : (!plan.windows.length ? 'empty' : (!follows ? 'excluded' : (keep || dv.follows ? dv.state : 'unknown'))) } : dv;
+      var shown = dirty && !S.price ? { state: busyState(dv) ? dv.state : !plan.enabled ? 'off' : (!plan.windows.length ? 'empty' : (!follows ? 'excluded' : (keep || dv.follows ? dv.state : 'unknown'))) } : dv;
       var st = stateLine(shown);
       html += '<div class="dev"><div class="dev-head"><div><div class="dev-name">' + esc(dv.label) + '</div>' +
         '<div class="dev-state ' + st[0] + '">' + esc(st[1]) + '</div></div>' +
@@ -3818,7 +4192,8 @@ _PAGE = r"""<!DOCTYPE html>
     var segs = leer ? [] : segments(plan, day());
     $('dayName').textContent = isT ? t('dayToday', { d:L.wdLong[day() - 1] }) : L.wdLong[day() - 1].charAt(0).toUpperCase() + L.wdLong[day() - 1].slice(1);
     var m = S.mode, sp = S.plan, head;
-    if (isT) head = !sp.enabled ? t('stOff') : !sp.windows.length ? t('stEmpty') : t(m === 'charge' ? 'mCharge' : m === 'fixed' ? 'mFixed' : m === 'zero' ? 'mZero' : 'mLocked') + ' ' + whenText();
+    if (isT && S.price && S.price.soll) head = t(S.price.pause ? 'prPause' : 'prHead');
+    else if (isT) head = !sp.enabled ? t('stOff') : !sp.windows.length ? t('stEmpty') : t(m === 'charge' ? 'mCharge' : m === 'fixed' ? 'mFixed' : m === 'zero' ? 'mZero' : 'mLocked') + ' ' + whenText();
     else head = !plan.enabled ? t('stOff') : leer ? t('stEmpty') : t('dayPlan');
     if ($('sumToday').textContent !== head) $('sumToday').textContent = head;
     var box = $('wd');
@@ -4015,6 +4390,10 @@ _PAGE = r"""<!DOCTYPE html>
     if (S && S.error && plan.enabled) { eb.textContent = t('shelly', { e:S.error }); eb.hidden = false; }
     else if (S && S.watchdog === false) { eb.textContent = t('noWd'); eb.hidden = false; }
     else eb.hidden = true;
+    var pr = $('priceBanner');
+    pr.hidden = !(S && S.price && S.price.soll);
+    if (!pr.hidden) { pr.className = 'banner' + (S.price.pause ? ' warn' : '');
+      pr.innerHTML = esc(t(S.price.pause ? 'prBanP' : 'prBan')) + ' <a href="preise">' + esc(t('prLink')) + '</a>'; }
     var cb = $('clockBanner');
     if (S) {
       var n = new Date(), b = n.getHours() * 60 + n.getMinutes(), p = toMin(S.now);
