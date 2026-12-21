@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-20T08:34:13Z",
+  "generated": "2026-12-21T08:50:47Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -349,18 +349,27 @@
     },
     "zdmc-configurator": {
       "kind": "app",
-      "version": "3.4.5",
+      "version": "3.4.6",
       "file": "shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/2dbbe81ebf1a1c82cdd123fbbb9340d224ebb19b/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/4b4de719d15daa5b8fdee119af6dd71c688f5a57/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
       "changes": [
-        "**Port exklusiv:** Unter Windows konnte sich ein zweiter Helfer ohne Fehler auf Port 8787 setzen (`SO_REUSEADDR`, Standard des Python-Webservers). Dann beantwortete zufällig der eine oder der andere die Anfragen – z. B. ein alter Helfer aus der Installation und einer aus dem Repo. Jetzt belegt der Helfer den Port unter Windows exklusiv (`SO_EXCLUSIVEADDRUSE`); Linux und Mac verhielten sich schon richtig.",
-        "**Klare Meldung:** Läuft dort schon ein Helfer, meldet der neue „Auf Port 8787 laeuft schon ein Helfer (Version …)“, öffnet dessen Seite im Browser und beendet sich. Die EXE lässt das Fenster dafür 15 s offen. Ist der Port von einem anderen Programm belegt, nennt die Meldung `ZENDURE_HELPER_PORT`.",
-        "Gilt auch gegenüber älteren Helfern: Ein neuer startet nicht neben einem alten, ein alter nicht neben einem neuen."
+        "**Neue Vorlage „Shelly Pro 3EM (einphasig)“** bei der Netzquelle http_json: setzt `/rpc/EM1.GetStatus?id=0` und das Feld `act_power`. Im Profil `monophase` misst jede Zange einzeln (`em1:0` bis `em1:2`), die Summe `em:0` für „lokal“ und „remote“ fehlt dort (#197).",
+        "Hinweis zur Vorlage (DE/EN/FR): richtige Zange über `id=0`, `1` oder `2`, echte IP statt `127.0.0.1` (Controller und zendash nutzen dieselbe URL), Vorzeichen prüfen.",
+        "Der Hilfetext der Auswahl „JSON-über-HTTP-Schnittstelle“ nennt den Shelly Pro 3EM (einphasig, Profil „monophase“) ebenfalls."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "3.4.5",
+          "changes": [
+            "**Port exklusiv:** Unter Windows konnte sich ein zweiter Helfer ohne Fehler auf Port 8787 setzen (`SO_REUSEADDR`, Standard des Python-Webservers). Dann beantwortete zufällig der eine oder der andere die Anfragen – z. B. ein alter Helfer aus der Installation und einer aus dem Repo. Jetzt belegt der Helfer den Port unter Windows exklusiv (`SO_EXCLUSIVEADDRUSE`); Linux und Mac verhielten sich schon richtig.",
+            "**Klare Meldung:** Läuft dort schon ein Helfer, meldet der neue „Auf Port 8787 laeuft schon ein Helfer (Version …)“, öffnet dessen Seite im Browser und beendet sich. Die EXE lässt das Fenster dafür 15 s offen. Ist der Port von einem anderen Programm belegt, nennt die Meldung `ZENDURE_HELPER_PORT`.",
+            "Gilt auch gegenüber älteren Helfern: Ein neuer startet nicht neben einem alten, ein alter nicht neben einem neuen."
+          ],
+          "notice": null
+        },
         {
           "version": "3.4.4",
           "changes": [
@@ -440,26 +449,18 @@
             "Die übrigen Texte stehen jetzt beim jeweiligen Bedienelement. Der Hinweis zum Umstieg von den alten Einzelscripten (zenDash-API 2.x, Watchdog 1.x) entfällt auf der Ergebnisseite, die Doku beschreibt den Umstieg weiter."
           ],
           "notice": null
-        },
-        {
-          "version": "3.1.1",
-          "changes": [
-            "**Neue Controller-Standardwerte:** Neue Konfigurationen bekommen jetzt die Standardwerte von Controller 5.4.0 (`dischargeStartupPower`/`reverseStartupPower` 40 W, `dischargeStopPower`/`reverseStopPower` 30 W, `rebalance.socMargin` 6, `idleSkip.cyclesUnchanged` 3). Bisher setzte der Configurator noch die alten Werte ein. Beim Update bleiben die eigenen Werte erhalten.",
-            "**Dashboard-Shelly:** Standard für `api.dischargeStartupPower` 40 statt 35, passend zum Controller."
-          ],
-          "notice": null
         }
       ]
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "8.7.3",
+      "version": "8.7.4",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/4723af8a26ea7a717f9d10ff8d577642656f4974/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/4b4de719d15daa5b8fdee119af6dd71c688f5a57/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten; im Preismodus gibt es nur diese drei). Die Strompreis-Seite zeigt das mit Grund. Ins Log und in `zendure_preise_probelauf.json` (14 Tage) kommt nur ein Wechsel der Handlung, nicht schon ein anderer Grund. Die Entscheidung gilt für die ganze Viertelstunde.",
-        "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
-        "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Das Laden von heute darf bis in den nächsten Tag laufen („bis morgen 00:45“), höchstens bis zum Laden von morgen. Beginnt das Laden morgen um 00:00, rückt der Block in den heutigen Abend vor, solange die Viertelstunde davor billiger ist als seine letzte (gleiche Menge). Die Ladung gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
+        "**Endpreis vorausgewählt:** Der Umschalter „Börse | Endpreis“ steht beim ersten Aufruf auf Endpreis. Danach gilt die letzte Auswahl, je Browser gemerkt.",
+        "**Ohne Aufschlag** zeigt die Seite wie bisher den Börsenpreis. Die gemerkte Auswahl bleibt erhalten.",
+        "Home-Assistant-App 8.7.4.0."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -468,6 +469,15 @@
       },
       "history": [
         {
+          "version": "8.7.3",
+          "changes": [
+            "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten; im Preismodus gibt es nur diese drei). Die Strompreis-Seite zeigt das mit Grund. Ins Log und in `zendure_preise_probelauf.json` (14 Tage) kommt nur ein Wechsel der Handlung, nicht schon ein anderer Grund. Die Entscheidung gilt für die ganze Viertelstunde.",
+            "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
+            "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Das Laden von heute darf bis in den nächsten Tag laufen („bis morgen 00:45“), höchstens bis zum Laden von morgen. Beginnt das Laden morgen um 00:00, rückt der Block in den heutigen Abend vor, solange die Viertelstunde davor billiger ist als seine letzte (gleiche Menge). Die Ladung gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
+          ],
+          "notice": null
+        },
+        {
           "version": "8.7.2",
           "changes": [
             "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel. Die Entscheidung gilt für die ganze Viertelstunde, kleine Schwankungen des Ladestands lassen sie nicht mehr hin- und herspringen.",
@@ -545,15 +555,6 @@
             "**Tag-/Nachtsicht mit drei Stufen:** Der Knopf im Menü „Ansicht“ wechselt zwischen Automatik, Hell und Dunkel. Darunter steht, was gerade gilt, z. B. „Automatik wie das Gerät (jetzt dunkel)“.",
             "**Zurück zur Automatik** ging bisher nur über „Ansicht zurücksetzen“. Automatik bleibt der Standard, eine schon getroffene Wahl bleibt erhalten.",
             "**Zeitplan, Strompreis und Diagnose** wechseln bei Automatik jetzt auch mit, während die Seite offen ist. Bisher galt der Stand beim Öffnen."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.2.0",
-          "changes": [
-            "**Neue Seite `/preise`** (neue Datei `preise.py`, optional wie `zeitplan.py`): Preis jetzt als Börsen- und Endpreis, Balken je Viertelstunde für heute und morgen (günstig, mittel, teuer, negativ), Min, Max, Mittel und Anzahl negativer Viertelstunden. Ein Tipp auf einen Balken zeigt Uhrzeit und Preise. DE/EN/FR, hell und dunkel.",
-            "**Ab Werk aus:** Solange es aus ist, geht keine Anfrage ins Internet.",
-            "**Quelle:** Day-Ahead-Preise von Energy-Charts (Fraunhofer ISE), ohne Anmeldung, Daten Bundesnetzagentur | SMARD.de unter CC BY 4.0. Wählbar sind die Gebotszonen mit dieser Lizenz: DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2, SE4."
           ],
           "notice": null
         }
@@ -561,18 +562,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "8.7.3",
+      "version": "8.7.4",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/4723af8a26ea7a717f9d10ff8d577642656f4974/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/4b4de719d15daa5b8fdee119af6dd71c688f5a57/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten; im Preismodus gibt es nur diese drei). Die Strompreis-Seite zeigt das mit Grund. Ins Log und in `zendure_preise_probelauf.json` (14 Tage) kommt nur ein Wechsel der Handlung, nicht schon ein anderer Grund. Die Entscheidung gilt für die ganze Viertelstunde.",
-        "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
-        "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Das Laden von heute darf bis in den nächsten Tag laufen („bis morgen 00:45“), höchstens bis zum Laden von morgen. Beginnt das Laden morgen um 00:00, rückt der Block in den heutigen Abend vor, solange die Viertelstunde davor billiger ist als seine letzte (gleiche Menge). Die Ladung gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
+        "**Endpreis vorausgewählt:** Der Umschalter „Börse | Endpreis“ steht beim ersten Aufruf auf Endpreis. Danach gilt die letzte Auswahl, je Browser gemerkt.",
+        "**Ohne Aufschlag** zeigt die Seite wie bisher den Börsenpreis. Die gemerkte Auswahl bleibt erhalten.",
+        "Home-Assistant-App 8.7.4.0."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "8.7.3",
+          "changes": [
+            "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten; im Preismodus gibt es nur diese drei). Die Strompreis-Seite zeigt das mit Grund. Ins Log und in `zendure_preise_probelauf.json` (14 Tage) kommt nur ein Wechsel der Handlung, nicht schon ein anderer Grund. Die Entscheidung gilt für die ganze Viertelstunde.",
+            "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
+            "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Das Laden von heute darf bis in den nächsten Tag laufen („bis morgen 00:45“), höchstens bis zum Laden von morgen. Beginnt das Laden morgen um 00:00, rückt der Block in den heutigen Abend vor, solange die Viertelstunde davor billiger ist als seine letzte (gleiche Menge). Die Ladung gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
+          ],
+          "notice": null
+        },
         {
           "version": "8.7.2",
           "changes": [
@@ -651,15 +661,6 @@
             "**Tag-/Nachtsicht mit drei Stufen:** Der Knopf im Menü „Ansicht“ wechselt zwischen Automatik, Hell und Dunkel. Darunter steht, was gerade gilt, z. B. „Automatik wie das Gerät (jetzt dunkel)“.",
             "**Zurück zur Automatik** ging bisher nur über „Ansicht zurücksetzen“. Automatik bleibt der Standard, eine schon getroffene Wahl bleibt erhalten.",
             "**Zeitplan, Strompreis und Diagnose** wechseln bei Automatik jetzt auch mit, während die Seite offen ist. Bisher galt der Stand beim Öffnen."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.2.0",
-          "changes": [
-            "**Neue Seite `/preise`** (neue Datei `preise.py`, optional wie `zeitplan.py`): Preis jetzt als Börsen- und Endpreis, Balken je Viertelstunde für heute und morgen (günstig, mittel, teuer, negativ), Min, Max, Mittel und Anzahl negativer Viertelstunden. Ein Tipp auf einen Balken zeigt Uhrzeit und Preise. DE/EN/FR, hell und dunkel.",
-            "**Ab Werk aus:** Solange es aus ist, geht keine Anfrage ins Internet.",
-            "**Quelle:** Day-Ahead-Preise von Energy-Charts (Fraunhofer ISE), ohne Anmeldung, Daten Bundesnetzagentur | SMARD.de unter CC BY 4.0. Wählbar sind die Gebotszonen mit dieser Lizenz: DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2, SE4."
           ],
           "notice": null
         }
