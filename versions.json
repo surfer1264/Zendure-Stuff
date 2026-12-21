@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-21T08:50:47Z",
+  "generated": "2026-12-21T17:27:12Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -454,13 +454,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "8.7.4",
+      "version": "8.8.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/4b4de719d15daa5b8fdee119af6dd71c688f5a57/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/b186fa57413b5d5d18ee8083a61730b29c28c95a/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Endpreis vorausgewählt:** Der Umschalter „Börse | Endpreis“ steht beim ersten Aufruf auf Endpreis. Danach gilt die letzte Auswahl, je Browser gemerkt.",
-        "**Ohne Aufschlag** zeigt die Seite wie bisher den Börsenpreis. Die gemerkte Auswahl bleibt erhalten.",
-        "Home-Assistant-App 8.7.4.0."
+        "**„Schalten“ wirkt jetzt:** Der Proxy lädt aus dem Netz, gibt das Entladen frei (Nulleinspeisung) oder sperrt es (warten). Es gilt für alle Geräte, die der Watchdog überwacht, nacheinander und mit einer Minute Standby zwischen Laden und Entladen. Die Zeitplan-Fenster ruhen, die Liste „folgt Plan“ gilt hier nicht.",
+        "**Ladeleistung aufgeteilt:** Der eingestellte Wert gilt für alle Geräte zusammen und wird im Verhältnis ihrer Höchstleistung verteilt. Leer = jedes mit seinem Maximum.",
+        "**Eingriff von Hand pausiert den Preis für alle Geräte**, im Dashboard wie in Home Assistant. Das geänderte Gerät bleibt, wie es ist, bei den anderen endet das Laden und das Entladen ist frei. Beim nächsten Wechsel des Preisplans geht es von selbst weiter, früher mit dem Knopf „Preisplan fortsetzen“ auf der Strompreis-Seite. Die Pause steht auch auf der Zeitplan-Seite und in jeder Gerätekarte und übersteht einen Neustart."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -469,6 +469,15 @@
       },
       "history": [
         {
+          "version": "8.7.4",
+          "changes": [
+            "**Endpreis vorausgewählt:** Der Umschalter „Börse | Endpreis“ steht beim ersten Aufruf auf Endpreis. Danach gilt die letzte Auswahl, je Browser gemerkt.",
+            "**Ohne Aufschlag** zeigt die Seite wie bisher den Börsenpreis. Die gemerkte Auswahl bleibt erhalten.",
+            "Home-Assistant-App 8.7.4.0."
+          ],
+          "notice": null
+        },
+        {
           "version": "8.7.3",
           "changes": [
             "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten; im Preismodus gibt es nur diese drei). Die Strompreis-Seite zeigt das mit Grund. Ins Log und in `zendure_preise_probelauf.json` (14 Tage) kommt nur ein Wechsel der Handlung, nicht schon ein anderer Grund. Die Entscheidung gilt für die ganze Viertelstunde.",
@@ -546,15 +555,6 @@
             "**Ausweichquelle SMARD:** Klappt der Abruf bei Energy-Charts nicht, holt der Proxy die Preise sofort bei SMARD (Bundesnetzagentur). Das gilt für Deutschland/Luxemburg und Österreich, einzustellen ist nichts.",
             "**Gleiche Werte:** Energy-Charts zeigt dieselben Daten an. Im Vergleich über zwei Tage stimmten alle 192 Viertelstunden exakt überein.",
             "**Energy-Charts bleibt die erste Quelle.** SMARD wird nur bei einem Fehler gefragt, mit denselben Abständen."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.3.0",
-          "changes": [
-            "**Tag-/Nachtsicht mit drei Stufen:** Der Knopf im Menü „Ansicht“ wechselt zwischen Automatik, Hell und Dunkel. Darunter steht, was gerade gilt, z. B. „Automatik wie das Gerät (jetzt dunkel)“.",
-            "**Zurück zur Automatik** ging bisher nur über „Ansicht zurücksetzen“. Automatik bleibt der Standard, eine schon getroffene Wahl bleibt erhalten.",
-            "**Zeitplan, Strompreis und Diagnose** wechseln bei Automatik jetzt auch mit, während die Seite offen ist. Bisher galt der Stand beim Öffnen."
           ],
           "notice": null
         }
@@ -562,18 +562,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "8.7.4",
+      "version": "8.8.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/4b4de719d15daa5b8fdee119af6dd71c688f5a57/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/b186fa57413b5d5d18ee8083a61730b29c28c95a/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Endpreis vorausgewählt:** Der Umschalter „Börse | Endpreis“ steht beim ersten Aufruf auf Endpreis. Danach gilt die letzte Auswahl, je Browser gemerkt.",
-        "**Ohne Aufschlag** zeigt die Seite wie bisher den Börsenpreis. Die gemerkte Auswahl bleibt erhalten.",
-        "Home-Assistant-App 8.7.4.0."
+        "**„Schalten“ wirkt jetzt:** Der Proxy lädt aus dem Netz, gibt das Entladen frei (Nulleinspeisung) oder sperrt es (warten). Es gilt für alle Geräte, die der Watchdog überwacht, nacheinander und mit einer Minute Standby zwischen Laden und Entladen. Die Zeitplan-Fenster ruhen, die Liste „folgt Plan“ gilt hier nicht.",
+        "**Ladeleistung aufgeteilt:** Der eingestellte Wert gilt für alle Geräte zusammen und wird im Verhältnis ihrer Höchstleistung verteilt. Leer = jedes mit seinem Maximum.",
+        "**Eingriff von Hand pausiert den Preis für alle Geräte**, im Dashboard wie in Home Assistant. Das geänderte Gerät bleibt, wie es ist, bei den anderen endet das Laden und das Entladen ist frei. Beim nächsten Wechsel des Preisplans geht es von selbst weiter, früher mit dem Knopf „Preisplan fortsetzen“ auf der Strompreis-Seite. Die Pause steht auch auf der Zeitplan-Seite und in jeder Gerätekarte und übersteht einen Neustart."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "8.7.4",
+          "changes": [
+            "**Endpreis vorausgewählt:** Der Umschalter „Börse | Endpreis“ steht beim ersten Aufruf auf Endpreis. Danach gilt die letzte Auswahl, je Browser gemerkt.",
+            "**Ohne Aufschlag** zeigt die Seite wie bisher den Börsenpreis. Die gemerkte Auswahl bleibt erhalten.",
+            "Home-Assistant-App 8.7.4.0."
+          ],
+          "notice": null
+        },
         {
           "version": "8.7.3",
           "changes": [
@@ -652,15 +661,6 @@
             "**Ausweichquelle SMARD:** Klappt der Abruf bei Energy-Charts nicht, holt der Proxy die Preise sofort bei SMARD (Bundesnetzagentur). Das gilt für Deutschland/Luxemburg und Österreich, einzustellen ist nichts.",
             "**Gleiche Werte:** Energy-Charts zeigt dieselben Daten an. Im Vergleich über zwei Tage stimmten alle 192 Viertelstunden exakt überein.",
             "**Energy-Charts bleibt die erste Quelle.** SMARD wird nur bei einem Fehler gefragt, mit denselben Abständen."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.3.0",
-          "changes": [
-            "**Tag-/Nachtsicht mit drei Stufen:** Der Knopf im Menü „Ansicht“ wechselt zwischen Automatik, Hell und Dunkel. Darunter steht, was gerade gilt, z. B. „Automatik wie das Gerät (jetzt dunkel)“.",
-            "**Zurück zur Automatik** ging bisher nur über „Ansicht zurücksetzen“. Automatik bleibt der Standard, eine schon getroffene Wahl bleibt erhalten.",
-            "**Zeitplan, Strompreis und Diagnose** wechseln bei Automatik jetzt auch mit, während die Seite offen ist. Bisher galt der Stand beim Öffnen."
           ],
           "notice": null
         }
