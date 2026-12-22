@@ -116,7 +116,7 @@ t1, t2 = p.probe_text(zt_e), p.probe_text(dict(zt_e, scharf="an"))
 t3 = p.probe_text(dict(zt_e, zp={"active": True, "window": False, "mode": "locked", "text": "gesperrt"}, abw=False))
 check("1q Probelauf: Logtext sagt, dass der Zeitplan schaltet (ab 8.8.0)", "Fenster Laden laeuft und schaltet" in t1
       and "Preis haette anders" in t1 and "es gilt: gesperrt" in t3 and "ruht" not in t1 + t3, (t1, t3))
-check("1r mit Schalten: Fenster ruhen", "Fenster ruhen" in t2, t2)
+check("1r mit Schalten (ab 8.10.1): kein Zeitplan im Text", "Zeitplan" not in t2 and "Fenster" not in t2 and "Schalten an" in t2, t2)
 check("1p Eintrag von 8.6.0 ohne Zahlen bleibt lesbar", "aufgehoben" in p.probe_text(alt_e), p.probe_text(alt_e))
 setze(netz_laden=True, sparen=True, lade_max_ct=22, entlade_min_ct=40)
 r = bei(1)
@@ -248,7 +248,9 @@ zu["m"] = 12 * 60
 j = z.jetzt()
 check("6b ausserhalb: gesperrt", j["active"] and not j["window"] and j["mode"] == "locked" and j["text"] == "gesperrt", j)
 z.PLAN = dict(plan, enabled=False)
-check("6c Plan aus", z.jetzt() == {"active": False, "window": False, "mode": None, "text": None, "special": None})
+j6 = z.jetzt()
+check("6c Plan aus", {k: v for k, v in j6.items() if k != "aufgang"} == {"active": False, "window": False, "mode": None, "text": None, "special": None}
+      and isinstance(j6.get("aufgang"), int), j6)
 z.PLAN = plan
 z._cal["run"][0] = {"x": 1}
 check("6d Kalibrierung laeuft", z.jetzt()["special"] == "calib")
@@ -311,11 +313,13 @@ check("9a SoC 51 % bei Reserve 45 %: nur 3 Viertelstunden (statt 11 bei halb vol
       and r["soc"] == 51, r)
 soc(45)
 r = bei(18)
-check("9b SoC auf der Reserve: warten, Grund leer", r["act"] == "h" and r["why"] == "leer" and r["x"] == {"s": 45, "r": 45}, r)
-check("9b2 Logtext leer", "bis zur Reserve leer (Ladestand 45 %, Reserve 45 %)" in p.probe_text(r), p.probe_text(r))
+# ab 8.10.1: an der Reserve nicht extra sperren, Nulleinspeisung bleibt (das Geraet stoppt ohnehin)
+check("9b SoC auf der Reserve: Nulleinspeisung bleibt, Grund leer", r["act"] == "d" and r["why"] == "leer" and r["x"] == {"s": 45, "r": 45}, r)
+check("9b2 Logtext leer", "an der Reserve (Ladestand 45 %, Reserve 45 %)" in p.probe_text(r)
+      and "gesperrt wird nicht" in p.probe_text(r), p.probe_text(r))
 setze(netz_laden=False, sparen=True, entlade_min_ct=40)
 r = bei(18)
-check("9b3 feste Entladegrenze, Akku leer: warten, leer", r["act"] == "h" and r["why"] == "leer", r)
+check("9b3 feste Entladegrenze, Akku leer: Nulleinspeisung, leer", r["act"] == "d" and r["why"] == "leer", r)
 setze(netz_laden=True, sparen=True)
 soc(90)
 uhr["h"], uhr["m"] = 9, 0
@@ -381,8 +385,11 @@ check("9q2 heute lohnt Laden nicht: gerechnet bis zum billigeren Laden morgen 12
 json.dumps(pls)
 setze(netz_laden=False, sparen=True)
 R = p._jetzt(p._now(), p.CFG["plan"], 12, 19)[0]
-check("9q3 ganz ohne Laden: Schnitt um Mitternacht, morgen halb voll", R["today"]["cut"] and not R["tomorrow"]["carry"]
-      and [x[2:] for x in R["segs"]] == [[11, "real"], [11, "half"]] and _seg_bis(R) == ("24:00", False), R["segs"])
+# ab 8.10.1: die Ladung von jetzt reicht bis Sonnenaufgang morgen (ohne Standort 08:00), erst dann halb voll
+check("9q3 ganz ohne Laden: bis Sonnenaufgang morgen die Ladung von jetzt, dann halb voll", R["today"]["cut"] and R["tomorrow"]["carry"]
+      and [x[2:] for x in R["segs"]] == [[11, "real"], [11, "half"]] and R["segs"][0][1] == 96 + 32
+      and _seg_bis(R) == ("08:00", True) and R["today"]["aufgang"] == "08:00" and R["tomorrow"]["aufgang"] == "08:00",
+      (R["segs"], _seg_bis(R), R["today"].get("aufgang")))
 setze(netz_laden=True, sparen=True)
 # heute 22-24 Uhr negativ, morgen den ganzen Tag 30 ct: heute laden, Ladung reicht bis morgen
 p._cache["days"][heute.isoformat()] = [(a0 + i * 900, -200 if i >= 88 else boerse(i)) for i in range(96)]
@@ -591,6 +598,39 @@ check("14c Export: Einstellungen dabei, keine Geraetedaten", "plan" in j and "au
 p._probe["log"] = []
 check("14d Export: leeres Log ist gueltiges JSON", _j.loads(p.probe_export()[1].decode("utf-8"))["log"] == [])
 p._probe["log"] = alt
+
+# 14) 8.10.1: nachts kein "halb voll", mit Schalten kein Zeitplan-Vergleich, leer ohne Sperre ---------
+# Diagnose 22.12. 22:20: Akku an der Reserve, bis morgen 24:00 kein Laden -> morgen 00:00-00:30 "entladen"
+H22 = [44.0] * 88 + [36.0] * 8
+M23 = [40.5] * 2 + [36.0] * 30 + [39.8] * 8 + [35.0] * 30 + [40.9] * 10 + [30.0] * 14 + [23.1] * 2
+p22 = dict(p.PLAN_DEFAULT, aktiv=True, netz_laden=True, sparen=True, ziel_soc=90, kap_kwh=2, wirkungsgrad=81,
+           verschleiss_ct=2, entlade_w=400)
+R = p.plan_now(H22, M23, 89, p22, 0, 0, dn, [44, 44])
+c22 = "".join(x or "." for x in R["cls"])
+check("14a Akku an der Reserve, kein Laden: nachts morgen kein Entladen", "d" not in c22[96:96 + 32], c22[96:128])
+check("14b ab Sonnenaufgang (08:00) halb voll: teuerste Viertelstunden des Tages",
+      all(M23[i - 96] >= 39.8 for i, c in enumerate(c22) if c == "d" and i >= 96) and "d" in c22[128:], c22[96:])
+R = p.plan_now(H22, M23, 89, p22, 0, 0, dn, [44, 44], aufgang=7 * 60 + 50)
+check("14c Sonnenaufgang 07:50: halb voll ab Viertelstunde 07:45", R["segs"][1][0] == 96 + 31 and R["today"]["aufgang"] == "07:45", (R["segs"], R["today"]["aufgang"]))
+check("14d _aufgang_idx mit Zeitstempeln (Zeitumstellung beachtet)",
+      p._aufgang_idx(480, 96, [int(p._day_start(heute + datetime.timedelta(days=1)).timestamp()) + i * 900 for i in range(96)]) == 32
+      and p._aufgang_idx(None, 96) == 32 and p._aufgang_idx(23 * 60 + 59, 96) == 95 and p._aufgang_idx(0, 96) == 0)
+# mit Schalten: kein Zeitplan-Vergleich, Abweichung aus, Log-Schluessel ohne Fenster
+rr = {"act": "h", "why": "hold", "x": {"n": 1, "p": 44.0, "bis": "24:00"}, "e": 42.0, "b": 20.0, "soc": 44, "wirkt": "preis", "schalten": True, "scharf": "an",
+      "zp": {"active": True, "window": True, "mode": "zero", "text": "Nulleinspeisung", "special": None}, "t": "2026-12-22T19:41:00+01:00",
+      "slot": "2026-12-22T19:30+01:00"}
+p._vorrang(rr)
+check("14e mit Schalten: keine Abweichung zum Zeitplan", rr["abw"] is False, rr)
+check("14f mit Schalten: Logtext ohne Zeitplan", "Zeitplan" not in p.probe_text(rr), p.probe_text(rr))
+k1 = p._probe_key(rr)
+k2 = p._probe_key(dict(rr, zp=dict(rr["zp"], window=False, mode="locked")))
+check("14g mit Schalten: Fensterwechsel des Zeitplans gibt keinen Log-Eintrag", k1 == k2)
+k3 = p._probe_key(dict(rr, scharf=None))
+k4 = p._probe_key(dict(rr, scharf=None, zp=dict(rr["zp"], window=False, mode="locked")))
+check("14h ohne Schalten (Probelauf): Fensterwechsel zaehlt weiter", k3 != k4)
+rs = dict(rr, zp={"special": "calib", "active": True, "window": True, "mode": "zero"})
+p._vorrang(rs)
+check("14i Kalibrierung wird mit Schalten weiter genannt", rs["wirkt"] == "special" and "Kalibrierung" in p.probe_text(rs), p.probe_text(rs))
 
 print("preise_probe: {} Fehler".format(fails))
 sys.exit(1 if fails else 0)

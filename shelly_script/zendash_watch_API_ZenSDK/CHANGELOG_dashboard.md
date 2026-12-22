@@ -8,6 +8,18 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.10.1
+
+**Ziel:** Drei Punkte aus der Strompreis-Diagnose eines Testers (22.12., „Schalten“ an).
+
+- **Nachts kein „halb voll“ mehr:** Wird bis morgen 24:00 nicht geladen, galt der Akku ab 00:00 als halb voll (Solarstrom unbekannt). Die Vorschau plante deshalb z. B. „Entladen 00:00–00:30“, obwohl der Akku an der Reserve stand und nachts keine Sonne nachlädt. Jetzt zählt bis zum Sonnenaufgang morgen die Ladung von jetzt, erst danach „halb voll“. Den Sonnenaufgang liefert der Zeitplan aus dem Standort des Shellys, ohne Standort gilt 08:00. „Entscheidung erklären“ nennt die Uhrzeit.
+- **Mit „Schalten“ kein Zeitplan im Text:** Mit „Nach Preis steuern“ und „Schalten“ ruht der Zeitplan ganz, es entscheidet nur der Preis. Seite, Diagnose und Log erwähnen den Zeitplan dann nicht mehr. Bisher stand dort z. B. „Zeitplan-Fenster ‚Nulleinspeisung‘ ruht … Das Fenster hätte anders entschieden“, was so klang, als liefe der Zeitplan mit. Ein Wechsel der Zeitplan-Fenster erzeugt mit „Schalten“ auch keinen Log-Eintrag mehr. Kalibrierung und Kälte-Weckruf werden weiter genannt. Im Probelauf ohne „Schalten“ bleibt der Vergleich.
+- **Akku an der Reserve: nicht extra sperren.** Bisher hieß „leer bis zur Reserve“ warten, mit „Schalten“ also Entladen gesperrt. Das Gerät stoppt an der Reserve aber ohnehin. Jetzt bleibt es bei Nulleinspeisung: kein Schaltvorgang ohne Nutzen, kein Log-Eintrag, wenn vorher entladen wurde. Text: „Der Akku ist an der Reserve …, es gibt nichts zu entladen. Es bleibt bei Nulleinspeisung, gesperrt wird nicht.“
+- Tests: 9 neue Prüfungen in `test_preise_probe.py`, darunter die Nacht vom 22.12.
+- Home-Assistant-App 8.10.1.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 8.10.0
 
 **Ziel:** Den Bericht der Log-Auswertung ohne Log-Grabber und ohne Handarbeit bekommen: ein Schalter im Proxy.

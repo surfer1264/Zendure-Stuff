@@ -148,7 +148,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "8.10.0"
+VERSION = "8.10.1"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -3372,10 +3372,26 @@ def state():
         }
 
 
+def _aufgang_morgen(d):
+    """Sonnenaufgang morgen als Minute des Tages (ab 8.10.1, fuer die Strompreis-
+    Rechnung: nachts laedt keine Sonne nach). Ohne Standort bzw. bei Polartag/
+    -nacht COLD_SUNRISE_FALLBACK_MIN. Der Proxy haelt den Standort einen Tag."""
+    lat = lon = None
+    if _location is not None:
+        try:
+            loc = _location() or {}
+            lat, lon = _num(loc.get("lat")), _num(loc.get("lon"))
+        except Exception:
+            lat = lon = None
+    m = sun_minute(d + datetime.timedelta(days=1), lat, lon, True) if lat is not None and lon is not None else None
+    return m if m is not None else COLD_SUNRISE_FALLBACK_MIN
+
+
 def jetzt():
     """Kurzer Stand fuer den Strompreis-Probelauf (ab 8.6.0), nur lesen:
     active (Plan an und mit Fenstern), window (ein Fenster laeuft gerade),
-    mode/text (was der Plan jetzt schaltet), special (calib/cold laeuft)."""
+    mode/text (was der Plan jetzt schaltet), special (calib/cold laeuft),
+    aufgang (ab 8.10.1: Sonnenaufgang morgen, Minute des Tages)."""
     day, minute, now = _now()
     with _lock:
         active = plan_active(PLAN)
@@ -3384,7 +3400,7 @@ def jetzt():
         mode = effective_mode(PLAN, day, minute, d) if active else None
         special = "calib" if _cal["run"] else ("cold" if _cold["run"] else None)
     return {"active": active, "window": w is not None, "mode": mode[0] if mode else None,
-            "text": mode_text(mode) if mode else None, "special": special}
+            "text": mode_text(mode) if mode else None, "special": special, "aufgang": _aufgang_morgen(d)}
 
 
 def _fixed_state(cfg, plan, active, mode):

@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 8.10.1.0
+
+- Strompreis: nachts kein angenommenes „halb voll“, mit „Schalten“ kein Zeitplan im Text, an der Reserve nicht extra sperren (siehe Changelog Dashboard und Proxy 8.10.1)
+
 ## 8.10.0.0
 
 - Neue **Berichtsstatistik** (Menü „Ansicht“): Die App schreibt das Log des Controllers mit und erstellt jede Nacht um 00:20 den Bericht selbst, ohne Log-Grabber und ohne Rechner. Ablage in `/data/statistik`, Logs 60 Tage. Ein Bericht in `/share/zendure/bericht.html` wird weiter gezeigt, solange die Statistik aus ist (siehe Changelog Dashboard und Proxy 8.10.0)
