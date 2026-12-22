@@ -15,11 +15,11 @@ Die Suite trennt sieben Bereiche – im Bild hat jeder seine eigene Farbe:
 | Lila | **Software zur Bedienung** | Dashboard, Dashboard-Proxy |
 | Weiß, grau gerahmt | **Fremdsysteme** (optional, nicht Teil der Suite) | Home Assistant, Statistik (ThingSpeak, ThingsBoard), Meldungen (Signal, WhatsApp, Webhook) |
 | Grau | **Software zur Installation** | Configurator mit Helfer, `auto_update.py` |
-| Grün | **Software zur Analyse** | Script Poller, Log-Auswertung, simplemon |
+| Grün | **Software zur Analyse** | Script Poller, Log-Auswertung, Berichtsstatistik im Proxy, simplemon |
 
 Für die Regelung braucht es nur Bernstein, Blau und Türkis. Lila ist Komfort und darf ausfallen. Rosa schaltet ohne dein Zutun nach Uhrzeit und Preis – dafür muss der Proxy **rund um die Uhr** laufen, siehe [Was rund um die Uhr laufen muss](#was-rund-um-die-uhr-laufen-muss). Grau wird nur beim Einrichten und bei Updates gebraucht, Grün nur bei der Fehlersuche. Alles läuft in deinem Heimnetz – eine Cloud brauchst du nicht.
 
-Der gepunktete Rahmen zeigt: Dashboard-Seite, Proxy und Zeitplan sind **ein Programm**. Es gehört mit dem Webserver zur Bedienung und mit dem Zeitplan zur Automatik. Das Schild „auch als Programm und HA-App“ markiert die beiden Programme, die es außer in Python auch als fertiges Programm (Windows, Mac) und als Home-Assistant-App gibt – mehr dazu unter [Home Assistant](#home-assistant).
+Der gepunktete Rahmen zeigt: Dashboard-Seite, Proxy, Zeitplan und Berichtsstatistik sind **ein Programm**. Es gehört mit dem Webserver zur Bedienung, mit dem Zeitplan zur Automatik und mit der Berichtsstatistik zur Analyse. Das Schild „auch als Programm und HA-App“ markiert die beiden Programme, die es außer in Python auch als fertiges Programm (Windows, Mac) und als Home-Assistant-App gibt – mehr dazu unter [Home Assistant](#home-assistant).
 
 ![Architektur der Shelly Suite](../img/architektur.svg)
 
@@ -32,6 +32,7 @@ Zeitplan, Preisplan und Statistik laufen im **Dashboard-Proxy**, nicht auf den S
 | **Zeitplan** (Fenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf) | Proxy | schaltet nicht mehr, der zuletzt geschriebene Zustand bleibt stehen, z. B. „Entladen gesperrt“ |
 | **Strompreis mit Preisplan** | Proxy | keine neuen Preise, keine Entscheidungen, Lücken im Probelauf. Mit „Schalten“ an: wie beim Zeitplan |
 | **Cloud-Statistik** (ThingSpeak, ThingsBoard) | Proxy | keine Messwerte, Lücken in den Verläufen |
+| **Berichtsstatistik** | Proxy | Lücken im Log, Tage ohne volle Daten fehlen im Bericht |
 | Regelung, Watchdog, Meldungen | Shellys | laufen weiter, brauchen keinen Proxy |
 
 Nur das Dashboard ansehen und bedienen geht auch mit einem Proxy, der nur ab und zu läuft, z. B. als EXE auf dem PC.
@@ -118,6 +119,7 @@ Diese Werkzeuge braucht die Regelung nicht. Sie helfen bei Fehlersuche und Feina
 
 - **[Script Poller](../Script_poller/readme.md)** – misst Speicher und CPU der Shelly-Scripte und zeichnet ihr Log über Stunden auf. Kurze Mitschnitte bis 15 Minuten macht auch der Configurator.
 - **[Log-Auswertung](../stat/auswertung/readme.md)** – wertet die Logs des Controllers statistisch aus (Regelgüte). Den Bericht zeigt der Proxy unter `/bericht_zendure`.
+- **[Berichtsstatistik](../zendash_watch_API_ZenSDK/dashboard.md#berichtsstatistik)** – Teil des Dashboard-Proxys (`statistik.py`), also auch in EXE und HA-App. Schreibt das Log des Controllers per WebSocket mit und erstellt jede Nacht mit der Log-Auswertung den Bericht. Ein Schalter, keine Einrichtung.
 - **[simplemon](../simplemon/readme.md)** – eigenständiger Logger: liest die Speicher direkt per zenSDK und schreibt in Datenbank, CSV oder ThingsBoard. Braucht keinen Shelly und steuert nichts.
 
 ## Home Assistant
@@ -130,7 +132,7 @@ Home Assistant spielt in der Suite zwei getrennte Rollen.
 
 | App | enthält | läuft |
 |---|---|---|
-| **[Zendure Dashboard Proxy](../zendash_watch_API_ZenSDK/dashboard.md#als-app-in-home-assistant)** | Dashboard-Seite und Proxy in einem, dazu Zeitplan und Statistik-Upload | dauerhaft (Start automatisch) – damit ist der Zeitplan versorgt |
+| **[Zendure Dashboard Proxy](../zendash_watch_API_ZenSDK/dashboard.md#als-app-in-home-assistant)** | Dashboard-Seite und Proxy in einem, dazu Zeitplan, Statistik-Upload und Berichtsstatistik | dauerhaft (Start automatisch) – damit ist der Zeitplan versorgt |
 | **[Zendure Multi-Configurator](../Multiconfigurator/readme.md#6-home-assistant-app)** | Configurator-Seite und Helfer in einem | nur bei Bedarf; danach stoppen, die Scripte laufen weiter |
 
 Beide öffnest du über **„Web-UI öffnen“** in Home Assistant (Ingress) – im Browser oder in der HA-Companion-App, mit der Anmeldung von Home Assistant. Die Ports 8000 bzw. 8787 brauchst du dafür nicht. Port 8787 des Configurators ist absichtlich aus: Ohne HA-Anmeldung könnte sonst jeder im Heimnetz Scripte auf die Shellys schreiben.

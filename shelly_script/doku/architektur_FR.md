@@ -15,11 +15,11 @@ La suite distingue sept domaines – chacun a sa propre couleur dans le schéma 
 | Violet | **Logiciel de pilotage** | tableau de bord, proxy |
 | Blanc, cadre gris | **Systèmes tiers** (en option, hors de la suite) | Home Assistant, statistiques (ThingSpeak, ThingsBoard), notifications (Signal, WhatsApp, webhook) |
 | Gris | **Logiciel d'installation** | Configurator avec assistant local, `auto_update.py` |
-| Vert | **Logiciel d'analyse** | Script Poller, analyse des logs, simplemon |
+| Vert | **Logiciel d'analyse** | Script Poller, analyse des logs, statistiques du rapport dans le proxy, simplemon |
 
 La régulation n'a besoin que de l'ambre, du bleu et du turquoise. Le violet relève du confort et peut tomber en panne. Le rose commute selon l'heure et le prix sans vous – pour cela, le proxy doit tourner **24 h/24**, voir [Ce qui doit tourner 24 h/24](#ce-qui-doit-tourner-24-h24). Le gris ne sert qu'à l'installation et aux mises à jour, le vert seulement au dépannage. Tout tourne dans votre réseau local – aucun cloud n'est nécessaire.
 
-Le cadre pointillé montre que la page du tableau de bord, le proxy et le planning sont **un seul programme**. Par son serveur web, il fait partie du pilotage ; par le planning, de l'automatisme. L'étiquette « aussi en exécutable et appli HA » marque les deux programmes qui existent, en plus de Python, comme exécutable prêt à l'emploi (Windows, Mac) et comme application Home Assistant – voir [Home Assistant](#home-assistant).
+Le cadre pointillé montre que la page du tableau de bord, le proxy, le planning et les statistiques du rapport sont **un seul programme**. Par son serveur web, il fait partie du pilotage ; par le planning, de l'automatisme ; par les statistiques du rapport, de l'analyse. L'étiquette « aussi en exécutable et appli HA » marque les deux programmes qui existent, en plus de Python, comme exécutable prêt à l'emploi (Windows, Mac) et comme application Home Assistant – voir [Home Assistant](#home-assistant).
 
 ![Architecture de la Shelly Suite](../img/architektur_FR.svg)
 
@@ -32,6 +32,7 @@ Le planning, le plan de prix et les statistiques tournent dans le **proxy du tab
 | **Planning** (fenêtres, réserve minSoc, calibrage auto, réveil par grand froid) | proxy | ne commute plus, le dernier état écrit reste, p. ex. « décharge bloquée » |
 | **Prix de l'électricité avec plan de prix** | proxy | pas de nouveaux prix, pas de décisions, trous dans l'essai à blanc. Avec « Commuter » activé : comme le planning |
 | **Statistiques cloud** (ThingSpeak, ThingsBoard) | proxy | pas de mesures, trous dans l'historique |
+| **Statistiques du rapport** | proxy | trous dans le journal, les jours incomplets manquent dans le rapport |
 | Régulation, watchdog, notifications | Shelly | continuent, sans proxy |
 
 Seulement consulter et utiliser le tableau de bord fonctionne aussi avec un proxy qui ne tourne que de temps en temps, p. ex. en EXE sur le PC.
@@ -118,6 +119,7 @@ La régulation n'a pas besoin de ces outils. Ils aident au dépannage et au rég
 
 - **[Script Poller](../Script_poller/readme.md)** (allemand) – mesure la mémoire et le CPU des scripts Shelly et enregistre leur log pendant des heures. Les enregistrements courts jusqu'à 15 minutes se font aussi avec le Configurator.
 - **[Analyse des logs](../stat/auswertung/readme.md)** (allemand) – analyse statistique des logs du Controller (qualité de régulation). Le proxy affiche le rapport sous `/bericht_zendure`.
+- **[Statistiques du rapport](../zendash_watch_API_ZenSDK/dashboard_FR.md#statistiques-du-rapport)** – partie du proxy du tableau de bord (`statistik.py`), donc aussi dans l'exécutable et l'appli HA. Enregistre le journal du Controller via WebSocket et crée chaque nuit le rapport avec l'analyse des logs. Un interrupteur, aucun réglage.
 - **[simplemon](../simplemon/readme.md)** (allemand) – logger autonome : lit les batteries directement via zenSDK et écrit dans une base de données, un CSV ou ThingsBoard. Ne nécessite aucun Shelly et ne pilote rien.
 
 ## Home Assistant
@@ -130,7 +132,7 @@ Home Assistant joue deux rôles distincts dans la suite.
 
 | Application | contient | fonctionne |
 |---|---|---|
-| **[Zendure Dashboard Proxy](../zendash_watch_API_ZenSDK/dashboard_FR.md#en-tant-quapp-dans-home-assistant)** | page du tableau de bord et proxy en un, plus planning et envoi des statistiques | en permanence (démarrage automatique) – le planning est ainsi assuré |
+| **[Zendure Dashboard Proxy](../zendash_watch_API_ZenSDK/dashboard_FR.md#en-tant-quapp-dans-home-assistant)** | page du tableau de bord et proxy en un, plus planning, envoi des statistiques et statistiques du rapport | en permanence (démarrage automatique) – le planning est ainsi assuré |
 | **[Zendure Multi-Configurator](../Multiconfigurator/readme_FR.md#6-app-home-assistant)** | page du Configurator et assistant en un | seulement au besoin ; l'arrêter ensuite, les scripts continuent de tourner |
 
 Vous ouvrez les deux via **« Ouvrir l'interface web »** dans Home Assistant (Ingress) – dans le navigateur ou dans l'appli HA Companion, avec la connexion Home Assistant. Les ports 8000 et 8787 ne sont pas nécessaires pour cela. Le port 8787 du Configurator est fermé exprès : sans connexion HA, n'importe qui dans le réseau local pourrait sinon écrire des scripts sur les Shelly.

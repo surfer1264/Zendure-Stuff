@@ -64,11 +64,17 @@
   <rect x="640" y="40" width="240" height="52" rx="8" fill="#EEEDFE" stroke="#7F77DD"/>
   <text x="760" y="62" class="t" fill="#3C3489">Dashboard (SMDC)</text>
   <text x="760" y="80" class="s" fill="#534AB7">page servie par le proxy</text>
-  <path d="M638,30 H882 Q892,30 892,40 V314 Q892,324 882,324 H424 Q414,324 414,314 V242 Q414,232 424,232 H618 Q628,232 628,222 V40 Q628,30 638,30 Z" fill="none" stroke="#993556" stroke-width="1.2" stroke-dasharray="2 3"/>
+  <path d="M638,30 H882 Q892,30 892,40 V314 Q892,324 882,324 H424 Q414,324 414,314 V136 Q414,126 424,126 H618 Q628,126 628,116 V40 Q628,30 638,30 Z" fill="none" stroke="#993556" stroke-width="1.2" stroke-dasharray="2 3"/>
   <rect x="640" y="140" width="240" height="52" rx="8" fill="#EEEDFE" stroke="#7F77DD"/>
   <text x="760" y="157" class="t" fill="#3C3489">Proxy du tableau de bord</text>
   <text x="760" y="172" class="s" fill="#534AB7">PC, Mac, NAS, Raspi, Android</text>
   <text x="760" y="186" class="s" style="font-size:11px;font-weight:600" fill="#993556">24 h/24 : planning, prix, statistiques</text>
+  <rect x="424" y="136" width="180" height="62" rx="8" fill="#EAF3DE" stroke="#639922"/>
+  <text x="514" y="156" class="t" fill="#27500A">Statistiques du rapport</text>
+  <text x="514" y="172" class="s" fill="#3B6D11">enregistre le journal</text>
+  <text x="514" y="188" class="s" fill="#3B6D11">rapport la nuit, 60 jours</text>
+  <path class="f" d="M560,362 V342 H630 V184 H606" marker-end="url(#a)"/>
+  <text x="552" y="354" class="l" text-anchor="end">journal · WebSocket</text>
   <rect x="640" y="238" width="216" height="80" rx="8" fill="#FBEAF0" stroke="#D4537E"/>
   <text x="748" y="258" class="t" fill="#72243E">Planning dans le proxy</text>
   <text x="748" y="274" class="s" fill="#993556">fenêtres de charge/décharge</text>
@@ -180,7 +186,7 @@
   </g>
   </g>
   <path class="f" d="M400,88 V454" marker-start="url(#a)" marker-end="url(#a)"/>
-  <text x="408" y="320" class="l" dy="-4">REST · KVS</text>
+  <text x="394" y="320" class="l" dy="-4" text-anchor="end">REST · KVS</text>
   <path class="f" d="M640,260 H612 V60 H638" marker-end="url(#a)"/>
   <text x="604" y="200" class="l" text-anchor="end">mesures 1×/min</text>
   <path class="f" d="M880,466 H900 V60 H924" marker-end="url(#a)"/>

@@ -1772,12 +1772,42 @@ def _beenden(signum, _frame):
     os.kill(os.getpid(), signum)
 
 
+_WIN_HANDLER = None   # Verweis halten, sonst raeumt Python den Rueckruf weg
+
+
+def _win_schliessen_abfangen():
+    """Windows: Fenster zu, Abmelden, Herunterfahren beenden den Prozess ohne
+    atexit. Windows laesst dem Rueckruf dafuer ein paar Sekunden: Rest sichern.
+    Strg+C und Strg+Pause laufen weiter normal (KeyboardInterrupt, atexit)."""
+    global _WIN_HANDLER
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        def rueckruf(art):
+            if art in (2, 5, 6):          # CTRL_CLOSE_EVENT, CTRL_LOGOFF_EVENT, CTRL_SHUTDOWN_EVENT
+                try:
+                    logdatei_schreiben(1)
+                    if statistik is not None:
+                        statistik.beenden()
+                except Exception:
+                    pass
+            return False                  # Windows-Standard folgt (Prozess endet)
+
+        _WIN_HANDLER = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.DWORD)(rueckruf)
+        ctypes.windll.kernel32.SetConsoleCtrlHandler(_WIN_HANDLER, True)
+    except Exception:
+        pass
+
+
 def logdatei_start():
     threading.Thread(target=_logdatei_schleife, daemon=True).start()
     atexit.register(logdatei_schreiben)
     if statistik is not None:
         atexit.register(statistik.beenden)
-    if os.name != "nt":
+    if os.name == "nt":
+        _win_schliessen_abfangen()
+    else:
         try:
             signal.signal(signal.SIGTERM, _beenden)
         except (ValueError, OSError):

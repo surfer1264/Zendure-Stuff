@@ -76,7 +76,7 @@ _st = {"host": None, "host_zeit": 0.0, "host_fehler": None,
 
 # ---------------------------------------------------------------- Pfade
 def ordner():
-    return os.path.join(_dir or ".", ORDNER)
+    return os.path.normpath(os.path.join(_dir or ".", ORDNER))   # ohne ".\" in der Anzeige
 
 
 def log_ordner():
@@ -681,7 +681,7 @@ _PAGE = r"""<!DOCTYPE html>
   var T = {
     de: { ttl:'STATISTIK', back:'← Dashboard', swLbl:'Berichtsstatistik', swHint:'Schreibt das Log des Controllers mit und erstellt jede Nacht um {um} Uhr den Bericht. Logs bleiben {tage} Tage.',
       recH:'Mitschreiben', ctrl:'Controller', state:'Verbindung', on:'verbunden seit {t}', off:'nicht verbunden', today:'Zeilen heute', last:'letzte Zeile', logs:'Logs',
-      logsTxt:'{n} Tage ({von} bis {bis}), {mb} MB', none:'noch keine', unknown:'unbekannt',
+      logsTxt:'{n} {tg} ({von} bis {bis}), {gr}', tag1:'Tag', tagN:'Tage', kb:'KB', mbE:'MB', none:'noch keine', unknown:'unbekannt',
       hDebug:'Am Controller-Shelly ist „WebSocket debug“ vermutlich aus. Einschalten unter Settings → Debug oder mit dem Knopf.', wsOn:'WebSocket debug am Controller einschalten',
       hPass:'Der Controller-Shelly hat ein Passwort. Das wird für die Statistik noch nicht unterstützt.',
       hHost:'Der Proxy kennt die Adresse des Controller-Shellys nicht. Sie kommt von zendash (ab 4.7.1, Einstellung kvsHost).',
@@ -692,7 +692,7 @@ _PAGE = r"""<!DOCTYPE html>
       foot:'Ablage: {o}', outH:'Ausgabe der letzten Auswertung', offTxt:'Aus: keine Verbindung zum Controller, keine Dateien.' },
     en: { ttl:'STATISTICS', back:'← Dashboard', swLbl:'Report statistics', swHint:'Records the controller log and builds the report every night at {um}. Logs are kept for {tage} days.',
       recH:'Recording', ctrl:'Controller', state:'Connection', on:'connected since {t}', off:'not connected', today:'Lines today', last:'last line', logs:'Logs',
-      logsTxt:'{n} days ({von} to {bis}), {mb} MB', none:'none yet', unknown:'unknown',
+      logsTxt:'{n} {tg} ({von} to {bis}), {gr}', tag1:'day', tagN:'days', kb:'KB', mbE:'MB', none:'none yet', unknown:'unknown',
       hDebug:'“WebSocket debug” is probably off on the controller Shelly. Turn it on under Settings → Debug or with the button.', wsOn:'Turn on WebSocket debug on the controller',
       hPass:'The controller Shelly has a password. This is not supported for the statistics yet.',
       hHost:'The proxy does not know the address of the controller Shelly. It comes from zendash (4.7.1 or newer, setting kvsHost).',
@@ -703,7 +703,7 @@ _PAGE = r"""<!DOCTYPE html>
       foot:'Storage: {o}', outH:'Output of the last analysis', offTxt:'Off: no connection to the controller, no files.' },
     fr: { ttl:'STATISTIQUES', back:'← Tableau de bord', swLbl:'Statistiques du rapport', swHint:'Enregistre le journal du contrôleur et crée le rapport chaque nuit à {um}. Les journaux sont conservés {tage} jours.',
       recH:'Enregistrement', ctrl:'Contrôleur', state:'Connexion', on:'connecté depuis {t}', off:'non connecté', today:'Lignes aujourd’hui', last:'dernière ligne', logs:'Journaux',
-      logsTxt:'{n} jours ({von} au {bis}), {mb} Mo', none:'aucun pour l’instant', unknown:'inconnu',
+      logsTxt:'{n} {tg} ({von} au {bis}), {gr}', tag1:'jour', tagN:'jours', kb:'ko', mbE:'Mo', none:'aucun pour l’instant', unknown:'inconnu',
       hDebug:'« WebSocket debug » est probablement désactivé sur le Shelly contrôleur. L’activer sous Settings → Debug ou avec le bouton.', wsOn:'Activer WebSocket debug sur le contrôleur',
       hPass:'Le Shelly contrôleur a un mot de passe. Ce n’est pas encore pris en charge pour les statistiques.',
       hHost:'Le proxy ne connaît pas l’adresse du Shelly contrôleur. Elle vient de zendash (4.7.1 ou plus récent, réglage kvsHost).',
@@ -723,6 +723,8 @@ _PAGE = r"""<!DOCTYPE html>
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function zeit(ts){ if (!ts) return '–'; return new Date(ts * 1000).toLocaleString(lang === 'en' ? 'en-GB' : lang, { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }); }
+  function groesse(b){ var mb = b >= 1048576, z = mb ? (b / 1048576).toFixed(1) : String(Math.max(1, Math.round(b / 1024)));
+    return (lang === 'en' ? z : z.replace('.', ',')) + ' ' + t(mb ? 'mbE' : 'kb'); }
   function datum(s){ if (!s) return ''; var p = s.split('-'); return p[2] + '.' + p[1] + '.'; }
   function zeilen(rows){ return rows.map(function(r){ return '<dt>' + esc(r[0]) + '</dt><dd' + (r[2] ? ' class="' + r[2] + '"' : '') + '>' + r[1] + '</dd>'; }).join(''); }
   ['ttl','back','swLbl','recH','evH','run','open','wsOn','outH'].forEach(function(k){ $(k).textContent = t(k); });
@@ -740,7 +742,7 @@ _PAGE = r"""<!DOCTYPE html>
       [t('ctrl'), esc(s.host || t('unknown'))],
       [t('state'), s.verbunden ? esc(t('on', { t: zeit(s.seit) })) : esc(t('off') + (s.fehler ? ' – ' + s.fehler : '')), s.verbunden ? 'ok' : 'warn'],
       [t('today'), String(s.zeilen_heute || 0) + (s.letzte_zeile ? ' · ' + esc(t('last')) + ' ' + zeit(s.letzte_zeile) : '')],
-      [t('logs'), lg.anzahl ? esc(t('logsTxt', { n: lg.anzahl, von: datum(lg.von), bis: datum(lg.bis), mb: (lg.bytes / 1048576).toFixed(1).replace('.', lang === 'en' ? '.' : ',') })) : esc(t('none'))]
+      [t('logs'), lg.anzahl ? esc(t('logsTxt', { n: lg.anzahl, von: datum(lg.von), bis: datum(lg.bis), tg: t(lg.anzahl === 1 ? 'tag1' : 'tagN'), gr: groesse(lg.bytes) })) : esc(t('none'))]
     ]);
     var h = { debug_aus:'hDebug', passwort:'hPass', host:'hHost', still:'hStill' }[s.verbunden ? '' : s.fehler_art];
     $('recHint').hidden = !h; if (h) $('recHint').textContent = t(h);

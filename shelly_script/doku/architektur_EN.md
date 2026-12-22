@@ -15,11 +15,11 @@ The suite separates seven areas – each has its own colour in the diagram:
 | Purple | **Software for the user interface** | dashboard, dashboard proxy |
 | White, grey frame | **Third-party systems** (optional, not part of the suite) | Home Assistant, statistics (ThingSpeak, ThingsBoard), notifications (Signal, WhatsApp, webhook) |
 | Grey | **Software for installation** | Configurator with helper, `auto_update.py` |
-| Green | **Software for analysis** | Script Poller, log analysis, simplemon |
+| Green | **Software for analysis** | Script Poller, log analysis, report statistics in the proxy, simplemon |
 
 Regulation needs only amber, blue and teal. Purple is convenience and may fail. Pink switches by time of day and price without you – for that the proxy must run **around the clock**, see [What must run around the clock](#what-must-run-around-the-clock). Grey is only needed for setup and updates, green only for troubleshooting. Everything runs in your home network – no cloud needed.
 
-The dotted frame shows that dashboard page, proxy and schedule are **one program**. With its web server it belongs to the user interface, with the schedule to automation. The label "also as executable and HA app" marks the two programs that exist, besides Python, as a ready-made executable (Windows, Mac) and as a Home Assistant app – see [Home Assistant](#home-assistant).
+The dotted frame shows that dashboard page, proxy, schedule and report statistics are **one program**. With its web server it belongs to the user interface, with the schedule to automation and with the report statistics to analysis. The label "also as executable and HA app" marks the two programs that exist, besides Python, as a ready-made executable (Windows, Mac) and as a Home Assistant app – see [Home Assistant](#home-assistant).
 
 ![Shelly Suite architecture](../img/architektur_EN.svg)
 
@@ -32,6 +32,7 @@ Schedule, price plan and statistics run in the **dashboard proxy**, not on the S
 | **Schedule** (windows, minSoc reserve, auto calibration, cold wake-up) | proxy | stops switching, the last written state stays, e.g. "discharge blocked" |
 | **Electricity price with price plan** | proxy | no new prices, no decisions, gaps in the trial run. With "Switch" on: same as the schedule |
 | **Cloud statistics** (ThingSpeak, ThingsBoard) | proxy | no readings, gaps in the history |
+| **Report statistics** | proxy | gaps in the log, days without full data are missing from the report |
 | Regulation, watchdog, notifications | Shellys | keep running, need no proxy |
 
 Just viewing and operating the dashboard also works with a proxy that only runs now and then, e.g. as an EXE on the PC.
@@ -118,6 +119,7 @@ Regulation does not need these tools. They help with troubleshooting and fine-tu
 
 - **[Script Poller](../Script_poller/readme.md)** (German) – measures memory and CPU of the Shelly scripts and records their log for hours. Short recordings up to 15 minutes can also be made with the Configurator.
 - **[Log analysis](../stat/auswertung/readme.md)** (German) – statistical analysis of the Controller logs (control quality). The proxy shows the report at `/bericht_zendure`.
+- **[Report statistics](../zendash_watch_API_ZenSDK/dashboard_EN.md#report-statistics)** – part of the dashboard proxy (`statistik.py`), so also in the executable and the HA app. Records the Controller log via WebSocket and builds the report every night with the log analysis. One switch, no setup.
 - **[simplemon](../simplemon/readme.md)** (German) – standalone logger: reads the batteries directly via zenSDK and writes to a database, CSV or ThingsBoard. Needs no Shelly and controls nothing.
 
 ## Home Assistant
@@ -130,7 +132,7 @@ Home Assistant plays two separate roles in the suite.
 
 | App | contains | runs |
 |---|---|---|
-| **[Zendure Dashboard Proxy](../zendash_watch_API_ZenSDK/dashboard_EN.md#as-an-app-in-home-assistant)** | dashboard page and proxy in one, plus schedule and statistics upload | permanently (automatic start) – so the schedule is covered |
+| **[Zendure Dashboard Proxy](../zendash_watch_API_ZenSDK/dashboard_EN.md#as-an-app-in-home-assistant)** | dashboard page and proxy in one, plus schedule, statistics upload and report statistics | permanently (automatic start) – so the schedule is covered |
 | **[Zendure Multi-Configurator](../Multiconfigurator/readme_EN.md#6-home-assistant-app)** | Configurator page and helper in one | only when needed; stop it afterwards, the scripts keep running |
 
 You open both via **"Open Web UI"** in Home Assistant (Ingress) – in the browser or in the HA Companion app, with your Home Assistant sign-in. You do not need ports 8000 or 8787 for this. The Configurator's port 8787 is off on purpose: without HA sign-in, anyone in the home network could otherwise write scripts to the Shellys.
