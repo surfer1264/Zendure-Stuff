@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 8.10.2.0
+
+- Seite der Berichtsstatistik in der Gestaltung von Strompreis und Zeitplan, Taste S (siehe Changelog Dashboard und Proxy 8.10.2)
+
 ## 8.10.1.0
 
 - Strompreis: nachts kein angenommenes „halb voll“, mit „Schalten“ kein Zeitplan im Text, an der Reserve nicht extra sperren (siehe Changelog Dashboard und Proxy 8.10.1)

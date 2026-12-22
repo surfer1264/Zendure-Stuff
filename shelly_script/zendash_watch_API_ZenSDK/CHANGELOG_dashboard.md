@@ -8,6 +8,17 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.10.2
+
+**Ziel:** Die Seite der Berichtsstatistik sieht aus wie Strompreis und Zeitplan.
+
+- **Gleiche Gestaltung:** Farben, Hintergrund, Karten, Schalter und Knöpfe wie auf den anderen Proxy-Seiten. Die Kopfzeile hat den runden Zurück-Knopf. Die Schriftgröße aus dem Dashboard gilt jetzt auch hier, und Hell/Dunkel wechselt mit dem System.
+- **Taste S:** öffnet im Dashboard die Statistik, auf der Statistik-Seite führt sie zurück zum Dashboard. Die Kürzel-Hilfe (`?`) nennt sie.
+- Bedienung und Texte der Seite bleiben gleich.
+- Home-Assistant-App 8.10.2.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## Changelog 8.10.1
 
 **Ziel:** Drei Punkte aus der Strompreis-Diagnose eines Testers (22.12., „Schalten“ an).

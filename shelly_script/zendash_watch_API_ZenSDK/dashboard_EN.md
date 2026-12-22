@@ -78,6 +78,7 @@ Not while typing in an input field and not with Ctrl, Alt or Cmd.
 | **Z** | opens the [schedule](#schedule) |
 | **P** | opens the [electricity price](#electricity-price), where **P** leads back to the dashboard |
 | **B** | opens the report of the log analysis (if there is one), where **B** leads back to the dashboard |
+| **S** | opens the [report statistics](#report-statistics) (if the proxy has them), where **S** leads back to the dashboard |
 | **T** | **Details** on/off |
 | **O** | expand/collapse the **overview** |
 | **H** | opens this guide (help) |

@@ -78,6 +78,7 @@ Pas pendant la saisie dans un champ, ni avec Ctrl, Alt ou Cmd.
 | **Z** | ouvre le [planning](#planning) |
 | **P** | ouvre le [prix de l’électricité](#prix-de-lelectricite), où **P** ramène au tableau de bord |
 | **B** | ouvre le rapport de l’analyse des journaux (s’il existe), où **B** ramène au tableau de bord |
+| **S** | ouvre les [statistiques du rapport](#statistiques-du-rapport) (si le proxy les propose), où **S** ramène au tableau de bord |
 | **T** | **Détails** activés/désactivés |
 | **O** | déplier/replier la **vue d'ensemble** |
 | **H** | ouvre ce guide (aide) |

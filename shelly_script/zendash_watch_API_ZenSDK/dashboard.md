@@ -78,6 +78,7 @@ Nicht beim Tippen in Eingabefeldern und nicht mit Strg, Alt oder Cmd.
 | **Z** | öffnet den [Zeitplan](#zeitplan) |
 | **P** | öffnet den [Strompreis](#strompreis), dort führt **P** zurück zum Dashboard |
 | **B** | öffnet den Bericht der Log-Auswertung (wenn einer da ist), dort führt **B** zurück zum Dashboard |
+| **S** | öffnet die [Berichtsstatistik](#berichtsstatistik) (wenn sie im Proxy vorhanden ist), dort führt **S** zurück zum Dashboard |
 | **T** | **Details** ein/aus |
 | **O** | **Übersicht** auf-/zuklappen |
 | **H** | öffnet diese Anleitung (Hilfe) |

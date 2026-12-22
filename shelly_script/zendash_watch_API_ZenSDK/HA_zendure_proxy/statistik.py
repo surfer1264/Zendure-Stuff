@@ -43,7 +43,7 @@ import urllib.request
 # EXE packt; dort laeuft die Auswertung ohne eigenes Python.
 import csv, glob, gzip, hashlib, html, math, shutil, unicodedata  # noqa: F401,E401
 
-VERSION = "8.10.1"
+VERSION = "8.10.2"
 
 DATEI = "zendure_statistik_config.json"
 ORDNER = "statistik"
@@ -616,70 +616,111 @@ def page_html():
 
 _PAGE = r"""<!DOCTYPE html>
 <html lang="de" data-theme="dark">
-<script>(function(){var d=document.documentElement,s=null;
-  try{s=localStorage.getItem('zendash_b_theme');}catch(e){}
-  try{if(s!=='dark'&&s!=='light'){var m=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;s=m&&!m.matches?'light':'dark';}
-    d.setAttribute('data-theme',s);}catch(e){}})();</script>
+<script>(function(){var d=document.documentElement,s=null,f=null;
+  try{s=localStorage.getItem('zendash_b_theme');f=localStorage.getItem('zendash_b_fontsize');}catch(e){}
+  try{if(s!=='dark'&&s!=='light'){var m=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;s=m&&!m.matches?'light':'dark';
+      if(m&&m.addEventListener)m.addEventListener('change',function(e){d.setAttribute('data-theme',e.matches?'dark':'light');});}
+    d.setAttribute('data-theme',s);}catch(e){}
+  f=f||'large';if(f!=='normal')d.setAttribute('data-fontsize',f);})();</script>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1220">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="stylesheet" href="fonts.css">
 <title>Zendure Grid · Statistik</title>
 <style>
-  html[data-theme="dark"]{ color-scheme:dark; --bg:#0B1220; --surface:#141E33; --surface-2:#1B2740; --border:rgba(255,255,255,0.08);
-    --text:#EAF0F6; --muted:#8B9BB4; --teal:#4FD1C5; --amber:#F2A93B; --alert:#F0776B; }
-  html[data-theme="light"]{ color-scheme:light; --bg:#F4F6FA; --surface:#FFFFFF; --surface-2:#EEF2F7; --border:rgba(15,23,42,0.10);
-    --text:#0F172A; --muted:#5B6B82; --teal:#0F8F83; --amber:#B86E10; --alert:#C2382D; }
-  body{ margin:0; background:var(--bg); color:var(--text); font-family:'IBM Plex Sans',system-ui,sans-serif; }
-  main{ max-width:40rem; margin:0 auto; padding:1.25rem 1rem 3rem; }
-  h1{ font-family:'IBM Plex Mono',monospace; font-size:1.1rem; letter-spacing:.04em; margin:.5rem 0 1rem; }
-  h1 b{ color:var(--teal); }
-  .card{ background:var(--surface); border:1px solid var(--border); border-radius:.875rem; padding:1rem; margin:0 0 1rem; }
-  .row{ display:flex; justify-content:space-between; align-items:center; gap:1rem; }
-  .lbl{ font-weight:600; } .hint{ color:var(--muted); font-size:.85rem; margin:.35rem 0 0; line-height:1.45; }
-  dl{ display:grid; grid-template-columns:auto 1fr; gap:.35rem 1rem; margin:0; font-size:.92rem; }
-  dt{ color:var(--muted); } dd{ margin:0; font-variant-numeric:tabular-nums; }
-  .ok{ color:var(--teal); } .warn{ color:var(--amber); } .err{ color:var(--alert); }
-  button{ font:inherit; border:0; border-radius:.625rem; padding:.6rem 1rem; background:var(--teal); color:#0B1220; font-weight:600; cursor:pointer; }
-  button.sec{ background:var(--surface-2); color:var(--text); border:1px solid var(--border); }
-  button:disabled{ opacity:.5; cursor:default; }
-  a.btn{ display:inline-block; text-decoration:none; border-radius:.625rem; padding:.6rem 1rem; font-weight:600;
-    background:var(--surface-2); color:var(--text); border:1px solid var(--border); }
-  .btns{ display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.75rem; }
-  .sw{ position:relative; width:3rem; height:1.7rem; flex:none; }
-  .sw input{ opacity:0; width:100%; height:100%; margin:0; cursor:pointer; position:absolute; z-index:1; }
-  .sw i{ position:absolute; inset:0; border-radius:1rem; background:var(--surface-2); border:1px solid var(--border); transition:.2s; }
-  .sw i::after{ content:''; position:absolute; top:.2rem; left:.2rem; width:1.2rem; height:1.2rem; border-radius:50%; background:var(--muted); transition:.2s; }
-  .sw input:checked + i{ background:var(--teal); } .sw input:checked + i::after{ left:1.55rem; background:#0B1220; }
+  /* Gestaltung wie Strompreis und Zeitplan (ab 8.10.2) */
+  :root{ --amber:#F2A93B; --teal:#4FD1C5; --teal-deep:#1FA394; --alert:#E2574C;
+    --radius-lg:1.25rem; --radius-md:.875rem; --radius-sm:.625rem; --tap:2.75rem; }
+  html[data-theme="dark"]{ color-scheme:dark; --bg:#0B1220;
+    --bg-glow:radial-gradient(circle at 15% -10%, rgba(79,209,197,0.14), transparent 42%),radial-gradient(circle at 92% 6%, rgba(242,169,59,0.11), transparent 38%);
+    --surface:#141E33; --surface-2:#1B2740; --border:rgba(255,255,255,0.08); --text:#EAF0F6; --text-muted:#8B9BB4;
+    --shadow:0 10px 30px rgba(0,0,0,0.35), 0 2px 8px rgba(0,0,0,0.25);
+    --amber-text:#F2A93B; --teal-text:#4FD1C5; --alert-text:#F0776B; }
+  html[data-theme="light"]{ color-scheme:light; --bg:#EEF3F1;
+    --bg-glow:radial-gradient(circle at 12% -10%, rgba(79,209,197,0.20), transparent 42%),radial-gradient(circle at 92% 4%, rgba(242,169,59,0.18), transparent 38%);
+    --surface:#FFFFFF; --surface-2:#F3F7F6; --border:rgba(15,23,32,0.08); --text:#10192B; --text-muted:#536379;
+    --shadow:0 10px 24px rgba(20,30,45,0.10), 0 2px 6px rgba(20,30,45,0.06);
+    --amber-text:#8A5608; --teal-text:#1B6F68; --alert-text:#CF2E22; }
+  *{box-sizing:border-box;} html,body{margin:0;padding:0;}
+  html{ font-size:100%; background:var(--bg); }
+  html[data-fontsize="large"]{ font-size:115%; } html[data-fontsize="xlarge"]{ font-size:130%; } html[data-fontsize="xxlarge"]{ font-size:150%; }
+  body{ font-family:'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color:var(--text); background:var(--bg); }
+  .app{ min-height:100vh; background-image:var(--bg-glow); padding:calc(1.25rem + env(safe-area-inset-top, 0px)) 20px 3.75rem; }
+  .shell{ max-width:40rem; margin:0 auto; }
+  :focus-visible{ outline:2px solid var(--teal-text); outline-offset:3px; }
+  h1,h2{ margin:0; font:inherit; }
+  header{ display:flex; align-items:center; gap:.75rem; padding:.25rem .25rem 1.25rem; }
+  .back{ display:inline-flex; align-items:center; justify-content:center; min-width:var(--tap); height:var(--tap); border-radius:999px;
+    background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow); color:var(--text); text-decoration:none; font-size:1.1rem; }
+  .title{ display:flex; flex-direction:column; gap:.15rem; min-width:0; }
+  .title .word{ font-family:'IBM Plex Mono', monospace; font-feature-settings:'ss04' 1; font-weight:600; letter-spacing:.14em; text-transform:uppercase; font-size:1.1rem; }
+  .title .word span{ color:var(--teal-text); }
+  .title .sub{ font-size:.82rem; color:var(--text-muted); }
+  .section-title{ font-size:.8rem; color:var(--text-muted); letter-spacing:.08em; text-transform:uppercase; margin:1.75rem .25rem .75rem; }
+  .card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow); padding:1rem 1.125rem; }
+  .row{ display:flex; align-items:center; justify-content:space-between; gap:.75rem; }
+  .lbl{ font-size:.95rem; font-weight:600; }
+  .hint{ display:block; font-size:.78rem; color:var(--text-muted); margin-top:.2rem; line-height:1.4; }
+  .banner{ margin-top:.875rem; padding:.75rem 1rem; border-radius:var(--radius-md); font-size:.84rem; line-height:1.45; background:var(--surface-2); border:1px solid var(--border); }
+  .banner.warn{ color:var(--alert-text); }
+  dl{ display:grid; grid-template-columns:auto 1fr; gap:.45rem 1rem; margin:0; font-size:.9rem; }
+  dt{ color:var(--text-muted); } dd{ margin:0; font-variant-numeric:tabular-nums; min-width:0; overflow-wrap:anywhere; }
+  .ok{ color:var(--teal-text); } .warn{ color:var(--amber-text); } .err{ color:var(--alert-text); }
+  .sw-btn{ position:relative; width:3.25rem; height:1.875rem; flex-shrink:0; padding:0; cursor:pointer; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); }
+  .sw-btn::after{ content:""; position:absolute; top:.1875rem; left:.1875rem; width:1.375rem; height:1.375rem; border-radius:50%; background:var(--text-muted); transition:transform .2s ease; }
+  .sw-btn[aria-checked="true"]{ background:var(--teal-deep); border-color:transparent; }
+  .sw-btn[aria-checked="true"]::after{ transform:translateX(1.375rem); background:#fff; }
+  .btn{ appearance:none; border:0; min-height:var(--tap); padding:0 1.25rem; border-radius:var(--radius-md); font:inherit; font-weight:600; cursor:pointer;
+    background:var(--teal-deep); color:#fff; display:inline-flex; align-items:center; text-decoration:none; }
+  .btn:disabled{ opacity:.5; cursor:default; }
+  .btn.sec{ background:var(--surface); color:var(--teal-text); border:1px solid var(--border); box-shadow:var(--shadow); }
+  .btns{ display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.875rem; }
   [hidden]{ display:none !important; }
-  pre{ background:var(--surface-2); border-radius:.5rem; padding:.6rem; font-size:.72rem; overflow:auto; max-height:16rem; margin:.5rem 0 0; white-space:pre; }
-  details{ margin-top:.75rem; font-size:.9rem; } summary{ cursor:pointer; color:var(--muted); }
-  a{ color:var(--teal); } nav{ margin:0 0 .5rem; font-size:.9rem; }
-  #msg{ font-size:.9rem; margin-top:.5rem; } #msg:empty{ display:none; }
+  .fold{ margin-top:.875rem; }
+  .fold > summary{ display:flex; align-items:center; justify-content:space-between; gap:.75rem; min-height:var(--tap); cursor:pointer; list-style:none; font-size:.88rem; color:var(--teal-text); }
+  .fold > summary::-webkit-details-marker{ display:none; }
+  .fold > summary::after{ content:"\203A"; font-size:1.4rem; color:var(--text-muted); transition:transform .15s ease; }
+  .fold[open] > summary::after{ transform:rotate(90deg); }
+  pre{ background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:.6rem .75rem; font-family:'IBM Plex Mono', ui-monospace, monospace;
+    font-size:.72rem; overflow:auto; max-height:16rem; margin:.25rem 0 0; white-space:pre; }
+  .msg{ font-size:.84rem; margin-top:.75rem; } .msg:empty{ display:none; }
+  .foot{ font-size:.78rem; color:var(--text-muted); margin:1.5rem .25rem 0; overflow-wrap:anywhere; }
+  @media (prefers-reduced-motion:reduce){ .sw-btn::after, .fold > summary::after{ transition:none; } }
 </style>
 </head>
-<body><main>
-<nav><a href="./" id="back">← Dashboard</a></nav>
-<h1>ZENDURE // <b id="ttl">STATISTIK</b></h1>
-<div class="card">
-  <div class="row"><span><span class="lbl" id="swLbl"></span><p class="hint" id="swHint"></p></span>
-    <label class="sw"><input type="checkbox" id="sw" aria-labelledby="swLbl"><i></i></label></div>
-  <div class="btns" id="openRow" hidden><a class="btn" id="open" href="bericht_zendure" target="_blank" rel="noopener"></a></div>
-  <div id="msg"></div>
-</div>
-<div class="card" id="recCard" hidden><div class="lbl" id="recH"></div><dl id="rec" style="margin-top:.6rem"></dl>
-  <p class="hint" id="recHint" hidden></p>
-  <div class="btns" id="wsBtns" hidden><button class="sec" id="wsOn"></button></div></div>
-<div class="card" id="evCard" hidden><div class="lbl" id="evH"></div><dl id="ev" style="margin-top:.6rem"></dl>
-  <div class="btns"><button id="run"></button></div>
-  <details id="outBox" hidden><summary id="outH"></summary><pre id="out"></pre></details></div>
-<p class="hint" id="foot"></p>
-</main>
+<body>
+<div class="app"><div class="shell">
+  <header>
+    <a class="back" href="./" id="back">←</a>
+    <div class="title"><h1 class="word" id="ttl"></h1><div class="sub" id="sub"></div></div>
+  </header>
+  <div class="card">
+    <div class="row"><span><span class="lbl" id="swLbl"></span><span class="hint" id="swHint"></span></span>
+      <button type="button" class="sw-btn" id="sw" role="switch" aria-checked="false" aria-labelledby="swLbl"></button></div>
+    <div class="btns" id="openRow" hidden><a class="btn sec" id="open" href="bericht_zendure" target="_blank" rel="noopener"></a></div>
+    <div class="msg" id="msg"></div>
+  </div>
+  <div id="recCard" hidden>
+    <div class="section-title" id="recH"></div>
+    <div class="card"><dl id="rec"></dl>
+      <div class="banner warn" id="recHint" hidden></div>
+      <div class="btns" id="wsBtns" hidden><button type="button" class="btn sec" id="wsOn"></button></div></div>
+  </div>
+  <div id="evCard" hidden>
+    <div class="section-title" id="evH"></div>
+    <div class="card"><dl id="ev"></dl>
+      <div class="btns"><button type="button" class="btn" id="run"></button></div>
+      <details class="fold" id="outBox" hidden><summary id="outH"></summary><pre id="out"></pre></details></div>
+  </div>
+  <p class="foot" id="foot"></p>
+</div></div>
 <script>
 (function(){
   var T = {
-    de: { ttl:'STATISTIK', back:'← Dashboard', swLbl:'Berichtsstatistik', swHint:'Schreibt das Log des Controllers mit und erstellt jede Nacht um {um} Uhr den Bericht. Logs bleiben {tage} Tage.',
+    de: { ttl:'Berichts|statistik', sub:'Controller-Log mitschreiben · Bericht jede Nacht', back:'Zurück zum Dashboard (Taste S)', swLbl:'Berichtsstatistik', swHint:'Schreibt das Log des Controllers mit und erstellt jede Nacht um {um} Uhr den Bericht. Logs bleiben {tage} Tage.',
       recH:'Mitschreiben', ctrl:'Controller', state:'Verbindung', on:'verbunden seit {t}', off:'nicht verbunden', today:'Zeilen heute', last:'letzte Zeile', logs:'Logs',
       logsTxt:'{n} {tg} ({von} bis {bis}), {gr}', tag1:'Tag', tagN:'Tage', kb:'KB', mbE:'MB', none:'noch keine', unknown:'unbekannt',
       hDebug:'Am Controller-Shelly ist „WebSocket debug“ vermutlich aus. Einschalten unter Settings → Debug oder mit dem Knopf.', wsOn:'WebSocket debug am Controller einschalten',
@@ -690,7 +731,7 @@ _PAGE = r"""<!DOCTYPE html>
       run:'Jetzt auswerten', open:'Bericht öffnen', noTool:'Die Auswertung (analyse.py) liegt nicht neben dem Proxy.',
       saved:'Gespeichert.', started:'Auswertung gestartet …', wsDone:'Eingeschaltet. Verbindung wird neu aufgebaut.', err:'Fehler: {e}',
       foot:'Ablage: {o}', outH:'Ausgabe der letzten Auswertung', offTxt:'Aus: keine Verbindung zum Controller, keine Dateien.' },
-    en: { ttl:'STATISTICS', back:'← Dashboard', swLbl:'Report statistics', swHint:'Records the controller log and builds the report every night at {um}. Logs are kept for {tage} days.',
+    en: { ttl:'Report |statistics', sub:'Record the controller log · report every night', back:'Back to the dashboard (key S)', swLbl:'Report statistics', swHint:'Records the controller log and builds the report every night at {um}. Logs are kept for {tage} days.',
       recH:'Recording', ctrl:'Controller', state:'Connection', on:'connected since {t}', off:'not connected', today:'Lines today', last:'last line', logs:'Logs',
       logsTxt:'{n} {tg} ({von} to {bis}), {gr}', tag1:'day', tagN:'days', kb:'KB', mbE:'MB', none:'none yet', unknown:'unknown',
       hDebug:'“WebSocket debug” is probably off on the controller Shelly. Turn it on under Settings → Debug or with the button.', wsOn:'Turn on WebSocket debug on the controller',
@@ -701,7 +742,7 @@ _PAGE = r"""<!DOCTYPE html>
       run:'Analyse now', open:'Open report', noTool:'The analysis (analyse.py) is not next to the proxy.',
       saved:'Saved.', started:'Analysis started …', wsDone:'Turned on. Reconnecting.', err:'Error: {e}',
       foot:'Storage: {o}', outH:'Output of the last analysis', offTxt:'Off: no connection to the controller, no files.' },
-    fr: { ttl:'STATISTIQUES', back:'← Tableau de bord', swLbl:'Statistiques du rapport', swHint:'Enregistre le journal du contrôleur et crée le rapport chaque nuit à {um}. Les journaux sont conservés {tage} jours.',
+    fr: { ttl:'Stats |rapport', sub:'Enregistrer le journal du contrôleur · rapport chaque nuit', back:'Retour au tableau de bord (touche S)', swLbl:'Statistiques du rapport', swHint:'Enregistre le journal du contrôleur et crée le rapport chaque nuit à {um}. Les journaux sont conservés {tage} jours.',
       recH:'Enregistrement', ctrl:'Contrôleur', state:'Connexion', on:'connecté depuis {t}', off:'non connecté', today:'Lignes aujourd’hui', last:'dernière ligne', logs:'Journaux',
       logsTxt:'{n} {tg} ({von} au {bis}), {gr}', tag1:'jour', tagN:'jours', kb:'ko', mbE:'Mo', none:'aucun pour l’instant', unknown:'inconnu',
       hDebug:'« WebSocket debug » est probablement désactivé sur le Shelly contrôleur. L’activer sous Settings → Debug ou avec le bouton.', wsOn:'Activer WebSocket debug sur le contrôleur',
@@ -727,11 +768,15 @@ _PAGE = r"""<!DOCTYPE html>
     return (lang === 'en' ? z : z.replace('.', ',')) + ' ' + t(mb ? 'mbE' : 'kb'); }
   function datum(s){ if (!s) return ''; var p = s.split('-'); return p[2] + '.' + p[1] + '.'; }
   function zeilen(rows){ return rows.map(function(r){ return '<dt>' + esc(r[0]) + '</dt><dd' + (r[2] ? ' class="' + r[2] + '"' : '') + '>' + r[1] + '</dd>'; }).join(''); }
-  ['ttl','back','swLbl','recH','evH','run','open','wsOn','outH'].forEach(function(k){ $(k).textContent = t(k); });
+  ['sub','swLbl','recH','evH','run','open','wsOn','outH'].forEach(function(k){ $(k).textContent = t(k); });
+  // Ueberschrift wie Strompreis und Zeitplan: "|" trennt die Farben (ab 8.10.2)
+  var ttl = t('ttl').split('|');
+  $('ttl').innerHTML = esc(ttl[0]) + '<span>' + esc(ttl[1] || '') + '</span>'; document.title = 'Zendure Grid · ' + ttl.join('');
+  $('back').setAttribute('aria-label', t('back')); $('back').title = t('back');
   var S = null, offenFuer = null;
-  function msg(text, cls){ $('msg').textContent = text || ''; $('msg').className = cls || ''; }
+  function msg(text, cls){ $('msg').textContent = text || ''; $('msg').className = 'msg' + (cls ? ' ' + cls : ''); }
   function zeigen(){
-    var s = S; $('sw').checked = !!s.aktiv;
+    var s = S; $('sw').setAttribute('aria-checked', s.aktiv ? 'true' : 'false');
     $('swHint').textContent = t('swHint', { um: s.um, tage: s.tage }) + (s.aktiv ? '' : ' ' + t('offTxt'));
     $('recCard').hidden = $('evCard').hidden = !s.aktiv;
     $('foot').textContent = t('foot', { o: s.ordner });
@@ -766,7 +811,18 @@ _PAGE = r"""<!DOCTYPE html>
       .then(function(r){ return r.json(); }).then(function(d){ if (d.ok) msg(ok, 'ok'); else msg(t('err', { e: d.error || '?' }), 'err'); return laden(); })
       .catch(function(e){ msg(t('err', { e: e }), 'err'); });
   }
-  $('sw').addEventListener('change', function(){ senden({ aktiv: $('sw').checked }, t('saved')); });
+  $('sw').addEventListener('click', function(){
+    var an = $('sw').getAttribute('aria-checked') !== 'true';
+    $('sw').setAttribute('aria-checked', an ? 'true' : 'false');
+    senden({ aktiv: an }, t('saved'));
+  });
+  // S zurueck zum Dashboard (wie P im Strompreis, B im Bericht, ab 8.10.2). Nicht beim Tippen, nicht mit Strg/Alt/Cmd
+  document.addEventListener('keydown', function(e){
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || e.isComposing) return;
+    var tg = e.target;
+    if (tg && (tg.isContentEditable || (tg.closest && tg.closest('input, textarea, select')))) return;
+    if ((e.key || '').toLowerCase() === 's') { e.preventDefault(); location.href = $('back').href; }
+  });
   $('run').addEventListener('click', function(){ $('run').disabled = true; senden({ aktion:'auswerten' }, t('started')); });
   $('wsOn').addEventListener('click', function(){ senden({ aktion:'ws_ein' }, t('wsDone')); });
   laden(); setInterval(laden, 5000);

@@ -1240,7 +1240,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "8.10.1";
+  const APP_VERSION = "8.10.2";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -1703,7 +1703,7 @@
     setStat: 'Berichtsstatistik', setStatHint: 'Controller-Log mitschreiben, Bericht jede Nacht',
     setPrice: 'Strompreis', setPriceHint: 'Börsenpreis heute und morgen, Steuern nach Preis', priceBis: ' bis ca. {t}', priceBisM: ' bis ca. morgen {t}', pricePaused: 'Preisplan pausiert, von Hand geändert', priceCharge: 'Strompreis · lädt', priceFree: 'Strompreis · Nulleinspeisung', priceLocked: 'Strompreis · wartet, Entladen gesperrt', priceWait: 'Strompreis · wird geprüft',
     setKeys: 'Tastenkürzel', setKeysHint: 'Z Zeitplan · P Strompreis · B Bericht · T Details · O Übersicht · H Hilfe · ? Kürzel',
-    kbHelp: 'Tasten: Z Zeitplan · P Strompreis · B Bericht · T Details · O Übersicht · H Hilfe · Esc Menü schließen', kbNoPlan: 'Zeitplan nicht verfügbar', kbNoPrice: 'Strompreis nicht verfügbar', kbNoReport: 'Noch kein Bericht vorhanden',
+    kbHelp: 'Tasten: Z Zeitplan · P Strompreis · B Bericht · S Statistik · T Details · O Übersicht · H Hilfe · Esc Menü schließen', kbNoPlan: 'Zeitplan nicht verfügbar', kbNoPrice: 'Strompreis nicht verfügbar', kbNoReport: 'Noch kein Bericht vorhanden', kbNoStat: 'Statistik nicht verfügbar',
     planFree: 'Plan · {m} {w}', planCharge: 'Plan · lädt {w}', planChargeSoc: 'Plan · lädt bis {s} %, längstens {w}', planChargeW: 'Plan · lädt mit {p} W {w}', planChargeSocW: 'Plan · lädt mit {p} W bis {s} %, längstens {w}', planZero: 'Nulleinspeisung', planFixedW: 'fix {p} W', planLocked: 'Plan · gesperrt {w}', planManual: 'Plan · pausiert {w} (manuelles Laden)', planCalib: 'Kalibrierung läuft – lädt auf 100 % (seit {t}{s})', planCalibSoc: ', jetzt {v} %', planCold: 'Plan · pausiert – Kälte-Weckruf läuft (seit {t}{s})', planColdT: ', kühlstes Akkupack {v} °C',
     planFull: 'Plan · pausiert {w} (Akku voll)', planVolt: 'Plan · wartet auf Zellspannung', planHand: 'von Hand · {w}',
     planUnknown: 'Plan · greift ab {t}', planUntil: 'bis {t}', planUntilTomorrow: 'bis morgen {t}', planUntilDay: 'bis {d} {t}',
@@ -1745,7 +1745,7 @@
     setStat: 'Report statistics', setStatHint: 'Record the controller log, report every night',
     setPrice: 'Electricity price', setPriceHint: 'Exchange price today and tomorrow, control by price', priceBis: ' until approx. {t}', priceBisM: ' until approx. {t} tomorrow', pricePaused: 'Price plan paused, changed by hand', priceCharge: 'Price · charging', priceFree: 'Price · zero feed-in', priceLocked: 'Price · waiting, discharging blocked', priceWait: 'Price · being checked',
     setKeys: 'Keyboard shortcuts', setKeysHint: 'Z schedule · P price · B report · T details · O overview · H help · ? shortcuts',
-    kbHelp: 'Keys: Z schedule · P price · B report · T details · O overview · H help · Esc close menu', kbNoPlan: 'Schedule not available', kbNoPrice: 'Electricity price not available', kbNoReport: 'No report yet',
+    kbHelp: 'Keys: Z schedule · P price · B report · S statistics · T details · O overview · H help · Esc close menu', kbNoPlan: 'Schedule not available', kbNoPrice: 'Electricity price not available', kbNoReport: 'No report yet', kbNoStat: 'Statistics not available',
     planFree: 'Schedule · {m} {w}', planCharge: 'Schedule · charging {w}', planChargeSoc: 'Schedule · charging to {s} %, at most {w}', planChargeW: 'Schedule · charging at {p} W {w}', planChargeSocW: 'Schedule · charging at {p} W to {s} %, at most {w}', planZero: 'zero feed-in', planFixedW: 'fixed {p} W', planLocked: 'Schedule · blocked {w}', planManual: 'Schedule · paused {w} (manual charging)', planCalib: 'Calibration running – charging to 100 % (since {t}{s})', planCalibSoc: ', now {v} %', planCold: 'Schedule · paused – cold wake-up running (since {t}{s})', planColdT: ', coolest battery pack {v} °C',
     planFull: 'Schedule · paused {w} (battery full)', planVolt: 'Schedule · waiting for cell voltage', planHand: 'manual change · {w}',
     planUnknown: 'Schedule · takes over {t}', planUntil: 'until {t}', planUntilTomorrow: 'until tomorrow {t}', planUntilDay: 'until {d} {t}',
@@ -1787,7 +1787,7 @@
     setStat: 'Statistiques du rapport', setStatHint: 'Enregistrer le journal du contrôleur, rapport chaque nuit',
     setPrice: 'Prix de l’électricité', setPriceHint: 'Prix de bourse aujourd’hui et demain, pilotage selon le prix', priceBis: ' jusqu’à env. {t}', priceBisM: ' jusqu’à env. {t} demain', pricePaused: 'Plan de prix en pause, modifié à la main', priceCharge: 'Prix · charge', priceFree: 'Prix · zéro injection', priceLocked: 'Prix · attente, décharge bloquée', priceWait: 'Prix · vérification',
     setKeys: 'Raccourcis clavier', setKeysHint: 'Z planning · P prix · B rapport · T détails · O vue d’ensemble · H aide · ? raccourcis',
-    kbHelp: 'Touches : Z planning · P prix · B rapport · T détails · O vue d’ensemble · H aide · Échap fermer le menu', kbNoPlan: 'Planning non disponible', kbNoPrice: 'Prix de l’électricité non disponible', kbNoReport: 'Pas encore de rapport',
+    kbHelp: 'Touches : Z planning · P prix · B rapport · S statistiques · T détails · O vue d’ensemble · H aide · Échap fermer le menu', kbNoPlan: 'Planning non disponible', kbNoPrice: 'Prix de l’électricité non disponible', kbNoReport: 'Pas encore de rapport', kbNoStat: 'Statistiques non disponibles',
     planFree: 'Planning · {m} {w}', planCharge: 'Planning · charge {w}', planChargeSoc: 'Planning · charge jusqu’à {s} %, au plus {w}', planChargeW: 'Planning · charge à {p} W {w}', planChargeSocW: 'Planning · charge à {p} W jusqu’à {s} %, au plus {w}', planZero: 'injection zéro', planFixedW: 'fixe {p} W', planLocked: 'Planning · bloqué {w}', planManual: 'Planning · en pause {w} (charge manuelle)', planCalib: 'Calibrage en cours – charge jusqu’à 100 % (depuis {t}{s})', planCalibSoc: ', maintenant {v} %', planCold: 'Planning · en pause – réveil par grand froid en cours (depuis {t}{s})', planColdT: ', pack le plus froid {v} °C',
     planFull: 'Planning · en pause {w} (batterie pleine)', planVolt: 'Planning · attend la tension de cellule', planHand: 'modifié à la main · {w}',
     planUnknown: 'Planning · actif {t}', planUntil: 'jusqu’à {t}', planUntilTomorrow: 'jusqu’à demain {t}', planUntilDay: 'jusqu’à {d} {t}',
@@ -4987,7 +4987,8 @@
   });
 
   // Tastenkuerzel: Z Zeitplan, P Strompreis, B Bericht, T Technische Details,
-  // O Uebersicht, H Hilfe (Anleitung), ? Kuerzel anzeigen (P, B, H ab 8.10.0).
+  // O Uebersicht, H Hilfe (Anleitung), ? Kuerzel anzeigen (P, B, H ab 8.10.0,
+  // S Statistik ab 8.10.2).
   // Nicht beim Tippen in Eingabefeldern und nicht mit Strg/Alt/Cmd
   // (Browser-Kuerzel bleiben frei). Shift ist erlaubt, sonst ginge "?" nicht.
   document.addEventListener('keydown', function(e){
@@ -5007,6 +5008,10 @@
       e.preventDefault();
       if (document.getElementById('berichtLine').hidden) showToast(t('kbNoReport'));
       else location.href = 'bericht_zendure';
+    } else if (k === 's'){
+      e.preventDefault();
+      if (document.getElementById('statRow').hidden) showToast(t('kbNoStat'));
+      else location.href = 'statistik';
     } else if (k === 'h'){
       e.preventDefault(); window.open(document.getElementById('helpLink').href, '_blank', 'noopener');
     } else if (k === 't'){
