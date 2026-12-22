@@ -4,3 +4,4 @@ rem dafuer wird voruebergehend ein freier Laufwerksbuchstabe verbunden
 pushd "%~dp0"
 python3 analyse.py %*
 popd
+pause
