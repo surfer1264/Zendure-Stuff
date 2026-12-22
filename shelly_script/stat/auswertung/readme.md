@@ -7,7 +7,7 @@ oder mehrere Zendure-Speicher. Die Logs zeichnet der [Log-Grabber](../../Script_
 auf, siehe [Logs aufzeichnen](#logs-aufzeichnen). `analyse.py` liest die Logs ein und schreibt CSV-Dateien,
 `bericht.py` erzeugt daraus einen Bericht zum Öffnen im Browser.
 
-Version: **1.9.0** (steht als `VERSION` in `analyse.py` und erscheint in der Ausgabe und unten im Bericht).
+Version: **2.0.0** (steht als `VERSION` in `analyse.py` und erscheint in der Ausgabe und unten im Bericht).
 
 ## Download
 
@@ -73,53 +73,20 @@ Wert uebernommen …` und die Störungsmeldungen. Alle anderen Zeilen werden üb
 
 ## Installation
 
-Benötigt werden Python 3.8 oder neuer und das Paket `pandas`. Installation in cmd oder PowerShell:
-
-```
-py -m pip install pandas
-```
-
-Wird `py` nicht gefunden:
-
-```
-python -m pip install pandas
-```
-
-Meldet das Skript danach weiterhin `ModuleNotFoundError: No module named 'pandas'`, gehören `pip`
-und `python` zu verschiedenen Python-Installationen. `py -0p` listet alle installierten Versionen mit Pfad.
+Benötigt wird nur Python 3.8 oder neuer. Zusätzliche Pakete sind ab Version 2.0.0 nicht mehr nötig
+(bis 1.9.x brauchte die Auswertung `pandas`). Das gilt auch für die Synology: Das Python von DSM reicht.
 
 ### Synology (täglich per Aufgabenplaner)
 
-DSM bringt Python 3 mit, aber ohne `pandas` und `numpy`. Ohne sie bricht der Lauf mit
-`ModuleNotFoundError: No module named 'numpy'` ab. Einmalig per SSH einrichten (Systemsteuerung →
-Terminal & SNMP → SSH aktivieren), in einer eigenen Python-Umgebung im Ordner `auswertung`:
-
-```sh
-cd /volume1/homes/<user>/<pfad>/auswertung
-python3 --version                  # 3.8 oder neuer
-uname -m                           # x86_64 oder aarch64: pandas lässt sich installieren
-python3 -m venv venv
-venv/bin/python -m pip install --upgrade pip
-venv/bin/python -m pip install pandas
-venv/bin/python analyse.py         # Probelauf
-```
-
 Im Aufgabenplaner (Systemsteuerung → Aufgabenplaner → Erstellen → Geplante Aufgabe →
-Benutzerdefiniertes Skript) dann diese Python-Umgebung aufrufen:
+Benutzerdefiniertes Skript) die Auswertung aufrufen:
 
 ```sh
-cd /volume1/homes/<user>/<pfad>/auswertung && venv/bin/python analyse.py
+cd /volume1/homes/<user>/<pfad>/auswertung && python3 analyse.py
 ```
 
-Die Umgebung `venv` gilt für jeden Benutzer, unter dem die Aufgabe läuft.
-
-- **`python3 -m venv` meldet „ensurepip is not available“:** pip direkt installieren und `pandas` für den
-  Benutzer installieren, unter dem auch die Aufgabe läuft (im Aufgabenplaner unter „Benutzer“):
-  `curl -sSL https://bootstrap.pypa.io/pip/3.8/get-pip.py -o get-pip.py && python3 get-pip.py --user`,
-  danach `python3 -m pip install --user pandas`. Bei Python 3.9 oder neuer die Adresse ohne `pip/3.8/` nehmen.
-- **`uname -m` zeigt `armv7l` o. Ä.:** Für diese älteren ARM-Prozessoren gibt es kein fertiges `pandas`;
-  die Installation versucht dann zu kompilieren und scheitert meist. Dann die Auswertung auf dem PC laufen
-  lassen (geht auch direkt auf der Freigabe, siehe `analyse.cmd`) oder den Container Manager nutzen.
+`python3 --version` muss 3.8 oder neuer melden. Wer bisher eine eigene Python-Umgebung (`venv`) mit pandas
+genutzt hat, kann sie weiter verwenden (`venv/bin/python analyse.py`) oder löschen.
 
 Die Dateien `analyse.py`, `bericht.py` und `zendure_fonts.css` liegen gemeinsam in einem Ordner
 (hier `auswertung`). Standardmäßig erwartet das Skript die Logs im Ordner darüber.
@@ -357,6 +324,11 @@ sie enthalten alle Geräte, die der Controller regelt, auch wenn `GERAETE` nur e
 
 ## Änderungen
 
+- **2.0.0**: Ohne `pandas`: Die Auswertung braucht nur noch Python 3.8 oder neuer, keine weiteren Pakete. Sie rechnet
+  genauso wie bisher (gleiche Rundung, gleiche Perzentile). Geprüft mit 48 echten Tageslogs und vier verschiedenen
+  Einstellungen: alle CSV-Dateien und `bericht.html` gleich wie mit 1.9.2 (bis auf Erstellzeit und Versionsnummer).
+  Der Zwischenspeicher bleibt gültig, es wird nichts neu gerechnet. Ein Lauf über alle Logs dauert etwas länger
+  (im Test 27 s statt 17 s), danach wie bisher nur neue Logs.
 - **1.9.2**: Fehlt `pandas` oder `numpy`, meldet die Auswertung das mit dem passenden Befehl zum Installieren
   (mit dem Python, das gerade läuft) statt mit einem Python-Fehler. Ergebnisse unverändert.
 - **1.9.1**: Eigene Einstellungen jetzt in `analyse_config_local.json` (nicht im Git). `analyse_config.json` ist

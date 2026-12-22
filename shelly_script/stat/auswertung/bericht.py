@@ -13,19 +13,13 @@ Beschriftungen aus analyse.py gelesen. Tageswerte = alle vollen Tage aus tage.cs
 Schriften: liegt zendure_fonts.css (IBM Plex, aus dem Dashboard) neben diesem Skript,
 wird sie eingebettet; sonst nutzt der Bericht die Systemschrift.
 """
+import csv
 import datetime as dt
 import html
 import json
 import math
 import os
 import sys
-
-try:
-    import pandas as pd
-except ImportError as _e:   # klare Meldung statt Traceback (wie analyse.py)
-    sys.exit(f"Für den Bericht fehlt das Python-Paket {_e.name or 'pandas'}. Einmalig installieren:\n"
-             f"    \"{sys.executable}\" -m pip install pandas\n"
-             "Details: readme.md, Abschnitt Installation")
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
@@ -47,36 +41,50 @@ def _sauber(x):
 def _liste(serie, nk=None):
     out = []
     for x in serie:
-        x = _sauber(float(x)) if pd.notna(x) else None
+        x = _sauber(float(x)) if x is not None else None
         if nk is not None and isinstance(x, float):
             x = round(x, nk)
         out.append(x)
     return out
 
 
+def _zahl(s):
+    """CSV-Feld -> float, leer -> None."""
+    return float(s) if s != "" else None
+
+
+def csv_lesen(pfad, text=()):
+    """CSV von analyse.py als {Spalte: [Werte]}; Spalten in text bleiben Text, alle anderen werden Zahlen."""
+    with open(pfad, encoding="utf-8", newline="") as fh:
+        zeilen = list(csv.reader(fh))
+    kopf, rest = zeilen[0], zeilen[1:]
+    return {c: [z[i] if c in text else _zahl(z[i]) for z in rest] for i, c in enumerate(kopf)}
+
+
 def geraeteliste(hier, verlauf):
     """[(Name, Spaltenschlüssel)] – aus geraete.csv (von analyse.py), sonst aus den CSV-Spalten."""
     pfad = os.path.join(hier, "geraete.csv")
     if os.path.exists(pfad):
-        g = pd.read_csv(pfad, dtype=str, keep_default_na=False)
-        von = g.von if "von" in g else [""] * len(g)
-        bis = g.bis if "bis" in g else [""] * len(g)
-        return list(zip(g.name, g.key, von, bis))
-    keys = [c[4:] for c in verlauf.columns if c.startswith("soc_")]
+        g = csv_lesen(pfad, text=("name", "key", "von", "bis"))
+        von = g["von"] if "von" in g else [""] * len(g["name"])
+        bis = g["bis"] if "bis" in g else [""] * len(g["name"])
+        return list(zip(g["name"], g["key"], von, bis))
+    keys = [c[4:] for c in verlauf if c.startswith("soc_")]
     return [(k.upper(), k, "", "") for k in keys]
 
 
 def daten(hier):
-    v = pd.read_csv(os.path.join(hier, "verlauf_15min.csv"))
-    t = pd.read_csv(os.path.join(hier, "tage.csv"))
-    p = pd.read_csv(os.path.join(hier, "tagesprofil.csv"))
-    voll = t[t.vollstaendig == 1].reset_index(drop=True)
-    if voll.empty:
+    v = csv_lesen(os.path.join(hier, "verlauf_15min.csv"), text=("t",))
+    t = csv_lesen(os.path.join(hier, "tage.csv"), text=("tag",))
+    p = csv_lesen(os.path.join(hier, "tagesprofil.csv"))
+    nr = [i for i, x in enumerate(t["vollstaendig"]) if x == 1]
+    voll = {c: [werte[i] for i in nr] for c, werte in t.items()}
+    if not nr:
         sys.exit("Keine vollen Tage in tage.csv – Zeitraum in analyse.py prüfen")
     # Takt: Einstellung aus analyse.py oder gemessen (Median der Takte je vollem Tag)
-    takte_tag = int(voll.takte_gesamt.median())
+    takte_tag = int(cfg.median(voll["takte_gesamt"]))
     takt = cfg.TAKT_S or round(86400 / takte_tag, 1)
-    erster, letzter = t.tag.iloc[0], t.tag.iloc[-1]
+    erster, letzter = t["tag"][0], t["tag"][-1]
     kurz = lambda s: f"{s[8:10]}.{s[5:7]}."
     def zeitraum(von, bis):
         """Hinweis, wenn ein Gerät nicht über den ganzen Zeitraum im Log vorkommt (z. B. abgebaut)."""
@@ -87,19 +95,20 @@ def daten(hier):
     geraete = [{"name": g, "key": k, "farbe": FARBEN_GERAETE[i % len(FARBEN_GERAETE)], "zeitraum": zeitraum(von, bis)}
                for i, (g, k, von, bis) in enumerate(geraeteliste(hier, v))]
     # Zeit als Minuten seit 1970 ohne Zeitzone (Logzeit = Ortszeit, keine Sommerzeit-Sprünge)
-    minuten = ((pd.to_datetime(v.t) - pd.Timestamp("1970-01-01")) // pd.Timedelta(minutes=1)).astype(int)
-    verlauf = {"t": [int(x) for x in minuten], "netz": _liste(v.netzsaldo_w), "speicher": _liste(v.speicher_w)}
+    null = dt.datetime(1970, 1, 1)
+    minuten = [(dt.datetime.strptime(x, "%Y-%m-%dT%H:%M") - null) // dt.timedelta(minutes=1) for x in v["t"]]
+    verlauf = {"t": minuten, "netz": _liste(v["netzsaldo_w"]), "speicher": _liste(v["speicher_w"])}
     for g in geraete:
         verlauf["soc_" + g["key"]] = _liste(v["soc_" + g["key"]])
-    tage = {c: (list(voll[c]) if c == "tag" else _liste(voll[c], 3)) for c in voll.columns if c != "vollstaendig"}
-    profil = {c: _liste(p[c]) for c in p.columns}
+    tage = {c: (list(voll[c]) if c == "tag" else _liste(voll[c], 3)) for c in voll if c != "vollstaendig"}
+    profil = {c: _liste(p[c]) for c in p}
     return {
         "geraete": geraete,
         "cfg": {"band": cfg.BAND_W, "leer": cfg.LEER_SCHWELLE_W, "satt": cfg.SATT_SCHWELLE_W, "aktiv": cfg.AKTIV_SCHWELLE_W,
                 "takt": takt, "takteTag": takte_tag, "luecke": cfg.MAX_LUECKE_S, "vollH": cfg.VOLLER_TAG_H},
         "mehr": len(geraete) > 1,
         "verlauf": verlauf, "tage": tage, "profil": profil,
-        "profilVon": voll.tag.iloc[0], "profilBis": voll.tag.iloc[-1],
+        "profilVon": voll["tag"][0], "profilBis": voll["tag"][-1],
     }
 
 
