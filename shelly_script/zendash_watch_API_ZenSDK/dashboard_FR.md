@@ -330,7 +330,7 @@ Cadence des requêtes, interface et plages de valeurs : [description de l'API](A
 - **Enregistrement :** le proxy enregistre le journal du Shelly contrôleur, un fichier par jour. Il connaît l'adresse du contrôleur grâce à zendash (4.7.1 ou plus récent). Les numéros de série et les clés sont remplacés avant l'écriture.
 - **Condition :** « WebSocket debug » doit être activé sur le Shelly contrôleur (page web du Shelly → Settings → Debug). S'il est désactivé, la page l'indique et l'active d'un clic. Un Shelly contrôleur avec mot de passe n'est pas encore pris en charge.
 - **Analyse chaque nuit à 00:20**, plus le bouton **Analyser maintenant**. Le rapport apparaît comme avant sous **« Analyse : rapport des journaux »** dans le pied de page, touche **B**.
-- **Stockage :** dossier `statistik` à côté de la configuration du proxy (Home Assistant : `/data/statistik`). Les journaux sont conservés 60 jours, environ 300 Ko par jour compressés.
+- **Stockage :** dossier `statistik` à côté de la configuration du proxy (Home Assistant : `/data/statistik`). Les journaux sont conservés 60 jours. L'écriture a lieu toutes les 10 minutes, déjà compressée, un peu plus de 300 Ko par jour (ménage les cartes SD).
 - Les réglages de l'analyse (période, appareils, seuils) sont ceux du modèle `analyse_config.json`. Pour les modifier, placer `analyse_config_local.json` dans le dossier `statistik`.
 
 ## Installation

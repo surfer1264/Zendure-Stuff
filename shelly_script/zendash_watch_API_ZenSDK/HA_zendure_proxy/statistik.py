@@ -11,7 +11,9 @@ und den Aufruf von stat/auswertung/analyse.py von Hand.
   Scripten (fd ab 100). Die Adresse des Controllers kommt aus der zendash-API
   (config_api, Feld kvsHost, zendash ab 4.7.1). Zeilen wie beim Log-Grabber:
   "[JJJJ-MM-TT hh:mm:ss] [Script N] Text", eine Datei je Tag
-  (shelly_debug_JJMMTT.log), gesammelt jede Minute geschrieben.
+  (shelly_debug_JJMMTT.log.gz). Gesammelt alle 10 Minuten und gleich gepackt
+  angehaengt (je Block ein gzip-Stueck, etwa 2 KB): rund 150 kleine
+  Schreibvorgaenge und 0,3 MB am Tag statt 7,5 MB ungepackt (SD-Karten schonen).
   Seriennummern und Geheimnisse werden vor dem Schreiben ersetzt.
 - Ablage: <Datenordner>/statistik/ (Arbeitsordner der Auswertung),
   Logs in logs/. Logs aelter als TAGE werden geloescht.
@@ -45,11 +47,11 @@ VERSION = "8.10.0"
 
 DATEI = "zendure_statistik_config.json"
 ORDNER = "statistik"
-LOG_MUSTER = "shelly_debug_%y%m%d.log"
+LOG_MUSTER = "shelly_debug_%y%m%d.log.gz"
 RE_LOGNAME = re.compile(r"^shelly_debug_(\d{6})\.log(?:\.gz)?$")
 TAGE = 60                      # Logs so lange aufbewahren
 AUSWERTEN_UM = (0, 20)         # taegliche Auswertung (Ortszeit)
-SCHREIB_TAKT_S = 60            # gesammelt schreiben
+SCHREIB_TAKT_S = 600           # gesammelt alle 10 Minuten schreiben, gleich gepackt
 FD_SCRIPT = 100                # fd ab hier = Ausgabe eines Scripts (Shelly-Firmware)
 STILLE_S = 600                 # so lange ohne Zeile: neu verbinden
 WARTE_S = (5, 15, 30, 60, 120, 300)   # Wartezeit nach Fehlern, steigend
@@ -288,7 +290,9 @@ def _merken(sid, text):
 
 
 def schreiben():
-    """Gesammelte Zeilen anhaengen (eine Datei je Tag)."""
+    """Gesammelte Zeilen als gzip-Stueck an die Tagesdatei anhaengen. Mehrere
+    Stuecke hintereinander sind eine gueltige .gz-Datei (analyse.py liest sie,
+    ein beim Stromausfall abgebrochenes letztes Stueck ueberspringt sie)."""
     with _lock:
         teile, _puffer[:] = list(_puffer), []
     if not teile:
@@ -299,8 +303,18 @@ def schreiben():
     try:
         os.makedirs(log_ordner(), exist_ok=True)
         for name, zeilen in nach.items():
-            with open(os.path.join(log_ordner(), name), "a", encoding="utf-8", newline="\n") as f:
-                f.write("\n".join(zeilen) + "\n")
+            pfad = os.path.join(log_ordner(), name)
+            daten = ("\n".join(zeilen) + "\n").encode("utf-8")
+            alt = pfad[:-3]                      # ungepacktes Log desselben Tages (Vorversion) einbeziehen
+            if os.path.isfile(alt):
+                with open(alt, "rb") as f:
+                    daten = f.read() + daten
+            with open(pfad, "ab") as f:
+                f.write(gzip.compress(daten, compresslevel=9, mtime=0))
+                f.flush()
+                os.fsync(f.fileno())
+            if os.path.isfile(alt):
+                os.remove(alt)
     except OSError as e:
         with _lock:
             _st["fehler"] = "Log nicht schreibbar: %s" % e

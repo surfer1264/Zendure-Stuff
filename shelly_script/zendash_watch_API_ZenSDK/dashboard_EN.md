@@ -330,7 +330,7 @@ From 8.10.0 the proxy builds the [log analysis report](../stat/auswertung/readme
 - **Recording:** the proxy records the log of the controller Shelly, one file per day. It knows the controller's address from zendash (4.7.1 or newer). Serial numbers and keys are replaced before writing.
 - **Requirement:** "WebSocket debug" must be on at the controller Shelly (Shelly web page → Settings → Debug). If it is off, the page says so and turns it on at the push of a button. A controller Shelly with a password is not supported yet.
 - **Analysis every night at 00:20**, plus the **Analyse now** button. The report appears as before under **"Analysis: log report"** in the footer, key **B**.
-- **Storage:** folder `statistik` next to the proxy configuration (Home Assistant: `/data/statistik`). Logs are kept for 60 days, about 300 KB per day compressed.
+- **Storage:** folder `statistik` next to the proxy configuration (Home Assistant: `/data/statistik`). Logs are kept for 60 days. Writing happens every 10 minutes, already compressed, a little over 300 KB per day (easy on SD cards).
 - The analysis settings (period, devices, thresholds) are those of the template `analyse_config.json`. To change them, put `analyse_config_local.json` into the `statistik` folder.
 
 ## Installation

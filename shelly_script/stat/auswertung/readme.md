@@ -348,6 +348,8 @@ sie enthalten alle Geräte, die der Controller regelt, auch wenn `GERAETE` nur e
   (siehe [Eigener Arbeitsordner](#eigener-arbeitsordner)). Vorbereitung dafür, dass der Dashboard-Proxy die
   Auswertung später selbst startet. Ohne Angabe ändert sich nichts. Geprüft: CSV-Dateien und `bericht.html` gleich
   wie mit 2.0.0, mit und ohne Arbeitsordner; der Zwischenspeicher bleibt gültig.
+  Gepackte Logs dürfen aus mehreren gzip-Stücken bestehen (so schreibt sie der Proxy alle 10 Minuten). Ist das letzte
+  Stück nach einem Stromausfall unvollständig, wertet die Auswertung alles davor aus und meldet einen Hinweis.
 - **2.0.0**: Ohne `pandas`: Die Auswertung braucht nur noch Python 3.8 oder neuer, keine weiteren Pakete. Sie rechnet
   genauso wie bisher (gleiche Rundung, gleiche Perzentile). Geprüft mit 48 echten Tageslogs und vier verschiedenen
   Einstellungen: alle CSV-Dateien und `bericht.html` gleich wie mit 1.9.2 (bis auf Erstellzeit und Versionsnummer).

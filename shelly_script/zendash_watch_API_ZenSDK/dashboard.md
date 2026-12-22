@@ -332,7 +332,7 @@ Ab 8.10.0 erstellt der Proxy den [Bericht der Log-Auswertung](../stat/auswertung
 - **Mitschreiben:** Der Proxy liest das Log des Controller-Shellys mit, eine Datei pro Tag. Die Adresse des Controllers kennt er von zendash (ab 4.7.1). Seriennummern und Schlüssel werden vor dem Schreiben ersetzt.
 - **Voraussetzung:** Am Controller-Shelly muss „WebSocket debug“ an sein (Shelly-Webseite → Settings → Debug). Ist es aus, sagt die Seite das und schaltet es auf Knopfdruck ein. Ein Controller-Shelly mit Passwort wird noch nicht unterstützt.
 - **Auswertung jede Nacht um 00:20**, dazu der Knopf **Jetzt auswerten**. Der Bericht erscheint wie bisher unter **„Auswertung: Log-Bericht“** in der Fußzeile, Taste **B**.
-- **Ablage:** Ordner `statistik` neben der Proxy-Konfiguration (Home Assistant: `/data/statistik`). Logs bleiben 60 Tage, gepackt etwa 300 KB pro Tag.
+- **Ablage:** Ordner `statistik` neben der Proxy-Konfiguration (Home Assistant: `/data/statistik`). Logs bleiben 60 Tage. Geschrieben wird alle 10 Minuten, gleich gepackt, gut 300 KB pro Tag (schont SD-Karten).
 - Einstellungen der Auswertung (Zeitraum, Geräte, Grenzwerte) gelten wie in der Vorlage `analyse_config.json`. Wer sie ändern will, legt `analyse_config_local.json` in den Ordner `statistik`.
 
 ## Installation

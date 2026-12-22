@@ -39,6 +39,7 @@ import datetime as dt
 import glob
 import gzip
 import hashlib
+import io
 import json
 import math
 import os
@@ -47,6 +48,7 @@ import shutil
 import sys
 import time
 import unicodedata
+import zlib
 
 # Version der Auswertung (analyse.py + bericht.py gemeinsam); erscheint in der Ausgabe und im Bericht
 VERSION = "2.1.0"
@@ -235,9 +237,37 @@ def stamm(pfad):
     return name[:-3] if name.endswith(".gz") else name
 
 
+def gz_text(pfad):
+    """Gepacktes Log als Text, auch aus mehreren gzip-Stuecken hintereinander (so schreibt die
+    Berichtsstatistik des Proxys, ab 8.10.0, alle 10 Minuten ein Stueck). Ist das letzte Stueck
+    unvollstaendig (Stromausfall beim Schreiben), zaehlt alles bis zur letzten ganzen Zeile."""
+    with open(pfad, "rb") as fh:
+        roh = fh.read()
+    teile, pos, kaputt = [], 0, False
+    while pos < len(roh):
+        d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        try:
+            stueck = d.decompress(roh[pos:])
+        except zlib.error:
+            kaputt = True
+            break
+        if not d.eof:                                    # abgeschnitten: nur ganze Zeilen behalten
+            teile.append(stueck[:stueck.rfind(b"\n") + 1])
+            kaputt = True
+            break
+        teile.append(stueck)
+        pos = len(roh) - len(d.unused_data)
+        if not roh[pos:].strip(b"\0"):                  # nur noch Fuellbytes
+            break
+    if kaputt:
+        print(f"Hinweis: {os.path.basename(pfad)} endet mit einem unvollständigen Stück – der Rest davor wird ausgewertet")
+    text = b"".join(teile).decode("utf-8", "replace")
+    return text.replace("\r\n", "\n").replace("\r", "\n")    # wie Textmodus (universelle Zeilenenden)
+
+
 def oeffnen(pfad):
     if pfad.endswith(".gz"):
-        return gzip.open(pfad, "rt", encoding="utf-8", errors="replace")
+        return io.StringIO(gz_text(pfad))
     return open(pfad, encoding="utf-8", errors="replace")
 
 
