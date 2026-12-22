@@ -2223,6 +2223,13 @@ _PAGE = r"""<!DOCTYPE html>
   tip.addEventListener('pointerenter', function(){ clearTimeout(tipWeg); });
   tip.addEventListener('pointerleave', tipGleichZu);
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') tipZu(); });
+  // P zurueck zum Dashboard (wie das Dashboard mit P hierher, ab 8.10.0). Nicht beim Tippen, nicht mit Strg/Alt/Cmd
+  document.addEventListener('keydown', function(e){
+    if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || e.isComposing) return;
+    var tg = e.target;
+    if (tg && (tg.isContentEditable || (tg.closest && tg.closest('input, textarea, select')))) return;
+    if ((e.key || '').toLowerCase() === 'p') { e.preventDefault(); location.href = $('back').href; }
+  });
   document.addEventListener('pointerdown', function(e){ if (tipBtn && !e.target.closest('.q, #tip')) tipZu(); });
   ['scroll', 'resize'].forEach(function(x){ window.addEventListener(x, function(){ if (tipBtn) tipOrt(); }, { passive:true }); });
   var nf = new Intl.NumberFormat(lang, { minimumFractionDigits:1, maximumFractionDigits:1 });

@@ -76,8 +76,8 @@ Pas pendant la saisie dans un champ, ni avec Ctrl, Alt ou Cmd.
 | Touche | Effet |
 | --- | --- |
 | **Z** | ouvre le [planning](#planning) |
-| **P** | ouvre le [prix de l’électricité](#prix-de-lelectricite) |
-| **B** | ouvre le rapport de l’analyse des journaux (s’il existe) |
+| **P** | ouvre le [prix de l’électricité](#prix-de-lelectricite), où **P** ramène au tableau de bord |
+| **B** | ouvre le rapport de l’analyse des journaux (s’il existe), où **B** ramène au tableau de bord |
 | **T** | **Détails** activés/désactivés |
 | **O** | déplier/replier la **vue d'ensemble** |
 | **H** | ouvre ce guide (aide) |

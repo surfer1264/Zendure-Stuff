@@ -156,7 +156,8 @@ Ohne `--daten` und ohne Umgebungsvariable bleibt alles wie bisher.
   Länge. `Monat` springt auf den Kalendermonat mit den neuesten Daten, `‹`/`›` blättern monatsweise.
   Nach freiem Zoomen (`−`/`+`, Bereich aufziehen, Klick auf einen Tag) blättern `‹`/`›` um die sichtbare Breite.
 - **← Dashboard** oben rechts erscheint, wenn der Bericht über den Dashboard-Proxy (`/bericht_zendure`, auch in der
-  Home-Assistant-App und im lokalen Helfer) geöffnet wurde, und führt zurück zum Dashboard. Als Datei geöffnet fehlt er.
+  Home-Assistant-App und im lokalen Helfer) geöffnet wurde, und führt zurück zum Dashboard, ebenso die Taste `B`.
+  Als Datei geöffnet fehlt er.
 - **Verlauf-Grafiken**: mit der Maus einen Bereich aufziehen = hineinzoomen, Doppelklick = alles.
   Auf Handy/Tablet zeigt Antippen die Werte; gezoomt wird dort über die Knöpfe der Leiste.
 - **Tages-Grafiken**: Klick auf einen Tag zoomt auf diesen Tag.

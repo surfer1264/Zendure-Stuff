@@ -19,7 +19,7 @@ Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard un
 - **Knopf „Bericht öffnen“** auf der Seite, auch bei ausgeschalteter Statistik, sobald ein Bericht da ist.
 - Ablage im Datenordner unter `statistik/` (Home Assistant: `/data/statistik`). Braucht die Auswertung 2.1.0 (`stat/auswertung`), nur Standardbibliothek.
 - **Überall dabei:** Die Auswertung kommt mit in die EXE (sie startet sich dafür selbst mit `--statistik-auswertung`), in die Home-Assistant-App (`/auswertung`) und in den Teil „Dashboard“ des Installers. Der Bericht der Statistik geht einem festen Bericht (`--bericht`, `ZENDURE_BERICHT`, in der App `/share/zendure/bericht.html`) vor, solange die Statistik an ist und einen Bericht hat.
-- **Neue Tastenkürzel:** P Strompreis, B Bericht, H Hilfe (öffnet die Anleitung). „?“ zeigt weiter alle Kürzel.
+- **Neue Tastenkürzel:** P Strompreis, B Bericht, H Hilfe (öffnet die Anleitung). „?“ zeigt weiter alle Kürzel. Auf der Strompreis-Seite führt P, im Bericht B zurück zum Dashboard.
 - Getestet mit nachgebildetem Controller: Mitschreiben, Filter, Maskierung, Ein/Aus, Neustart, „WebSocket debug“ aus, Controller weg, ohne `kvsHost`. Auswertung über den Proxy und über die lokal gebaute EXE mit 48 echten Tageslogs: CSV-Dateien und Bericht gleich wie beim Aufruf von Hand.
 - Keine Änderung an den Shelly-Scripten. Home-Assistant-App 8.10.0.0.
 

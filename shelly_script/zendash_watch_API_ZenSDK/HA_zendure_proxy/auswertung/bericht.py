@@ -1077,9 +1077,12 @@ document.getElementById('pR').addEventListener('click', function(){ blaettere(1)
   var b = document.getElementById('dashBtn');
   b.setAttribute('href', m[1] ? '../' : './'); b.hidden = false;
 })();
-/* Tastatur: ← / → wirken wie ‹ / › (nicht in Eingabefeldern, nicht mit Strg/Alt/Cmd) */
+/* Tastatur: ← / → wirken wie ‹ / ›, B zurück zum Dashboard (nur über den Proxy, wie das Dashboard
+   mit B hierher). Nicht in Eingabefeldern, nicht mit Strg/Alt/Cmd */
 document.addEventListener('keydown', function(e){
   if (e.ctrlKey || e.altKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) return;
+  var dash = document.getElementById('dashBtn');
+  if ((e.key || '').toLowerCase() === 'b' && !e.repeat && dash && !dash.hidden){ e.preventDefault(); location.href = dash.href; return; }
   var id = e.key === 'ArrowLeft' ? 'pL' : e.key === 'ArrowRight' ? 'pR' : null, b = id && document.getElementById(id);
   if (b && !b.disabled){ e.preventDefault(); b.click(); }
 });
