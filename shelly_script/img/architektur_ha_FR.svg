@@ -29,7 +29,7 @@
   <rect x="350" y="154" width="290" height="112" rx="8" fill="#EEEDFE" stroke="#7F77DD"/>
   <text x="495" y="181" class="t" fill="#3C3489">Zendure Dashboard Proxy</text>
   <text x="495" y="198" class="s" fill="#534AB7">page du tableau de bord + proxy</text>
-  <text x="495" y="215" class="s" fill="#534AB7">avec planning et envoi statistiques</text>
+  <text x="495" y="215" class="s" fill="#534AB7">planning, envoi statistiques, stats du rapport</text>
   <text x="495" y="232" class="s" fill="#534AB7" font-style="italic">tourne en permanence (auto)</text>
   <text x="495" y="249" class="s" fill="#534AB7" font-style="italic">port 8000 optionnel en local</text>
   <path d="M40,318 H640" stroke="#18A0D8" stroke-width="1.2" stroke-dasharray="4 4"/>
