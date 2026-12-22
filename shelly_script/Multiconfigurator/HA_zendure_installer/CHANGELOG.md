@@ -3,6 +3,10 @@
 Ausführliche Historie inklusive EXE:
 https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md
 
+## 3.4.7.0
+
+- Multi-Configurator 3.4.7: Speicher-Adresse auch mit Port und Name für die Bridge eines anderen Anbieters (z. B. `192.168.178.20:8090/hyper`)
+
 ## 3.4.6.0
 
 - Multi-Configurator 3.4.6: neue Vorlage „Shelly Pro 3EM (einphasig)“ für die Netzquelle

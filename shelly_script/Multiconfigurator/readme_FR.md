@@ -72,7 +72,7 @@ Lancer l'assistant local, choisir **« Nouvelle configuration ou mise à jour ma
 | Étape | Contenu |
 | --- | --- |
 | **Fonctions** | choisir Controller, zenDash-API et/ou Watchdog, saisir les **adresses IP des deux Shelly**. [Importer](#importer-une-configuration) ici une configuration existante. |
-| **Appareils** | batteries avec IP, puissance maximale, réserve (`minSoc`), limite de charge (`maxSoc`) et surveillance par le Watchdog. « Tester » ouvre le rapport de la batterie. |
+| **Appareils** | batteries avec IP, puissance maximale, réserve (`minSoc`), limite de charge (`maxSoc`) et surveillance par le Watchdog. « Tester » ouvre le rapport de la batterie. Pour un pont d’un autre fournisseur aussi avec port et nom, p. ex. `192.168.178.20:8090/hyper` (à partir de 3.4.7, qualité de régulation non garantie). |
 | **Source réseau** | Controller sur un Shelly Pro 3EM, un autre Pro 3EM du réseau ou un compteur avec interface JSON (modèles : Zendure Smart Meter 3CT, Zendure D0, everHome EcoTracker, Shelly 3EM sans Pro, Shelly Pro 3EM monophasé, Tasmota). « Tester » ouvre l'URL, « Comment trouver le nom du champ » aide à trouver le champ. |
 | **Charge depuis le réseau** | appareils qui absorbent le surplus d'autres installations. |
 | **Notifications** | webhook, Signal ou WhatsApp, communes au Controller et au Watchdog. |

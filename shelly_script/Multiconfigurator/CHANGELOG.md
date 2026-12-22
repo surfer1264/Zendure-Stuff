@@ -1,5 +1,17 @@
 # Changelog Multi-Configurator und lokaler Helfer
 
+## 3.4.7
+
+**Ziel:** Speicher hinter der Bridge eines anderen Anbieters lassen sich eintragen, ohne das Script von Hand zu ändern.
+
+- **Speicher-Adresse mit Port und Name:** Im Schritt „Geräte“ nimmt das Feld jetzt auch `IPv4:Port/Name` an, z. B. `192.168.178.20:8090/hyper` für eine MQTT-Bridge (#202). Bisher galt nur eine reine IPv4-Adresse.
+- Gilt an allen drei Stellen: Weiter-Prüfung des Schritts, Knopf „Testen“ (öffnet `http://192.168.178.20:8090/hyper/properties/report`) und Einlesen einer Konfiguration. Bisher fielen solche Geräte beim Einlesen heraus.
+- Adressen der Shellys (Controller, Dashboard, Netzquelle) bleiben reine IPv4.
+- Controller und zendash setzen die Adresse nur vor `/properties/report` bzw. `/properties/write` und brauchen keine Änderung. Die Bridge muss den Report wie ein Gerät mit zenSDK liefern. Für die Regelgüte über eine Bridge gibt es keine Unterstützung.
+- Hinweis am Feld und Doku (DE/EN/FR). Home-Assistant-App 3.4.7.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## 3.4.6
 
 **Ziel:** Ein Shelly Pro 3EM im einphasigen Betrieb lässt sich ohne Codeänderung als Netzquelle nutzen.

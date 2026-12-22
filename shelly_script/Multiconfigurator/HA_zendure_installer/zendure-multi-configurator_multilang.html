@@ -292,7 +292,7 @@
 // shelly_script/Multiconfigurator/CHANGELOG.md eintragen - der
 // Manifest-Workflow uebernimmt beides (APP_TYPE = fester Bezeichner).
 const APP_TYPE = "zdmc-configurator";
-const APP_VERSION = "3.4.6";
+const APP_VERSION = "3.4.7";
 
 const I18N = {
 de: {
@@ -715,6 +715,7 @@ de: {
   memcheck_ok: "✓ {mem_free} Bytes frei auf {ip} — passt.",
   memcheck_low: "⚠️ Nur {mem_free} Bytes frei auf {ip} — evtl. knapp für ein weiteres Script.",
   dev_test_title: "Öffnet den Report des Speichers (/properties/report) in einem neuen Tab",
+  dev_ip_hint: "IP-Adresse des Speichers. Nur für eine Bridge eines anderen Anbieters mit Port und Name, z. B. 192.168.178.20:8090/hyper (ohne Unterstützung für die Regelgüte).",
   dev_test_invalid: "Bitte zuerst eine gültige IP eingeben",
   memcheck_total_ok: "✓ {total} Bytes Gesamtspeicher auf {ip} — passt.",
   memcheck_total_low: "⚠️ Nur {total} Bytes Gesamtspeicher auf {ip} — weniger als der Standard-Heap.",
@@ -1224,6 +1225,7 @@ en: {
   memcheck_ok: "✓ {mem_free} bytes free on {ip} — looks fine.",
   memcheck_low: "⚠️ Only {mem_free} bytes free on {ip} — might be tight for another script.",
   dev_test_title: "Opens the battery’s report (/properties/report) in a new tab",
+  dev_ip_hint: "IP address of the battery. Only for a third-party bridge with port and name, e.g. 192.168.178.20:8090/hyper (control quality not supported).",
   dev_test_invalid: "Please enter a valid IP first",
   memcheck_total_ok: "✓ {total} bytes total memory on {ip} — fine.",
   memcheck_total_low: "⚠️ Only {total} bytes total memory on {ip} — less than the standard heap.",
@@ -1733,6 +1735,7 @@ fr: {
   memcheck_ok: "✓ {mem_free} octets libres sur {ip} — c'est bon.",
   memcheck_low: "⚠️ Seulement {mem_free} octets libres sur {ip} — pourrait être juste pour un script de plus.",
   dev_test_title: "Ouvre le rapport de la batterie (/properties/report) dans un nouvel onglet",
+  dev_ip_hint: "Adresse IP de la batterie. Seulement pour un pont d’un autre fournisseur avec port et nom, p. ex. 192.168.178.20:8090/hyper (qualité de régulation non garantie).",
   dev_test_invalid: "Saisis d'abord une adresse IP valide",
   memcheck_total_ok: "✓ {total} octets de mémoire totale sur {ip} — c’est bon.",
   memcheck_total_low: "⚠️ Seulement {total} octets de mémoire totale sur {ip} — moins que le tas standard.",
@@ -2055,7 +2058,7 @@ function deviceCard(d, idx){
       <div>
         <label class="first">${t('dev_ip_field')}</label>
         <div style="display:flex; gap:8px; align-items:center;">
-          <input type="text" value="${d.ip}" placeholder="192.168.178.143" style="flex:1; min-width:0;" oninput="updateDevice(${idx},'ip',this.value)">
+          <input type="text" value="${d.ip}" placeholder="192.168.178.143" title="${t('dev_ip_hint')}" style="flex:1; min-width:0;" oninput="updateDevice(${idx},'ip',this.value)">
           <button type="button" class="btn" style="white-space:nowrap; flex:none;" title="${t('dev_test_title')}" onclick="testDeviceIp(${idx})">${t('btn_test_url')}</button>
         </div>
       </div>
@@ -2151,6 +2154,13 @@ function detectProductType(obj){
 
 function isValidIp(ip){
   return typeof ip === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ip.trim());
+}
+// Adresse eines Speichers: IPv4, optional mit Port und einem Pfad-Abschnitt
+// fuer Bridges anderer Anbieter (z. B. 192.168.1.20:8090/hyper). Controller
+// und zendash setzen die Adresse nur vor /properties/... - nur fuer Speicher,
+// Shelly-Adressen bleiben reine IPv4.
+function isValidDevAddr(ip){
+  return typeof ip === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(:\d{1,5})?(\/[A-Za-z0-9_-]+)?$/.test(ip.trim());
 }
 
 // Findet ein Gerät per IP in state.devices oder legt es neu an; wendet dann
@@ -2283,7 +2293,7 @@ function applyConfigText(raw){
   if(!type) return { ok: false, error: t('import_err_unknown_type') };
   // unvollständige/unbenutzte Platzhalter-Geräte (noch keine echte IP) vor
   // dem Merge entfernen, sonst blieben sie neben den importierten stehen
-  state.devices = state.devices.filter(d => isValidIp(d.ip));
+  state.devices = state.devices.filter(d => isValidDevAddr(d.ip));
 
   if(type === 'controller') applyControllerImport(obj);
   else applyZdwImport(obj);
@@ -2617,7 +2627,7 @@ function testGridUrl(){
 // so sieht der Nutzer sofort, ob hinter der IP der richtige Solarflow steckt.
 function testDeviceIp(idx){
   const ip = String((state.devices[idx] || {}).ip || '').trim();
-  if(!isValidIp(ip)){ showTestHint(t('dev_test_invalid')); return; }
+  if(!isValidDevAddr(ip)){ showTestHint(t('dev_test_invalid')); return; }
   window.open('http://' + ip + '/properties/report', '_blank', 'noopener');
 }
 function showTestHint(msg){
@@ -5181,7 +5191,7 @@ function validateStepById(id){
       return '';
     }
     case 'devices':
-      return state.devices.length > 0 && state.devices.every(d => isValidIp(d.ip) && (!needsFullDevice() || d.maxOutput>0)) ? '' : 'nav_err_generic';
+      return state.devices.length > 0 && state.devices.every(d => isValidDevAddr(d.ip) && (!needsFullDevice() || d.maxOutput>0)) ? '' : 'nav_err_generic';
     case 'gridsource':
       if(state.gridSource==='remote') return isValidIp(state.gridSourceIp) ? '' : 'nav_err_generic';
       if(state.gridSource==='http_json') return (state.gridSourceUrl && state.gridSourceUrl.indexOf('<') < 0 && gridFieldValid(state.gridSourceField)) ? '' : 'nav_err_httpjson';
