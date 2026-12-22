@@ -52,7 +52,7 @@ Das gilt auch für Fragen zu Code, Texten oder Verhalten: nicht aus dem Gedächt
 |---|---|---|
 | Controller | `Controller/zerooutput_multi_kvs_src.js` | Regelt Laden/Entladen mehrerer Speicher auf Netzbezug ≈ 0 (`SCRIPT_TYPE = "zdmc-controller"`) |
 | Dashboard/Watchdog | `zendash_watch_API_ZenSDK/zendash_watch_src.js` | Liefert Daten ans Dashboard, meldet Akku voll, Übertemperatur, Unterspannung, Ausfälle (`SCRIPT_TYPE = "zdmc-zendash-watch"`) |
-| Proxy | `zendash_watch_API_ZenSDK/zendure_proxy.py`, `zeitplan.py`, `ts_bridge.py`, `preise.py`, `HA_zendure_proxy/` | Dashboard-Webseite, Zeitplan (Lade-/Entladefenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf; schreibt nur KVS über zendash), Strompreis (`/preise`, Börse Day-Ahead, nur INFO – schaltet nichts), ThingSpeak-/ThingsBoard-Upload; als HA-Add-on. Im Architekturbild eigene Ebene „Zeitplan“ |
+| Proxy | `zendash_watch_API_ZenSDK/zendure_proxy.py`, `zeitplan.py`, `ts_bridge.py`, `preise.py`, `statistik.py`, `HA_zendure_proxy/` | Dashboard-Webseite, Zeitplan (Lade-/Entladefenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf; schreibt nur KVS über zendash), Strompreis (`/preise`, Börse Day-Ahead, nur INFO – schaltet nichts), Berichtsstatistik (`/statistik`, schreibt das Controller-Log mit, wertet nachts mit `stat/auswertung` aus), ThingSpeak-/ThingsBoard-Upload; als HA-Add-on. Im Architekturbild eigene Ebene „Zeitplan“ |
 | Configurator | `Multiconfigurator/` (+ `HA_zendure_installer/`, `local_helper/`) | Erstkonfiguration, Update, Upload, Log-Mitschnitt für beide Shellys |
 | Test-Harness | `testController/` | Führt den Controller unverändert unter Node gegen einen Mock-Server aus |
 | Werkzeuge | `Script_poller/`, `stat/auswertung/`, `thingsboard/` | Speicher-/CPU-Messung, Log-Auswertung, Dashboards |
@@ -179,6 +179,7 @@ node compare_runs.js              # Stellbefehle zweier Läufe vergleichen
 - ThingSpeak/ThingsBoard: wenn aktiv, fester Minutentakt; wenn inaktiv, **keine** Anfrage an die zendash-API.
 - Schlüssel/Tokens werden einmalig über die Proxy-Webseite eingetragen, nie im Code oder in Beispielen.
 - Lokaler Proxy und HA-Add-on (`HA_zendure_proxy/`) gleich halten; Add-on-Version in `config.yaml` und dessen `CHANGELOG.md` mitziehen.
+- `HA_zendure_proxy/auswertung/` ist eine Kopie aus `stat/auswertung/` (`analyse.py`, `bericht.py`, `analyse_config.json`, `zendure_fonts.css`), ebenso gleich halten. Dieselben Dateien stehen im EXE-Bau (`build-and-release-dashboard.yml`) und im Teil „dashboard“ von `.github/scripts/build_suite.py`.
 - Windows ist Zielplattform der `.cmd`-Skripte: Pfade mit `%~dp0`, `npx` über `find_npx()` auflösen.
 
 ## Doku

@@ -59,15 +59,22 @@ TEILE = {
         ],
     },
     "dashboard": {
-        "titel": "Dashboard-Proxy mit Zeitplan und Cloud-Upload",
+        "titel": "Dashboard-Proxy mit Zeitplan, Cloud-Upload und Berichtsstatistik",
         "python": True,
         "dateien": [
             "zendash_watch_API_ZenSDK/zendure_proxy.py",
             "zendash_watch_API_ZenSDK/zeitplan.py",
             "zendash_watch_API_ZenSDK/preise.py",
             "zendash_watch_API_ZenSDK/ts_bridge.py",
+            "zendash_watch_API_ZenSDK/statistik.py",
             "zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
             "zendash_watch_API_ZenSDK/local_helper/proxy.cmd",
+            # Log-Auswertung fuer die Berichtsstatistik (ab 8.10.0); dieselben
+            # Dateien wie im Teil "stat", der Proxy findet sie unter stat/auswertung
+            "stat/auswertung/analyse.py",
+            "stat/auswertung/bericht.py",
+            "stat/auswertung/zendure_fonts.css",
+            "stat/auswertung/analyse_config.json",
         ],
     },
     "script_poller": {

@@ -25,6 +25,7 @@ Empfohlen auf der Seite *Info* der App: **„Beim Booten starten“** und **„W
 | `http://<ha-ip>:8000/setup` | Shelly-IP und Script-ID ändern |
 | `http://<ha-ip>:8000/thingspeak` | ThingSpeak-Upload einrichten |
 | `http://<ha-ip>:8000/thingsboard` | ThingsBoard-Upload einrichten, Werte auswählen, Speicherverbrauch abschätzen |
+| `http://<ha-ip>:8000/statistik` | Berichtsstatistik: Log des Controllers mitschreiben und jede Nacht auswerten (ab 8.10.0), siehe unten |
 | `http://<ha-ip>:8000/bericht_zendure` | Bericht der Log-Auswertung (`bericht.html` aus `analyse.py`), siehe unten |
 
 Änderungen auf diesen Seiten wirken sofort – kein Neustart nötig.
@@ -48,13 +49,21 @@ Dashboards: **„Dashboard-Shelly: IP / Script-ID ändern“** sowie
 
 Die App braucht dafür Internetzugang zum jeweiligen Dienst, der Shelly nicht.
 
-## Bericht der Log-Auswertung
+## Berichtsstatistik und Bericht der Log-Auswertung
 
-Die App zeigt den Bericht von `analyse.py` (Ordner `stat/auswertung`) unter `/bericht_zendure` an.
-Die Auswertung selbst läuft nicht in der App. Lege die fertige `bericht.html` nach
-`/share/zendure/bericht.html` (z. B. über die Samba-Freigabe „share“). Ein neuer Bericht
-erscheint beim nächsten Aufruf, ohne Neustart. Liegt die Datei dort, zeigt das Dashboard im Fuß den Link
-„Auswertung: Log-Bericht“; fehlt sie, gibt es keinen Link.
+Ab 8.10.0 erstellt die App den Bericht selbst. Im Dashboard unter **Ansicht → Berichtsstatistik**
+den Schalter einschalten. Dann:
+
+- schreibt die App das Log des Controller-Shellys mit (am Controller muss „WebSocket debug“ an sein,
+  die Seite schaltet es auf Knopfdruck ein),
+- wertet sie jede Nacht um 00:20 aus, dazu gibt es den Knopf „Jetzt auswerten“,
+- legt alles in `/data/statistik` ab und löscht Logs nach 60 Tagen.
+
+Der Bericht erscheint unter `/bericht_zendure` und im Fuß des Dashboards als „Auswertung: Log-Bericht“.
+
+Wer die Auswertung lieber auf einem Rechner laufen lässt, lässt den Schalter aus und legt die fertige
+`bericht.html` wie bisher nach `/share/zendure/bericht.html` (z. B. über die Samba-Freigabe „share“).
+Ist die Statistik an und hat schon einen Bericht, zeigt die App diesen.
 
 ## Wo die Einstellungen liegen
 

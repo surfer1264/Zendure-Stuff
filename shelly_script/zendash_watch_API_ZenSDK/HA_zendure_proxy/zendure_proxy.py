@@ -100,13 +100,20 @@ try:
 except ImportError:
     preise = None
 
+# Berichtsstatistik ebenfalls optional (ab 8.10.0): fehlt statistik.py, gibt es
+# kein /statistik; der Bericht wird dann wie bisher nur gesucht.
+try:
+    import statistik
+except ImportError:
+    statistik = None
+
 # Versionsstand des Proxys. Proxy und Dashboard tragen dieselbe Nummer,
 # unabhaengig vom Shelly-Script (ab 5.0.0, siehe CHANGELOG_dashboard.md).
 # APP_TYPE ist ein fester Bezeichner fuer versions.json (Manifest-Workflow).
-# ts_bridge.py, zeitplan.py und preise.py tragen dieselbe Nummer als VERSION
-# (ab 6.2.2, preise.py ab 8.2.0) - bei jeder neuen Version alle mitziehen.
+# ts_bridge.py, zeitplan.py, preise.py und statistik.py tragen dieselbe Nummer als VERSION
+# (ab 6.2.2, preise.py ab 8.2.0, statistik.py ab 8.10.0) - bei jeder neuen Version alle mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "8.9.0"
+APP_VERSION = "8.10.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -716,12 +723,16 @@ def bericht_candidates():
     """Orte fuer bericht.html, die erste vorhandene gewinnt. Mit --bericht
     bzw. ZENDURE_BERICHT nur dieser Ort (Datei oder Ordner). Sonst neben der
     Dashboard-HTML, neben der Konfiguration, neben exe/Script und im
-    Repo-Ordner stat/auswertung."""
+    Repo-Ordner stat/auswertung. Ist die Berichtsstatistik an (ab 8.10.0),
+    kommt ihr Bericht zuerst."""
+    vorne = []
+    if statistik is not None and statistik.state_aktiv():
+        vorne.append(os.path.normpath(statistik.bericht_pfad()))   # Bericht der Berichtsstatistik
     fest = BERICHT_PATH or os.environ.get("ZENDURE_BERICHT")
     if fest:
         if os.path.isdir(fest):
             fest = os.path.join(fest, BERICHT_FILENAME)
-        return [os.path.normpath(fest)]
+        return vorne + [os.path.normpath(fest)]
     script_dir = os.path.dirname(os.path.abspath(__file__))
     dirs = []
     html = find_html()
@@ -731,7 +742,7 @@ def bericht_candidates():
     dirs += [data_dir(), app_dir(),
             os.path.join(os.path.dirname(script_dir), "stat", "auswertung"),                      # Repo
             os.path.join(os.path.dirname(os.path.dirname(script_dir)), "stat", "auswertung")]     # Repo, local_helper/
-    seen, result = set(), []
+    seen, result = set(vorne), list(vorne)
     for d in dirs:
         path = os.path.normpath(os.path.join(d, BERICHT_FILENAME))
         if path not in seen:
@@ -1012,7 +1023,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path == "/bericht_vorhanden":
             # Abfrage des Dashboards, ob es den Link zum Bericht zeigen soll. Als GET,
             # weil Home-Assistant-Ingress HEAD-Anfragen nicht durchreicht.
-            body = json.dumps({"vorhanden": find_bericht() is not None}).encode("utf-8")
+            body = json.dumps({"vorhanden": find_bericht() is not None,
+                               "statistik": statistik is not None}).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -1061,6 +1073,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._redirect("../preise")
             else:
                 self._html(preise.page_html())
+            return
+
+        if path in ("/statistik", "/statistik/"):
+            if statistik is None:
+                self.send_error(404, "Statistik nicht verfuegbar: statistik.py fehlt neben dem Proxy")
+            elif path == "/statistik/":
+                self._redirect("../statistik")
+            else:
+                self._html(statistik.page_html())
+            return
+
+        if path == "/statistik_status":
+            if statistik is None:
+                self._json(404, {"ok": False, "error": "statistik.py fehlt neben dem Proxy"})
+            else:
+                st = statistik.state()
+                st["bericht"] = find_bericht() is not None     # jeder Bericht, den /bericht_zendure zeigt
+                self._json(200, st)
             return
 
         if path == "/prices":
@@ -1151,6 +1181,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path in ("/prices/config", "/prices/plan", "/prices/weiter"):
             self.post_preise()
             return
+        if self.path == "/statistik":
+            self.post_statistik()
+            return
         if self.path != "/setup":
             self.send_error(404, "Nicht gefunden: " + self.path)
             return
@@ -1220,6 +1253,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(length).decode("utf-8"))
             ok, error = zeitplan.handle_post(data)
             self._json(200, {"ok": ok, "error": error})
+        except Exception as e:
+            self._json(500, {"ok": False, "error": "Interner Fehler: {}".format(e)})
+
+    def post_statistik(self):
+        if statistik is None:
+            self._json(404, {"ok": False, "error": "statistik.py fehlt neben dem Proxy"})
+            return
+        if not self.headers.get("Content-Type", "").startswith("application/json"):
+            self._json(415, {"ok": False, "error": "JSON erwartet"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 4096:
+                self._json(413, {"ok": False, "error": "zu gross"})
+                return
+            self._json(200, statistik.handle_post(json.loads(self.rfile.read(length).decode("utf-8"))))
         except Exception as e:
             self._json(500, {"ok": False, "error": "Interner Fehler: {}".format(e)})
 
@@ -1553,7 +1602,8 @@ def modul_versionen():
     mit Warnung, wenn sie nicht zur Proxy-Version passen (z. B. nur
     zendure_proxy.py erneuert). Dateien vor 6.2.2 haben keine VERSION."""
     zeilen = []
-    for datei, modul in (("ts_bridge.py", ts_bridge), ("zeitplan.py", zeitplan), ("preise.py", preise)):
+    for datei, modul in (("ts_bridge.py", ts_bridge), ("zeitplan.py", zeitplan), ("preise.py", preise),
+                         ("statistik.py", statistik)):
         if modul is None:
             continue
         v = getattr(modul, "VERSION", None)
@@ -1716,6 +1766,8 @@ def _logdatei_schleife():
 def _beenden(signum, _frame):
     """SIGTERM (Home Assistant, Docker, systemd): Rest sichern, dann wie bisher enden."""
     logdatei_schreiben(1)
+    if statistik is not None:
+        statistik.beenden()
     signal.signal(signum, signal.SIG_DFL)
     os.kill(os.getpid(), signum)
 
@@ -1723,6 +1775,8 @@ def _beenden(signum, _frame):
 def logdatei_start():
     threading.Thread(target=_logdatei_schleife, daemon=True).start()
     atexit.register(logdatei_schreiben)
+    if statistik is not None:
+        atexit.register(statistik.beenden)
     if os.name != "nt":
         try:
             signal.signal(signal.SIGTERM, _beenden)
@@ -2474,6 +2528,10 @@ DIAG_PAGE = r"""<!DOCTYPE html>
 
 
 def main():
+    # Auswertung der Berichtsstatistik als eigener Prozess (ab 8.10.0, vor
+    # allem fuer die EXE, die kein Python daneben hat). Startet keinen Server.
+    if len(sys.argv) >= 3 and sys.argv[1] == "--statistik-auswertung":
+        sys.exit(statistik.auswertung_hier(sys.argv[2]) if statistik is not None else 2)
     parse_args()
     logdatei_laden()                       # Protokoll von vor dem Neustart (ab 8.9.0)
     logdatei_start()
@@ -2522,6 +2580,8 @@ def main():
         say("  Zeitplan: nicht verfuegbar (zeitplan.py fehlt)")
     if preise is not None:
         say("  Strompreis:  http://localhost:{}/preise (nur INFO, Probelauf schaltet nichts)".format(PORT))
+    if statistik is not None:
+        say("  Statistik:   http://localhost:{}/statistik".format(PORT))
     for zeile in modul_versionen():
         say_always(zeile)
     say("(Strg+C zum Beenden)\n")
@@ -2557,6 +2617,10 @@ def main():
             preise.start(data_dir(), say_always, shelly_get, jetzt, zeitplan.preis_stand, zeitplan.wecken)
         else:
             preise.start(data_dir(), say_always, shelly_get, jetzt)
+
+    if statistik is not None:
+        statistik.LOG = not (QUIET or SILENT)
+        statistik.start(data_dir(), shelly_get, say_always)
 
     try:
         # Mehrere gleichzeitige Anfragen: waehrend der Proxy auf den Shelly

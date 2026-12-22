@@ -64,6 +64,7 @@ La page démarre **verrouillée** et ne fait qu'afficher (« Affichage seul »).
 | **Réinitialiser l'affichage** ↺ | taille, jour/nuit, détails, vue d'ensemble et arrière-plan par défaut. La langue est conservée |
 | **Planning** | ouvre le [planning](#planning), seulement si le proxy le fournit |
 | **Prix de l'électricité** | ouvre le [prix de l'électricité](#prix-de-lelectricite), seulement si le proxy le fournit |
+| **Statistiques du rapport** | ouvre les [statistiques du rapport](#statistiques-du-rapport), seulement si le proxy les fournit (à partir de 8.10.0) |
 | **Injection** | injection supplémentaire dans le flux d'énergie, voir [Injection dans le flux d'énergie](#injection-dans-le-flux-dénergie) |
 
 Tous les réglages sauf **Injection** valent **par navigateur** et sont conservés après un rechargement. Le verrouillage n'est pas mémorisé.
@@ -75,8 +76,11 @@ Pas pendant la saisie dans un champ, ni avec Ctrl, Alt ou Cmd.
 | Touche | Effet |
 | --- | --- |
 | **Z** | ouvre le [planning](#planning) |
+| **P** | ouvre le [prix de l’électricité](#prix-de-lelectricite) |
+| **B** | ouvre le rapport de l’analyse des journaux (s’il existe) |
 | **T** | **Détails** activés/désactivés |
 | **O** | déplier/replier la **vue d'ensemble** |
+| **H** | ouvre ce guide (aide) |
 | **?** | affiche brièvement les raccourcis |
 | **Échap** | ferme le menu « Affichage » |
 
@@ -318,6 +322,17 @@ Cadence des requêtes, interface et plages de valeurs : [description de l'API](A
   - État dans `zendure_preis_schalten.json` à côté de la configuration du proxy.
 - Le menu « Affichage » contient l'entrée **Prix de l'électricité** si le proxy dispose de `preise.py`.
 
+### Statistiques du rapport
+
+À partir de 8.10.0, le proxy crée lui-même le [rapport de l'analyse des journaux](../stat/auswertung/readme.md). Le log grabber, `analyse.cmd` et un ordinateur allumé la nuit ne sont plus nécessaires. Cela vaut pour toutes les façons de faire tourner le proxy : Python, programme sous Windows ou macOS et app dans Home Assistant.
+
+- **Désactivé par défaut.** À activer dans le menu « Affichage » sous **Statistiques du rapport** (page `/statistik`). Tant que c'est désactivé, le proxy ne se connecte pas au contrôleur et ne crée aucun fichier.
+- **Enregistrement :** le proxy enregistre le journal du Shelly contrôleur, un fichier par jour. Il connaît l'adresse du contrôleur grâce à zendash (4.7.1 ou plus récent). Les numéros de série et les clés sont remplacés avant l'écriture.
+- **Condition :** « WebSocket debug » doit être activé sur le Shelly contrôleur (page web du Shelly → Settings → Debug). S'il est désactivé, la page l'indique et l'active d'un clic. Un Shelly contrôleur avec mot de passe n'est pas encore pris en charge.
+- **Analyse chaque nuit à 00:20**, plus le bouton **Analyser maintenant**. Le rapport apparaît comme avant sous **« Analyse : rapport des journaux »** dans le pied de page, touche **B**.
+- **Stockage :** dossier `statistik` à côté de la configuration du proxy (Home Assistant : `/data/statistik`). Les journaux sont conservés 60 jours, environ 300 Ko par jour compressés.
+- Les réglages de l'analyse (période, appareils, seuils) sont ceux du modèle `analyse_config.json`. Pour les modifier, placer `analyse_config_local.json` dans le dossier `statistik`.
+
 ## Installation
 
 Il n'existe **qu'un** proxy (`zendure_proxy.py`). Seule la façon de le lancer diffère :
@@ -436,6 +451,7 @@ Le port (`PORT`, 8000 par défaut) et l'interface (`BIND_ADDRESS`) se règlent e
 2. sinon à côté de `zendure-dashboard-neu.html`, de la configuration, du script ou du programme, et dans `stat/auswertung`.
 
 App Home Assistant : `/share/zendure/bericht.html`. Avec un rapport, le pied de page affiche le lien **« Analyse : rapport des journaux »**.
+Si les [statistiques du rapport](#statistiques-du-rapport) sont activées et ont déjà un rapport, le proxy affiche celui-ci en premier.
 
 ## Adresses du proxy
 
@@ -451,6 +467,8 @@ Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Ho
 | `/diag_api` | autocontrôle et diagnostic en JSON (`?namen=1` : garder les noms des appareils) |
 | `/thingspeak`, `/thingsboard` | configurer l'envoi vers le cloud ([ThingSpeak](thingspeak.md), [ThingsBoard](thingsboard.md)), nécessite `ts_bridge.py` |
 | `/bericht_zendure` | [rapport de l'analyse des journaux](#rapport-de-lanalyse-des-journaux) |
+| `/statistik` | [statistiques du rapport](#statistiques-du-rapport), nécessite `statistik.py` (à partir de 8.10.0) |
+| `/statistik_status` | état des statistiques du rapport en JSON ; POST `/statistik` active et désactive |
 | `/proxy_fehler` | compteur d'erreurs en JSON |
 | `status_api`, `config_api`, `kvs_set_api?data={…}` | mesures, lecture et écriture des réglages, transmises depuis le Shelly ([référence API](API.md)) |
 | `/schedule` | lire (GET) et enregistrer (POST) le planning |

@@ -8,6 +8,21 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.10.0
+
+**Ziel:** Den Bericht der Log-Auswertung ohne Log-Grabber und ohne Handarbeit bekommen: ein Schalter im Proxy.
+
+- **Neue Seite „Berichtsstatistik“** (`/statistik`, im Menü „Ansicht“ unter Zeitplan und Strompreis). Ab Werk aus. Aus heißt: keine Verbindung zum Controller, keine Dateien.
+- **Mitschreiben:** Der Proxy liest das Log des Controller-Shellys per WebSocket (`/debug/log`) und schreibt es wie der Log-Grabber, eine Datei je Tag, gesammelt jede Minute. Die Adresse des Controllers kommt von zendash (`kvsHost`, ab 4.7.1). Seriennummern und Schlüssel werden vor dem Schreiben ersetzt. Logs bleiben 60 Tage.
+- **Auswertung jede Nacht um 00:20** als eigener Prozess mit niedriger Priorität, dazu der Knopf „Jetzt auswerten“. Der Bericht erscheint wie bisher unter „Log-Bericht“ (`/bericht_zendure`).
+- **Hilfe bei Problemen:** Ist am Controller „WebSocket debug“ aus, sagt die Seite das und schaltet es auf Knopfdruck ein. Ein Controller mit Passwort wird noch nicht unterstützt.
+- **Knopf „Bericht öffnen“** auf der Seite, auch bei ausgeschalteter Statistik, sobald ein Bericht da ist.
+- Ablage im Datenordner unter `statistik/` (Home Assistant: `/data/statistik`). Braucht die Auswertung 2.1.0 (`stat/auswertung`), nur Standardbibliothek.
+- **Überall dabei:** Die Auswertung kommt mit in die EXE (sie startet sich dafür selbst mit `--statistik-auswertung`), in die Home-Assistant-App (`/auswertung`) und in den Teil „Dashboard“ des Installers. Der Bericht der Statistik geht einem festen Bericht (`--bericht`, `ZENDURE_BERICHT`, in der App `/share/zendure/bericht.html`) vor, solange die Statistik an ist und einen Bericht hat.
+- **Neue Tastenkürzel:** P Strompreis, B Bericht, H Hilfe (öffnet die Anleitung). „?“ zeigt weiter alle Kürzel.
+- Getestet mit nachgebildetem Controller: Mitschreiben, Filter, Maskierung, Ein/Aus, Neustart, „WebSocket debug“ aus, Controller weg, ohne `kvsHost`. Auswertung über den Proxy und über die lokal gebaute EXE mit 48 echten Tageslogs: CSV-Dateien und Bericht gleich wie beim Aufruf von Hand.
+- Keine Änderung an den Shelly-Scripten. Home-Assistant-App 8.10.0.0.
+
 ## Changelog 8.9.0
 
 **Ziel:** Das Protokoll des Proxys übersteht Neustart und Update, damit es bei einer Fehlersuche nicht fehlt.

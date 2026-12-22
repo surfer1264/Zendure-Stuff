@@ -64,6 +64,7 @@ Die Seite startet **gesperrt** und zeigt nur an („Nur Anzeige“). Das **Schlo
 | **Ansicht zurücksetzen** ↺ | Größe, Tag/Nacht, Details, Übersicht und Hintergrund auf Standard. Die Sprache bleibt |
 | **Zeitplan** | öffnet den [Zeitplan](#zeitplan), nur wenn der Proxy ihn kennt |
 | **Strompreis** | öffnet den [Strompreis](#strompreis), nur wenn der Proxy ihn kennt |
+| **Berichtsstatistik** | öffnet die [Berichtsstatistik](#berichtsstatistik), nur wenn der Proxy sie kennt (ab 8.10.0) |
 | **Einspeisung** | zusätzliche Einspeisung im Energiefluss, siehe [Einspeisung im Energiefluss](#einspeisung-im-energiefluss) |
 
 Alle Einstellungen außer **Einspeisung** gelten **pro Browser** und bleiben nach dem Neuladen erhalten. Die Sperre wird nicht gemerkt.
@@ -75,8 +76,11 @@ Nicht beim Tippen in Eingabefeldern und nicht mit Strg, Alt oder Cmd.
 | Taste | Wirkung |
 | --- | --- |
 | **Z** | öffnet den [Zeitplan](#zeitplan) |
+| **P** | öffnet den [Strompreis](#strompreis) |
+| **B** | öffnet den Bericht der Log-Auswertung (wenn einer da ist) |
 | **T** | **Details** ein/aus |
 | **O** | **Übersicht** auf-/zuklappen |
+| **H** | öffnet diese Anleitung (Hilfe) |
 | **?** | zeigt die Kürzel kurz an |
 | **Esc** | schließt das Menü „Ansicht“ |
 
@@ -320,6 +324,17 @@ Ab 8.2.0 zeigt der Proxy auf `/preise` den Börsenstrompreis (Day-Ahead, Viertel
   - Zustand in `zendure_preis_schalten.json` neben der Proxy-Konfiguration.
 - Im Menü „Ansicht“ steht der Eintrag **Strompreis**, wenn der Proxy `preise.py` hat.
 
+### Berichtsstatistik
+
+Ab 8.10.0 erstellt der Proxy den [Bericht der Log-Auswertung](../stat/auswertung/readme.md) selbst. Log-Grabber, `analyse.cmd` und ein Rechner, der nachts läuft, sind dafür nicht mehr nötig. Das gilt für alle Arten, den Proxy zu betreiben: Python, Programm unter Windows oder macOS und App in Home Assistant.
+
+- **Ab Werk aus.** Einschalten im Menü „Ansicht“ unter **Berichtsstatistik** (Seite `/statistik`). Solange der Schalter aus ist, verbindet sich der Proxy nicht mit dem Controller und legt keine Dateien an.
+- **Mitschreiben:** Der Proxy liest das Log des Controller-Shellys mit, eine Datei pro Tag. Die Adresse des Controllers kennt er von zendash (ab 4.7.1). Seriennummern und Schlüssel werden vor dem Schreiben ersetzt.
+- **Voraussetzung:** Am Controller-Shelly muss „WebSocket debug“ an sein (Shelly-Webseite → Settings → Debug). Ist es aus, sagt die Seite das und schaltet es auf Knopfdruck ein. Ein Controller-Shelly mit Passwort wird noch nicht unterstützt.
+- **Auswertung jede Nacht um 00:20**, dazu der Knopf **Jetzt auswerten**. Der Bericht erscheint wie bisher unter **„Auswertung: Log-Bericht“** in der Fußzeile, Taste **B**.
+- **Ablage:** Ordner `statistik` neben der Proxy-Konfiguration (Home Assistant: `/data/statistik`). Logs bleiben 60 Tage, gepackt etwa 300 KB pro Tag.
+- Einstellungen der Auswertung (Zeitraum, Geräte, Grenzwerte) gelten wie in der Vorlage `analyse_config.json`. Wer sie ändern will, legt `analyse_config_local.json` in den Ordner `statistik`.
+
 ## Installation
 
 Es gibt **einen** Proxy (`zendure_proxy.py`). Nur der Start unterscheidet sich:
@@ -438,6 +453,7 @@ Unter `http://<Proxy-Adresse>:8000/bericht_zendure` zeigt der Proxy den Bericht 
 2. sonst neben `zendure-dashboard-neu.html`, der Konfiguration, dem Script bzw. Programm und in `stat/auswertung`.
 
 Home-Assistant-App: `/share/zendure/bericht.html`. Mit Bericht zeigt die Fußzeile den Link **„Auswertung: Log-Bericht“**.
+Ist die [Berichtsstatistik](#berichtsstatistik) an und hat schon einen Bericht, zeigt der Proxy diesen zuerst.
 
 ## Adressen des Proxys
 
@@ -453,6 +469,8 @@ Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an di
 | `/diag_api` | Selbstcheck und Diagnosepaket als JSON (`?namen=1`: Gerätenamen behalten) |
 | `/thingspeak`, `/thingsboard` | Cloud-Upload einrichten ([ThingSpeak](thingspeak.md), [ThingsBoard](thingsboard.md)), braucht `ts_bridge.py` |
 | `/bericht_zendure` | [Bericht der Log-Auswertung](#bericht-der-log-auswertung) |
+| `/statistik` | [Berichtsstatistik](#berichtsstatistik), braucht `statistik.py` (ab 8.10.0) |
+| `/statistik_status` | Stand der Berichtsstatistik als JSON; POST `/statistik` schaltet ein und aus |
 | `/proxy_fehler` | Fehlerzähler als JSON |
 | `status_api`, `config_api`, `kvs_set_api?data={…}` | Messwerte, Einstellungen lesen und schreiben, vom Shelly durchgereicht ([API-Referenz](API.md)) |
 | `/schedule` | Zeitplan lesen (GET) und speichern (POST) |

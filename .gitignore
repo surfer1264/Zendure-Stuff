@@ -19,6 +19,8 @@ shelly_script/stat/auswertung/cache/
 # Statistik-Auswertung: Vorlage ins Git, eigene Einstellungen nur lokal
 !shelly_script/stat/auswertung/analyse_config.json
 shelly_script/stat/auswertung/analyse_config_local.json
+# Berichtsstatistik des Proxys (ab 8.10.0): Logs, Bericht, Zwischenspeicher - nur lokal
+shelly_script/zendash_watch_API_ZenSDK/**/statistik/
 # auto_update.py: Sicherungen enthalten die eigene Config
 shelly_script/Multiconfigurator/local_helper/sicherung/
 zendure_versions_cache.json

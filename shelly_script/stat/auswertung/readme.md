@@ -20,6 +20,10 @@ Benötigt werden `analyse.py`, `bericht.py` und `zendure_fonts.css`, unter Windo
 
 ## Logs aufzeichnen
 
+> **Einfacher ab Dashboard-Proxy 8.10.0:** Die [Berichtsstatistik](../../zendash_watch_API_ZenSDK/dashboard.md#berichtsstatistik)
+> im Proxy schreibt das Log selbst mit und erstellt den Bericht jede Nacht. Dann ist hier nichts einzurichten.
+> Die Anleitung unten gilt für den Betrieb von Hand (Log-Grabber und `analyse.py`).
+
 `analyse.py` wertet die Konsolen-Ausgabe des Controller-Scripts aus, also das, was im Shelly unter
 „Scripts → Konsole“ durchläuft. Der Shelly speichert sie nicht. Sie muss von außen mitgeschrieben werden, und
 zwar mit dem **[Log-Grabber](../../Script_poller/readme.md#2-shelly-websocket-log-grabber)**
@@ -168,7 +172,8 @@ Der Dashboard-Proxy (`zendure_proxy.py`, auch als Home-Assistant-App) liefert `b
 bzw. die Umgebungsvariable `ZENDURE_BERICHT` nennt, sonst neben der `zendure-dashboard-neu.html`, neben seiner Konfiguration,
 neben sich selbst und im Repo-Ordner `stat/auswertung`. In der Home-Assistant-App: `/share/zendure/bericht.html`. Ein neu erzeugter
 Bericht erscheint beim nächsten Aufruf, ohne Neustart des Proxys. Findet der Proxy einen Bericht, zeigt das Dashboard
-im Fuß der Seite den Link „Auswertung: Log-Bericht“.
+im Fuß der Seite den Link „Auswertung: Log-Bericht“. Ist die Berichtsstatistik des Proxys an und hat schon einen Bericht,
+zeigt er diesen zuerst.
 
 ## Einstellungen
 

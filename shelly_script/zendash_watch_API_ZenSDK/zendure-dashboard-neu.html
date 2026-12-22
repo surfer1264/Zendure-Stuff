@@ -1030,7 +1030,8 @@
             <div class="set-row"><span><span class="lbl" id="viewResetLbl" data-i18n="setReset">Ansicht zurücksetzen</span><span class="hint" data-i18n="setResetHint">Größe, Tag/Nacht, Details, Übersicht und Geräte/Energiefluss auf Standard</span></span><button type="button" class="icon-btn" id="viewReset" aria-labelledby="viewResetLbl">↺</button></div>
             <div class="set-row" id="planRow" hidden><span><span class="lbl" id="planLbl" data-i18n="setPlan">Zeitplan</span><span class="hint" data-i18n="setPlanHint">Lade- und Entladefenster festlegen</span></span><a class="icon-btn" href="zeitplan" aria-labelledby="planLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M12 14v3l2 1"/></svg></a></div>
             <div class="set-row" id="priceRow" hidden><span><span class="lbl" id="priceLbl" data-i18n="setPrice">Strompreis</span><span class="hint" data-i18n="setPriceHint">Börsenpreis heute und morgen, Steuern nach Preis</span></span><a class="icon-btn" href="preise" aria-labelledby="priceLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M6 16v-4M10 16V8M14 16v-6M18 16V5"/></svg></a></div>
-            <div class="set-row"><span><span class="lbl" data-i18n="setKeys">Tastenkürzel</span><span class="hint" data-i18n="setKeysHint">Z Zeitplan · T Details · O Übersicht · ? Hilfe</span></span></div>
+            <div class="set-row" id="statRow" hidden><span><span class="lbl" id="statLbl" data-i18n="setStat">Berichtsstatistik</span><span class="hint" data-i18n="setStatHint">Controller-Log mitschreiben, Bericht jede Nacht</span></span><a class="icon-btn" href="statistik" aria-labelledby="statLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg></a></div>
+            <div class="set-row"><span><span class="lbl" data-i18n="setKeys">Tastenkürzel</span><span class="hint" data-i18n="setKeysHint">Z Zeitplan · P Strompreis · B Bericht · T Details · O Übersicht · H Hilfe · ? Kürzel</span></span></div>
             <div class="set-row" id="feedRow" hidden><span><span class="lbl" id="feedLbl" data-i18n="setFeed">Einspeisung</span><span class="hint" data-i18n="setFeedHint">Zusätzliche Einspeisung (Shelly) im Energiefluss</span></span><button type="button" class="sw-btn" id="feedToggle" role="switch" aria-checked="false" aria-labelledby="feedLbl"></button></div>
             <div class="feed-form" id="feedForm" hidden>
               <label><span data-i18n="feedName">Name</span><input type="text" id="feedName" maxlength="24" autocomplete="off"></label>
@@ -1239,7 +1240,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "8.9.0";
+  const APP_VERSION = "8.10.0";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -1699,9 +1700,10 @@
   Object.assign(STRINGS.de, {
     viewDevices: 'Geräte', viewFlow: 'Energiefluss', viewDetails: 'Details', viewAria: 'Ansicht wählen', flowScopeAria: 'Geräte im Energiefluss',
     setPlan: 'Zeitplan', setPlanHint: 'Lade- und Entladefenster festlegen',
+    setStat: 'Berichtsstatistik', setStatHint: 'Controller-Log mitschreiben, Bericht jede Nacht',
     setPrice: 'Strompreis', setPriceHint: 'Börsenpreis heute und morgen, Steuern nach Preis', priceBis: ' bis ca. {t}', priceBisM: ' bis ca. morgen {t}', pricePaused: 'Preisplan pausiert, von Hand geändert', priceCharge: 'Strompreis · lädt', priceFree: 'Strompreis · Nulleinspeisung', priceLocked: 'Strompreis · wartet, Entladen gesperrt', priceWait: 'Strompreis · wird geprüft',
-    setKeys: 'Tastenkürzel', setKeysHint: 'Z Zeitplan · T Details · O Übersicht · ? Hilfe',
-    kbHelp: 'Tasten: Z Zeitplan · T Details · O Übersicht · Esc Menü schließen', kbNoPlan: 'Zeitplan nicht verfügbar',
+    setKeys: 'Tastenkürzel', setKeysHint: 'Z Zeitplan · P Strompreis · B Bericht · T Details · O Übersicht · H Hilfe · ? Kürzel',
+    kbHelp: 'Tasten: Z Zeitplan · P Strompreis · B Bericht · T Details · O Übersicht · H Hilfe · Esc Menü schließen', kbNoPlan: 'Zeitplan nicht verfügbar', kbNoPrice: 'Strompreis nicht verfügbar', kbNoReport: 'Noch kein Bericht vorhanden',
     planFree: 'Plan · {m} {w}', planCharge: 'Plan · lädt {w}', planChargeSoc: 'Plan · lädt bis {s} %, längstens {w}', planChargeW: 'Plan · lädt mit {p} W {w}', planChargeSocW: 'Plan · lädt mit {p} W bis {s} %, längstens {w}', planZero: 'Nulleinspeisung', planFixedW: 'fix {p} W', planLocked: 'Plan · gesperrt {w}', planManual: 'Plan · pausiert {w} (manuelles Laden)', planCalib: 'Kalibrierung läuft – lädt auf 100 % (seit {t}{s})', planCalibSoc: ', jetzt {v} %', planCold: 'Plan · pausiert – Kälte-Weckruf läuft (seit {t}{s})', planColdT: ', kühlstes Akkupack {v} °C',
     planFull: 'Plan · pausiert {w} (Akku voll)', planVolt: 'Plan · wartet auf Zellspannung', planHand: 'von Hand · {w}',
     planUnknown: 'Plan · greift ab {t}', planUntil: 'bis {t}', planUntilTomorrow: 'bis morgen {t}', planUntilDay: 'bis {d} {t}',
@@ -1740,9 +1742,10 @@
   Object.assign(STRINGS.en, {
     viewDevices: 'Devices', viewFlow: 'Energy flow', viewDetails: 'Details', viewAria: 'Choose view', flowScopeAria: 'Devices in the energy flow',
     setPlan: 'Schedule', setPlanHint: 'Set charge and discharge windows',
+    setStat: 'Report statistics', setStatHint: 'Record the controller log, report every night',
     setPrice: 'Electricity price', setPriceHint: 'Exchange price today and tomorrow, control by price', priceBis: ' until approx. {t}', priceBisM: ' until approx. {t} tomorrow', pricePaused: 'Price plan paused, changed by hand', priceCharge: 'Price · charging', priceFree: 'Price · zero feed-in', priceLocked: 'Price · waiting, discharging blocked', priceWait: 'Price · being checked',
-    setKeys: 'Keyboard shortcuts', setKeysHint: 'Z schedule · T details · O overview · ? help',
-    kbHelp: 'Keys: Z schedule · T details · O overview · Esc close menu', kbNoPlan: 'Schedule not available',
+    setKeys: 'Keyboard shortcuts', setKeysHint: 'Z schedule · P price · B report · T details · O overview · H help · ? shortcuts',
+    kbHelp: 'Keys: Z schedule · P price · B report · T details · O overview · H help · Esc close menu', kbNoPlan: 'Schedule not available', kbNoPrice: 'Electricity price not available', kbNoReport: 'No report yet',
     planFree: 'Schedule · {m} {w}', planCharge: 'Schedule · charging {w}', planChargeSoc: 'Schedule · charging to {s} %, at most {w}', planChargeW: 'Schedule · charging at {p} W {w}', planChargeSocW: 'Schedule · charging at {p} W to {s} %, at most {w}', planZero: 'zero feed-in', planFixedW: 'fixed {p} W', planLocked: 'Schedule · blocked {w}', planManual: 'Schedule · paused {w} (manual charging)', planCalib: 'Calibration running – charging to 100 % (since {t}{s})', planCalibSoc: ', now {v} %', planCold: 'Schedule · paused – cold wake-up running (since {t}{s})', planColdT: ', coolest battery pack {v} °C',
     planFull: 'Schedule · paused {w} (battery full)', planVolt: 'Schedule · waiting for cell voltage', planHand: 'manual change · {w}',
     planUnknown: 'Schedule · takes over {t}', planUntil: 'until {t}', planUntilTomorrow: 'until tomorrow {t}', planUntilDay: 'until {d} {t}',
@@ -1781,9 +1784,10 @@
   Object.assign(STRINGS.fr, {
     viewDevices: 'Appareils', viewFlow: 'Flux d’énergie', viewDetails: 'Détails', viewAria: 'Choisir l’affichage', flowScopeAria: 'Appareils dans le flux d’énergie',
     setPlan: 'Planning', setPlanHint: 'Définir les plages de charge et de décharge',
+    setStat: 'Statistiques du rapport', setStatHint: 'Enregistrer le journal du contrôleur, rapport chaque nuit',
     setPrice: 'Prix de l’électricité', setPriceHint: 'Prix de bourse aujourd’hui et demain, pilotage selon le prix', priceBis: ' jusqu’à env. {t}', priceBisM: ' jusqu’à env. {t} demain', pricePaused: 'Plan de prix en pause, modifié à la main', priceCharge: 'Prix · charge', priceFree: 'Prix · zéro injection', priceLocked: 'Prix · attente, décharge bloquée', priceWait: 'Prix · vérification',
-    setKeys: 'Raccourcis clavier', setKeysHint: 'Z planning · T détails · O vue d’ensemble · ? aide',
-    kbHelp: 'Touches : Z planning · T détails · O vue d’ensemble · Échap fermer le menu', kbNoPlan: 'Planning non disponible',
+    setKeys: 'Raccourcis clavier', setKeysHint: 'Z planning · P prix · B rapport · T détails · O vue d’ensemble · H aide · ? raccourcis',
+    kbHelp: 'Touches : Z planning · P prix · B rapport · T détails · O vue d’ensemble · H aide · Échap fermer le menu', kbNoPlan: 'Planning non disponible', kbNoPrice: 'Prix de l’électricité non disponible', kbNoReport: 'Pas encore de rapport',
     planFree: 'Planning · {m} {w}', planCharge: 'Planning · charge {w}', planChargeSoc: 'Planning · charge jusqu’à {s} %, au plus {w}', planChargeW: 'Planning · charge à {p} W {w}', planChargeSocW: 'Planning · charge à {p} W jusqu’à {s} %, au plus {w}', planZero: 'injection zéro', planFixedW: 'fixe {p} W', planLocked: 'Planning · bloqué {w}', planManual: 'Planning · en pause {w} (charge manuelle)', planCalib: 'Calibrage en cours – charge jusqu’à 100 % (depuis {t}{s})', planCalibSoc: ', maintenant {v} %', planCold: 'Planning · en pause – réveil par grand froid en cours (depuis {t}{s})', planColdT: ', pack le plus froid {v} °C',
     planFull: 'Planning · en pause {w} (batterie pleine)', planVolt: 'Planning · attend la tension de cellule', planHand: 'modifié à la main · {w}',
     planUnknown: 'Planning · actif {t}', planUntil: 'jusqu’à {t}', planUntilTomorrow: 'jusqu’à demain {t}', planUntilDay: 'jusqu’à {d} {t}',
@@ -4943,6 +4947,7 @@
     return r.ok ? r.json() : null;
   }).then(function(j){
     if (j && j.vorhanden) document.getElementById('berichtLine').hidden = false;
+    if (j && j.statistik) document.getElementById('statRow').hidden = false;    // Ansichtsmenue, ab 8.10.0
   }).catch(function(){});
 
   // Alle gemerkten Ansichtseinstellungen auf Standard (Sprache bleibt):
@@ -4981,7 +4986,8 @@
     if (e.key === 'Escape' && viewMenu.open) { viewMenu.open = false; viewMenu.querySelector('summary').focus(); }
   });
 
-  // Tastenkuerzel: Z Zeitplan, T Technische Details, O Uebersicht, ? Hilfe.
+  // Tastenkuerzel: Z Zeitplan, P Strompreis, B Bericht, T Technische Details,
+  // O Uebersicht, H Hilfe (Anleitung), ? Kuerzel anzeigen (P, B, H ab 8.10.0).
   // Nicht beim Tippen in Eingabefeldern und nicht mit Strg/Alt/Cmd
   // (Browser-Kuerzel bleiben frei). Shift ist erlaubt, sonst ginge "?" nicht.
   document.addEventListener('keydown', function(e){
@@ -4993,6 +4999,16 @@
       e.preventDefault();
       if (document.getElementById('planRow').hidden) showToast(t('kbNoPlan'));
       else location.href = 'zeitplan';
+    } else if (k === 'p'){
+      e.preventDefault();
+      if (document.getElementById('priceRow').hidden) showToast(t('kbNoPrice'));
+      else location.href = 'preise';
+    } else if (k === 'b'){
+      e.preventDefault();
+      if (document.getElementById('berichtLine').hidden) showToast(t('kbNoReport'));
+      else location.href = 'bericht_zendure';
+    } else if (k === 'h'){
+      e.preventDefault(); window.open(document.getElementById('helpLink').href, '_blank', 'noopener');
     } else if (k === 't'){
       e.preventDefault(); expertToggle.click();
     } else if (k === 'o'){

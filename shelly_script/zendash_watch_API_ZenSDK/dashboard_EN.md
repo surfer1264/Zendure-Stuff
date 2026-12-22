@@ -64,6 +64,7 @@ The page starts **locked** and only displays ("View only"). The **padlock** enab
 | **Reset view** ↺ | size, day/night, details, overview and background back to default. The language is kept |
 | **Schedule** | opens the [schedule](#schedule), only if the proxy provides it |
 | **Electricity price** | opens the [electricity price](#electricity-price), only if the proxy provides it |
+| **Report statistics** | opens the [report statistics](#report-statistics), only if the proxy provides them (from 8.10.0) |
 | **Feed-in** | additional feed-in in the energy flow, see [Feed-in in the energy flow](#feed-in-in-the-energy-flow) |
 
 All settings except **Feed-in** apply **per browser** and survive a reload. The lock is not remembered.
@@ -75,8 +76,11 @@ Not while typing in an input field and not with Ctrl, Alt or Cmd.
 | Key | Effect |
 | --- | --- |
 | **Z** | opens the [schedule](#schedule) |
+| **P** | opens the [electricity price](#electricity-price) |
+| **B** | opens the report of the log analysis (if there is one) |
 | **T** | **Details** on/off |
 | **O** | expand/collapse the **overview** |
+| **H** | opens this guide (help) |
 | **?** | briefly shows the shortcuts |
 | **Esc** | closes the "View" menu |
 
@@ -318,6 +322,17 @@ From 8.2.0 the proxy shows the exchange electricity price (day-ahead, quarter ho
   - State in `zendure_preis_schalten.json` next to the proxy configuration.
 - The "View" menu shows the entry **Electricity price** when the proxy has `preise.py`.
 
+### Report statistics
+
+From 8.10.0 the proxy builds the [log analysis report](../stat/auswertung/readme.md) itself. The log grabber, `analyse.cmd` and a computer running at night are no longer needed for it. This applies to every way of running the proxy: Python, program on Windows or macOS, and app in Home Assistant.
+
+- **Off by default.** Turn it on in the "View" menu under **Report statistics** (page `/statistik`). While it is off, the proxy does not connect to the controller and creates no files.
+- **Recording:** the proxy records the log of the controller Shelly, one file per day. It knows the controller's address from zendash (4.7.1 or newer). Serial numbers and keys are replaced before writing.
+- **Requirement:** "WebSocket debug" must be on at the controller Shelly (Shelly web page → Settings → Debug). If it is off, the page says so and turns it on at the push of a button. A controller Shelly with a password is not supported yet.
+- **Analysis every night at 00:20**, plus the **Analyse now** button. The report appears as before under **"Analysis: log report"** in the footer, key **B**.
+- **Storage:** folder `statistik` next to the proxy configuration (Home Assistant: `/data/statistik`). Logs are kept for 60 days, about 300 KB per day compressed.
+- The analysis settings (period, devices, thresholds) are those of the template `analyse_config.json`. To change them, put `analyse_config_local.json` into the `statistik` folder.
+
 ## Installation
 
 There is **one** proxy (`zendure_proxy.py`). Only the way of starting it differs:
@@ -436,6 +451,7 @@ At `http://<proxy-address>:8000/bericht_zendure` the proxy shows the report of t
 2. otherwise next to `zendure-dashboard-neu.html`, the configuration, the script or program, and in `stat/auswertung`.
 
 Home Assistant app: `/share/zendure/bericht.html`. With a report, the footer shows the link **"Analysis: log report"**.
+If the [report statistics](#report-statistics) are on and already have a report, the proxy shows that one first.
 
 ## Proxy addresses
 
@@ -451,6 +467,8 @@ All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant 
 | `/diag_api` | self-check and diagnostics as JSON (`?namen=1`: keep device names) |
 | `/thingspeak`, `/thingsboard` | set up cloud upload ([ThingSpeak](thingspeak.md), [ThingsBoard](thingsboard.md)), needs `ts_bridge.py` |
 | `/bericht_zendure` | [log analysis report](#log-analysis-report) |
+| `/statistik` | [report statistics](#report-statistics), needs `statistik.py` (from 8.10.0) |
+| `/statistik_status` | state of the report statistics as JSON; POST `/statistik` turns them on and off |
 | `/proxy_fehler` | error counter as JSON |
 | `status_api`, `config_api`, `kvs_set_api?data={…}` | readings, read and write settings, passed through from the Shelly ([API reference](API.md)) |
 | `/schedule` | read (GET) and save (POST) the schedule |
