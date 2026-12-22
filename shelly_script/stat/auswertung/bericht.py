@@ -5,6 +5,7 @@ das Zeichen-Skript sind eingebettet. Design wie Dashboard/Konfigurator (ZENDURE 
 mit Tag/Nacht-Umschalter. Alle Grafiken folgen einem gemeinsamen, zoombaren Zeitraum.
 
 Aufruf:  python bericht.py     (wird auch am Ende von analyse.py aufgerufen)
+         python bericht.py --daten <ordner>   (eigener Arbeitsordner wie bei analyse.py)
 
 Hier gibt es nichts einzustellen. Zeitraum, Geräte und Schwellwerte kommen aus analyse.py:
 der Zeitraum steckt bereits in den CSV-Dateien, Geräte und Schwellwerte werden für die
@@ -177,15 +178,16 @@ def rechenweg(d):
     }
 
 
-def schriften(hier):
-    pfad = os.path.join(hier, SCHRIFTEN)
+def schriften():
+    pfad = os.path.join(HIER, SCHRIFTEN)                 # liegt neben dem Skript, nicht im Arbeitsordner
     if os.path.exists(pfad):
         with open(pfad, encoding="utf-8") as fh:
             return fh.read()
     return "/* zendure_fonts.css nicht gefunden – Systemschrift */"
 
 
-def erzeugen(hier=HIER):
+def erzeugen(hier=None):
+    hier = hier or cfg.ARBEIT                            # Arbeitsordner mit den CSV-Dateien
     d = daten(hier)
     stand = dt.datetime.now().strftime("%d.%m.%Y %H:%M")
     geraete_txt = " + ".join(g["name"] for g in d["geraete"])
@@ -201,7 +203,7 @@ def erzeugen(hier=HIER):
         f"Wie jedes Diagramm im Einzelnen gerechnet ist, steht in der Karte unter „So gerechnet“."
     )
     seite = (VORLAGE
-             .replace("__SCHRIFTEN__", schriften(hier))
+             .replace("__SCHRIFTEN__", schriften())
              .replace("__TITEL__", html.escape(geraete_txt))
              .replace("__CHIPS__", chips)
              .replace("__STAND__", stand)

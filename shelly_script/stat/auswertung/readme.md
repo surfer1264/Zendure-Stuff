@@ -7,7 +7,7 @@ oder mehrere Zendure-Speicher. Die Logs zeichnet der [Log-Grabber](../../Script_
 auf, siehe [Logs aufzeichnen](#logs-aufzeichnen). `analyse.py` liest die Logs ein und schreibt CSV-Dateien,
 `bericht.py` erzeugt daraus einen Bericht zum Öffnen im Browser.
 
-Version: **2.0.0** (steht als `VERSION` in `analyse.py` und erscheint in der Ausgabe und unten im Bericht).
+Version: **2.1.0** (steht als `VERSION` in `analyse.py` und erscheint in der Ausgabe und unten im Bericht).
 
 ## Download
 
@@ -113,6 +113,21 @@ Die Dateien `analyse.py`, `bericht.py` und `zendure_fonts.css` liegen gemeinsam 
 Bei neuen Logs einfach erneut starten. Solange `ZEITRAUM_BIS = None` ist, muss nichts angepasst werden:
 Die Auswertung reicht bis zum Ende der Logs, Tageswerte nutzen automatisch nur volle Tage.
 `bericht.py` lässt sich auch einzeln starten (`python bericht.py`); es nutzt dann die vorhandenen CSV-Dateien.
+
+### Eigener Arbeitsordner
+
+Normalerweise schreibt die Auswertung alles neben `analyse.py`. Ab 2.1.0 geht auch ein eigener Arbeitsordner,
+zum Beispiel wenn der Ordner der Skripte schreibgeschützt ist oder bei einem Update ersetzt wird:
+
+```
+python analyse.py --daten <arbeitsordner>
+```
+
+Statt `--daten` geht auch die Umgebungsvariable `ZENDURE_STAT_DIR`. Im Arbeitsordner liegen dann die CSV-Dateien,
+`bericht.html`, `cache/` und die eigenen Einstellungen `analyse_config_local.json`. Die Logs werden standardmäßig im
+Unterordner `logs/` gesucht; `LOG_ORDNER` oder ein Log-Ordner als Parameter gehen vor. Die Vorlage
+`analyse_config.json` und `zendure_fonts.css` bleiben neben dem Skript. `bericht.py` versteht `--daten` genauso.
+Ohne `--daten` und ohne Umgebungsvariable bleibt alles wie bisher.
 
 ### Zwischenspeicher und gepackte Logs
 
@@ -324,6 +339,10 @@ sie enthalten alle Geräte, die der Controller regelt, auch wenn `GERAETE` nur e
 
 ## Änderungen
 
+- **2.1.0**: Eigener Arbeitsordner mit `--daten <ordner>` oder der Umgebungsvariable `ZENDURE_STAT_DIR`
+  (siehe [Eigener Arbeitsordner](#eigener-arbeitsordner)). Vorbereitung dafür, dass der Dashboard-Proxy die
+  Auswertung später selbst startet. Ohne Angabe ändert sich nichts. Geprüft: CSV-Dateien und `bericht.html` gleich
+  wie mit 2.0.0, mit und ohne Arbeitsordner; der Zwischenspeicher bleibt gültig.
 - **2.0.0**: Ohne `pandas`: Die Auswertung braucht nur noch Python 3.8 oder neuer, keine weiteren Pakete. Sie rechnet
   genauso wie bisher (gleiche Rundung, gleiche Perzentile). Geprüft mit 48 echten Tageslogs und vier verschiedenen
   Einstellungen: alle CSV-Dateien und `bericht.html` gleich wie mit 1.9.2 (bis auf Erstellzeit und Versionsnummer).

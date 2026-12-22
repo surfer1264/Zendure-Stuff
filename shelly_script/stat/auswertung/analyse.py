@@ -5,13 +5,20 @@ Aufruf (aus beliebigem Verzeichnis):
     python analyse.py              # Logs aus LOG_ORDNER (Standard: Ordner über diesem Skript)
     python analyse.py <logordner>  # anderer Log-Ordner (überschreibt LOG_ORDNER)
     python analyse.py --neu        # Zwischenspeicher verwerfen, alle Logs neu auswerten
+    python analyse.py --daten <ordner>  # eigener Arbeitsordner (ab 2.1.0, siehe unten)
+
+Arbeitsordner (ab 2.1.0): Ergebnisse, Zwischenspeicher und analyse_config_local.json liegen im
+Arbeitsordner. Das ist der Ordner aus --daten <ordner>, sonst aus der Umgebungsvariable
+ZENDURE_STAT_DIR, sonst wie bisher der Ordner dieses Skripts. Mit eigenem Arbeitsordner liegen die
+Logs standardmäßig in dessen Unterordner logs/ (LOG_ORDNER oder ein Log-Ordner als Parameter gehen vor).
+Die Vorlage analyse_config.json und zendure_fonts.css bleiben neben dem Skript.
 
 Arbeitsweise: Jede Logdatei (ein Tag) wird einmal ausgewertet; das Ergebnis landet im Ordner cache/.
 Spätere Läufe lesen nur neue oder geänderte Logs und setzen den Rest aus dem Zwischenspeicher zusammen.
 Abgeschlossene Tage werden auf Wunsch gepackt (.log -> .log.gz, etwa 25-mal kleiner); gepackte Logs
 werden genauso gelesen. Ändern sich Einstellungen oder Version, wird automatisch neu gerechnet.
 
-Erzeugt im Ordner dieses Skripts:
+Erzeugt im Arbeitsordner (Standard: Ordner dieses Skripts):
     verlauf_15min.csv  15-Minuten-Mittel: Netzsaldo, Speicher-Ausgang, SOC und Ausgang je Gerät
     tage.csv           Tageswerte: Energie, SOC-Spanne, Regelgüte (gegen den jeweils gültigen Sollwert),
                        Sollwert, Stellbefehle, Störungen, Sparmodus, Zyklusdauer (ab Controller 5.2.6),
@@ -42,7 +49,7 @@ import time
 import unicodedata
 
 # Version der Auswertung (analyse.py + bericht.py gemeinsam); erscheint in der Ausgabe und im Bericht
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 # Stand der Tagesberechnung. Nur erhöhen, wenn sich Ergebnisse einzelner Tage ändern: dann werden alle Logs neu gerechnet.
 # Reine Änderungen am Bericht (bericht.py) erhöhen nur VERSION.
 RECHEN_VERSION = "1.7.0"
@@ -52,7 +59,8 @@ RECHEN_VERSION = "1.7.0"
 # =============================================================================
 
 # --- Logdateien --------------------------------------------------------------
-# Ordner mit den Logs. None = Ordner über diesem Skript (also ../).
+# Ordner mit den Logs. None = Ordner über diesem Skript (also ../),
+# mit eigenem Arbeitsordner (--daten) dessen Unterordner logs/.
 # Ein Ordner als Aufrufparameter hat Vorrang.
 LOG_ORDNER = None
 # Muster der Logdateinamen (glob: * = beliebige Zeichen, ? = ein Zeichen).
@@ -100,15 +108,32 @@ NEUSTART_ABSTAND_S = 10            # Startzeilen, die näher als 10 s beieinande
 # =============================================================================
 
 HIER = os.path.dirname(os.path.abspath(__file__))
-CACHE = os.path.join(HIER, "cache")
 
-# Eigene Einstellungen: analyse_config_local.json neben diesem Skript (wird nicht ins Git übernommen,
+
+def _arbeitsordner():
+    """--daten <ordner> oder --daten=<ordner>, sonst ZENDURE_STAT_DIR, sonst der Ordner dieses Skripts."""
+    a = sys.argv[1:]
+    for i, x in enumerate(a):
+        if x.startswith("--daten="):
+            return x.split("=", 1)[1]
+        if x == "--daten":
+            if i + 1 >= len(a) or a[i + 1].startswith("--"):
+                sys.exit("--daten braucht einen Ordner: --daten <ordner>")
+            return a[i + 1]
+    return os.environ.get("ZENDURE_STAT_DIR") or HIER
+
+
+ARBEIT = os.path.abspath(_arbeitsordner())
+EIGENER_ORDNER = os.path.normcase(ARBEIT) != os.path.normcase(HIER)
+CACHE = os.path.join(ARBEIT, "cache")
+
+# Eigene Einstellungen: analyse_config_local.json im Arbeitsordner (wird nicht ins Git übernommen,
 # übersteht also jedes Update). Angelegt als Kopie der Vorlage analyse_config.json (liegt im Git).
 # Gelesen wird zuerst die lokale Datei; fehlt sie, die Vorlage; fehlen beide, gelten die Standardwerte
 # oben. In der Datei stehen nur die Werte, die abweichen sollen, Schlüssel wie die Variablen oben,
 # null = None. Schlüssel mit "_" am Anfang sind Hinweise und werden übergangen:
 #     {"ZEITRAUM_VON": "2026-10-06", "GERAETE": ["SF2400", "SF800"], "BAND_W": 30}
-CONFIG_LOCAL = os.path.join(HIER, "analyse_config_local.json")
+CONFIG_LOCAL = os.path.join(ARBEIT, "analyse_config_local.json")
 CONFIG_VORLAGE = os.path.join(HIER, "analyse_config.json")
 CONFIG = CONFIG_LOCAL if os.path.exists(CONFIG_LOCAL) else CONFIG_VORLAGE
 EINSTELLUNGEN = ["LOG_ORDNER", "LOG_MUSTER", "LOGS_PACKEN", "ZEITRAUM_VON", "ZEITRAUM_BIS", "GERAETE",
@@ -169,8 +194,16 @@ EREIGNIS_SPALTEN = ["nicht_erreichbar", "watchdog", "takt_uebersprungen", "neust
 
 # ============================================================================ Hilfen
 def argumente():
-    ordner = [a for a in sys.argv[1:] if not a.startswith("--")]
-    return (ordner[0] if ordner else (LOG_ORDNER or os.path.dirname(HIER))), "--neu" in sys.argv[1:]
+    a, ordner, i = sys.argv[1:], [], 0
+    while i < len(a):
+        if a[i] == "--daten":                            # Wert gehört zu --daten, ist kein Log-Ordner
+            i += 2
+            continue
+        if not a[i].startswith("--"):
+            ordner.append(a[i])
+        i += 1
+    standard = os.path.join(ARBEIT, "logs") if EIGENER_ORDNER else os.path.dirname(HIER)
+    return (ordner[0] if ordner else (LOG_ORDNER or standard)), "--neu" in a
 
 
 def fingerabdruck():
@@ -317,7 +350,7 @@ def csv_wert(x):
 
 def csv_schreiben(name, spalten, zeilen):
     """CSV wie pandas to_csv(index=False): Komma, Zeilenende des Systems, UTF-8."""
-    with open(os.path.join(HIER, name), "w", encoding="utf-8", newline="") as fh:
+    with open(os.path.join(ARBEIT, name), "w", encoding="utf-8", newline="") as fh:
         w = csv.writer(fh, lineterminator=os.linesep)
         w.writerow(spalten)
         for z in zeilen:
@@ -831,15 +864,18 @@ def zusammensetzen(ergebnisse):
                   f"({z['sollwert_min_w']:.0f}–{z['sollwert_max_w']:.0f} W) – Sollwert-Änderung im Log verschluckt?")
     if voll_tage:
         print(f"Volle Tage im Zeitraum: {min(voll_tage)} bis {max(voll_tage)} ({len(voll_tage)})")
-    print("Geschrieben nach", HIER)
+    print("Geschrieben nach", ARBEIT)
 
 
 def main():
     print(f"Auswertung Zendure-Speicher v{VERSION}")
     logdir, neu = argumente()
+    if EIGENER_ORDNER:
+        print("Arbeitsordner:", ARBEIT)
     dateien = logs_finden(logdir)
     if not dateien:
         sys.exit(f"Keine Logs nach Muster {LOG_MUSTER} (auch .gz) gefunden in {logdir}")
+    os.makedirs(ARBEIT, exist_ok=True)
     ergebnisse = alle_auswerten(dateien, neu)
     zusammensetzen(ergebnisse)
     alte_logs_packen(ergebnisse)
@@ -847,7 +883,7 @@ def main():
     # ------------------------------------------------ bericht.html
     sys.path.insert(0, HIER)
     import bericht
-    bericht.erzeugen(HIER)
+    bericht.erzeugen(ARBEIT)
 
 
 if __name__ == "__main__":
