@@ -9,6 +9,7 @@ myconfig.js
 *config.json
 *.exe
 *.zip
+*.log.gz
 thinkspeak
 Installer/
 __pycache__/
