@@ -1,5 +1,20 @@
 # Changelog Multi-Configurator und lokaler Helfer
 
+## 3.5.0
+
+**Ziel:** Speicher und ihre Werte nicht mehr von Hand suchen und abtippen müssen.
+
+- **Neuer Knopf „Speicher suchen und Werte holen“** im Schritt „Geräte“ (nur mit Helfer). Ein Knopf für beides: Der Helfer sucht die Speicher im Heimnetz und liest aus ihrem Report Typ, SoC, Einspeisegrenze (`inverseMaxPower` → max. Leistung), höchste Ladeleistung (`chargeMaxLimit` → max. Ladeleistung), Reserve (`minSoc`) und Ladegrenze (`maxSoc` aus `socSet`).
+- **Erkennung am Inhalt:** Gefragt wird jede Adresse im eigenen /24-Netz, zuerst nur Port 80 (0,4 s), dann `/properties/report`. Als Speicher zählt nur eine Antwort mit `product`, `properties` und `packData`. Zähler (D0, 3CT) und fremde Geräte fallen heraus. Im Heimnetz mit 254 Adressen rund 2 s.
+- **Welche Netze:** aus den Shelly-Adressen der Seite, den gemerkten Einstellungen und der eigenen Adresse, höchstens vier /24-Netze, nur private Adressbereiche. Schon eingetragene Speicher-Adressen mit Port und Name (Bridge, 3.4.7) werden direkt gefragt.
+- **Nur auf Klick:** Die Liste zeigt je Speicher „neu“ oder „eingetragen als …“ mit den Abweichungen. „Hinzufügen“ füllt zuerst ein leeres Gerät, „Werte übernehmen“ ändert nur die Werte, nicht den Namen. „Alle übernehmen“ für alle auf einmal. Steht die Ladegrenze am Gerät unter 100 %, warnt die Liste (Kalibrierung und „voll“ gehen dann nicht).
+- **Datenschutz:** Seriennummern verlassen den Helfer nicht. Gesucht wird nur auf Knopfdruck.
+- Neuer Helfer-Endpunkt `/api/scan`, Fähigkeit `device_scan`. Mit älterem Helfer zeigt die Seite einen Hinweis zum Aktualisieren.
+- Texte und Doku DE/EN/FR. Home-Assistant-App 3.5.0.0.
+- Getestet: 13 Prüfungen der Suche mit nachgebildeten Geräten (SF800, 2400 Pro Report-Version 4 über Bridge-Pfad, D0-Zähler, 404, öffentliche Adressen), echtes Heimnetz (2 Speicher in 1,7 s) und Browser DE/EN/FR ohne Fehler.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## 3.4.7
 
 **Ziel:** Speicher hinter der Bridge eines anderen Anbieters lassen sich eintragen, ohne das Script von Hand zu ändern.

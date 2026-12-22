@@ -107,7 +107,7 @@ HTML_FILENAME = "zendure-multi-configurator_multilang.html"
 # Configurator per githack), kennt er neue Optionen nicht. Der Configurator
 # bietet eine Funktion nur an, wenn sie hier aufgefuehrt ist.
 HELPER_FEATURES = ["script_check", "keep_others", "read_config", "settings", "log_capture", "shelly_auth",
-                   "upload_progress", "backup_code", "script_control"]
+                   "upload_progress", "backup_code", "script_control", "device_scan"]
 RE_APP_VERSION = re.compile(r"""\bAPP_VERSION\s*=\s*["']([^"']+)["']""")
 
 # Herkunftspruefung: nur diese Seiten duerfen den Helfer aus dem Browser
@@ -870,6 +870,130 @@ LOG_MIN_SECONDS = 10
 LOG_MAX_SECONDS = 900
 LOG_MAX_LINES = 50000
 SCRIPT_FD_BASE = 100         # fd = 100 + Script-ID, siehe shelly_log_grabber.py
+
+
+# ---------- Speicher suchen (/api/scan) ----------
+# Sucht Zendure-Speicher mit lokaler API (zenSDK) im Heimnetz und liest
+# aus ihrem Report die Werte fuer den Configurator. Erkannt wird ein
+# Speicher am Inhalt von /properties/report (product, properties,
+# packData), nicht an der Adresse. Abgesucht werden nur private /24-Netze
+# (aus den Shelly-Adressen der Seite, den gemerkten Einstellungen und der
+# eigenen Adresse), dazu die schon eingetragenen Speicher-Adressen -
+# auch mit Port und Pfad (Bridge). Seriennummern verlassen den Helfer nicht.
+RE_DEV_ADDR = re.compile(r"^\d{1,3}(\.\d{1,3}){3}(:\d{1,5})?(/[A-Za-z0-9_-]+)?$")
+SCAN_MAX_NETS = 4          # hoechstens so viele /24-Netze je Suche
+SCAN_THREADS = 64
+SCAN_CONNECT_S = 0.4       # Port 80 offen?
+SCAN_REPORT_S = 2.5        # Report lesen
+SCAN_REPORT_MAX = 64 * 1024
+_SCAN_LOCK = threading.Lock()
+_NO_PROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def _private_net(ip):
+    """'a.b.c' fuer eine private IPv4 (10/8, 172.16/12, 192.168/16), sonst None."""
+    try:
+        o = [int(x) for x in ip.split(".")]
+    except ValueError:
+        return None
+    if len(o) != 4 or any(x < 0 or x > 255 for x in o):
+        return None
+    if o[0] == 10 or (o[0] == 172 and 16 <= o[1] <= 31) or (o[0] == 192 and o[1] == 168):
+        return "%d.%d.%d" % tuple(o[:3])
+    return None
+
+
+def _own_ip():
+    """Eigene Adresse im Netz (ohne Paket zu senden: UDP-connect setzt nur die Route)."""
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            s.connect(("192.0.2.1", 9))
+            return s.getsockname()[0]
+        finally:
+            s.close()
+    except OSError:
+        return None
+
+
+def _port_open(ip, port=80):
+    try:
+        with socket.create_connection((ip, port), timeout=SCAN_CONNECT_S):
+            return True
+    except OSError:
+        return False
+
+
+def _num(v):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def probe_device(addr):
+    """Liest den Report hinter addr ('IP', 'IP:Port' oder 'IP:Port/Name').
+    Liefert die Werte fuer den Configurator oder None, wenn dort kein
+    Speicher antwortet."""
+    try:
+        with _NO_PROXY.open("http://%s/properties/report" % addr, timeout=SCAN_REPORT_S) as resp:
+            raw = resp.read(SCAN_REPORT_MAX + 1)
+        if len(raw) > SCAN_REPORT_MAX:
+            return None
+        rep = json.loads(raw.decode("utf-8", "replace"))
+    except Exception:
+        return None
+    if not isinstance(rep, dict):
+        return None
+    pr, packs = rep.get("properties"), rep.get("packData")
+    if not isinstance(pr, dict) or not isinstance(packs, list) or not isinstance(rep.get("product"), str):
+        return None            # z. B. Zendure-Zaehler (kein packData) oder fremdes Geraet
+    out = {"ip": addr, "product": rep["product"][:40], "soc": _num(pr.get("electricLevel")),
+           "maxOutput": _num(pr.get("inverseMaxPower")), "maxInputPower": _num(pr.get("chargeMaxLimit")),
+           "packNum": _num(pr.get("packNum")), "offgrid": "gridOffMode" in pr}
+    ms, ss = _num(pr.get("minSoc")), _num(pr.get("socSet"))
+    out["minSoc"] = int(round(ms / 10.0)) if ms is not None else None
+    out["maxSoc"] = int(round(ss / 10.0)) if ss is not None else None
+    return out
+
+
+def scan_devices(addrs):
+    """addrs: Adressen von der Seite (Shellys und Speicher). Liefert
+    {"devices": [...], "nets": [...], "checked": n}."""
+    if not _SCAN_LOCK.acquire(blocking=False):
+        raise RpcError("Suche laeuft schon")
+    try:
+        direct, nets = [], []
+        settings, _ = load_settings()
+        hints = list(addrs) + list(settings.values()) + [_own_ip() or ""]
+        for a in hints:
+            a = (a or "").strip()
+            if not RE_DEV_ADDR.match(a):
+                continue
+            host = a.split(":")[0].split("/")[0]
+            net = _private_net(host)
+            if not net:
+                continue
+            if a != host and a not in direct:
+                direct.append(a)          # Bridge: Port/Pfad direkt fragen
+            if net not in nets and len(nets) < SCAN_MAX_NETS:
+                nets.append(net)
+        hosts = ["%s.%d" % (n, i) for n in nets for i in range(1, 255)]
+
+        def check(host):
+            return probe_device(host) if _port_open(host) else None
+
+        found = {}
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=SCAN_THREADS) as pool:
+            for res in pool.map(check, hosts):
+                if res:
+                    found[res["ip"]] = res
+            for res in pool.map(probe_device, direct):
+                if res:
+                    found[res["ip"]] = res
+        devs = sorted(found.values(), key=lambda d: [int(x) for x in d["ip"].split(":")[0].split("/")[0].split(".")])
+        print("Speichersuche: %d Speicher in %s" % (len(devs), ", ".join(n + ".0/24" for n in nets) or "-"))
+        return {"devices": devs, "nets": [n + ".0/24" for n in nets], "checked": len(hosts) + len(direct)}
+    finally:
+        _SCAN_LOCK.release()
 
 
 class WsLogStream:
@@ -1696,6 +1820,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._handle_ip_call(parsed.query, lambda ip, q: read_config(ip, (q.get("key") or [""])[0]))
         elif parsed.path == "/api/script":
             self._handle_ip_call(parsed.query, lambda ip, q: script_state(ip, (q.get("key") or [""])[0]))
+        elif parsed.path == "/api/scan":
+            params = urllib.parse.parse_qs(parsed.query)
+            addrs = [x for x in (params.get("addr") or [""])[0].split(",") if x][:40]
+            try:
+                self._json(200, dict({"ok": True}, **scan_devices(addrs)))
+            except RpcError as err:
+                self._err(err)
+            except Exception as err:
+                self._json(500, {"ok": False, "error": str(err)})
         elif parsed.path == "/api/memcheck":
             self._handle_memcheck(parsed.query)
         elif parsed.path in ("/api/install/check", "/api/install/status"):

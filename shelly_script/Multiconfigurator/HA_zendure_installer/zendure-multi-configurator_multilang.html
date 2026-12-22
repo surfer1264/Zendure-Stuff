@@ -292,7 +292,7 @@
 // shelly_script/Multiconfigurator/CHANGELOG.md eintragen - der
 // Manifest-Workflow uebernimmt beides (APP_TYPE = fester Bezeichner).
 const APP_TYPE = "zdmc-configurator";
-const APP_VERSION = "3.4.7";
+const APP_VERSION = "3.5.0";
 
 const I18N = {
 de: {
@@ -716,6 +716,22 @@ de: {
   memcheck_low: "⚠️ Nur {mem_free} Bytes frei auf {ip} — evtl. knapp für ein weiteres Script.",
   dev_test_title: "Öffnet den Report des Speichers (/properties/report) in einem neuen Tab",
   dev_ip_hint: "IP-Adresse des Speichers. Nur für eine Bridge eines anderen Anbieters mit Port und Name, z. B. 192.168.178.20:8090/hyper (ohne Unterstützung für die Regelgüte).",
+  scan_btn: "🔍 Speicher suchen und Werte holen",
+  scan_busy: "Suche läuft … (einige Sekunden)",
+  scan_nohelper: "Speicher suchen geht nur mit dem Helfer. Ohne Helfer IP und Werte von Hand eintragen.",
+  scan_none: "Kein Speicher gefunden in {nets}. Speicher im WLAN und eingeschaltet? Steht er in einem anderen Netz, IP von Hand eintragen.",
+  scan_found: "{n} Speicher gefunden in {nets}:",
+  scan_vals: "SoC {soc} % · Entladen {out} W · Laden {inp} W · Reserve (minSoc) {min} % · Ladegrenze (maxSoc) {max} %",
+  scan_new: "neu",
+  scan_same: "eingetragen als „{label}“, Werte gleich",
+  scan_diff: "eingetragen als „{label}“, abweichend: {diff}",
+  scan_add: "Hinzufügen",
+  scan_apply: "Werte übernehmen",
+  scan_apply_all: "Alle übernehmen",
+  scan_note: "Werte vom Gerät: Entladen = am Gerät eingestellte Einspeisegrenze (inverseMaxPower), Laden = höchste Ladeleistung am Gerät (chargeMaxLimit). Bitte prüfen, bevor du weitergehst.",
+  scan_socset: "Ladegrenze am Gerät unter 100 %: Auto-Kalibrierung und die Meldung „voll“ funktionieren dann nicht.",
+  scan_err: "Suche fehlgeschlagen: {msg}",
+  scan_oldhelper: "Speicher suchen braucht den Helfer ab 3.5.0. Bitte den Helfer aktualisieren und neu starten.",
   dev_test_invalid: "Bitte zuerst eine gültige IP eingeben",
   memcheck_total_ok: "✓ {total} Bytes Gesamtspeicher auf {ip} — passt.",
   memcheck_total_low: "⚠️ Nur {total} Bytes Gesamtspeicher auf {ip} — weniger als der Standard-Heap.",
@@ -1226,6 +1242,22 @@ en: {
   memcheck_low: "⚠️ Only {mem_free} bytes free on {ip} — might be tight for another script.",
   dev_test_title: "Opens the battery’s report (/properties/report) in a new tab",
   dev_ip_hint: "IP address of the battery. Only for a third-party bridge with port and name, e.g. 192.168.178.20:8090/hyper (control quality not supported).",
+  scan_btn: "🔍 Find batteries and read values",
+  scan_busy: "Searching … (a few seconds)",
+  scan_nohelper: "Finding batteries only works with the helper. Without it, enter IP and values by hand.",
+  scan_none: "No battery found in {nets}. Is the battery on and in the Wi-Fi? If it is in another network, enter the IP by hand.",
+  scan_found: "{n} batteries found in {nets}:",
+  scan_vals: "SoC {soc} % · discharge {out} W · charge {inp} W · reserve (minSoc) {min} % · charge limit (maxSoc) {max} %",
+  scan_new: "new",
+  scan_same: "entered as “{label}”, same values",
+  scan_diff: "entered as “{label}”, different: {diff}",
+  scan_add: "Add",
+  scan_apply: "Apply values",
+  scan_apply_all: "Apply all",
+  scan_note: "Values from the device: discharge = feed-in limit set on the device (inverseMaxPower), charge = maximum charge power on the device (chargeMaxLimit). Please check before you continue.",
+  scan_socset: "Charge limit on the device below 100 %: auto calibration and the “full” message will not work.",
+  scan_err: "Search failed: {msg}",
+  scan_oldhelper: "Finding batteries needs helper 3.5.0 or later. Please update and restart the helper.",
   dev_test_invalid: "Please enter a valid IP first",
   memcheck_total_ok: "✓ {total} bytes total memory on {ip} — fine.",
   memcheck_total_low: "⚠️ Only {total} bytes total memory on {ip} — less than the standard heap.",
@@ -1736,6 +1768,22 @@ fr: {
   memcheck_low: "⚠️ Seulement {mem_free} octets libres sur {ip} — pourrait être juste pour un script de plus.",
   dev_test_title: "Ouvre le rapport de la batterie (/properties/report) dans un nouvel onglet",
   dev_ip_hint: "Adresse IP de la batterie. Seulement pour un pont d’un autre fournisseur avec port et nom, p. ex. 192.168.178.20:8090/hyper (qualité de régulation non garantie).",
+  scan_btn: "🔍 Chercher les batteries et lire les valeurs",
+  scan_busy: "Recherche en cours … (quelques secondes)",
+  scan_nohelper: "La recherche ne fonctionne qu’avec l’assistant. Sans lui, saisis l’IP et les valeurs à la main.",
+  scan_none: "Aucune batterie trouvée dans {nets}. Batterie allumée et dans le Wi-Fi ? Si elle est dans un autre réseau, saisis l’IP à la main.",
+  scan_found: "{n} batteries trouvées dans {nets} :",
+  scan_vals: "SoC {soc} % · décharge {out} W · charge {inp} W · réserve (minSoc) {min} % · limite de charge (maxSoc) {max} %",
+  scan_new: "nouvelle",
+  scan_same: "saisie comme « {label} », valeurs identiques",
+  scan_diff: "saisie comme « {label} », différences : {diff}",
+  scan_add: "Ajouter",
+  scan_apply: "Reprendre les valeurs",
+  scan_apply_all: "Tout reprendre",
+  scan_note: "Valeurs de l’appareil : décharge = limite d’injection réglée sur l’appareil (inverseMaxPower), charge = puissance de charge maximale de l’appareil (chargeMaxLimit). Vérifie-les avant de continuer.",
+  scan_socset: "Limite de charge de l’appareil sous 100 % : l’auto-calibrage et le message « plein » ne fonctionnent alors pas.",
+  scan_err: "Échec de la recherche : {msg}",
+  scan_oldhelper: "La recherche nécessite l’assistant 3.5.0 ou plus récent. Mets à jour et redémarre l’assistant.",
   dev_test_invalid: "Saisis d'abord une adresse IP valide",
   memcheck_total_ok: "✓ {total} octets de mémoire totale sur {ip} — c’est bon.",
   memcheck_total_low: "⚠️ Seulement {total} octets de mémoire totale sur {ip} — moins que le tas standard.",
@@ -2450,11 +2498,105 @@ function renderDevices(){
   <div class="panel">
     <h2>${t('dev_h2')}</h2>
     <p class="hint">${hint}</p>
+    ${renderDevScan()}
     <div id="deviceList">
       ${state.devices.map((d,i)=>deviceCard(d,i)).join("")}
     </div>
     <button class="add-btn" onclick="addDevice()">${t('dev_add_button')}</button>
   </div>`;
+}
+
+// ---------- Speicher suchen und Werte holen (Helfer /api/scan) ----------
+// Ein Knopf fuer beides: der Helfer sucht Speicher im Heimnetz und liest
+// die Werte aus deren Report, auch fuer schon eingetragene Adressen (Bridge).
+// Uebernommen wird nur auf Klick, nie still.
+const devScan = { busy: false, error: '', result: null };
+function scanLabel(product){
+  const m = /^solarFlow(.*)$/i.exec(product || '');
+  if(!m) return product || 'SF';
+  return ('SF' + m[1]).replace(/(\d)(Pro|AC|Plus)$/i, '$1 $2');
+}
+function scanFields(f){
+  const o = {};
+  if(f.maxOutput > 0) o.maxOutput = f.maxOutput;
+  if(f.maxInputPower > 0) o.maxInputPower = f.maxInputPower;
+  if(f.minSoc >= 5 && f.minSoc <= 100) o.minSoc = f.minSoc;
+  if(f.maxSoc >= 5 && f.maxSoc <= 100) o.maxSoc = f.maxSoc;
+  return o;
+}
+function scanDiff(d, f){
+  const o = scanFields(f), out = [];
+  Object.keys(o).forEach(function(k){
+    if(k === 'maxInputPower' && !d.reverse) return;   // zaehlt nur mit "Laden vom Netz"
+    if(num(d[k], NaN) !== o[k]) out.push(k + ' ' + (d[k] ?? '–') + ' → ' + o[k]); });
+  return out;
+}
+async function scanDevices(){
+  if(devScan.busy) return;
+  const addrs = [state.runtime.ctr_kvs, state.runtime.apidash_watch, state.gridSourceIp]
+    .concat(state.devices.map(function(d){ return d.ip; }))
+    .map(function(a){ return String(a || '').trim(); })
+    .filter(function(a){ return isValidDevAddr(a); });
+  devScan.busy = true; devScan.error = ''; devScan.result = null; render();
+  try{
+    devScan.result = await helperGet('/api/scan?addr=' + encodeURIComponent(addrs.join(',')));
+  } catch(e){
+    devScan.error = t('scan_err', { msg: e.message });
+  }
+  devScan.busy = false; render();
+}
+function applyScan(i, noRender){
+  const f = ((devScan.result || {}).devices || [])[i];
+  if(!f) return;
+  let d = state.devices.find(function(x){ return String(x.ip).trim() === f.ip; });
+  if(!d){
+    d = state.devices.find(function(x){ return !isValidDevAddr(String(x.ip || '').trim()); });
+    if(!d){
+      d = { label: '', ip: '', maxOutput: 800, minSoc: 15, maxSoc: 100, reverse: false, maxInputPower: undefined, wdEnabled: true };
+      state.devices.push(d);
+    }
+    let base = scanLabel(f.product), label = base, n = 2;
+    while(state.devices.some(function(x){ return x !== d && x.label === label; })) label = base + ' ' + (n++);
+    d.label = label; d.ip = f.ip;
+  }
+  Object.assign(d, scanFields(f));
+  if(!noRender) render();
+}
+function applyScanAll(){
+  ((devScan.result || {}).devices || []).forEach(function(f, i){ applyScan(i, true); });
+  render();
+}
+function renderDevScan(){
+  if(!helperAvailable) return `<p class="hint">${t('scan_nohelper')}</p>`;
+  if(!helperHas('device_scan')) return `<p class="hint">${t('scan_oldhelper')}</p>`;
+  const r = devScan.result, list = (r && r.devices) || [];
+  const nets = r ? escapeHtml((r.nets || []).join(', ') || '–') : '';
+  let html = `<div style="margin:0 0 14px;">
+    <button type="button" class="btn" onclick="scanDevices()" ${devScan.busy ? 'disabled' : ''}>${devScan.busy ? '<span class="spinner"></span>' + t('scan_busy') : t('scan_btn')}</button>`;
+  if(devScan.error) html += `<p class="error" style="margin-top:8px;">${escapeHtml(devScan.error)}</p>`;
+  if(r && !list.length) html += `<p class="hint" style="margin-top:8px;">${t('scan_none', { nets: nets })}</p>`;
+  if(list.length){
+    html += `<p class="hint" style="margin-top:8px;">${t('scan_found', { n: list.length, nets: nets })}</p><div>`;
+    list.forEach(function(f, i){
+      const d = state.devices.find(function(x){ return String(x.ip).trim() === f.ip; });
+      const diff = d ? scanDiff(d, f) : [];
+      const st = !d ? t('scan_new') : (diff.length ? t('scan_diff', { label: escapeHtml(d.label), diff: escapeHtml(diff.join(', ')) }) : t('scan_same', { label: escapeHtml(d.label) }));
+      const v = function(x){ return x === null || x === undefined ? '?' : escapeHtml(String(x)); };
+      html += `<div class="device-card" style="padding:10px 12px; margin:6px 0;">
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <b>${escapeHtml(scanLabel(f.product))}</b><span>${escapeHtml(f.ip)}</span>
+          <span class="hint" style="margin:0; flex:1; min-width:200px;">${st}</span>
+          ${(!d || diff.length) ? `<button type="button" class="btn" onclick="applyScan(${i})">${d ? t('scan_apply') : t('scan_add')}</button>` : ''}
+        </div>
+        <div class="hint" style="margin:4px 0 0;">${t('scan_vals', { soc: v(f.soc), out: v(f.maxOutput), inp: v(f.maxInputPower), min: v(f.minSoc), max: v(f.maxSoc) })}</div>
+        ${(f.maxSoc !== null && f.maxSoc < 100) ? `<div class="hint" style="margin:4px 0 0; color:var(--danger);">${t('scan_socset')}</div>` : ''}
+      </div>`;
+    });
+    html += `</div><p class="hint">${t('scan_note')}</p>`;
+    if(list.filter(function(f){ const d = state.devices.find(function(x){ return String(x.ip).trim() === f.ip; }); return !d || scanDiff(d, f).length; }).length > 1)
+      html += `<button type="button" class="btn" onclick="applyScanAll()">${t('scan_apply_all')}</button>`;
+  }
+  return html + '</div>';
 }
 
 // ---------- Step: Netzquelle (Controller + zenDash-API) ----------

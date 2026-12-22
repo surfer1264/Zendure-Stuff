@@ -72,7 +72,7 @@ Helfer starten, im Startdialog **„Neu konfigurieren oder manuell updaten“** 
 | Schritt | Inhalt |
 | --- | --- |
 | **Funktionen** | Controller, zenDash-API und/oder Watchdog wählen, **IP-Adressen beider Shellys** eintragen. Vorhandene Konfiguration hier [einlesen](#konfiguration-einlesen). |
-| **Geräte** | Speicher mit IP, maximaler Leistung, Reserve (`minSoc`), Ladegrenze (`maxSoc`) und Watchdog-Überwachung. „Testen“ öffnet den Report des Speichers. Für die Bridge eines anderen Anbieters auch mit Port und Name, z. B. `192.168.178.20:8090/hyper` (ab 3.4.7, ohne Unterstützung für die Regelgüte). |
+| **Geräte** | Speicher mit IP, maximaler Leistung, Reserve (`minSoc`), Ladegrenze (`maxSoc`) und Watchdog-Überwachung. „Testen“ öffnet den Report des Speichers. Für die Bridge eines anderen Anbieters auch mit Port und Name, z. B. `192.168.178.20:8090/hyper` (ab 3.4.7, ohne Unterstützung für die Regelgüte). **„Speicher suchen und Werte holen“** (ab 3.5.0, nur mit Helfer) findet die Speicher im Heimnetz und liest Einspeisegrenze, höchste Ladeleistung, Reserve (`minSoc`) und Ladegrenze (`maxSoc`) vom Gerät. Übernommen wird erst auf Klick. |
 | **Netzquelle** | Controller auf einem Shelly Pro 3EM, ein anderer Pro 3EM im Netz oder ein Messgerät mit JSON-Schnittstelle (Vorlagen: Zendure Smart Meter 3CT, Zendure D0, everHome EcoTracker, Shelly 3EM ohne Pro, Shelly Pro 3EM einphasig, Tasmota). „Testen“ öffnet die URL, „So findest du den Feldnamen“ hilft beim Feld. |
 | **Laden vom Netz** | Geräte, die Überschuss aus anderen Anlagen aufnehmen. |
 | **Benachrichtigungen** | Webhook, Signal oder WhatsApp, gemeinsam für Controller und Watchdog. |
