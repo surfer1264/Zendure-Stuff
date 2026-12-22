@@ -882,6 +882,11 @@ für `discharge`/`charge` konfigurierbar; die Haltezeit
 `concentrateHoldMinutes` ist dagegen ein gemeinsamer, globaler Wert für beide
 Richtungen (siehe Kapitel 4).
 
+🧮 **Selbst ausprobieren:** Im [Entlade-Simulator](entlade-simulator.html)
+entladen zwei Speicher ab 100 % mit Dauerlast oder Tageskurve. Er rechnet mit den
+unveränderten Verteil-Funktionen des Controllers 5.4.0 und zeigt, wann welcher
+Speicher liefert und wie die Ladezustände sinken.
+
 ### 7a) Mindestlast ist richtungsabhängig
 
 Ein Gerät arbeitet allein bis zum Erreichen von (`spreadAbove`).

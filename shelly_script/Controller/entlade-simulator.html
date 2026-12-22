@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Entlade-Simulator</title>
+<meta name="claude:search" content="Interaktiver Simulator für zwei Solarflow-Speicher ohne PV. Man stellt Kapazität, Leistung, concentrateBelow und spreadAbove ein, wählt Dauerlast oder Tageskurve und sieht SoC-Verlauf und abgerufene Haushaltsleistung ab 100 %. Rechnet mit der Verteillogik des Shelly Multi-Device-Controllers. Weiße Seite mit kobaltblauem Kopf und zwei Diagrammen.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1020);--ink:light-dark(#14161f,#eceef6);--mut:light-dark(#5a6072,#a3a9bd);--line:light-dark(#d9ddea,#2c3148);--zone:light-dark(#eef2ff,#161b31);--field:light-dark(#fff,#0d1020);--head:#1240e0;--a:light-dark(#f47230,#e76624);--b:light-dark(#257de0,#338ced);--grid:light-dark(#b9bfce,#525a75);--link:light-dark(#1240e0,#9db4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:20px;line-height:1.25}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--head);color:#fff;padding:20px max(16px,calc((100vw - 1240px)/2))}
+header h1{font-size:clamp(30px,4vw,42px);line-height:1.05;letter-spacing:-.02em}
+header p{margin-top:8px;max-width:72ch;font-size:17px}
+header a{color:#fff;display:inline-block;padding:10px 0 4px}@media(min-width:960px){header a{display:none}}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;padding:24px max(16px,calc((100vw - 1240px)/2)) 48px}
+@media(min-width:960px){main{grid-template-columns:320px minmax(0,1fr)}#out{grid-column:2;grid-row:1}#form{grid-column:1;grid-row:1}}
+</style>
+<header><h1>Entlade-Simulator</h1><p id="finding" aria-live="polite">Zwei Solarflows ab 100 % SoC, ohne PV.</p><a href="#form">Eingaben ändern</a></header>
+<main>
+<style>
+#nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px 16px;margin-bottom:24px;border-bottom:1px solid var(--line);padding-bottom:18px}
+#nums b{display:block;font-size:26px;line-height:1.15;font-weight:650}#nums span{color:var(--mut);font-size:14px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mut);margin:6px 0 4px}
+.key i{display:inline-block;width:14px;height:10px;margin-right:6px;border-radius:2px}
+svg{display:block;width:100%;touch-action:pan-y}svg text{fill:var(--mut);font-size:13px}svg text.s{fill:var(--ink);font-weight:600}
+.plot{margin-bottom:22px}
+#tip{position:fixed;z-index:5;pointer-events:none;background:var(--bg);border:1px solid var(--line);box-shadow:0 4px 16px #0003;border-radius:6px;padding:8px 11px;font-size:14px;line-height:1.45;white-space:nowrap}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--link)}summary::before{content:"+";width:1.2em}details[open]>summary::before{content:"–"}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}.scroll{overflow-x:auto}
+</style>
+<section id="out">
+<div id="nums"></div>
+<div class="plot"><h2>Ladezustand</h2><div class="key" id="k1"></div><svg id="soc" height="290" role="img" tabindex="0" aria-label="SoC-Verlauf beider Speicher, Werte in der Tabelle unten"></svg></div>
+<div class="plot"><h2>Haushaltsleistung und wer sie liefert</h2><div class="key" id="k2"></div><svg id="pow" height="290" role="img" tabindex="0" aria-label="Haushaltslast und Leistung beider Speicher, Werte in der Tabelle unten"></svg></div>
+<details><summary>Werte als Tabelle</summary><div class="scroll"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div></details>
+<details><summary>Was simuliert wird und was nicht</summary>
+<ul>
+<li>Auswahl und Aufteilung rechnen mit den unveränderten Funktionen des Controllers v5.4.0 (<code>updateMode</code>, <code>pickStickyDevice</code>, <code>computeDischargeWeights</code>, <code>waterFillDischarge</code>, <code>distributeDischarge</code>), alle 4 s einmal.</li>
+<li>Das Gewicht ist SoC − minSoc in ganzen Prozent. Bei Gleichstand gewinnt im Einzelbetrieb Speicher 1.</li>
+<li>Die Regelung ist ideal: Zielwert = Haushaltslast. Dämpfung, Hysterese, Sparmodus und die Reaktionszeit der Geräte fehlen.</li>
+<li>Wirkungsgrad und Eigenverbrauch sind nicht enthalten. Reale Laufzeiten sind deshalb kürzer.</li>
+<li>Die Tageskurven sind erfundene, typische Verläufe, keine Messdaten.</li>
+</ul></details>
+</section>
+<style>
+#form{display:grid;gap:20px;align-content:start}
+@media(min-width:620px) and (max-width:959px){#form{grid-template-columns:1fr 1fr}}
+fieldset{border:0;margin:0;padding:16px;background:var(--zone);border-radius:8px}
+legend{float:left;width:100%;font-weight:650;font-size:17px;margin-bottom:10px}legend+*{clear:both}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}.w{grid-column:1/-1}
+label{font-size:14px;color:var(--mut);display:block}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input:not([type=radio]),select{width:100%;height:44px;margin-top:3px;padding:0 10px;background:var(--field);border:1px solid var(--grid);border-radius:6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;margin-bottom:12px}
+.seg label{position:relative;color:var(--ink);font-size:15px}.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:grid;place-items:center;height:44px;border:1px solid var(--grid);background:var(--field)}
+.seg input:checked+span{background:var(--head);border-color:var(--head);color:#fff;font-weight:600}.seg input:focus-visible+span{outline:3px solid var(--link);outline-offset:2px}
+button{min-height:44px;padding:8px 12px;border:1px solid var(--grid);border-radius:6px;background:var(--field);cursor:pointer}
+.dot::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;background:var(--c)}
+#note{font-size:14px;margin-top:10px}#note:empty{display:none}[hidden]{display:none!important}
+</style>
+<form id="form" autocomplete="off">
+<fieldset><legend>Haushaltslast</legend>
+<div class="seg"><label><input type="radio" name="mode" id="mode-day" value="day" checked><span>Tageskurve</span></label><label><input type="radio" name="mode" id="mode-const" value="const"><span>Dauerlast</span></label></div>
+<div class="g" id="dayf"><label class="w">Verlauf<select id="profile"><option value="work">Tagsüber außer Haus</option><option value="home">Tagsüber zu Hause</option></select></label>
+<label>Verbrauch, kWh/Tag<input type="number" id="kwh" min="1" max="60" step="0.5" value="5"></label><label>Startzeit<input type="time" id="start" value="12:00"></label></div>
+<div id="constf" hidden><label>Dauerlast, W<input type="number" id="watt" min="10" max="10000" step="10" value="1000"></label></div>
+</fieldset>
+<fieldset><legend>Einzeln oder verteilt</legend><div class="g">
+<label>concentrateBelow, W<input type="number" id="cb" min="35" max="10000" step="10" value="500"></label>
+<label>spreadAbove, W<input type="number" id="sa" min="50" max="10000" step="10" value="790"></label></div><p id="note"></p>
+</fieldset>
+<fieldset style="--c:var(--a)"><legend class="dot">Speicher 1</legend><div class="g">
+<label class="w">Name<input type="text" id="n1" maxlength="18" value="SF800"></label>
+<label>Kapazität, kWh<input type="number" id="c1" min="0.5" max="60" step="0.01" value="1.92"></label>
+<label>Max. Leistung, W<input type="number" id="p1" min="50" max="5000" step="50" value="800"></label>
+<label>minSoc, %<input type="number" id="m1" min="5" max="80" step="1" value="10"></label></div></fieldset>
+<fieldset style="--c:var(--b)"><legend class="dot">Speicher 2</legend><div class="g">
+<label class="w">Name<input type="text" id="n2" maxlength="18" value="SF2400"></label>
+<label>Kapazität, kWh<input type="number" id="c2" min="0.5" max="60" step="0.01" value="5.28"></label>
+<label>Max. Leistung, W<input type="number" id="p2" min="50" max="5000" step="50" value="2400"></label>
+<label>minSoc, %<input type="number" id="m2" min="5" max="80" step="1" value="10"></label></div></fieldset>
+<fieldset><details><summary>Weitere Controller-Werte</summary><div class="g">
+<label>socMargin, Punkte<input type="number" id="sm" min="5" max="25" step="1" value="6"></label>
+<label>concentrateHold, min<input type="number" id="hm" min="0" max="60" step="1" value="3"></label>
+<label>dischargeStartup, W<input type="number" id="su" min="1" max="500" step="5" value="40"></label>
+<label>dischargeStop, W<input type="number" id="st" min="0" max="500" step="5" value="30"></label></div></details>
+<button type="button" id="reset">Alles zurücksetzen</button></fieldset>
+</form>
+</main>
+<div id="tip" hidden></div>
+<script>
+// ===== Unveraendert aus zerooutput_multi_kvs_src.js v5.4.0 =====
+let CONFIG, state, SPREAD_TRIGGER_CYCLES = 1, CONCENTRATE_HOLD_CYCLES = 45;
+function print() {}
+function zeroOutputs() {
+  let out = [];
+
+  for (let i = 0; i < CONFIG.devices.length; i++) {
+    out[i] = 0;
+  }
+
+  return out;
+}
+
+function updateMode(directionState, targetMagnitude, cfg, capExceeded) {
+  let currentMode = directionState.mode;
+
+  if (currentMode === "single") {
+    if (targetMagnitude > cfg.spreadAbove || capExceeded) {
+      directionState.triggerCycles = directionState.triggerCycles + 1;
+
+      if (directionState.triggerCycles > SPREAD_TRIGGER_CYCLES) {
+        directionState.triggerCycles = 0;
+        directionState.holdCycles = 0; // fresh start for the next spread->single evaluation
+        return "spread";
+      }
+
+      return "single"; // Zyklus wird ausgesetzt - noch nicht bestaetigt
+    }
+
+    directionState.triggerCycles = 0;
+    return "single";
+  }
+
+  // currentMode === "spread"
+  if (targetMagnitude > cfg.spreadAbove) {
+    directionState.holdCycles = 0; // genuine spike back up - reset the hold counter
+    return "spread";
+  }
+
+  if (targetMagnitude < cfg.concentrateBelow) {
+    directionState.holdCycles = directionState.holdCycles + 1;
+
+    if (directionState.holdCycles >= CONCENTRATE_HOLD_CYCLES) {
+      directionState.holdCycles = 0;
+      return "single";
+    }
+
+    return "spread";
+  }
+
+  // Dead zone between concentrateBelow and spreadAbove:
+  return "spread";
+}
+
+function pickStickyDevice(weight, active, selector) {
+  let n = weight.length;
+
+  if (selector.active !== null &&
+      (!active[selector.active] || weight[selector.active] <= 0)) {
+    selector.active = null;
+  }
+
+  let bestIdx = -1;
+  let bestWeight = -1;
+
+  for (let i = 0; i < n; i++) {
+    if (active[i] && weight[i] > bestWeight) {
+      bestWeight = weight[i];
+      bestIdx = i;
+    }
+  }
+
+  if (selector.active === null) {
+    selector.active = bestIdx; // stays -1 if nobody is usable at all
+    return selector.active;
+  }
+
+  if (bestIdx === -1 || bestIdx === selector.active) {
+    return selector.active;
+  }
+
+  let advantage = weight[bestIdx] - weight[selector.active];
+
+  if (advantage >= CONFIG.rebalance.socMargin) {
+    print("Ausgleich -> " + CONFIG.devices[bestIdx].label + " (+" + Math.round(advantage) + "%)");
+
+    selector.active = bestIdx;
+  }
+
+  return selector.active;
+}
+
+function dischargeResetMarginFor(cfg) {
+  return Math.max(3, Math.min(CONFIG.dischargeResetMargin, cfg.maxSoc - cfg.minSoc - 11));
+}
+
+function computeDischargeWeights(exclude) {
+  let n = CONFIG.devices.length;
+  let weight = [];
+  let active = [];
+
+  for (let i = 0; i < n; i++) {
+    let ds = state.devices[i];
+    let cfg = CONFIG.devices[i];
+
+    // Entlade-Hysterese pflegen: Sperre ab minSoc, Freigabe erst ab minSoc + Margin
+    if (ds.available) {
+      if (ds.socLimit === 2 || ds.soc <= cfg.minSoc) ds.dischargeLocked = true;
+      else if (ds.soc >= cfg.minSoc + dischargeResetMarginFor(cfg)) ds.dischargeLocked = false;
+    }
+
+    if (!ds.available || cfg.dischargeAllowed === false || ds.socLimit === 2 ||
+        ds.dischargeLocked || ds.socStatus === 1 || (exclude && exclude[i])) {
+      weight[i] = 0;
+      active[i] = false;
+      continue;
+    }
+
+    let w = state.devices[i].soc - CONFIG.devices[i].minSoc;
+    if (w < 0) w = 0;
+
+    weight[i] = w;
+    active[i] = (w > 0);
+  }
+
+  return { weight: weight, active: active };
+}
+
+function waterFillDischarge(target, weight, active) {
+  let n = weight.length;
+  let output = [];
+
+  for (let i = 0; i < n; i++) {
+    output[i] = 0;
+  }
+
+  let remaining = target;
+  let guard = 0;
+
+  while (remaining > 0 && guard <= n) {
+    guard++;
+
+    let sumW = 0;
+    for (let i = 0; i < n; i++) {
+      if (active[i]) sumW += weight[i];
+    }
+
+    if (sumW <= 0) break;
+
+    let cappedSomething = false;
+
+    for (let i = 0; i < n; i++) {
+      if (!active[i]) continue;
+
+      let share = remaining * weight[i] / sumW;
+      let cap = CONFIG.devices[i].maxOutput;
+
+      if (share >= cap) {
+        output[i] = cap;
+        remaining -= cap;
+        active[i] = false;
+        cappedSomething = true;
+      }
+    }
+
+    if (!cappedSomething) {
+      for (let i = 0; i < n; i++) {
+        if (active[i]) {
+          output[i] = remaining * weight[i] / sumW;
+        }
+      }
+
+      remaining = 0;
+    }
+  }
+
+  // Analog zu waterFillCharge: pro Geraet einfach auf 0 setzen, wenn der unter globalen Stop-Schwelle liegt
+  for (let i = 0; i < n; i++) {
+    let o = Math.round(output[i]);
+
+    if (o < CONFIG.dischargeStopPower) {
+      o = 0;
+    }
+
+    output[i] = o;
+  }
+
+  return output;
+}
+
+function distributeDischarge(target, exclude) {
+  let weights = computeDischargeWeights(exclude);
+  let weight = weights.weight;
+  let active = weights.active;
+
+  // Kapazitaet des AKTUELL aktiven Geraets (Stand letzter Zyklus) pruefen -
+  // das ist die Grundlage fuer den Debounce, NICHT ein sofortiger Bypass.
+  let stickyIdx = state.discharge.active;
+  let capExceeded = (stickyIdx !== null && stickyIdx !== -1 &&
+    CONFIG.devices[stickyIdx] && target > CONFIG.devices[stickyIdx].maxOutput);
+
+  state.discharge.mode = updateMode(state.discharge, target, CONFIG.discharge, capExceeded);
+
+  if (state.discharge.mode === "single") {
+    let idx = pickStickyDevice(weight, active, state.discharge);
+
+    if (idx === -1) {
+      return zeroOutputs(); // nobody has any headroom at all
+    }
+
+    let cfg = CONFIG.devices[idx];
+    let output = zeroOutputs();
+    let o = Math.round(target);
+
+    if (o > cfg.maxOutput) {
+      if (CONFIG.debug) {
+        print("DEBUG " + cfg.label + ": Ziel " + o +
+          " W ueber maxOutput - waehrend Entprellung am Deckel (" +
+          cfg.maxOutput + " W) gehalten");
+      }
+      o = cfg.maxOutput;
+    }
+
+    if (o < CONFIG.dischargeStopPower) {
+      o = 0;
+    }
+
+    output[idx] = o;
+    return output;
+  }
+
+  return waterFillDischarge(target, weight, active);
+}
+// ===== Ende Controller-Code =====
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),DT=4,MAXH=96;
+const ids=['kwh','start','watt','profile','cb','sa','n1','c1','p1','m1','n2','c2','p2','m2','sm','hm','su','st'];
+const defaults=Object.fromEntries(ids.map(i=>[i,$(i).value]));defaults.mode='day';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const nf=(x,d=0)=>x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+// Ungueltige oder leere Eingaben fallen auf den Grenz- bzw. Startwert zurueck
+const num=i=>{const e=$(i),v=parseFloat(e.value);return Math.min(+e.max,Math.max(+e.min,isNaN(v)?+defaults[i]:v))};
+
+// Tageskurven: Stuetzpunkte [Stunde, W] und Geraete [Start h, Dauer min, W]
+const PROF={
+ work:{base:[[0,150],[5.5,150],[6.5,420],[8,350],[9,170],[16,180],[17.5,420],[19,600],[21.5,520],[23,250],[24,150]],
+  ev:[[6.6,5,1200],[7.1,4,2000],[18.2,35,1900],[19.6,20,2000],[20.7,15,2000],[21.2,4,2000]]},
+ home:{base:[[0,150],[6,150],[7.5,380],[9,320],[12,450],[14,340],[17.5,420],[19,560],[21.5,480],[23,250],[24,150]],
+  ev:[[7.3,5,1200],[7.8,4,2000],[10,25,2000],[12.1,30,1600],[15,4,2000],[18.4,30,1900],[20,20,2000],[21.1,15,2000]]}};
+function dayCurve(p,kwh){
+ const B=[],E=[];
+ for(let m=0;m<1440;m++){const h=m/60;let k=0;while(p.base[k+1][0]<=h)k++;
+  const [x,a]=p.base[k],[y,b]=p.base[k+1];B[m]=a+(b-a)*(h-x)/(y-x);
+  E[m]=0;for(const [s,d,w] of p.ev){const t=m-Math.round(s*60);if(t>=0&&t<d)E[m]+=w}}
+ const sum=a=>a.reduce((x,y)=>x+y,0)/60000,ev=sum(E),fe=Math.min(1,.5*kwh/ev),fb=(kwh-ev*fe)/sum(B);
+ return B.map((b,m)=>b*fb+E[m]*fe);
+}
+function simulate(){
+ const day=$('mode-day').checked;
+ let cb=num('cb'),sa=num('sa'),note='';
+ if(cb>=sa){sa=cb+15;note='concentrateBelow muss unter spreadAbove liegen. Der Controller setzt spreadAbove hier auf '+nf(sa)+' W.'}
+ let stop=num('st'),up=num('su');if(stop>=up){up=stop+15;note+=(note?' ':'')+'dischargeStartup muss über dischargeStop liegen und wird auf '+nf(up)+' W gesetzt.'}
+ $('note').textContent=note;
+ const dev=[1,2].map(n=>({label:$('n'+n).value.trim()||'Speicher '+n,minSoc:Math.round(num('m'+n)),maxSoc:100,dischargeAllowed:true,maxOutput:num('p'+n)})),cap=[num('c1')*1000,num('c2')*1000];
+ CONFIG={devices:dev,discharge:{concentrateBelow:cb,spreadAbove:sa},rebalance:{socMargin:num('sm')},dischargeStartupPower:up,dischargeStopPower:stop,dischargeResetMargin:3,debug:false};
+ CONCENTRATE_HOLD_CYCLES=Math.max(5,Math.round(num('hm')*60/DT));
+ state={devices:dev.map(()=>({soc:100,available:true,socLimit:0,socStatus:0,dischargeLocked:false})),discharge:{mode:'single',active:null,triggerCycles:0,holdCycles:0}};
+ const [hh,mm]=($('start').value||'12:00').split(':').map(Number),t0=day?hh*60+mm:0,curve=day&&dayCurve(PROF[$('profile').value],num('kwh')),W=num('watt');
+ const soc=[100,100],e=[0,0],empty=[null,null],rows=[];let last=0,open=0,load=0,gap=0,gapT=0,spread=0,run=0,end=null;
+ for(let t=0;t<=MAXH*3600;t+=DT){
+  const L=day?curve[Math.floor(t0+t/60)%1440]:W;
+  state.devices.forEach((d,i)=>d.soc=Math.ceil(soc[i]-1e-7));
+  const out=L>=0&&(last>0||L>=up)?distributeDischarge(Math.round(L),{}):zeroOutputs();
+  last=out[0]+out[1];
+  rows.push([t/3600,L,soc[0],soc[1],out[0],out[1],state.discharge.mode==='spread'?1:0]);
+  const g=Math.abs(soc[1]-soc[0]);if(g>gap){gap=g;gapT=t/3600}
+  if(end===null){run+=DT;if(state.discharge.mode==='spread'&&last>0)spread+=DT;load+=L*DT/3600;open+=Math.max(0,L-last)*DT/3600}
+  out.forEach((p,i)=>{const x=Math.min(p*DT/3600,(soc[i]-dev[i].minSoc)/100*cap[i]);e[i]+=x;soc[i]-=x/cap[i]*100;
+   if(empty[i]===null&&soc[i]<=dev[i].minSoc+1e-6)empty[i]=(t+DT)/3600});
+  if(end===null&&empty[0]!==null&&empty[1]!==null)end=Math.max(...empty);
+  if(end!==null&&t/3600>end*1.04+.05)break;
+ }
+ return {rows,dev,e,empty,end,gap,gapT,spread:spread/run,open,load,day,t0};
+}
+let S,hover=null;
+const dur=h=>{const m=Math.round(h*60);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+' h'};
+const clock=h=>{const m=Math.round(S.t0+h*60);return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const when=h=>S.day?clock(h)+' Uhr':dur(h);
+function draw(){
+ if(!S)return;const R=S.rows,T=R[R.length-1][0];
+ for(const id of ['soc','pow']){
+  const el=$(id),w=el.clientWidth||600,H=290,l=46,r=10,top=16,bot=id==='soc'?46:26,ph=H-top-bot,x=h=>l+h/T*(w-l-r);
+  let g='',max=100;const n=Math.max(1,Math.floor(w-l-r)),bk=[];
+  // je Bildpunkt mitteln, damit kurze Spitzen flaechentreu bleiben
+  for(let k=0;k<n;k++){const a=Math.floor(k*R.length/n),b=Math.max(a+1,Math.floor((k+1)*R.length/n)),q=[0,0,0,0,0,0,0];for(let j=a;j<b&&j<R.length;j++)for(let c=0;c<7;c++)q[c]+=R[j][c];if(a<R.length)bk.push(q.map(v=>v/(Math.min(b,R.length)-a)))}
+  if(id==='pow'){const m=Math.max(...bk.map(b=>b[1]),100)*1.08,st=[50,100,200,250,500,1000,2000,2500,5000].find(s=>m/s<=6)||5000;max=Math.ceil(m/st)*st;var step=st}else step=25;
+  const y=v=>top+ph*(1-v/max);
+  for(let v=0;v<=max;v+=step)g+=`<line x1="${l}" x2="${w-r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${l-7}" y="${y(v)+4}" text-anchor="end">${nf(v)}</text>`;
+  g+=`<text x="${l+4}" y="${top-4}">${id==='soc'?'% SoC':'Watt'}</text>`;
+  const ts=[.25,.5,1,2,3,4,6,12,24].find(s=>T/s<=(w-l-r)/62)||24,off=S.day?(Math.ceil(S.t0/60/ts)*ts-S.t0/60):0;
+  for(let h=off;h<=T+1e-9;h+=ts){const X=x(h);if(X<w-r-16||h===off)g+=`<line x1="${X}" x2="${X}" y1="${top+ph}" y2="${top+ph+5}" stroke="var(--grid)"/><text x="${X}" y="${H-bot+20}" text-anchor="middle">${S.day?clock(h):nf(h,ts<1?2:0)+' h'}</text>`}
+  const path=(f)=>bk.map((b,i)=>(i?'L':'M')+x(b[0]).toFixed(1)+' '+y(f(b)).toFixed(1)).join('');
+  const area=(lo,hi,c)=>`<path fill="${c}" d="${path(hi)}${bk.slice().reverse().map(b=>'L'+x(b[0]).toFixed(1)+' '+y(lo(b)).toFixed(1)).join('')}Z"/>`;
+  if(id==='soc'){
+   const q=R[Math.min(R.length-1,Math.round(S.gapT*3600/DT))],X=x(S.gapT),flip=X>w-130;
+   if(S.gap>=3)g+=`<line x1="${X}" x2="${X}" y1="${y(q[2])}" y2="${y(q[3])}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+   g+=`<path d="${path(b=>b[2])}" fill="none" stroke="var(--a)" stroke-width="2.5"/><path d="${path(b=>b[3])}" fill="none" stroke="var(--b)" stroke-width="2.5"/>`;
+   if(S.gap>=3){const hi=y(Math.max(q[2],q[3]));g+=`<text class="s" x="${X+(flip?-6:6)}" y="${Math.max(top+14,hi-10)}" text-anchor="${flip?'end':'start'}">${nf(S.gap)} Punkte</text>`}
+   for(let i=0;i<bk.length;){let j=i;const m=bk[i][6]>=.5;while(j<bk.length&&(bk[j][6]>=.5)===m)j++;const a=x(bk[i][0]),z=x(j<bk.length?bk[j][0]:T);g+=`<rect x="${a}" y="${H-14}" width="${Math.max(1,z-a)}" height="9" fill="var(${m?'--ink':'--line'})"/>`;i=j}
+  }else{
+   g+=area(()=>0,b=>b[4],'var(--a)')+area(b=>b[4],b=>b[4]+b[5],'var(--b)')+area(b=>Math.min(b[1],b[4]+b[5]),b=>b[1],'var(--grid)');
+   g+=`<path d="${path(b=>b[1])}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+  }
+  if(hover!==null){const q=R[hover],X=x(q[0]);g+=`<line x1="${X}" x2="${X}" y1="${top}" y2="${top+ph}" stroke="var(--ink)"/>`;if(id==='soc')for(const c of [2,3])g+=`<circle cx="${X}" cy="${y(q[c])}" r="5" fill="var(${c===2?'--a':'--b'})" stroke="var(--bg)" stroke-width="2"/>`}
+  el.innerHTML=g;
+ }
+}
+function tip(px,py){
+ const q=S.rows[hover],t=$('tip'),n=S.dev.map(d=>esc(d.label));
+ t.innerHTML=`<b>${S.day?clock(q[0])+' Uhr, ':''}nach ${dur(q[0])}</b><br>Last ${nf(q[1])} W, ${q[6]?'verteilt':'einzeln'}<br>${n[0]}: ${nf(q[2],1)} %, ${nf(q[4])} W<br>${n[1]}: ${nf(q[3],1)} %, ${nf(q[5])} W<br>Nicht gedeckt: ${nf(Math.max(0,q[1]-q[4]-q[5]))} W`;
+ t.hidden=false;const b=t.getBoundingClientRect();
+ t.style.left=Math.max(4,px+16+b.width>innerWidth?px-b.width-16:px+16)+'px';t.style.top=Math.max(4,Math.min(innerHeight-b.height-4,py-b.height/2))+'px';
+}
+const hide=()=>{hover=null;$('tip').hidden=true;draw()};
+for(const id of ['soc','pow']){const el=$(id);
+ const mv=ev=>{const b=el.getBoundingClientRect(),f=(ev.clientX-b.left-46)/(b.width-56);hover=Math.round(Math.max(0,Math.min(1,f))*(S.rows.length-1));draw();tip(ev.clientX,ev.clientY)};
+ el.addEventListener('pointermove',mv);el.addEventListener('pointerdown',mv);el.addEventListener('pointerleave',hide);el.addEventListener('blur',hide);
+ el.addEventListener('keydown',ev=>{const d={ArrowRight:1,ArrowLeft:-1}[ev.key];if(!d)return;ev.preventDefault();const N=S.rows.length-1;hover=Math.max(0,Math.min(N,(hover??0)+d*Math.max(1,Math.round(N/60))));draw();const b=el.getBoundingClientRect();tip(b.left+46+hover/N*(b.width-56),b.top+b.height/2)});
+}
+function values(){const o=Object.fromEntries(ids.map(i=>[i,$(i).value]));o.mode=$('mode-day').checked?'day':'const';o.v=2;return o}
+function apply(o){ // v: gespeicherte Eingaben mit aelteren Standardwerten verwerfen
+ for(const i of ids)if(o[i]!=null)$(i).value=o[i];if(o.mode)$('mode-'+(o.mode==='const'?'const':'day')).checked=true}
+function update(){
+ const day=$('mode-day').checked;$('dayf').hidden=!day;$('constf').hidden=day;
+ S=simulate();hover=null;$('tip').hidden=true;
+ const n=S.dev.map(d=>d.label),N=n.map(esc);
+ const ends=S.empty.map((h,i)=>h===null?n[i]+' ist nach '+MAXH+' h noch nicht leer':n[i]+' ist nach '+dur(h)+' leer');
+ $('finding').textContent=(S.gap<3?'Beide Speicher bleiben fast gleichauf.':'Der SoC-Abstand erreicht '+nf(S.gap)+' Punkte.')+' '+ends.join(', ')+'.';
+ const cell=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`;
+ $('nums').innerHTML=cell(nf(S.gap)+' Punkte','größter SoC-Abstand'+(S.gap>=1?', '+when(S.gapT):''))
+  +cell(nf(S.spread*100)+' %','der Zeit im Verteilmodus')
+  +cell(nf(S.e[0]/1000,2)+' kWh','aus '+N[0])+cell(nf(S.e[1]/1000,2)+' kWh','aus '+N[1])
+  +cell(nf(S.open/1000,2)+' kWh','nicht gedeckt, bis beide leer sind');
+ const k=(c,t)=>`<span><i style="background:${c}"></i>${t}</span>`;
+ $('k1').innerHTML=k('var(--a)',N[0])+k('var(--b)',N[1])+k('var(--ink)','Leiste unten: verteilt')+k('var(--line)','einzeln');
+ $('k2').innerHTML=k('var(--a)',N[0])+k('var(--b)',N[1])+k('var(--grid)','nicht gedeckt')+k('var(--ink)','Haushaltslast (Linie)');
+ $('th').innerHTML='<tr>'+['Zeit','Last W',N[0]+' %',N[1]+' %',N[0]+' W',N[1]+' W','Modus'].map(t=>`<th>${t}</th>`).join('')+'</tr>';
+ const T=S.rows[S.rows.length-1][0],st=T<=6?.25:T<=16?.5:T<=40?1:2;let b='';
+ for(let h=0;h<=T;h+=st){const q=S.rows[Math.round(h*3600/DT)];if(q)b+=`<tr><td>${S.day?clock(h):dur(h)}</td><td>${nf(q[1])}</td><td>${nf(q[2],1)}</td><td>${nf(q[3],1)}</td><td>${nf(q[4])}</td><td>${nf(q[5])}</td><td>${q[6]?'verteilt':'einzeln'}</td></tr>`}
+ $('tb').innerHTML=b;draw();
+ try{localStorage.setItem('entladesim',JSON.stringify(values()))}catch{}
+}
+const start=d=>{let s={};try{s=JSON.parse(localStorage.getItem('entladesim'))||{}}catch{}apply({...(s.v===2?s:{}),...(d?.v===2?d:{})});update()};
+$('form').addEventListener('submit',e=>e.preventDefault());
+$('form').addEventListener('input',update);
+$('reset').addEventListener('click',()=>{apply(defaults);update()});
+const ro=new ResizeObserver(()=>draw());ro.observe($('soc'));
+const hot=window.claude?.hot;hot?.snapshot?.(values);
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
