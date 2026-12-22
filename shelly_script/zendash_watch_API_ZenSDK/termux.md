@@ -48,29 +48,20 @@ curl -X POST -d '{"id":1,"method":"Sys.SetConfig","params":{"config":{"debug":{"
 ## 2. Pakete und Suite in Termux installieren
 
 ```bash
-# 1. TUR-Paketquelle einbinden (liefert fertiges pandas für Android)
-cat << 'EOF' > /data/data/com.termux/files/usr/etc/apt/sources.list.d/tur.sources
-Components: tur tur-on-device tur-continuous
-Signed-By: /data/data/com.termux/files/usr/etc/apt/trusted.gpg.d/tur.gpg
-Suites: tur-packages
-Types: deb
-URIs: https://tur.kcubeterm.com
-EOF
-
-# 2. System- und Python-Pakete installieren
+# 1. System- und Python-Pakete installieren
 pkg update && pkg upgrade -y
-pkg install -y python python-pandas python-numpy git cronie
+pkg install -y python git cronie
 pip install websocket-client
 
-# 3. Repository mit Git holen (macht spätere Updates einfach)
+# 2. Repository mit Git holen (macht spätere Updates einfach)
 cd ~
 git clone https://github.com/surfer1264/Zendure-Stuff.git ~/zendure/Zendure-Stuff-main
 
-# 4. Ordner für die Logs der Statistik anlegen
+# 3. Ordner für die Logs der Statistik anlegen
 mkdir -p ~/zendure/Zendure-Stuff-main/shelly_script/stat
 ```
 
-`pandas` und `numpy` braucht nur die Statistik (`analyse.py`), `websocket-client` nur der Log-Grabber. Der Proxy selbst kommt mit Python allein aus.
+`websocket-client` braucht nur der Log-Grabber. Der Proxy und die Statistik (`analyse.py`, ab 2.0.0 ohne `pandas`) kommen mit Python allein aus.
 
 > **Ergänzung:** Das Original installiert zusätzlich `requests`. Das nutzt keines der Programme, es kann entfallen.
 

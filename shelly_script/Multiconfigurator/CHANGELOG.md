@@ -1,5 +1,15 @@
 # Changelog Multi-Configurator und lokaler Helfer
 
+## 3.5.1
+
+**Ziel:** Die Statistik-Auswertung braucht ab 2.0.0 kein `pandas` mehr, also fragt der Configurator auch nicht mehr danach.
+
+- **Keine pandas-Prüfung mehr:** Der Helfer startet beim Prüfen von Python keinen zusätzlichen Prozess für `pandas` (spart etwa 1 s). Das Feld `pandas` fällt aus der Antwort weg.
+- **Keine pandas-Hinweise mehr:** Die Zeile „pandas gefunden/fehlt“ und der Befehl zum Nachinstallieren entfallen. Geblieben ist der Hinweis, wenn das gefundene Python für die Auswertung zu alt ist (nötig 3.8).
+- Texte und Doku DE/EN/FR, Termux-Anleitung ohne `pandas`/`numpy` und ohne zusätzliche Paketquelle. Home-Assistant-App 3.5.1.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## 3.5.0
 
 **Ziel:** Speicher und ihre Werte nicht mehr von Hand suchen und abtippen müssen.

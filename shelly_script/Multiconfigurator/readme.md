@@ -150,7 +150,7 @@ Danach zeigt der Configurator die Start-Dateien `start_configurator`, `start_das
 - **Nachinstallieren und Aktualisieren:** einfach erneut in denselben Ordner installieren. Bereits installierte Teile sind vorgewählt. Automatisch: [`auto_update.py --suite`](#9-auto-update-auto_updatepy).
 - **Eigene Einstellungen bleiben:** vorhandene `.json`-Dateien (Helfer-, Proxy- und Poller-Config) werden nicht überschrieben.
 - **Shelly-Scripte:** Bei jeder Installation kommen `Controller/zerooutput_multi_kvs_mini.js` und `zendash_watch_API_ZenSDK/zendash_watch_mini.js` mit, ohne Auswahl. Es sind Vorlagen ohne eigene Einstellungen: Zum Anpassen von Hand den CONFIG-Block ausfüllen, dann [von Hand hochladen](#script-von-hand-hochladen). Fertig konfigurierte Scripte erzeugt und lädt der Configurator.
-- **Statistik-Auswertung:** braucht zusätzlich `pandas` (Python ab 3.8). Der Configurator zeigt bei der Python-Zeile, ob `pandas` vorhanden ist, und sonst den passenden Befehl, z. B. `py -3 -m pip install pandas`. Logs in den Ordner `stat` legen, dann `stat\auswertung\analyse.cmd` starten. Details in der [Anleitung der Auswertung](../stat/auswertung/readme.md).
+- **Statistik-Auswertung:** braucht nur Python ab 3.8, keine weiteren Pakete. Ist das gefundene Python älter, zeigt der Configurator das bei der Python-Zeile. Logs in den Ordner `stat` legen, dann `stat\auswertung\analyse.cmd` starten. Details in der [Anleitung der Auswertung](../stat/auswertung/readme.md).
 - **Prüfung:** Das Paket `zendure_suite.zip` und jede Datei darin werden per SHA-256 geprüft. `.md`-Dateien sind nicht dabei.
 - Läuft schon ein Helfer auf Port 8787, startet der neu installierte nicht. Den alten vorher beenden.
 

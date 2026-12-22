@@ -150,7 +150,7 @@ Afterwards the configurator shows the start files `start_configurator`, `start_d
 - **Adding parts and updating:** simply install again into the same folder. Parts already installed are preselected. Automatically: [`auto_update.py --suite`](#9-auto-update-auto_updatepy).
 - **Your settings stay:** existing `.json` files (helper, proxy and poller config) are not overwritten.
 - **Shelly scripts:** Every installation includes `Controller/zerooutput_multi_kvs_mini.js` and `zendash_watch_API_ZenSDK/zendash_watch_mini.js`, without selection. They are templates without your own settings: to adapt them by hand, fill in the CONFIG block, then [upload manually](#uploading-a-script-manually). The configurator creates and uploads fully configured scripts.
-- **Statistics analysis:** also needs `pandas` (Python 3.8 or newer). The configurator shows next to the Python line whether `pandas` is present, otherwise the matching command, e.g. `py -3 -m pip install pandas`. Put the logs into the `stat` folder, then start `stat\auswertung\analyse.cmd`. Details in the [analysis guide](../stat/auswertung/readme.md) (German).
+- **Statistics analysis:** only needs Python 3.8 or newer, no further packages. If the Python found is older, the configurator shows this next to the Python line. Put the logs into the `stat` folder, then start `stat\auswertung\analyse.cmd`. Details in the [analysis guide](../stat/auswertung/readme.md) (German).
 - **Check:** the package `zendure_suite.zip` and every file in it are checked by SHA-256. No `.md` files are included.
 - If a helper is already running on port 8787, the newly installed one does not start. Quit the old one first.
 

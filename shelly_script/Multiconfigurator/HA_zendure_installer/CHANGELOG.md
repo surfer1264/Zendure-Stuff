@@ -3,6 +3,10 @@
 Ausführliche Historie inklusive EXE:
 https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md
 
+## 3.5.1.0
+
+- Multi-Configurator 3.5.1: keine Prüfung und keine Hinweise zu pandas mehr, die Statistik-Auswertung braucht es ab 2.0.0 nicht mehr
+
 ## 3.5.0.0
 
 - Multi-Configurator 3.5.0: Knopf „Speicher suchen und Werte holen“ im Schritt „Geräte“. Die App sucht die Speicher im Heimnetz und liest ihre Werte (siehe Changelog Multi-Configurator 3.5.0)
