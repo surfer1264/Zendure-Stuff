@@ -35,27 +35,7 @@ Abfragen, Schreibvorgänge und Nachrichten laufen nacheinander, nie gleichzeitig
 
 ## Installation
 
-### Empfohlen: mit dem Configurator
-
-Der [Configurator](../Multiconfigurator/readme.md) übernimmt Geräteliste, Netzquelle und Benachrichtigungen aus der Controller-Konfiguration und lädt das Script über den Helfer auf den Dashboard-Shelly (Script-Name `zd`). Updates laufen ebenso.
-
-### Von Hand über die Shelly-Weboberfläche
-
-1. [`zendash_watch_mini.js`](zendash_watch_mini.js) herunterladen. Nur die minifizierte Fassung passt in den Shelly.
-2. Block `let CONFIG = { ... };` anpassen ([Konfiguration](#konfiguration)).
-3. Weboberfläche des Dashboard-Shellys → **Scripts**. Andere Scripte stoppen und löschen.
-4. Neues Script anlegen („Create script“ bzw. „Add script“), Name z. B. `zd`, Code einfügen, **Save**, **Start**.
-5. **„Run on startup“** einschalten.
-
-### Für Fortgeschrittene: mit `deploy.cmd`
-
-Im Ordner [Deploy](Deploy):
-
-1. **`myconfig.js` selbst anlegen** (nicht im Repository, steht in `.gitignore`). Inhalt: nur der `let CONFIG = { ... };`-Block, z. B. über „💾 Nur CONFIG-Block speichern“ im [Configurator](../Multiconfigurator/readme.md#ergebnis-schritt).
-2. In `deploy.cmd` `SHELLY_IP` und `SKRIPTNAME` (Standard `zd`) eintragen.
-3. `deploy.cmd` starten.
-
-> **Wichtig:** `deploy.cmd` nimmt immer den CONFIG-Block aus `myconfig.js`; Änderungen in `zendash_watch_src.js` werden überschrieben. Ergebnis: `Deploy\upload_mini.js` (in `.gitignore`).
+Wie das Script auf den Dashboard-Shelly kommt (Script-Name `zd`), mit dem Configurator (empfohlen) oder von Hand: **[Shellys einrichten](../doku/shellys_einrichten.md)**. Der Configurator übernimmt Geräteliste, Netzquelle und Benachrichtigungen aus der Controller-Konfiguration. Von Hand passt du vorher den CONFIG-Block an, siehe [Konfiguration](#konfiguration).
 
 ### Nach dem Start
 

@@ -398,13 +398,7 @@ Le configurateur reconnaît lui-même le script. Importer les deux scripts l'un 
 
 ### Charger un script manuellement
 
-1. Dans le résultat, « 🔗 Enregistrer le script complet depuis GitHub ».
-2. Ouvrir l'IP du Shelly dans le navigateur (par ex. `http://192.168.1.50`), « Scripts ».
-3. Arrêter et supprimer l'ancien script, **ainsi que les autres scripts** (voir [Plusieurs scripts](#plusieurs-scripts-sur-un-shelly)).
-4. « Create script », donner un nom, enregistrer.
-5. Ouvrir le fichier dans un éditeur de texte, copier le contenu dans l'éditeur de code.
-6. « Save », « Start », activer **« Run on startup »**.
-7. Vérifier le journal.
+Guide pour les deux scripts : [Installer les scripts sur les Shelly → Charger à la main](../doku/shellys_einrichten_FR.md#charger-à-la-main).
 
 ### Vérifier la mémoire d'un Shelly
 

@@ -398,13 +398,7 @@ The configurator detects the script itself. Import both scripts one after the ot
 
 ### Uploading a script manually
 
-1. In the result, "🔗 Save complete script from GitHub".
-2. Open the Shelly's IP in the browser (e.g. `http://192.168.1.50`), "Scripts".
-3. Stop and delete the old script, **other scripts as well** (see [Several scripts](#several-scripts-on-one-shelly)).
-4. "Create script", give it a name, save.
-5. Open the file in a text editor, copy the content into the code editor.
-6. "Save", "Start", enable **"Run on startup"**.
-7. Check the log for errors.
+Guide for both scripts: [Setting up the Shellys → Uploading by hand](../doku/shellys_einrichten_EN.md#uploading-by-hand).
 
 ### Checking a Shelly's memory
 

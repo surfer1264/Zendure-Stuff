@@ -398,13 +398,7 @@ Der Configurator erkennt das Script selbst. Beide Scripte nacheinander einlesen,
 
 ### Script von Hand hochladen
 
-1. Im Ergebnis „🔗 Komplettes Script von GitHub speichern“.
-2. IP des Shelly im Browser öffnen (z. B. `http://192.168.1.50`), „Scripts“.
-3. Altes Script stoppen und löschen, **andere Scripte ebenfalls** (siehe [Mehrere Scripte](#mehrere-scripte-auf-einem-shelly)).
-4. „Create script“, Namen vergeben, speichern.
-5. Datei im Texteditor öffnen, Inhalt in den Code-Editor kopieren.
-6. „Save“, „Start“, **„Run on startup“** aktivieren.
-7. Log auf Fehler prüfen.
+Anleitung für beide Scripte: [Shellys einrichten → Von Hand hochladen](../doku/shellys_einrichten.md#von-hand-hochladen).
 
 ### Speicher eines Shelly prüfen
 

@@ -35,27 +35,7 @@ Requests, writes and messages always run one after another, never in parallel.
 
 ## Installation
 
-### Recommended: with the Configurator
-
-The [Configurator](../Multiconfigurator/readme_EN.md) takes the device list, grid source and notifications from the Controller configuration and uploads the script via the helper to the dashboard Shelly (script name `zd`). Updates work the same way.
-
-### Manually via the Shelly web interface
-
-1. Download [`zendash_watch_mini.js`](zendash_watch_mini.js). Only the minified version fits into the Shelly.
-2. Adjust the `let CONFIG = { ... };` block ([Configuration](#configuration)).
-3. Web interface of the dashboard Shelly → **Scripts**. Stop and delete other scripts.
-4. Create a new script ("Create script" or "Add script"), name e.g. `zd`, paste the code, **Save**, **Start**.
-5. Switch on **"Run on startup"**.
-
-### For advanced users: with `deploy.cmd`
-
-In the [Deploy](Deploy) folder:
-
-1. **Create `myconfig.js` yourself** (not in the repository, listed in `.gitignore`). Content: only the `let CONFIG = { ... };` block, e.g. via "💾 Save CONFIG block only" in the [Configurator](../Multiconfigurator/readme_EN.md#result-step).
-2. Enter `SHELLY_IP` and `SKRIPTNAME` (default `zd`) in `deploy.cmd`.
-3. Run `deploy.cmd`.
-
-> **Important:** `deploy.cmd` always uses the CONFIG block from `myconfig.js`; changes in `zendash_watch_src.js` are overwritten. Result: `Deploy\upload_mini.js` (in `.gitignore`).
+How the script gets onto the dashboard Shelly (script name `zd`), with the configurator (recommended) or by hand: **[Setting up the Shellys](../doku/shellys_einrichten_EN.md)**. The configurator takes the device list, grid source and notifications from the Controller configuration. By hand you first adjust the CONFIG block, see [Configuration](#configuration).
 
 ### After starting
 

@@ -15,24 +15,11 @@ This page gets you to the **first working run**. How to check and change it in e
 - [ ] Everything from **[Requirements and compatible devices](../doku/kompatible_geraete_EN.md)** is in place: two Shellys, a smart meter and batteries with zenSDK in the same network. The Controller always runs **alone** on its Shelly.
 - [ ] **Important:** The batteries are removed from **HEMS** in the Zendure app – otherwise the cloud sends its own control commands in parallel.
 
-## Setting up with the Configurator (recommended)
+## Setting up
 
-1. **[Download the helper](https://github.com/surfer1264/Zendure-Stuff/releases/latest)** and start it. The Configurator opens in your browser.
-2. Choose **"Configure from scratch or update manually"** and answer the questions: batteries, grid source, notifications, control parameters.
-3. In the result, click **"⚡ Upload directly"**. The script lands on the Controller Shelly, starts and is set up for autostart.
-4. Continue with [Start & check](#start--check).
+How the script gets onto the controller Shelly, with the configurator (recommended) or by hand: **[Setting up the Shellys](../doku/shellys_einrichten_EN.md)**. With the configurator you only answer questions. By hand you first adjust the CONFIG block as described in the next section.
 
-The complete guide – including updates, replacing a Shelly and error messages – is with the [Configurator](../Multiconfigurator/readme_EN.md).
-
-## Without the Configurator (by hand)
-
-Only for those who want to maintain their script themselves.
-
-### 1. Get the script
-
-Download the **minified** version [`zerooutput_multi_kvs_mini.js`](zerooutput_multi_kvs_mini.js). Only this one can be loaded onto the Shelly. The source version `zerooutput_multi_kvs_src.js` is meant for reading – it is too large for the Shelly.
-
-### 2. Adjust the CONFIG block
+## Adjusting the CONFIG block
 
 At the top of the script is the block `let CONFIG = { ... };`. You must adjust at least these parts:
 
@@ -70,36 +57,6 @@ Details: [chapter 5](gesamtdoku.md#5-smartmeter-anbindung---die-drei-grid-quelle
 
 - `spreadAbove` ≈ rated power of one battery (e.g. 800 W for an SF800, 2400 W for an SF2400)
 - `concentrateBelow` ≈ 0.6 × `spreadAbove`
-
-### 3. Upload
-
-1. Open the web interface of the Controller Shelly (`http://<IP-of-the-Shelly>`) → **Scripts**.
-2. Stop and delete other scripts on this Shelly – the Controller needs the memory to itself.
-3. Create a new script ("Create script", on older firmware "Add script"), give it a name, paste the code, **Save**.
-
-What this looks like in detail: [Install and Run Shelly Script](https://github.com/surfer1264/Zendure-Stuff/wiki/Install-and-Run-Shelly-Script).
-
-### For advanced users: with `deploy.cmd`
-
-The [Deploy](Deploy) folder contains tools (Windows, Python 3 required) that insert your own configuration, minify the script and upload it:
-
-1. In the `Deploy` folder (next to `deploy.cmd`), **create the file `myconfig.js` yourself** – it is intentionally not in the repository. It contains only your `let CONFIG = { ... };` block. The easiest way to get it is from the [Configurator](../Multiconfigurator/readme_EN.md#result-step) via "💾 Save CONFIG block only"; alternatively copy the block from `zerooutput_multi_kvs_src.js` and adjust it. Comment lines before or after it do no harm.
-
-    ```js
-    // myconfig.js – only the CONFIG block
-    let CONFIG = {
-      devices: [ /* your batteries */ ],
-      gridSource: "local",
-      // ... all other settings
-    };
-    ```
-
-    `myconfig.js` is listed in the repository's `.gitignore`. This way your IPs and credentials don't accidentally end up in a commit.
-
-2. Enter in `deploy.cmd`: `SHELLY_IP` (Controller Shelly) and `SKRIPTNAME` (default `ctrl`). `MEINE_CONFIG` is already set to `myconfig.js` – only change it if your file has a different name.
-3. Run `deploy.cmd`. Sequence: insert CONFIG (`swap_config.py`) → minify (`minify_keep_config.py`) → upload and start (`upload_shelly.py`).
-
-> **Important:** `deploy.cmd` always takes the CONFIG block from **your** file. It writes the minified version with your configuration to `Deploy\upload_mini.js`. This file is listed in `.gitignore` and never goes into the repository; the `zerooutput_multi_kvs_mini.js` from the repository stays unchanged. `minify.cmd` only creates the minified version without your own configuration.
 
 ## Start & check
 
@@ -145,7 +102,7 @@ More convenient with the helper: "🔍 Check memory" and "Recording a log" in th
 | [`zerooutput_multi_kvs_src.js`](zerooutput_multi_kvs_src.js) | readable source version of the Controller |
 | [`zerooutput_multi_kvs_mini.js`](zerooutput_multi_kvs_mini.js) | minified version for uploading |
 | [`CHANGELOG.md`](CHANGELOG.md) | changes per version |
-| [`Deploy`](Deploy) | your own deploy pipeline, see [above](#for-advanced-users-with-deploycmd) |
+| [`Deploy`](Deploy) | your own deploy pipeline, see [Setting up the Shellys](../doku/shellys_einrichten_EN.md#for-advanced-users-with-deploycmd) |
 | [`yaml`](yaml) | Example for Home Assistant: reads the Controller's KVS values via REST (`rest.yaml`), writes them back via `rest_command` (`rest_commands.yaml`) and provides them as sliders (`template/kvs.yaml`). Replace the IP `192.168.178.117` with that of your Controller Shelly. `configuration.yaml` includes the `templates/` folder in Home Assistant (`!include_dir_merge_list templates/`) – that's where the file `kvs.yaml` from the repository folder `template` belongs. Background: [chapter 13.6](gesamtdoku.md#136-nutzung-über-home-assistant) (German) |
 
 ## Download

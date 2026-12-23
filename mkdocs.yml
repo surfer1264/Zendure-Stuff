@@ -51,6 +51,7 @@ nav:
       - Speicherbedarf: doku/zendash_speichermodell.md
   - Einrichten & Updaten:
       - Configurator: Multiconfigurator/readme.md
+      - Shellys einrichten: doku/shellys_einrichten.md
       - Downloads: doku/downloads.md
       - Helfer/Proxy auf Mac: Multiconfigurator/local_helper/mcos_helper.md
       - Home-Assistant-App: Multiconfigurator/HA_zendure_installer/INSTALLATION.md

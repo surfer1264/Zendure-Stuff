@@ -35,27 +35,7 @@ Requêtes, écritures et messages s'enchaînent toujours l'un après l'autre, ja
 
 ## Installation
 
-### Recommandé : avec le Configurator
-
-Le [Configurator](../Multiconfigurator/readme_FR.md) reprend la liste des appareils, la source réseau et les notifications de la configuration du Controller et charge le script via l'assistant sur le Shelly tableau de bord (nom du script `zd`). Les mises à jour passent aussi par là.
-
-### À la main via l'interface web du Shelly
-
-1. Télécharger [`zendash_watch_mini.js`](zendash_watch_mini.js). Seule la version minifiée tient dans le Shelly.
-2. Adapter le bloc `let CONFIG = { ... };` ([Configuration](#configuration)).
-3. Interface web du Shelly tableau de bord → **Scripts**. Arrêter et supprimer les autres scripts.
-4. Créer un nouveau script (« Create script » ou « Add script »), nom p. ex. `zd`, coller le code, **Save**, **Start**.
-5. Activer **« Run on startup »**.
-
-### Pour utilisateurs avancés : avec `deploy.cmd`
-
-Dans le dossier [Deploy](Deploy) :
-
-1. **Créer soi-même `myconfig.js`** (absent du dépôt, listé dans `.gitignore`). Contenu : uniquement le bloc `let CONFIG = { ... };`, p. ex. via « 💾 Enregistrer seulement le bloc CONFIG » dans le [Configurator](../Multiconfigurator/readme_FR.md#étape-résultat).
-2. Saisir `SHELLY_IP` et `SKRIPTNAME` (par défaut `zd`) dans `deploy.cmd`.
-3. Lancer `deploy.cmd`.
-
-> **Important :** `deploy.cmd` prend toujours le bloc CONFIG de `myconfig.js` ; les modifications dans `zendash_watch_src.js` sont écrasées. Résultat : `Deploy\upload_mini.js` (dans `.gitignore`).
+Comment le script arrive sur le Shelly du tableau de bord (nom du script `zd`), avec le configurateur (recommandé) ou à la main : **[Installer les scripts sur les Shelly](../doku/shellys_einrichten_FR.md)**. Le configurateur reprend la liste des appareils, la source réseau et les notifications de la configuration du Controller. À la main, tu adaptes d'abord le bloc CONFIG, voir [Configuration](#configuration).
 
 ### Après le démarrage
 
