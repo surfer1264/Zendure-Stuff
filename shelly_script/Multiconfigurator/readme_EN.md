@@ -14,11 +14,10 @@ Changes per version: [Changelog](CHANGELOG.md) (German).
 
 | Step | What | Chapter |
 | --- | --- | --- |
-| 1 | Download the helper (Windows, Mac) | [2](#2-downloading-the-helper-exe) |
+| 1 | Start the helper (Windows, Mac, Python, Synology, Home Assistant) | [2](#2-downloading-the-helper-exe), [Installation](../doku/installation_EN.md) |
 | 2 | Set up the Shellys | [3](#3-configure-from-scratch-initial-setup) |
 | then | Updates with the EXE, install the configurator on your own computer, or the Home Assistant app | [4](#4-update), [5](#5-installing-on-this-computer), [6](#6-home-assistant-app) |
 | then | automatic updates without a browser (needs the installation from 5) | [9](#9-auto-update-auto_updatepy) |
-| instead of 1 | without the EXE, directly with Python, e.g. on a Raspberry Pi or Synology | [7](#7-python-without-the-exe) |
 | without comfort | web configurator: only produces the configuration, upload by hand | [8](#8-web-configurator) |
 
 Direct upload, update, memory check, on/off switch and log recording are only available with the **local helper** (`zendure_local_helper.py`). It is part of the EXE, the installation, the Home Assistant app and the Python script and works the same everywhere.
@@ -72,7 +71,7 @@ Start the helper, choose **"Configure from scratch or update manually"** in the 
 | **Notifications** | webhook, Signal or WhatsApp, shared by Controller and Watchdog. |
 | **Watchdog thresholds** | alert and re-arm values for battery full, cell voltage, temperature. Defaults 99/90 %, 2.9/3.1 V, 45/30 °C. |
 | **Battery full / KVS** | grid export handling with full batteries; live settings (KVS) on/off. Without KVS the dashboard only displays. |
-| **Control parameters** | setpoint, hysteresis, thresholds for power distribution, prefilled from the device list or the imported configuration. They are **not** adjusted when devices change later, see the [Controller documentation](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/readme_EN.md). |
+| **Control parameters** | setpoint, hysteresis, thresholds for power distribution, prefilled from the device list or the imported configuration. They are **not** adjusted when devices change later, see the [Controller documentation](../Controller/readme_EN.md). |
 | **Result** | finished scripts, upload, see below. |
 
 Notes on the grid source: enable Zendure D0 once via HEMS in the Zendure app (affects only the meter; the batteries stay removed from HEMS). EcoTracker: switch on "Local HTTP server" in the everHome app. **Shelly Pro 3EM single-phase (`monophase` profile): works only via `http_json`,** not via `local` or `remote`, even if the Controller runs directly on it. Select the template, choose the clamp on the grid connection at the end of the URL (`id=0`, `1` or `2`) and enter the real IP, not `127.0.0.1`. Tasmota: replace `<Gerät>` in the field name. Nested fields with dots, e.g. `StatusSNS.DVS7420.power`.
@@ -152,11 +151,7 @@ Afterwards the configurator shows the start files `start_configurator`, `start_d
 
 Configurator and helper as an app under Home Assistant OS, also usable from a tablet or phone. All helper functions, including the initial setup – you do not need the EXE for it. Not available: "Install on this computer" and `auto_update.py`.
 
-[![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fsurfer1264%2Fha-zendure-apps)
-
-Add the repository `https://github.com/surfer1264/ha-zendure-apps` in the app store, install the app "Zendure Multi-Configurator", start it, "Open web UI".
-
-👉 **[Guide for the Home Assistant app](HA_zendure_installer/INSTALLATION.md)** (German)
+👉 Installation: **[Home Assistant](../doku/install_ha_EN.md)** · in detail: [Guide for the Home Assistant app](HA_zendure_installer/INSTALLATION.md) (German)
 
 ## 7. Python without the EXE
 
@@ -360,7 +355,7 @@ With several scripts **of the same type** (e.g. two Controllers), "keep" is not 
 | --- | --- |
 | Window closes immediately or *Auf Port 8787 laeuft schon ein Helfer* (from 3.4.5, opens its page) or *could not listen on 127.0.0.1:8787* | helper already running – use the existing window or close it and restart. Before 3.4.5 a second helper could run unnoticed on Windows |
 | Browser does not open | open `http://127.0.0.1:8787` |
-| Windows/macOS blocks the start | see [Downloading the helper](#2-downloading-the-helper-exe) |
+| Windows/macOS blocks the start | confirm the warning on first start: [Windows](../doku/install_windows_EN.md), [macOS](local_helper/mcos_helper.md) (German) |
 | Wrong Shelly IPs suggested | overwrite the IP or [reset](#resetting-remembered-ips) |
 
 ## 13. How-tos

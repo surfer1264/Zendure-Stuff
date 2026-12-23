@@ -14,11 +14,10 @@ Modifications par version : [Changelog](CHANGELOG.md) (en allemand).
 
 | Étape | Quoi | Chapitre |
 | --- | --- | --- |
-| 1 | Télécharger l'assistant local (Windows, Mac) | [2](#2-télécharger-lassistant-local-exe) |
+| 1 | Lancer l'assistant local (Windows, Mac, Python, Synology, Home Assistant) | [2](#2-télécharger-lassistant-local-exe), [Installation](../doku/installation_FR.md) |
 | 2 | Configurer les Shelly | [3](#3-nouvelle-configuration-première-configuration) |
 | ensuite | Mises à jour avec l'EXE, installer le configurateur sur ton ordinateur ou l'app Home Assistant | [4](#4-mise-à-jour), [5](#5-installer-sur-cet-ordinateur), [6](#6-app-home-assistant) |
 | ensuite | mises à jour automatiques sans navigateur (nécessite l'installation du point 5) | [9](#9-mise-à-jour-automatique-auto_updatepy) |
-| au lieu de 1 | sans l'EXE, directement avec Python, p. ex. sur Raspberry Pi ou Synology | [7](#7-python-sans-lexe) |
 | sans confort | configurateur web : produit seulement la configuration, chargement manuel | [8](#8-configurateur-web) |
 
 Le chargement direct, la mise à jour, la vérification de la mémoire, l'interrupteur marche/arrêt et l'enregistrement du journal ne sont disponibles qu'avec l'**assistant local** (`zendure_local_helper.py`). Il fait partie de l'EXE, de l'installation, de l'app Home Assistant et du script Python, et fonctionne partout de la même façon.
@@ -72,7 +71,7 @@ Lancer l'assistant local, choisir **« Nouvelle configuration ou mise à jour ma
 | **Notifications** | webhook, Signal ou WhatsApp, communes au Controller et au Watchdog. |
 | **Seuils du Watchdog** | valeurs d'alerte et de réarmement pour batterie pleine, tension des cellules, température. Par défaut 99/90 %, 2,9/3,1 V, 45/30 °C. |
 | **Batterie pleine / KVS** | gestion de l'export réseau avec batteries pleines ; réglages en direct (KVS) oui/non. Sans KVS, le tableau de bord ne fait qu'afficher. |
-| **Paramètres de régulation** | consigne, hystérésis, seuils de répartition de la puissance, préremplis à partir de la liste des appareils ou de la configuration importée. Ils ne sont **pas** ajustés si les appareils changent plus tard, voir la [documentation du Controller](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/readme_FR.md). |
+| **Paramètres de régulation** | consigne, hystérésis, seuils de répartition de la puissance, préremplis à partir de la liste des appareils ou de la configuration importée. Ils ne sont **pas** ajustés si les appareils changent plus tard, voir la [documentation du Controller](../Controller/readme_FR.md). |
 | **Résultat** | scripts terminés, chargement, voir ci-dessous. |
 
 Remarques sur la source réseau : activer une fois Zendure D0 via HEMS dans l'app Zendure (concerne uniquement le compteur ; les batteries restent retirées du HEMS). EcoTracker : activer « Serveur HTTP local » dans l'app everHome. **Shelly Pro 3EM monophasé (profil `monophase`) : fonctionne uniquement via `http_json`,** pas via `local` ni `remote`, même si le Controller tourne directement dessus. Sélectionner le modèle, choisir à la fin de l'URL la pince du raccordement au réseau (`id=0`, `1` ou `2`) et saisir la vraie IP, pas `127.0.0.1`. Tasmota : remplacer `<Gerät>` dans le nom du champ. Champs imbriqués avec des points, par ex. `StatusSNS.DVS7420.power`.
@@ -152,11 +151,7 @@ Ensuite, le configurateur affiche les fichiers de démarrage `start_configurator
 
 Configurateur et assistant local en tant qu'app sous Home Assistant OS, utilisable aussi depuis une tablette ou un téléphone. Toutes les fonctions de l'assistant local, y compris la première configuration – l'EXE n'est pas nécessaire. Non disponibles : « Installer sur cet ordinateur » et `auto_update.py`.
 
-[![Ajouter le dépôt à Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fsurfer1264%2Fha-zendure-apps)
-
-Ajouter le dépôt `https://github.com/surfer1264/ha-zendure-apps` dans la boutique d'apps, installer l'app « Zendure Multi-Configurator », la démarrer, « Ouvrir l'interface web ».
-
-👉 **[Guide de l'app Home Assistant](HA_zendure_installer/INSTALLATION.md)** (allemand)
+👉 Installation : **[Home Assistant](../doku/install_ha_FR.md)** · en détail : [Guide de l'app Home Assistant](HA_zendure_installer/INSTALLATION.md) (allemand)
 
 ## 7. Python sans l'EXE
 
@@ -360,7 +355,7 @@ Avec plusieurs scripts **du même type** (par ex. deux Controller), « garder »
 | --- | --- |
 | La fenêtre se ferme aussitôt ou *Auf Port 8787 laeuft schon ein Helfer* (à partir de 3.4.5, ouvre sa page) ou *n'a pas pu écouter sur 127.0.0.1:8787* | l'assistant local tourne déjà – utiliser la fenêtre existante ou la fermer et relancer. Avant 3.4.5, un deuxième assistant pouvait tourner sans qu'on le remarque sous Windows |
 | Le navigateur ne s'ouvre pas | ouvrir `http://127.0.0.1:8787` |
-| Windows/macOS bloque le lancement | voir [Télécharger l'assistant local](#2-télécharger-lassistant-local-exe) |
+| Windows/macOS bloque le lancement | confirmer l'avertissement au premier lancement : [Windows](../doku/install_windows_FR.md), [macOS](local_helper/mcos_helper.md) (allemand) |
 | Mauvaises IP de Shelly proposées | écraser l'IP ou [réinitialiser](#réinitialiser-les-ip-mémorisées) |
 
 ## 13. Guides pratiques

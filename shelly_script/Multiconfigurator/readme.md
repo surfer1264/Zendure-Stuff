@@ -14,11 +14,10 @@ Einrichtung, Update und Upload der Scripte für die lokale Steuerung deiner Zend
 
 | Schritt | Was | Kapitel |
 | --- | --- | --- |
-| 1 | Helfer herunterladen (Windows, Mac) | [2](#2-helfer-herunterladen-exe) |
+| 1 | Helfer starten (Windows, Mac, Python, Synology, Home Assistant) | [2](#2-helfer-herunterladen-exe), [Installation](../doku/installation.md) |
 | 2 | Shellys einrichten | [3](#3-neu-konfigurieren-erstkonfiguration) |
 | danach | Updates mit der EXE, Configurator auf dem eigenen Rechner installieren oder Home-Assistant-App | [4](#4-update), [5](#5-auf-diesem-rechner-installieren), [6](#6-home-assistant-app) |
 | danach | automatische Updates ohne Browser (braucht die Installation aus 5) | [9](#9-auto-update-auto_updatepy) |
-| statt 1 | ohne EXE direkt mit Python, z. B. auf Raspberry Pi oder Synology | [7](#7-python-ohne-exe) |
 | ohne Komfort | Web-Configurator: erzeugt nur die Konfiguration, hochladen von Hand | [8](#8-web-configurator) |
 
 Direkt-Upload, Update, Speicherprüfung, Ein/Aus-Schalter und Log-Aufzeichnung gibt es nur mit dem **lokalen Helfer** (`zendure_local_helper.py`). Er steckt in der EXE, in der Installation, in der Home-Assistant-App und im Python-Script und arbeitet überall gleich.
@@ -72,7 +71,7 @@ Helfer starten, im Startdialog **„Neu konfigurieren oder manuell updaten“** 
 | **Benachrichtigungen** | Webhook, Signal oder WhatsApp, gemeinsam für Controller und Watchdog. |
 | **Watchdog-Schwellen** | Melde- und Rücksetzwerte für Akku voll, Zellspannung, Temperatur. Standard 99/90 %, 2,9/3,1 V, 45/30 °C. |
 | **Bei vollem Akku / KVS** | Umgang mit Netzexport bei vollen Akkus; Live-Einstellungen (KVS) ein/aus. Ohne KVS zeigt das Dashboard nur an. |
-| **Regelparameter** | Sollwert, Hysterese, Schwellen für die Leistungsverteilung, vorausgefüllt aus der Geräteliste oder der eingelesenen Konfiguration. Bei späteren Geräteänderungen werden sie **nicht** angepasst, siehe [Controller-Dokumentation](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/readme.md). |
+| **Regelparameter** | Sollwert, Hysterese, Schwellen für die Leistungsverteilung, vorausgefüllt aus der Geräteliste oder der eingelesenen Konfiguration. Bei späteren Geräteänderungen werden sie **nicht** angepasst, siehe [Controller-Dokumentation](../Controller/readme.md). |
 | **Ergebnis** | fertige Scripte, Upload, siehe unten. |
 
 Hinweise zur Netzquelle: Zendure D0 einmalig über HEMS in der Zendure-App freischalten (betrifft nur den Zähler, die Speicher bleiben aus dem HEMS entfernt). EcoTracker: „Lokaler HTTP-Server“ in der everHome-App einschalten. **Shelly Pro 3EM einphasig (Profil `monophase`): funktioniert nur über `http_json`,** nicht über `local` oder `remote`, auch wenn der Controller direkt darauf läuft. Dazu die Vorlage wählen, am Ende der URL die Zange am Netzanschluss wählen (`id=0`, `1` oder `2`) und die echte IP eintragen, nicht `127.0.0.1`. Tasmota: `<Gerät>` im Feldnamen ersetzen. Verschachtelte Felder mit Punkten, z. B. `StatusSNS.DVS7420.power`.
@@ -152,11 +151,7 @@ Danach zeigt der Configurator die Start-Dateien `start_configurator`, `start_das
 
 Configurator und Helfer als App unter Home Assistant OS, nutzbar auch von Tablet oder Handy. Alle Funktionen des Helfers, auch die Erstkonfiguration – die EXE brauchst du dafür nicht. Nicht möglich: „Auf diesem Rechner installieren“ und `auto_update.py`.
 
-[![Repository zu Home Assistant hinzufügen](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fsurfer1264%2Fha-zendure-apps)
-
-Repository `https://github.com/surfer1264/ha-zendure-apps` im App Store hinzufügen, App „Zendure Multi-Configurator“ installieren, starten, „Web-UI öffnen“.
-
-👉 **[Anleitung für die Home-Assistant-App](HA_zendure_installer/INSTALLATION.md)**
+👉 Installation: **[Home Assistant](../doku/install_ha.md)** · ausführlich: [Anleitung für die Home-Assistant-App](HA_zendure_installer/INSTALLATION.md)
 
 ## 7. Python ohne EXE
 
@@ -360,7 +355,7 @@ Bei mehreren Scripten **desselben Typs** (z. B. zwei Controller) ist „Behalten
 | --- | --- |
 | Fenster schließt sofort bzw. *Auf Port 8787 laeuft schon ein Helfer* (ab 3.4.5, öffnet dessen Seite) oder *konnte nicht auf 127.0.0.1:8787 lauschen* | Helfer läuft bereits – vorhandenes Fenster nutzen oder schließen und neu starten. Vor 3.4.5 konnte unter Windows ein zweiter Helfer unbemerkt mitlaufen |
 | Browser öffnet sich nicht | `http://127.0.0.1:8787` aufrufen |
-| Windows/macOS blockiert den Start | siehe [Helfer herunterladen](#2-helfer-herunterladen-exe) |
+| Windows/macOS blockiert den Start | Warnung beim ersten Start bestätigen: [Windows](../doku/install_windows.md), [macOS](local_helper/mcos_helper.md) |
 | Falsche Shelly-IPs vorgeschlagen | IP überschreiben oder [zurücksetzen](#gemerkte-ips-zurücksetzen) |
 
 ## 13. How-Tos
