@@ -68,9 +68,9 @@ Details: [Kapitel 5](gesamtdoku.md#5-smartmeter-anbindung---die-drei-grid-quelle
 
     ✅ Fertig – der Controller regelt.
 
-4. Bei `"http_json"` einmal das **Vorzeichen prüfen**: einen größeren Verbraucher einschalten – der Netzwert im Log muss **steigen**. Sinkt er, `gridSourceInvert: true` setzen.
+4. Einmal das **Vorzeichen prüfen**, vor allem bei `"http_json"`: einen größeren Verbraucher einschalten – der Netzwert im Log muss **steigen**. Sinkt er, im Configurator unter „Netzquelle“ „Vorzeichen ist invertiert“ anhaken und neu hochladen (von Hand: `gridSourceInvert: true`).
 
-Bleibt der Netzbezug länger ruhig, meldet der Controller „Sparmodus“ und fragt die Speicher seltener ab. Das ist normal.
+Was im laufenden Betrieb normal ist (Pendeln um 0 W, „Sparmodus“): [Controller im Alltag](benutzerdoku.md#1-was-der-controller-macht).
 
 ## Danach optional vertiefen
 
@@ -79,7 +79,9 @@ Bleibt der Netzbezug länger ruhig, meldet der Controller „Sparmodus“ und fr
 - Testmodus `dryRun` – [Kapitel 4c](gesamtdoku.md#4c-testmodus-dryrun)
 - Meldungen und Dashboard: [zenDash-API + Watchdog](../zendash_watch_API_ZenSDK/readme.md) auf dem zweiten Shelly
 
-## Wie geht's dem Shelly?
+## Technische Details
+
+### Wie geht's dem Shelly?
 
 Im Browser aufrufen, `<IP>` durch die Shelly-Adresse ersetzen:
 
@@ -91,7 +93,7 @@ Im Browser aufrufen, `<IP>` durch die Shelly-Adresse ersetzen:
 
 Bequemer geht es mit dem Helfer: „🔍 Speicher prüfen“ und „Log aufzeichnen“ im [Configurator](../Multiconfigurator/readme.md#13-how-tos).
 
-## Was sonst noch im Ordner liegt
+### Was sonst noch im Ordner liegt
 
 | Datei / Ordner | Wofür |
 |---|---|

@@ -91,7 +91,7 @@ Größter Aufwand: `Multiconfigurator/readme`, `dashboard.md`, zendash-Readme, `
 | Installation je Plattform | `doku/installation.md` (Wegweiser) + `install_windows`, `install_python`, `install_synology` (mit DSM 6 ohne Paket), `install_ha`; Mac bleibt `mcos_helper.md`. Dashboard: Installation nur Link, „Einrichten“ als Schritte, Startoptionen/Bericht/Adressen unter „Technische Details“. Configurator §2 und §7 nur noch Links | erledigt |
 | `Multiconfigurator/readme` | Kapitelnummern bleiben (viele Anker-Links). Wegweiser oben, §6 Home Assistant und Startprobleme verweisen auf die Installationsseiten; Auto-Update (§9) und Fehlermeldungen (§12) bleiben hier als einzige Quelle | erledigt |
 | zendash-Readme | umgeordnet: Voraussetzungen, Installation, Bedienung (Dashboard, Nachrichten, manuelles Laden, Entladesperre, letzte Vollladung), Konfiguration, Technische Details (Abfragetakt, Speicherbedarf, Umstieg, Umzug), Fehlersuche, Download. Überschriften unverändert, Anker bleiben | erledigt |
-| `Controller/readme`, `benutzerdoku` | Bedienung / Parameter trennen | offen |
+| `Controller/readme`, `benutzerdoku` | Readme = Einrichtung, CONFIG-Block, erster Start, Technische Details (Shelly-Abfragen, Ordnerinhalt); Benutzerdoku = Bedienung. Vorzeichen-Prüfung nur im Readme (Schritt 4), „was normal ist“ nur in der Benutzerdoku | erledigt |
 
 ## Schritt 3 – Umbau
 

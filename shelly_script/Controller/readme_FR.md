@@ -72,9 +72,9 @@ Détails : [chapitre 5](gesamtdoku.md#5-smartmeter-anbindung---die-drei-grid-que
 
     ✅ Terminé – le Controller régule.
 
-4. Avec `"http_json"`, **vérifier le signe** une fois : allumer un consommateur important – la valeur réseau dans le journal doit **monter**. Si elle baisse, régler `gridSourceInvert: true`.
+4. **Vérifier le signe** une fois, surtout avec `"http_json"` : allumer un consommateur important – la valeur réseau dans le journal doit **monter**. Si elle baisse, cocher « Le signe est inversé » sous « Source réseau » dans le configurateur et charger à nouveau (à la main : `gridSourceInvert: true`).
 
-Si la consommation réseau reste stable assez longtemps, le Controller signale « Sparmodus » (mode économie) et interroge les batteries moins souvent. C'est normal.
+Ce qui est normal en fonctionnement (oscillation autour de 0 W, « Sparmodus » = mode économie) : [Le Controller au quotidien](benutzerdoku.md#1-was-der-controller-macht) (allemand).
 
 ## Pour aller plus loin (optionnel)
 
@@ -83,7 +83,9 @@ Si la consommation réseau reste stable assez longtemps, le Controller signale �
 - Mode test `dryRun` – [chapitre 4c](gesamtdoku.md#4c-testmodus-dryrun) (en allemand)
 - Messages et tableau de bord : [API zenDash + Watchdog](../zendash_watch_API_ZenSDK/readme_FR.md) sur le second Shelly
 
-## Comment va le Shelly ?
+## Détails techniques
+
+### Comment va le Shelly ?
 
 À ouvrir dans le navigateur, en remplaçant `<IP>` par l'adresse du Shelly :
 
@@ -95,7 +97,7 @@ Si la consommation réseau reste stable assez longtemps, le Controller signale �
 
 Plus pratique avec l'assistant local : « 🔍 Vérifier la mémoire » et « Enregistrer le journal » dans le [configurateur](../Multiconfigurator/readme_FR.md#13-guides-pratiques).
 
-## Ce que contient encore le dossier
+### Ce que contient encore le dossier
 
 | Fichier / dossier | Objet |
 |---|---|

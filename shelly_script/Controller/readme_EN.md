@@ -72,9 +72,9 @@ Details: [chapter 5](gesamtdoku.md#5-smartmeter-anbindung---die-drei-grid-quelle
 
     ✅ Done – the Controller is regulating.
 
-4. With `"http_json"`, **check the sign** once: switch on a larger load – the grid value in the log must **rise**. If it falls, set `gridSourceInvert: true`.
+4. **Check the sign** once, especially with `"http_json"`: switch on a larger load – the grid value in the log must **rise**. If it falls, tick "Sign is inverted" under "Grid source" in the Configurator and upload again (by hand: `gridSourceInvert: true`).
 
-If the grid draw stays calm for a longer time, the Controller reports "Sparmodus" (power-saving mode) and polls the batteries less often. This is normal.
+What is normal in operation (hovering around 0 W, "Sparmodus" = power-saving mode): [Controller day to day](benutzerdoku.md#1-was-der-controller-macht) (German).
 
 ## Going further (optional)
 
@@ -83,7 +83,9 @@ If the grid draw stays calm for a longer time, the Controller reports "Sparmodus
 - Test mode `dryRun` – [chapter 4c](gesamtdoku.md#4c-testmodus-dryrun) (German)
 - Messages and dashboard: [zenDash API + Watchdog](../zendash_watch_API_ZenSDK/readme_EN.md) on the second Shelly
 
-## How is the Shelly doing?
+## Technical details
+
+### How is the Shelly doing?
 
 Open in your browser, replacing `<IP>` with the Shelly's address:
 
@@ -95,7 +97,7 @@ Open in your browser, replacing `<IP>` with the Shelly's address:
 
 More convenient with the helper: "🔍 Check memory" and "Recording a log" in the [Configurator](../Multiconfigurator/readme_EN.md#13-how-tos).
 
-## What else is in the folder
+### What else is in the folder
 
 | File / folder | Purpose |
 |---|---|

@@ -34,7 +34,7 @@ Der Controller läuft auf einem Shelly und schaut alle 4 Sekunden, wie viel Stro
 
     *Netzsaldo* ist dein Netzbezug (negativ = du speist ein).
 
-**Einmal nach der Einrichtung prüfen:** Schalte einen großen Verbraucher ein. Der Netzwert muss kurz **steigen**. Sinkt er stattdessen, ist das Vorzeichen deines Messgeräts andersherum: im Configurator unter „Netzquelle“ das Häkchen „Vorzeichen ist invertiert“ setzen und neu hochladen.
+**Einmal nach der Einrichtung** das Vorzeichen der Netzmessung prüfen: [Starten & prüfen](readme.md#starten--prüfen), Schritt 4.
 
 ## 3) Deine Einstellungen in einfachen Worten
 
@@ -87,7 +87,7 @@ Häufige Ursachen (HEMS, nicht erreichbar, mehrere Scripte) und wie du Hilfe bek
 
 | Was passiert | Was du tun kannst |
 |---|---|
-| Netzwert läuft falsch herum | siehe [Läuft alles?](#2-läuft-alles) – Vorzeichen umdrehen |
+| Netzwert läuft falsch herum | Vorzeichen umdrehen, siehe [Starten & prüfen](readme.md#starten--prüfen), Schritt 4 |
 | Ein Speicher tut gerade nichts | Im Dashboard steht der Grund in Klartext, z. B. „voll, Laden gesperrt“ oder „leer, Entladen gesperrt“. Meist ist das gewollt. |
 
 ## 6) Weiter lesen
