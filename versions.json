@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-22T17:56:37Z",
+  "generated": "2026-12-23T10:06:19Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -454,13 +454,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "8.10.0",
+      "version": "8.10.2",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/3319c14e0a5bc11b4d270505eaad26be24e0f622/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/2d6fc1dc884b1563c77fb5f24518a96436afdc15/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Neue Seite „Berichtsstatistik“** (`/statistik`, im Menü „Ansicht“ unter Zeitplan und Strompreis). Ab Werk aus. Aus heißt: keine Verbindung zum Controller, keine Dateien.",
-        "**Mitschreiben:** Der Proxy liest das Log des Controller-Shellys per WebSocket (`/debug/log`) und schreibt es wie der Log-Grabber, eine Datei je Tag. Geschrieben wird gesammelt alle 10 Minuten und gleich gepackt: rund 150 kleine Schreibvorgänge und gut 300 KB am Tag statt 7,5 MB (SD-Karten schonen). Nach einem Stromausfall fehlen höchstens die letzten 10 Minuten, beim normalen Beenden nichts, unter Windows auch nicht beim Schließen des Fensters. Die Adresse des Controllers kommt von zendash (`kvsHost`, ab 4.7.1). Seriennummern und Schlüssel werden vor dem Schreiben ersetzt. Logs bleiben 60 Tage.",
-        "**Auswertung jede Nacht um 00:20** als eigener Prozess mit niedriger Priorität, dazu der Knopf „Jetzt auswerten“. Der Bericht erscheint wie bisher unter „Log-Bericht“ (`/bericht_zendure`)."
+        "**Gleiche Gestaltung:** Farben, Hintergrund, Karten, Schalter und Knöpfe wie auf den anderen Proxy-Seiten. Die Kopfzeile hat den runden Zurück-Knopf. Die Schriftgröße aus dem Dashboard gilt jetzt auch hier, und Hell/Dunkel wechselt mit dem System.",
+        "**Taste S:** öffnet im Dashboard die Statistik, auf der Statistik-Seite führt sie zurück zum Dashboard. Die Kürzel-Hilfe (`?`) nennt sie.",
+        "Bedienung und Texte der Seite bleiben gleich."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -469,6 +469,15 @@
       },
       "history": [
         {
+          "version": "8.10.0",
+          "changes": [
+            "**Neue Seite „Berichtsstatistik“** (`/statistik`, im Menü „Ansicht“ unter Zeitplan und Strompreis). Ab Werk aus. Aus heißt: keine Verbindung zum Controller, keine Dateien.",
+            "**Mitschreiben:** Der Proxy liest das Log des Controller-Shellys per WebSocket (`/debug/log`) und schreibt es wie der Log-Grabber, eine Datei je Tag. Geschrieben wird gesammelt alle 10 Minuten und gleich gepackt: rund 150 kleine Schreibvorgänge und gut 300 KB am Tag statt 7,5 MB (SD-Karten schonen). Nach einem Stromausfall fehlen höchstens die letzten 10 Minuten, beim normalen Beenden nichts, unter Windows auch nicht beim Schließen des Fensters. Die Adresse des Controllers kommt von zendash (`kvsHost`, ab 4.7.1). Seriennummern und Schlüssel werden vor dem Schreiben ersetzt. Logs bleiben 60 Tage.",
+            "**Auswertung jede Nacht um 00:20** als eigener Prozess mit niedriger Priorität, dazu der Knopf „Jetzt auswerten“. Der Bericht erscheint wie bisher unter „Log-Bericht“ (`/bericht_zendure`)."
+          ],
+          "notice": null
+        },
+        {
           "version": "8.9.0",
           "changes": [
             "**Protokolldatei:** Der Proxy schreibt sein Protokoll zusätzlich in `zendure_proxy.log` (Home Assistant: `/data`) und liest es beim Start wieder ein. Bisher stand es nur im Arbeitsspeicher.",
@@ -546,15 +555,6 @@
             "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er in der laufenden Viertelstunde tun würde: laden, entladen, warten oder normal. Die Strompreis-Seite zeigt das mit Grund unter „Probelauf“, z. B. „Endpreis 20,2 ct liegt bei höchstens 25,0 ct“.",
             "**Log:** Jeder Wechsel steht mit Grund im Proxy-Log (`[preise] Probelauf …`) und in `zendure_preise_probelauf.json` (14 Tage). Die Seite zeigt die Wechsel der letzten 24 h, „Entscheidung erklären“ und die Diagnose enthalten sie auch.",
             "**Abgleich mit dem Zeitplan:** Läuft ein Zeitplan-Fenster, hat es Vorrang, Kalibrierung und Kälte-Weckruf erst recht. Der Preis würde nur außerhalb der Fenster gelten. Will der Preis im Fenster etwas anderes, ist das markiert („Der Preis hätte anders entschieden“)."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.5.0",
-          "changes": [
-            "**Feste Preisgrenzen:** „Laden bei höchstens“ (`lade_max_ct`) und „Entladen ab“ (`entlade_min_ct`). Leer = die Rechnung entscheidet. Mit Wert = feste Grenze für jede Viertelstunde, dazwischen wartet der Akku. Bisher grenzten die Felder die Rechnung nur ein, vorhandene Werte ergeben jetzt eine andere Vorschau.",
-            "**Erklärung umgedreht:** Die Seite nennt den höchsten sinnvollen Ladepreis (Entladepreis × Wirkungsgrad − Verschleiß), auch als Warnung, wenn die beiden Grenzen nicht zusammenpassen.",
-            "**Rechnung im Proxy:** Die Entscheidung rechnet jetzt der Proxy (`plan_day` in `preise.py`, neu `POST /prices/plan`), die Seite zeigt nur noch an. Grundlage für das spätere Schalten. Ergebnisse unverändert: 20 400 Zufallsfälle Viertelstunde für Viertelstunde gleich, 39 davon als fester Test."
           ],
           "notice": null
         }
@@ -562,18 +562,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "8.10.0",
+      "version": "8.10.2",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/3319c14e0a5bc11b4d270505eaad26be24e0f622/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/2d6fc1dc884b1563c77fb5f24518a96436afdc15/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Neue Seite „Berichtsstatistik“** (`/statistik`, im Menü „Ansicht“ unter Zeitplan und Strompreis). Ab Werk aus. Aus heißt: keine Verbindung zum Controller, keine Dateien.",
-        "**Mitschreiben:** Der Proxy liest das Log des Controller-Shellys per WebSocket (`/debug/log`) und schreibt es wie der Log-Grabber, eine Datei je Tag. Geschrieben wird gesammelt alle 10 Minuten und gleich gepackt: rund 150 kleine Schreibvorgänge und gut 300 KB am Tag statt 7,5 MB (SD-Karten schonen). Nach einem Stromausfall fehlen höchstens die letzten 10 Minuten, beim normalen Beenden nichts, unter Windows auch nicht beim Schließen des Fensters. Die Adresse des Controllers kommt von zendash (`kvsHost`, ab 4.7.1). Seriennummern und Schlüssel werden vor dem Schreiben ersetzt. Logs bleiben 60 Tage.",
-        "**Auswertung jede Nacht um 00:20** als eigener Prozess mit niedriger Priorität, dazu der Knopf „Jetzt auswerten“. Der Bericht erscheint wie bisher unter „Log-Bericht“ (`/bericht_zendure`)."
+        "**Gleiche Gestaltung:** Farben, Hintergrund, Karten, Schalter und Knöpfe wie auf den anderen Proxy-Seiten. Die Kopfzeile hat den runden Zurück-Knopf. Die Schriftgröße aus dem Dashboard gilt jetzt auch hier, und Hell/Dunkel wechselt mit dem System.",
+        "**Taste S:** öffnet im Dashboard die Statistik, auf der Statistik-Seite führt sie zurück zum Dashboard. Die Kürzel-Hilfe (`?`) nennt sie.",
+        "Bedienung und Texte der Seite bleiben gleich."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "8.10.0",
+          "changes": [
+            "**Neue Seite „Berichtsstatistik“** (`/statistik`, im Menü „Ansicht“ unter Zeitplan und Strompreis). Ab Werk aus. Aus heißt: keine Verbindung zum Controller, keine Dateien.",
+            "**Mitschreiben:** Der Proxy liest das Log des Controller-Shellys per WebSocket (`/debug/log`) und schreibt es wie der Log-Grabber, eine Datei je Tag. Geschrieben wird gesammelt alle 10 Minuten und gleich gepackt: rund 150 kleine Schreibvorgänge und gut 300 KB am Tag statt 7,5 MB (SD-Karten schonen). Nach einem Stromausfall fehlen höchstens die letzten 10 Minuten, beim normalen Beenden nichts, unter Windows auch nicht beim Schließen des Fensters. Die Adresse des Controllers kommt von zendash (`kvsHost`, ab 4.7.1). Seriennummern und Schlüssel werden vor dem Schreiben ersetzt. Logs bleiben 60 Tage.",
+            "**Auswertung jede Nacht um 00:20** als eigener Prozess mit niedriger Priorität, dazu der Knopf „Jetzt auswerten“. Der Bericht erscheint wie bisher unter „Log-Bericht“ (`/bericht_zendure`)."
+          ],
+          "notice": null
+        },
         {
           "version": "8.9.0",
           "changes": [
@@ -652,15 +661,6 @@
             "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er in der laufenden Viertelstunde tun würde: laden, entladen, warten oder normal. Die Strompreis-Seite zeigt das mit Grund unter „Probelauf“, z. B. „Endpreis 20,2 ct liegt bei höchstens 25,0 ct“.",
             "**Log:** Jeder Wechsel steht mit Grund im Proxy-Log (`[preise] Probelauf …`) und in `zendure_preise_probelauf.json` (14 Tage). Die Seite zeigt die Wechsel der letzten 24 h, „Entscheidung erklären“ und die Diagnose enthalten sie auch.",
             "**Abgleich mit dem Zeitplan:** Läuft ein Zeitplan-Fenster, hat es Vorrang, Kalibrierung und Kälte-Weckruf erst recht. Der Preis würde nur außerhalb der Fenster gelten. Will der Preis im Fenster etwas anderes, ist das markiert („Der Preis hätte anders entschieden“)."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.5.0",
-          "changes": [
-            "**Feste Preisgrenzen:** „Laden bei höchstens“ (`lade_max_ct`) und „Entladen ab“ (`entlade_min_ct`). Leer = die Rechnung entscheidet. Mit Wert = feste Grenze für jede Viertelstunde, dazwischen wartet der Akku. Bisher grenzten die Felder die Rechnung nur ein, vorhandene Werte ergeben jetzt eine andere Vorschau.",
-            "**Erklärung umgedreht:** Die Seite nennt den höchsten sinnvollen Ladepreis (Entladepreis × Wirkungsgrad − Verschleiß), auch als Warnung, wenn die beiden Grenzen nicht zusammenpassen.",
-            "**Rechnung im Proxy:** Die Entscheidung rechnet jetzt der Proxy (`plan_day` in `preise.py`, neu `POST /prices/plan`), die Seite zeigt nur noch an. Grundlage für das spätere Schalten. Ergebnisse unverändert: 20 400 Zufallsfälle Viertelstunde für Viertelstunde gleich, 39 davon als fester Test."
           ],
           "notice": null
         }
