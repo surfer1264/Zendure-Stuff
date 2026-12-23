@@ -1,0 +1,90 @@
+#!/bin/sh
+# Start, Stopp und Status des Zendure Dashboard-Proxys als Synology-Paket (DSM 7).
+# Das Paket-Zentrum ruft das Skript mit start, stop, status bzw. log auf.
+# Das Paket laeuft als eigener Benutzer ohne root-Rechte (conf/privilege).
+#
+# SYNOPKG_PKGDEST: Programmdateien (werden bei jedem Update ersetzt)
+# SYNOPKG_PKGVAR:  Einstellungen, Zeitplan, Statistik, Protokoll (bleiben bei Updates erhalten)
+
+PKG="zendureproxy"
+ZIEL="${SYNOPKG_PKGDEST:-/var/packages/$PKG/target}"
+DATEN="${SYNOPKG_PKGVAR:-/var/packages/$PKG/var}"
+PIDDATEI="$DATEN/proxy.pid"
+STARTLOG="$DATEN/start.log"
+
+# Python suchen: zuerst ein Python aus dem Paket-Zentrum (neuer, mit zoneinfo),
+# sonst das Python 3 von DSM 7 (3.8). Der Proxy braucht nur die Standardbibliothek.
+python_suchen() {
+    for p in /var/packages/Python3.11/target/usr/bin/python3.11 \
+             /var/packages/Python3.11/target/bin/python3 \
+             /var/packages/Python3.9/target/usr/bin/python3.9 \
+             /var/packages/Python3.9/target/bin/python3 \
+             /usr/local/bin/python3 \
+             /usr/bin/python3 \
+             /bin/python3; do
+        if [ -x "$p" ]; then
+            echo "$p"
+            return 0
+        fi
+    done
+    return 1
+}
+
+laeuft() {
+    [ -f "$PIDDATEI" ] && kill -0 "$(cat "$PIDDATEI")" 2>/dev/null
+}
+
+case "$1" in
+    start)
+        if laeuft; then
+            exit 0
+        fi
+        PY=$(python_suchen)
+        if [ -z "$PY" ]; then
+            echo "Kein Python 3 gefunden. Bitte im Paket-Zentrum Python 3 installieren." > "$STARTLOG"
+            [ -n "$SYNOPKG_TEMP_LOGFILE" ] && cat "$STARTLOG" > "$SYNOPKG_TEMP_LOGFILE"
+            exit 1
+        fi
+        mkdir -p "$DATEN"
+        cd "$ZIEL" || exit 1
+        # -q: keine Zeile je Anfrage. Das Protokoll fuehrt der Proxy selbst
+        # (zendure_proxy.log im Datenordner); start.log haelt nur den letzten Start fest.
+        ZENDURE_DATA_DIR="$DATEN" nohup "$PY" zendure_proxy.py -q --no-browser > "$STARTLOG" 2>&1 &
+        echo $! > "$PIDDATEI"
+        sleep 2
+        if laeuft; then
+            exit 0
+        fi
+        [ -n "$SYNOPKG_TEMP_LOGFILE" ] && tail -n 20 "$STARTLOG" > "$SYNOPKG_TEMP_LOGFILE"
+        rm -f "$PIDDATEI"
+        exit 1
+        ;;
+    stop)
+        if laeuft; then
+            PID=$(cat "$PIDDATEI")
+            # SIGTERM: der Proxy sichert Protokoll und Statistik-Puffer, dann endet er
+            kill "$PID" 2>/dev/null
+            i=0
+            while kill -0 "$PID" 2>/dev/null && [ $i -lt 15 ]; do
+                sleep 1
+                i=$((i + 1))
+            done
+            kill -0 "$PID" 2>/dev/null && kill -9 "$PID" 2>/dev/null
+        fi
+        rm -f "$PIDDATEI"
+        exit 0
+        ;;
+    status)
+        if laeuft; then
+            exit 0
+        fi
+        exit 3
+        ;;
+    log)
+        echo "$STARTLOG"
+        exit 0
+        ;;
+    *)
+        exit 1
+        ;;
+esac

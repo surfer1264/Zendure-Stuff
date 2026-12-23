@@ -1,0 +1,105 @@
+name: Synology-Paket Dashboard-Proxy
+
+# Baut den Dashboard-Proxy als Synology-Paket (.spk, DSM 7, noarch) und haengt
+# es an das Release - wie die exe (build-and-release-dashboard.yml) und die
+# Home-Assistant-App (mirror-ha-apps.yml). Inhalt und Aufbau: siehe
+# shelly_script/zendash_watch_API_ZenSDK/Synology_zendure_proxy/build_spk.py.
+#
+# Vor dem Hochladen ein Probelauf unter Linux mit Python 3.8 (so alt ist das
+# Python von DSM 7): Paket auspacken, mit start-stop-status starten wie das
+# Paket-Zentrum, Seiten abrufen, stoppen.
+#
+# Ausloeser: ein veroeffentlichtes Release (keine Pre-Releases) oder von Hand
+# ("Run workflow"). Von Hand MIT Tag: baut den Stand dieses Tags und ersetzt
+# das Paket im bestehenden Release (--clobber). OHNE Tag: Testlauf, das Paket
+# liegt dann nur als Workflow-Artifact bereit (5 Tage).
+
+"on":
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag eines BESTEHENDEN Releases (leer = Testlauf, nur Workflow-Artifact)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write   # noetig, um das Paket am Release hochzuladen
+
+jobs:
+  spk:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      SRC: shelly_script/zendash_watch_API_ZenSDK/Synology_zendure_proxy
+    steps:
+      - name: Repo auschecken
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.RELEASE_TAG || github.ref }}
+
+      - name: Python 3.8 installieren (wie DSM 7)
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          export PATH="$HOME/.local/bin:$PATH"
+          uv python install 3.8
+          PY38="$(uv python find 3.8)"
+          "$PY38" -V
+          echo "PY38=$PY38" >> "$GITHUB_ENV"
+
+      - name: Paket bauen
+        run: |
+          "$PY38" "$SRC/build_spk.py" --out dist
+          ls -l dist
+
+      - name: Probelauf wie im Paket-Zentrum
+        run: |
+          set -e
+          SPK=$(ls dist/*.spk)
+          T=$(mktemp -d)
+          tar -xf "$SPK" -C "$T"
+          cat "$T/INFO"
+          mkdir -p "$T/target" "$T/var"
+          tar -xzf "$T/package.tgz" -C "$T/target"
+          # Python 3.8 an die Stelle legen, die start-stop-status vor /usr/bin/python3 prueft
+          sudo ln -sf "$PY38" /usr/local/bin/python3
+          export SYNOPKG_PKGDEST="$T/target" SYNOPKG_PKGVAR="$T/var"
+          S="$T/scripts/start-stop-status"
+          sh "$S" status && { echo "laeuft schon?"; exit 1; } || true
+          sh "$S" start
+          sh "$S" status
+          ok=0
+          for i in $(seq 1 20); do
+            curl -sf -o /dev/null http://127.0.0.1:8000/ && { ok=1; break; }
+            sleep 1
+          done
+          [ "$ok" = 1 ] || { cat "$T/var/start.log"; exit 1; }
+          for u in / /zeitplan /preise /statistik /schedule /prices /statistik_status; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:8000$u")
+            echo "$u -> $code"
+            [ "$code" = 200 ] || { cat "$T/var/start.log"; exit 1; }
+          done
+          sh "$S" stop
+          if sh "$S" status; then echo "Proxy laeuft nach stop noch"; exit 1; fi
+          head -20 "$T/var/start.log"
+          ls -l "$T/var"
+
+      - name: SHA-256 berechnen
+        run: |
+          cd dist
+          for f in *.spk; do sha256sum "$f" > "$f.sha256"; cat "$f.sha256"; done
+
+      - name: An Release anhaengen
+        if: env.RELEASE_TAG != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$RELEASE_TAG" dist/*.spk dist/*.spk.sha256 --clobber
+
+      - name: Als Workflow-Artifact bereitstellen (Testlauf ohne Release)
+        if: env.RELEASE_TAG == ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: synology-spk
+          path: dist/
+          retention-days: 5

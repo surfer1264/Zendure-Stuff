@@ -15,6 +15,8 @@ Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard un
 - **Gleiche Gestaltung:** Farben, Hintergrund, Karten, Schalter und Knöpfe wie auf den anderen Proxy-Seiten. Die Kopfzeile hat den runden Zurück-Knopf. Die Schriftgröße aus dem Dashboard gilt jetzt auch hier, und Hell/Dunkel wechselt mit dem System.
 - **Taste S:** öffnet im Dashboard die Statistik, auf der Statistik-Seite führt sie zurück zum Dashboard. Die Kürzel-Hilfe (`?`) nennt sie.
 - Bedienung und Texte der Seite bleiben gleich.
+- **Neu: Synology-Paket** für DSM 7 (`zendureproxy-8.10.2-1-noarch.spk`, auf der Releases-Seite). Installation im Paket-Zentrum über „Manuelle Installation“, Start beim Hochfahren, Start und Stopp per Knopf, Daten bleiben bei Updates erhalten. Reines Python, läuft mit dem Python 3.8 von DSM auf ARM und Intel (z. B. DS218). Gebaut vom Workflow „Synology-Paket Dashboard-Proxy“ bei jedem Release, vorher Probelauf unter Linux mit Python 3.8. Anleitung: [Synology-Paket](Synology_zendure_proxy/INSTALLATION.md).
+- Geprüft mit Python 3.8: alle Module, Zeitplan- und Preistests, Statistik und Auswertung.
 - Home-Assistant-App 8.10.2.0.
 
 Keine Änderung am CONFIG-Block nötig.

@@ -344,7 +344,7 @@ Es gibt **einen** Proxy (`zendure_proxy.py`). Nur der Start unterscheidet sich:
 | --- | --- | --- | --- |
 | **Fertiges Programm** | Windows oder Mac mit Apple Silicon, ohne Python | Doppelklick | ja |
 | **Python-Script** | PC, Laptop, Raspberry Pi | `python3 zendure_proxy.py` | ja (mit Bildschirm) |
-| **Synology** | Dauerbetrieb auf dem NAS | Aufgabenplaner | nein |
+| **Synology** | Dauerbetrieb auf dem NAS | als Paket (ab 8.10.2) oder Aufgabenplaner | nein |
 | **Home Assistant** | Home Assistant OS | als App | nein |
 
 Die Einrichtung ist überall gleich: Proxy starten, im Browser aufrufen, IP und Script-Nummer des Dashboard-Shellys eintragen. Für Dauerbetrieb eignet sich ein Gerät, das immer läuft (NAS, Home Assistant, Raspberry Pi, Mini-PC).
@@ -395,6 +395,12 @@ Fertiges Programm mit eingebauter Dashboard-Seite:
 Beenden: Konsolenfenster schließen oder `Strg+C`. Prüfsummen (`.sha256`) auf der [Releases-Seite](https://github.com/surfer1264/Zendure-Stuff/releases/latest), Anleitung unter [Integrität des Downloads prüfen](../Multiconfigurator/readme.md#integrität-des-downloads-prüfen).
 
 ### Dauerbetrieb auf einer Synology
+
+Ab 8.10.2 gibt es den Proxy als **Paket für DSM 7**: Installation im Paket-Zentrum, Start beim Hochfahren, Start und Stopp per Knopf, mit Zeitplan, Strompreis und Berichtsstatistik.
+
+👉 **[Anleitung für das Synology-Paket](Synology_zendure_proxy/INSTALLATION.md)**
+
+Ohne Paket (z. B. DSM 6) über den Aufgabenplaner:
 
 1. **Python prüfen:** `which python3 && python3 --version` (ab 3.7). Fehlt es, im Paketzentrum **Python 3** installieren (Pfad `/var/packages/Python3*/target/bin/python3`).
 2. **Dateien ablegen:** `zendure_proxy.py`, `zeitplan.py` und `zendure-dashboard-neu.html` in einen eigenen Ordner, z. B. `/volume1/homes/<benutzer>/zendure` – nicht in den `web`-Ordner.
@@ -486,7 +492,7 @@ Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an di
 
 - **Kein Passwortschutz:** Jeder im Heimnetz kann das Dashboard öffnen und Einstellungen ändern, auch unter `/setup`. Den Proxy **nie** per Portweiterleitung ins Internet stellen.
 - **Script-Nummer:** Beim Update über den Configurator bleibt sie gleich. Wird das Script neu angelegt, ändert sie sich – dann unter `/setup` eintragen, ohne Neustart.
-- **Neue Dashboard-Version:** Python-Script und Synology: `zendure-dashboard-neu.html` austauschen und die Seite neu laden. Programm: neu herunterladen. Home Assistant: App aktualisieren.
+- **Neue Dashboard-Version:** Python-Script und Synology mit Aufgabenplaner: `zendure-dashboard-neu.html` austauschen und die Seite neu laden. Programm: neu herunterladen. Synology-Paket: neue `.spk` über „Manuelle Installation“ installieren. Home Assistant: App aktualisieren.
 
 ## Wenn es nicht klappt
 

@@ -342,7 +342,7 @@ There is **one** proxy (`zendure_proxy.py`). Only the way of starting it differs
 | --- | --- | --- | --- |
 | **Ready-made program** | Windows or Mac with Apple Silicon, no Python | double-click | yes |
 | **Python script** | PC, laptop, Raspberry Pi | `python3 zendure_proxy.py` | yes (with a screen) |
-| **Synology** | continuous operation on the NAS | Task Scheduler | no |
+| **Synology** | continuous operation on the NAS | as a package (from 8.10.2) or Task Scheduler | no |
 | **Home Assistant** | Home Assistant OS | as an app | no |
 
 Setup is the same everywhere: start the proxy, open it in the browser, enter IP and script number of the dashboard Shelly. For continuous operation use a device that is always on (NAS, Home Assistant, Raspberry Pi, mini PC).
@@ -393,6 +393,12 @@ Ready-made program with the dashboard page built in:
 Stop: close the console window or `Ctrl+C`. Checksums (`.sha256`) on the [releases page](https://github.com/surfer1264/Zendure-Stuff/releases/latest), see [Verifying the download](../Multiconfigurator/readme_EN.md#verifying-the-download).
 
 ### Continuous operation on a Synology
+
+From 8.10.2 the proxy is available as a **package for DSM 7**: install it in the Package Center, it starts at boot, start and stop with a button, with schedule, electricity price and report statistics.
+
+👉 **[Guide for the Synology package](Synology_zendure_proxy/INSTALLATION_EN.md)**
+
+Without the package (e.g. DSM 6) via the Task Scheduler:
 
 1. **Check Python:** `which python3 && python3 --version` (3.7 or newer). If missing, install **Python 3** in the Package Center (path `/var/packages/Python3*/target/bin/python3`).
 2. **Place the files:** `zendure_proxy.py`, `zeitplan.py` and `zendure-dashboard-neu.html` in their own folder, e.g. `/volume1/homes/<user>/zendure` – not in the `web` folder.
@@ -484,7 +490,7 @@ All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant 
 
 - **No password protection:** anyone in the home network can open the dashboard and change settings, also under `/setup`. **Never** expose the proxy to the internet via port forwarding.
 - **Script number:** stays the same when updating via the Configurator. If the script is created anew, it changes – then enter it under `/setup`, no restart needed.
-- **New dashboard version:** Python script and Synology: replace `zendure-dashboard-neu.html` and reload the page. Program: download again. Home Assistant: update the app.
+- **New dashboard version:** Python script and Synology with Task Scheduler: replace `zendure-dashboard-neu.html` and reload the page. Program: download again. Synology package: install the new `.spk` via "Manual Install". Home Assistant: update the app.
 
 ## If it does not work
 

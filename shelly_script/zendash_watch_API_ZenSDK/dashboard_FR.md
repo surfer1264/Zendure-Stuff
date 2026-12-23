@@ -342,7 +342,7 @@ Il n'existe **qu'un** proxy (`zendure_proxy.py`). Seule la façon de le lancer d
 | --- | --- | --- | --- |
 | **Programme prêt à l'emploi** | Windows ou Mac avec Apple Silicon, sans Python | double-clic | oui |
 | **Script Python** | PC, portable, Raspberry Pi | `python3 zendure_proxy.py` | oui (avec écran) |
-| **Synology** | fonctionnement permanent sur le NAS | Planificateur de tâches | non |
+| **Synology** | fonctionnement permanent sur le NAS | en paquet (dès 8.10.2) ou planificateur de tâches | non |
 | **Home Assistant** | Home Assistant OS | en tant qu'app | non |
 
 La configuration est partout la même : lancer le proxy, l'ouvrir dans le navigateur, saisir l'IP et le numéro de script du Shelly tableau de bord. Pour un fonctionnement permanent, utiliser un appareil toujours allumé (NAS, Home Assistant, Raspberry Pi, mini-PC).
@@ -393,6 +393,12 @@ Programme prêt à l'emploi avec la page du tableau de bord intégrée :
 Arrêt : fermer la fenêtre de console ou `Ctrl+C`. Sommes de contrôle (`.sha256`) sur la [page des releases](https://github.com/surfer1264/Zendure-Stuff/releases/latest), voir [Vérifier l'intégrité du téléchargement](../Multiconfigurator/readme_FR.md#vérifier-lintégrité-du-téléchargement).
 
 ### Fonctionnement permanent sur un Synology
+
+Dès 8.10.2, le proxy existe en **paquet pour DSM 7** : installation dans le Centre de paquets, démarrage avec le NAS, marche/arrêt par bouton, avec planning, prix de l’électricité et statistiques du rapport.
+
+👉 **[Guide du paquet Synology](Synology_zendure_proxy/INSTALLATION_FR.md)**
+
+Sans paquet (p. ex. DSM 6) via le planificateur de tâches :
 
 1. **Vérifier Python :** `which python3 && python3 --version` (3.7 ou plus). S'il manque, installer **Python 3** depuis le Centre de paquets (chemin `/var/packages/Python3*/target/bin/python3`).
 2. **Déposer les fichiers :** `zendure_proxy.py`, `zeitplan.py` et `zendure-dashboard-neu.html` dans un dossier dédié, p. ex. `/volume1/homes/<utilisateur>/zendure` – pas dans le dossier `web`.
@@ -484,7 +490,7 @@ Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Ho
 
 - **Pas de mot de passe :** toute personne du réseau domestique peut ouvrir le tableau de bord et modifier les réglages, y compris sous `/setup`. **Ne jamais** exposer le proxy à Internet par redirection de port.
 - **Numéro de script :** il reste le même lors d'une mise à jour via le Configurator. Si le script est recréé, il change – le saisir alors sous `/setup`, sans redémarrage.
-- **Nouvelle version du tableau de bord :** script Python et Synology : remplacer `zendure-dashboard-neu.html` et recharger la page. Programme : télécharger à nouveau. Home Assistant : mettre l'app à jour.
+- **Nouvelle version du tableau de bord :** script Python et Synology avec planificateur de tâches : remplacer `zendure-dashboard-neu.html` et recharger la page. Programme : télécharger à nouveau. Paquet Synology : installer le nouveau `.spk` via « Installation manuelle ». Home Assistant : mettre l'app à jour.
 
 ## En cas de problème
 

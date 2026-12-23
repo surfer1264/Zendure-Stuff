@@ -65,6 +65,7 @@ nav:
       - Live-Dashboard: zendash_watch_API_ZenSDK/dashboard.md
       - Tech Details:
         - Home-Assistant-App: zendash_watch_API_ZenSDK/HA_zendure_proxy/INSTALLATION.md
+        - Synology-Paket: zendash_watch_API_ZenSDK/Synology_zendure_proxy/INSTALLATION.md
         - API-Referenz: zendash_watch_API_ZenSDK/API.md
         - Proxy auf Android-Handy (Termux): zendash_watch_API_ZenSDK/termux.md
       - Änderungen Shelly-Script: zendash_watch_API_ZenSDK/CHANGELOG.md
