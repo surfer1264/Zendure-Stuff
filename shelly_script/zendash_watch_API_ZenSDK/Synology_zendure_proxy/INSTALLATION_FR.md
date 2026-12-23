@@ -16,7 +16,7 @@ Sur un DiskStation avec DSM 7, le proxy tourne comme paquet à part : installati
 
 ## Installer
 
-1. **Télécharger le paquet :** le fichier `zendureproxy-<version>-noarch.spk` sur la [page des releases](https://github.com/surfer1264/Zendure-Stuff/releases/latest).
+1. **Télécharger le paquet :** 👉 [`zendureproxy.spk`](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendureproxy.spk) (toujours la dernière version). Le même fichier se trouve aussi sur la [page des releases](https://github.com/surfer1264/Zendure-Stuff/releases/latest) avec le numéro de version dans le nom (`zendureproxy-<version>-noarch.spk`).
 2. Ouvrir le **Centre de paquets** → **Installation manuelle** → choisir le fichier → **Suivant**.
 3. DSM signale que le paquet ne vient pas de Synology. Cliquer sur **Continuer** ou **J’accepte**. Si DSM refuse : Centre de paquets → **Paramètres** → **Général** → **Niveau de confiance** → **Tout éditeur**, puis refaire l’étape 2.
 4. **Trouver et démarrer le paquet :** si le paquet n’apparaît pas tout de suite sous **Installé**, recharger la page DSM dans le navigateur (F5). S’il est « Arrêté », cliquer sur **Exécuter** au niveau du paquet. Ensuite il démarre tout seul à chaque démarrage du NAS.

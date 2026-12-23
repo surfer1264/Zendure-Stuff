@@ -29,7 +29,7 @@ Für den Dauerbetrieb auf der DiskStation ist der [Dashboard-Proxy](../../zendas
 
 ## Installieren
 
-1. **Paket herunterladen:** von der [Releases-Seite](https://github.com/surfer1264/Zendure-Stuff/releases/latest) die Datei `zendureconfigurator-<Version>-noarch.spk`.
+1. **Paket herunterladen:** 👉 [`zendureconfigurator.spk`](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendureconfigurator.spk) (immer die neueste Version). Dieselbe Datei steht auf der [Releases-Seite](https://github.com/surfer1264/Zendure-Stuff/releases/latest) auch mit Versionsnummer im Namen (`zendureconfigurator-<Version>-noarch.spk`).
 2. **Paket-Zentrum** öffnen → **Manuelle Installation** → Datei auswählen → **Weiter**.
 3. DSM meldet, dass das Paket nicht von Synology stammt. **Fortfahren** bzw. **Ich stimme zu**. Lehnt DSM ab: Paket-Zentrum → **Einstellungen** → **Allgemein** → **Vertrauensebene** → **Jeder Herausgeber**, dann Schritt 2 wiederholen.
 4. **Paket finden:** Erscheint das Paket nicht gleich unter **Installiert**, die DSM-Seite im Browser neu laden (F5).

@@ -16,7 +16,7 @@ On a DiskStation with DSM 7 the proxy runs as its own package: install it in the
 
 ## Install
 
-1. **Download the package:** the file `zendureproxy-<version>-noarch.spk` from the [releases page](https://github.com/surfer1264/Zendure-Stuff/releases/latest).
+1. **Download the package:** 👉 [`zendureproxy.spk`](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendureproxy.spk) (always the latest version). The same file is also on the [releases page](https://github.com/surfer1264/Zendure-Stuff/releases/latest) with the version in its name (`zendureproxy-<version>-noarch.spk`).
 2. Open the **Package Center** → **Manual Install** → choose the file → **Next**.
 3. DSM warns that the package is not from Synology. Click **Continue** or **I agree**. If DSM refuses: Package Center → **Settings** → **General** → **Trust Level** → **Any publisher**, then repeat step 2.
 4. **Find and start the package:** if the package does not show up under **Installed** right away, reload the DSM page in the browser (F5). If it says "Stopped", click **Run** at the package. From then on it starts by itself at every boot.

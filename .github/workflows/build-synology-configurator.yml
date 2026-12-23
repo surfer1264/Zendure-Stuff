@@ -122,6 +122,8 @@ jobs:
       - name: SHA-256 berechnen
         run: |
           cd dist
+          # Kopie mit festem Namen fuer den Direktlink .../releases/latest/download/zendureconfigurator.spk
+          cp "$(ls zendureconfigurator-*-noarch.spk)" zendureconfigurator.spk
           for f in *.spk; do sha256sum "$f" > "$f.sha256"; cat "$f.sha256"; done
 
       - name: An Release anhaengen
