@@ -22,17 +22,6 @@ Versionen und Änderungen: [Changelog Shelly-Script](CHANGELOG.md) · [Changelog
 
 > **Hinweis:** Auf dem Controller-Shelly darf **kein Passwortschutz** aktiv sein, sonst kann das Script dessen Einstellungen nicht lesen und schreiben.
 
-## Abfragetakt
-
-| Situation | Abfrage |
-| --- | --- |
-| **Dashboard geöffnet** | Netzmessung und alle Speicher alle 8 s; der Watchdog prüft diese Werte mit |
-| **Manuelles Laden läuft** | alle 8 s, auch bei geschlossenem Dashboard (für den Auto-Stop) |
-| **Cloud-Upload ohne Dashboard** | ein Durchlauf pro Minute auf Anstoß des Proxys ([ThingSpeak/ThingsBoard](#verlauf-in-thingspeak-oder-thingsboard)) |
-| **Sonst** | nur der Watchdog, alle 120 s, nur überwachte Speicher. Die Netzmessung ruht |
-
-Abfragen, Schreibvorgänge und Nachrichten laufen nacheinander, nie gleichzeitig.
-
 ## Installation
 
 Wie das Script auf den Dashboard-Shelly kommt (Script-Name `zd`), mit dem Configurator (empfohlen) oder von Hand: **[Shellys einrichten](../doku/shellys_einrichten.md)**. Der Configurator übernimmt Geräteliste, Netzquelle und Benachrichtigungen aus der Controller-Konfiguration. Von Hand passt du vorher den CONFIG-Block an, siehe [Konfiguration](#konfiguration).
@@ -52,6 +41,68 @@ Nachrichten: SIGNAL -> callmebot | Debug: AUS
 ```
 
 `[W]` = vom Watchdog überwacht. Bei eingeschalteten Nachrichten kommt zusätzlich **„✅ zenDash/Watchdog v… gestartet“** – damit ist der Nachrichtenweg geprüft.
+
+## Dashboard
+
+Das Dashboard ist eine Webseite, die ihre Daten von diesem Script holt. Sie läuft über einen Proxy auf PC, NAS, Home Assistant oder Raspberry Pi; für Windows und Mac gibt es ihn als fertiges Programm. Über den Proxy lässt sich zusätzlich ein [Zeitplan](dashboard_zeitplan.md) für das Entladen festlegen (braucht den Watchdog).
+
+👉 **[Dashboard einrichten und bedienen](dashboard.md)** · Schnittstelle für eigene Anbindungen: [API-Beschreibung](API.md)
+
+### Verlauf in ThingSpeak oder ThingsBoard
+
+Der Proxy sendet die Messwerte optional jede Minute an ThingSpeak und/oder ThingsBoard (Zusatzdatei `ts_bridge.py`). Bei offenem Dashboard liest er dessen Abfragen mit. Ohne Dashboard stößt er einen Durchlauf pro Minute an (`status_api?bg=wake`) und holt das Ergebnis ab (`?bg=read`). Ist der Upload aus, fragt er das Script nicht ab.
+
+👉 **[ThingSpeak einrichten](thingspeak.md)** · **[ThingsBoard einrichten](thingsboard.md)**
+
+## Nachrichten
+
+| Nachricht | Auslöser |
+| --- | --- |
+| ✅ zenDash/Watchdog v… gestartet (2/2 ueberwacht) | Start des Scripts |
+| 🔋 SF2400 voll (99%) | Ladestand erreicht `vollSchwelle` |
+| 🔥 SF800 Temp hoch: 46.2C | Gerätetemperatur über `tempWarn` |
+| ♨️ SF800: Heizung an | Heizung eingeschaltet (`heatState` = 1); erneut erst nach 30 min durchgehend aus |
+| ⚠️ SF800 Zelle BO1234… nur 2.85V | Zelle unter `minVoltWarn`, mit Seriennummer des Akkupacks |
+| ⛔ SF800: Entladen gesperrt wegen Unterschreitung minVol (2.85V) | direkt danach: [Entladesperre](#entladesperre-bei-unterspannung) gesetzt; entfällt, wenn Entladen schon aus war |
+| ❌ SF800: nicht erreichbar seit 10 min | Speicher antwortet nicht |
+| ❌ SF800: Report unlesbar seit 10 min | Antwort unvollständig oder unbrauchbar |
+| ✅ SF800: wieder erreichbar | nach einer der beiden vorigen Meldungen |
+| ⚠️ SF800 seit 20 Tagen nicht voll | einmal täglich beim Morgen-Update geprüft ([Letzte Vollladung](#letzte-vollladung)) |
+| 🌅 Morgen-Update / 🌇 Abend-Update | Sonnenauf-/-untergang; je überwachtem Gerät eine Zeile, z. B. `SF800: 55%, Hub 16C, Pack 12C, 3.21V` (Ladestand, Gerätetemperatur, kühlstes Akkupack, niedrigste Zellspannung). `n/a` = keine aktuellen Werte |
+| ✅ SF2400: manuelles Laden beendet (voll) … | Auto-Stop erfolgreich (`apiEvents: true`) |
+| ⚠️ SF2400: Auto-Stop fehlgeschlagen … | Einstellungen konnten nicht zurückgesetzt werden – im Dashboard prüfen |
+
+- Jede Warnung kommt **einmal** und erst nach Normalisierung des Werts erneut.
+- Versand nacheinander; höchstens 5 warten, sonst fällt die älteste weg (Log: „Nachrichten-Warteschlange voll“).
+- Das Morgen-/Abend-Update dient auch als Lebenszeichen: Bleibt es aus, läuft das Script vermutlich nicht.
+
+## Manuelles Laden und Auto-Stop
+
+Im Dashboard lässt sich ein Speicher manuell aus dem Netz laden. Das Script schaltet dafür im Controller Entladen und Laden vom Netz für dieses Gerät ab und setzt eine feste Ladeleistung.
+
+**Auto-Stop:** Meldet der Speicher „voll“, beendet das Script das Laden und stellt den vorherigen Zustand wieder her – auch bei geschlossenem Dashboard.
+
+- Der vorherige Zustand liegt nur im Arbeitsspeicher. Nach einem Neustart des Shellys während des Ladens werden Entladen und Laden vom Netz beim Beenden **eingeschaltet**.
+- Beenden von Hand im Dashboard ist jederzeit möglich.
+
+## Entladesperre bei Unterspannung
+
+Fällt bei einem überwachten Speicher (`watch: true`) die schwächste Zelle unter `minVoltWarn`, setzt der Watchdog im Controller `zdmc_dev{Nummer}_dischargeAllowed = 0` und meldet „⛔ … Entladen gesperrt“. Laden bleibt möglich.
+
+- **Voraussetzungen:** Watchdog an, `api.kvsHost` = IP des Controller-Shellys, Controller mit `kvsEnabled: true`. `api.enabled` ist nicht nötig.
+- **Freigabe nur von Hand** mit „Entladen erlaubt“ im [Dashboard](dashboard.md#bedienung), am besten nach dem Nachladen.
+- War Entladen schon aus, schreibt der Watchdog nichts und meldet nur die Unterspannung.
+- Läuft manuelles Laden, bleibt Entladen nach dessen Ende gesperrt.
+- Das Dashboard zeigt bei überwachten Speichern die Sperrschwelle, z. B. „min 3,31 V (Sperre < 2,90 V)“.
+
+## Letzte Vollladung
+
+Lithium-Akkus sollten gelegentlich ganz voll werden, damit der Ladestand richtig geschätzt wird. Das Script merkt sich je Speicher das Datum der letzten **echten 100 %**:
+
+- gespeichert höchstens einmal täglich im Controller-Shelly (`zdmc_dev{Nummer}_lastFull`), übersteht Neustarts
+- **Dashboard:** „100 %: vor N Tagen“ – grün unter 7 Tagen, gelb bis 20, rot darüber; Antippen zeigt das Datum
+- erfasst nur bei Abfrage: überwachte Speicher immer, `watch: false` nur bei geöffnetem Dashboard
+- **Watchdog:** einmalige Meldung nach 20 Tagen ohne Vollladung; ohne gespeichertes Datum keine Meldung
 
 ## Konfiguration
 
@@ -142,69 +193,31 @@ Im Controller heißt der Block `signal`; `enabled`, `typ`, `phone`, `apiKey` und
 | `httpTimeout` | maximale Wartezeit auf eine Antwort in s (mindestens 3) | `5` |
 | `debug` | ausführliches Log ([Fehlersuche](#fehlersuche)) | `false` |
 
-## Dashboard
+## Technische Details
 
-Das Dashboard ist eine Webseite, die ihre Daten von diesem Script holt. Sie läuft über einen Proxy auf PC, NAS, Home Assistant oder Raspberry Pi; für Windows und Mac gibt es ihn als fertiges Programm. Über den Proxy lässt sich zusätzlich ein [Zeitplan](dashboard_zeitplan.md) für das Entladen festlegen (braucht den Watchdog).
+### Abfragetakt
 
-👉 **[Dashboard einrichten und bedienen](dashboard.md)** · Schnittstelle für eigene Anbindungen: [API-Beschreibung](API.md)
-
-### Verlauf in ThingSpeak oder ThingsBoard
-
-Der Proxy sendet die Messwerte optional jede Minute an ThingSpeak und/oder ThingsBoard (Zusatzdatei `ts_bridge.py`). Bei offenem Dashboard liest er dessen Abfragen mit. Ohne Dashboard stößt er einen Durchlauf pro Minute an (`status_api?bg=wake`) und holt das Ergebnis ab (`?bg=read`). Ist der Upload aus, fragt er das Script nicht ab.
-
-👉 **[ThingSpeak einrichten](thingspeak.md)** · **[ThingsBoard einrichten](thingsboard.md)**
-
-## Nachrichten
-
-| Nachricht | Auslöser |
+| Situation | Abfrage |
 | --- | --- |
-| ✅ zenDash/Watchdog v… gestartet (2/2 ueberwacht) | Start des Scripts |
-| 🔋 SF2400 voll (99%) | Ladestand erreicht `vollSchwelle` |
-| 🔥 SF800 Temp hoch: 46.2C | Gerätetemperatur über `tempWarn` |
-| ♨️ SF800: Heizung an | Heizung eingeschaltet (`heatState` = 1); erneut erst nach 30 min durchgehend aus |
-| ⚠️ SF800 Zelle BO1234… nur 2.85V | Zelle unter `minVoltWarn`, mit Seriennummer des Akkupacks |
-| ⛔ SF800: Entladen gesperrt wegen Unterschreitung minVol (2.85V) | direkt danach: [Entladesperre](#entladesperre-bei-unterspannung) gesetzt; entfällt, wenn Entladen schon aus war |
-| ❌ SF800: nicht erreichbar seit 10 min | Speicher antwortet nicht |
-| ❌ SF800: Report unlesbar seit 10 min | Antwort unvollständig oder unbrauchbar |
-| ✅ SF800: wieder erreichbar | nach einer der beiden vorigen Meldungen |
-| ⚠️ SF800 seit 20 Tagen nicht voll | einmal täglich beim Morgen-Update geprüft ([Letzte Vollladung](#letzte-vollladung)) |
-| 🌅 Morgen-Update / 🌇 Abend-Update | Sonnenauf-/-untergang; je überwachtem Gerät eine Zeile, z. B. `SF800: 55%, Hub 16C, Pack 12C, 3.21V` (Ladestand, Gerätetemperatur, kühlstes Akkupack, niedrigste Zellspannung). `n/a` = keine aktuellen Werte |
-| ✅ SF2400: manuelles Laden beendet (voll) … | Auto-Stop erfolgreich (`apiEvents: true`) |
-| ⚠️ SF2400: Auto-Stop fehlgeschlagen … | Einstellungen konnten nicht zurückgesetzt werden – im Dashboard prüfen |
+| **Dashboard geöffnet** | Netzmessung und alle Speicher alle 8 s; der Watchdog prüft diese Werte mit |
+| **Manuelles Laden läuft** | alle 8 s, auch bei geschlossenem Dashboard (für den Auto-Stop) |
+| **Cloud-Upload ohne Dashboard** | ein Durchlauf pro Minute auf Anstoß des Proxys ([ThingSpeak/ThingsBoard](#verlauf-in-thingspeak-oder-thingsboard)) |
+| **Sonst** | nur der Watchdog, alle 120 s, nur überwachte Speicher. Die Netzmessung ruht |
 
-- Jede Warnung kommt **einmal** und erst nach Normalisierung des Werts erneut.
-- Versand nacheinander; höchstens 5 warten, sonst fällt die älteste weg (Log: „Nachrichten-Warteschlange voll“).
-- Das Morgen-/Abend-Update dient auch als Lebenszeichen: Bleibt es aus, läuft das Script vermutlich nicht.
+Abfragen, Schreibvorgänge und Nachrichten laufen nacheinander, nie gleichzeitig.
 
-## Manuelles Laden und Auto-Stop
+### Speicherbedarf
 
-Im Dashboard lässt sich ein Speicher manuell aus dem Netz laden. Das Script schaltet dafür im Controller Entladen und Laden vom Netz für dieses Gerät ab und setzt eine feste Ladeleistung.
+Ein Shelly-Script hat etwa **25 kB** Arbeitsspeicher. Gemessen mit zwei Speichern (Version 3.1):
 
-**Auto-Stop:** Meldet der Speicher „voll“, beendet das Script das Laden und stellt den vorherigen Zustand wieder her – auch bei geschlossenem Dashboard.
+| | Ruhezustand | Spitze |
+| --- | --- | --- |
+| Dashboard geschlossen | ca. 13,5 kB | ca. 17,8 kB |
+| Dashboard geöffnet | ca. 13,5 kB | ca. 17,7–18,0 kB |
 
-- Der vorherige Zustand liegt nur im Arbeitsspeicher. Nach einem Neustart des Shellys während des Ladens werden Entladen und Laden vom Netz beim Beenden **eingeschaltet**.
-- Beenden von Hand im Dashboard ist jederzeit möglich.
+Seit Version 3.4 liegt die Grundlast etwa 0,9 kB niedriger; in der Spitze bleiben gut **7 kB** frei. Nachmessen: „🔍 Speicher prüfen“ im [Configurator](../Multiconfigurator/readme.md#speicher-eines-shelly-prüfen). Wie viele Geräte und Akkus passen: [Speicherbedarf](../doku/zendash_speichermodell.md).
 
-## Entladesperre bei Unterspannung
-
-Fällt bei einem überwachten Speicher (`watch: true`) die schwächste Zelle unter `minVoltWarn`, setzt der Watchdog im Controller `zdmc_dev{Nummer}_dischargeAllowed = 0` und meldet „⛔ … Entladen gesperrt“. Laden bleibt möglich.
-
-- **Voraussetzungen:** Watchdog an, `api.kvsHost` = IP des Controller-Shellys, Controller mit `kvsEnabled: true`. `api.enabled` ist nicht nötig.
-- **Freigabe nur von Hand** mit „Entladen erlaubt“ im [Dashboard](dashboard.md#bedienung), am besten nach dem Nachladen.
-- War Entladen schon aus, schreibt der Watchdog nichts und meldet nur die Unterspannung.
-- Läuft manuelles Laden, bleibt Entladen nach dessen Ende gesperrt.
-- Das Dashboard zeigt bei überwachten Speichern die Sperrschwelle, z. B. „min 3,31 V (Sperre < 2,90 V)“.
-
-## Letzte Vollladung
-
-Lithium-Akkus sollten gelegentlich ganz voll werden, damit der Ladestand richtig geschätzt wird. Das Script merkt sich je Speicher das Datum der letzten **echten 100 %**:
-
-- gespeichert höchstens einmal täglich im Controller-Shelly (`zdmc_dev{Nummer}_lastFull`), übersteht Neustarts
-- **Dashboard:** „100 %: vor N Tagen“ – grün unter 7 Tagen, gelb bis 20, rot darüber; Antippen zeigt das Datum
-- erfasst nur bei Abfrage: überwachte Speicher immer, `watch: false` nur bei geöffnetem Dashboard
-- **Watchdog:** einmalige Meldung nach 20 Tagen ohne Vollladung; ohne gespeichertes Datum keine Meldung
-
-## Umstieg von den alten Scripten
+### Umstieg von den alten Scripten
 
 Von zenDash-API 2.x und AkkuVolt-Watchdog 1.x:
 
@@ -212,7 +225,7 @@ Von zenDash-API 2.x und AkkuVolt-Watchdog 1.x:
 2. Alte Scripte **stoppen und „Run on startup“ ausschalten** (oder löschen), sonst kommen Meldungen doppelt.
 3. Dashboard: neue Script-Nummer im Proxy unter `/setup` eintragen.
 
-## Script auf einen anderen Shelly umziehen
+### Script auf einen anderen Shelly umziehen
 
 Der Watchdog legt auf seinem Shelly zwei Zeitpläne für das Morgen- und Abend-Update an. Sie gehören zum **Shelly** und bleiben nach Stoppen, Löschen oder Umzug des Scripts bestehen. Zeigt ein alter Zeitplan auf die Script-Nummer eines anderen Scripts (z. B. Controller), bricht dieses mit `ReferenceError: "sendAstroStatus" is not defined` ab.
 
@@ -224,17 +237,6 @@ Auf dem **alten** Shelly:
 4. Läuft dort der Controller, ihn neu starten.
 
 Auf dem neuen Shelly legt das Script seine Zeitpläne selbst an.
-
-## Speicherbedarf
-
-Ein Shelly-Script hat etwa **25 kB** Arbeitsspeicher. Gemessen mit zwei Speichern (Version 3.1):
-
-| | Ruhezustand | Spitze |
-| --- | --- | --- |
-| Dashboard geschlossen | ca. 13,5 kB | ca. 17,8 kB |
-| Dashboard geöffnet | ca. 13,5 kB | ca. 17,7–18,0 kB |
-
-Seit Version 3.4 liegt die Grundlast etwa 0,9 kB niedriger; in der Spitze bleiben gut **7 kB** frei. Nachmessen: „🔍 Speicher prüfen“ im [Configurator](../Multiconfigurator/readme.md#speicher-eines-shelly-prüfen).
 
 ## Fehlersuche
 

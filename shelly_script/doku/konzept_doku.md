@@ -90,7 +90,7 @@ Größter Aufwand: `Multiconfigurator/readme`, `dashboard.md`, zendash-Readme, `
 | `dashboard.md` | Zeitplan und Strompreis als eigene Seiten (`dashboard_zeitplan`, `dashboard_strompreis`), im Dashboard nur Kurzabsatz + Link | erledigt |
 | Installation je Plattform | `doku/installation.md` (Wegweiser) + `install_windows`, `install_python`, `install_synology` (mit DSM 6 ohne Paket), `install_ha`; Mac bleibt `mcos_helper.md`. Dashboard: Installation nur Link, „Einrichten“ als Schritte, Startoptionen/Bericht/Adressen unter „Technische Details“. Configurator §2 und §7 nur noch Links | erledigt |
 | `Multiconfigurator/readme` | Kapitelnummern bleiben (viele Anker-Links). Wegweiser oben, §6 Home Assistant und Startprobleme verweisen auf die Installationsseiten; Auto-Update (§9) und Fehlermeldungen (§12) bleiben hier als einzige Quelle | erledigt |
-| zendash-Readme | Parameter-Tabelle getrennt von Bedienung | offen |
+| zendash-Readme | umgeordnet: Voraussetzungen, Installation, Bedienung (Dashboard, Nachrichten, manuelles Laden, Entladesperre, letzte Vollladung), Konfiguration, Technische Details (Abfragetakt, Speicherbedarf, Umstieg, Umzug), Fehlersuche, Download. Überschriften unverändert, Anker bleiben | erledigt |
 | `Controller/readme`, `benutzerdoku` | Bedienung / Parameter trennen | offen |
 
 ## Schritt 3 – Umbau

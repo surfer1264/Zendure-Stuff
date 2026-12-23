@@ -22,17 +22,6 @@ Versions et modifications : [changelog du script Shelly](CHANGELOG.md) · [chang
 
 > **Remarque :** le Shelly Controller ne doit **pas être protégé par mot de passe**, sinon le script ne peut ni lire ni écrire ses réglages.
 
-## Cadence des requêtes
-
-| Situation | Requêtes |
-| --- | --- |
-| **Tableau de bord ouvert** | compteur réseau et toutes les batteries toutes les 8 s ; le watchdog contrôle ces valeurs au passage |
-| **Charge manuelle en cours** | toutes les 8 s, même tableau de bord fermé (pour l'arrêt automatique) |
-| **Envoi vers le cloud sans tableau de bord** | un passage par minute, déclenché par le proxy ([ThingSpeak/ThingsBoard](#historique-dans-thingspeak-ou-thingsboard)) |
-| **Sinon** | seulement le watchdog, toutes les 120 s, seulement les batteries surveillées. Le compteur réseau n'est pas interrogé |
-
-Requêtes, écritures et messages s'enchaînent toujours l'un après l'autre, jamais en parallèle.
-
 ## Installation
 
 Comment le script arrive sur le Shelly du tableau de bord (nom du script `zd`), avec le configurateur (recommandé) ou à la main : **[Installer les scripts sur les Shelly](../doku/shellys_einrichten_FR.md)**. Le configurateur reprend la liste des appareils, la source réseau et les notifications de la configuration du Controller. À la main, tu adaptes d'abord le bloc CONFIG, voir [Configuration](#configuration).
@@ -52,6 +41,70 @@ Nachrichten: SIGNAL -> callmebot | Debug: AUS
 ```
 
 `[W]` = surveillé par le watchdog. Avec les messages activés, **« ✅ zenDash/Watchdog v… gestartet »** est aussi envoyé – le canal de messages est ainsi vérifié.
+
+## Tableau de bord
+
+Le tableau de bord est une page web qui reçoit ses données de ce script. Il passe par un proxy sur PC, NAS, Home Assistant ou Raspberry Pi ; pour Windows et Mac, il existe en programme prêt à l'emploi. Le proxy permet aussi de définir un [planning](dashboard_zeitplan_FR.md) de décharge (nécessite le watchdog).
+
+👉 **[Installer et utiliser le tableau de bord](dashboard_FR.md)** · Interface pour vos propres intégrations : [description de l'API](API.md) (en allemand)
+
+### Historique dans ThingSpeak ou ThingsBoard
+
+Le proxy envoie en option les mesures chaque minute vers ThingSpeak et/ou ThingsBoard (fichier supplémentaire `ts_bridge.py`). Tableau de bord ouvert, il réutilise ses requêtes. Sans tableau de bord, il déclenche un passage par minute (`status_api?bg=wake`) et récupère le résultat (`?bg=read`). Envoi désactivé, il n'interroge pas le script.
+
+👉 **[Configurer ThingSpeak](thingspeak.md)** · **[Configurer ThingsBoard](thingsboard.md)**
+
+## Messages
+
+Le script envoie les messages en allemand.
+
+| Message | Déclencheur |
+| --- | --- |
+| ✅ zenDash/Watchdog v… gestartet (2/2 ueberwacht) | démarrage du script |
+| 🔋 SF2400 voll (99%) | l'état de charge atteint `vollSchwelle` |
+| 🔥 SF800 Temp hoch: 46.2C | température de l'appareil au-dessus de `tempWarn` |
+| ♨️ SF800: Heizung an | chauffage activé (`heatState` = 1) ; de nouveau seulement après 30 min sans interruption à l'arrêt |
+| ⚠️ SF800 Zelle BO1234… nur 2.85V | cellule sous `minVoltWarn`, avec le numéro de série du pack |
+| ⛔ SF800: Entladen gesperrt wegen Unterschreitung minVol (2.85V) | juste après : [blocage de la décharge](#blocage-de-la-décharge-en-cas-de-sous-tension) posé ; absent si la décharge était déjà coupée |
+| ❌ SF800: nicht erreichbar seit 10 min | la batterie ne répond pas |
+| ❌ SF800: Report unlesbar seit 10 min | réponse incomplète ou inutilisable |
+| ✅ SF800: wieder erreichbar | après l'un des deux messages précédents |
+| ⚠️ SF800 seit 20 Tagen nicht voll | vérifié une fois par jour avec le récapitulatif du matin ([Dernière charge complète](#dernière-charge-complète)) |
+| 🌅 Morgen-Update / 🌇 Abend-Update | lever/coucher du soleil ; une ligne par appareil surveillé, p. ex. `SF800: 55%, Hub 16C, Pack 12C, 3.21V` (état de charge, température de l'appareil, pack le plus froid, tension de cellule la plus basse). `n/a` = pas de valeurs actuelles |
+| ✅ SF2400: manuelles Laden beendet (voll) … | arrêt automatique réussi (`apiEvents: true`) |
+| ⚠️ SF2400: Auto-Stop fehlgeschlagen … | les réglages n'ont pas pu être rétablis – vérifier dans le tableau de bord |
+
+- Chaque avertissement n'est envoyé **qu'une fois**, et de nouveau seulement après retour à la normale.
+- Envoi l'un après l'autre ; 5 au plus en attente, sinon le plus ancien est abandonné (journal : « Nachrichten-Warteschlange voll »).
+- Le récapitulatif du matin/soir sert aussi de signe de vie : s'il n'arrive pas, le script ne tourne probablement plus.
+
+## Charge manuelle et arrêt automatique
+
+Dans le tableau de bord, une batterie peut être chargée manuellement depuis le réseau. Le script coupe pour cet appareil la décharge et la charge réseau dans le Controller et fixe une puissance de charge.
+
+**Arrêt automatique :** dès que la batterie signale « pleine », le script arrête la charge et rétablit l'état précédent – même tableau de bord fermé.
+
+- L'état précédent n'est gardé qu'en mémoire vive. Si le Shelly redémarre pendant la charge, décharge et charge réseau sont **réactivées** à l'arrêt.
+- L'arrêt à la main dans le tableau de bord est possible à tout moment.
+
+## Blocage de la décharge en cas de sous-tension
+
+Si la cellule la plus faible d'une batterie surveillée (`watch: true`) passe sous `minVoltWarn`, le watchdog écrit `zdmc_dev{numéro}_dischargeAllowed = 0` dans le Controller et signale « ⛔ … Entladen gesperrt ». La charge reste possible.
+
+- **Prérequis :** watchdog actif, `api.kvsHost` = IP du Shelly Controller, Controller avec `kvsEnabled: true`. `api.enabled` n'est pas nécessaire.
+- **Déblocage uniquement à la main** avec « Décharge autorisée » dans le [tableau de bord](dashboard_FR.md#utilisation), de préférence après recharge.
+- Si la décharge était déjà coupée, le watchdog n'écrit rien et signale seulement la sous-tension.
+- Si une charge manuelle est en cours, la décharge reste bloquée après la fin de celle-ci.
+- Pour les batteries surveillées, le tableau de bord affiche le seuil de blocage, p. ex. « min 3,31 V (blocage < 2,90 V) ».
+
+## Dernière charge complète
+
+Les batteries lithium devraient de temps en temps être chargées à fond pour que l'état de charge soit estimé correctement. Le script mémorise par batterie la date des derniers **vrais 100 %** :
+
+- enregistrée au plus une fois par jour sur le Shelly Controller (`zdmc_dev{numéro}_lastFull`), résiste aux redémarrages
+- **tableau de bord :** « 100 % : il y a N jours » – vert sous 7 jours, jaune jusqu'à 20, rouge au-delà ; un appui affiche la date
+- relevée seulement lors des requêtes : batteries surveillées toujours, `watch: false` seulement tableau de bord ouvert
+- **watchdog :** un seul message après 20 jours sans charge complète ; pas de message sans date enregistrée
 
 ## Configuration
 
@@ -142,71 +195,31 @@ Dans le Controller, le bloc s'appelle `signal` ; `enabled`, `typ`, `phone`, `api
 | `httpTimeout` | attente maximale d'une réponse, en s (au moins 3) | `5` |
 | `debug` | journal détaillé ([Dépannage](#dépannage)) | `false` |
 
-## Tableau de bord
+## Détails techniques
 
-Le tableau de bord est une page web qui reçoit ses données de ce script. Il passe par un proxy sur PC, NAS, Home Assistant ou Raspberry Pi ; pour Windows et Mac, il existe en programme prêt à l'emploi. Le proxy permet aussi de définir un [planning](dashboard_zeitplan_FR.md) de décharge (nécessite le watchdog).
+### Cadence des requêtes
 
-👉 **[Installer et utiliser le tableau de bord](dashboard_FR.md)** · Interface pour vos propres intégrations : [description de l'API](API.md) (en allemand)
-
-### Historique dans ThingSpeak ou ThingsBoard
-
-Le proxy envoie en option les mesures chaque minute vers ThingSpeak et/ou ThingsBoard (fichier supplémentaire `ts_bridge.py`). Tableau de bord ouvert, il réutilise ses requêtes. Sans tableau de bord, il déclenche un passage par minute (`status_api?bg=wake`) et récupère le résultat (`?bg=read`). Envoi désactivé, il n'interroge pas le script.
-
-👉 **[Configurer ThingSpeak](thingspeak.md)** · **[Configurer ThingsBoard](thingsboard.md)**
-
-## Messages
-
-Le script envoie les messages en allemand.
-
-| Message | Déclencheur |
+| Situation | Requêtes |
 | --- | --- |
-| ✅ zenDash/Watchdog v… gestartet (2/2 ueberwacht) | démarrage du script |
-| 🔋 SF2400 voll (99%) | l'état de charge atteint `vollSchwelle` |
-| 🔥 SF800 Temp hoch: 46.2C | température de l'appareil au-dessus de `tempWarn` |
-| ♨️ SF800: Heizung an | chauffage activé (`heatState` = 1) ; de nouveau seulement après 30 min sans interruption à l'arrêt |
-| ⚠️ SF800 Zelle BO1234… nur 2.85V | cellule sous `minVoltWarn`, avec le numéro de série du pack |
-| ⛔ SF800: Entladen gesperrt wegen Unterschreitung minVol (2.85V) | juste après : [blocage de la décharge](#blocage-de-la-décharge-en-cas-de-sous-tension) posé ; absent si la décharge était déjà coupée |
-| ❌ SF800: nicht erreichbar seit 10 min | la batterie ne répond pas |
-| ❌ SF800: Report unlesbar seit 10 min | réponse incomplète ou inutilisable |
-| ✅ SF800: wieder erreichbar | après l'un des deux messages précédents |
-| ⚠️ SF800 seit 20 Tagen nicht voll | vérifié une fois par jour avec le récapitulatif du matin ([Dernière charge complète](#dernière-charge-complète)) |
-| 🌅 Morgen-Update / 🌇 Abend-Update | lever/coucher du soleil ; une ligne par appareil surveillé, p. ex. `SF800: 55%, Hub 16C, Pack 12C, 3.21V` (état de charge, température de l'appareil, pack le plus froid, tension de cellule la plus basse). `n/a` = pas de valeurs actuelles |
-| ✅ SF2400: manuelles Laden beendet (voll) … | arrêt automatique réussi (`apiEvents: true`) |
-| ⚠️ SF2400: Auto-Stop fehlgeschlagen … | les réglages n'ont pas pu être rétablis – vérifier dans le tableau de bord |
+| **Tableau de bord ouvert** | compteur réseau et toutes les batteries toutes les 8 s ; le watchdog contrôle ces valeurs au passage |
+| **Charge manuelle en cours** | toutes les 8 s, même tableau de bord fermé (pour l'arrêt automatique) |
+| **Envoi vers le cloud sans tableau de bord** | un passage par minute, déclenché par le proxy ([ThingSpeak/ThingsBoard](#historique-dans-thingspeak-ou-thingsboard)) |
+| **Sinon** | seulement le watchdog, toutes les 120 s, seulement les batteries surveillées. Le compteur réseau n'est pas interrogé |
 
-- Chaque avertissement n'est envoyé **qu'une fois**, et de nouveau seulement après retour à la normale.
-- Envoi l'un après l'autre ; 5 au plus en attente, sinon le plus ancien est abandonné (journal : « Nachrichten-Warteschlange voll »).
-- Le récapitulatif du matin/soir sert aussi de signe de vie : s'il n'arrive pas, le script ne tourne probablement plus.
+Requêtes, écritures et messages s'enchaînent toujours l'un après l'autre, jamais en parallèle.
 
-## Charge manuelle et arrêt automatique
+### Mémoire utilisée
 
-Dans le tableau de bord, une batterie peut être chargée manuellement depuis le réseau. Le script coupe pour cet appareil la décharge et la charge réseau dans le Controller et fixe une puissance de charge.
+Un script Shelly dispose d'environ **25 kB** de mémoire vive. Mesuré avec deux batteries (version 3.1) :
 
-**Arrêt automatique :** dès que la batterie signale « pleine », le script arrête la charge et rétablit l'état précédent – même tableau de bord fermé.
+| | au repos | pic |
+| --- | --- | --- |
+| Tableau de bord fermé | env. 13,5 kB | env. 17,8 kB |
+| Tableau de bord ouvert | env. 13,5 kB | env. 17,7–18,0 kB |
 
-- L'état précédent n'est gardé qu'en mémoire vive. Si le Shelly redémarre pendant la charge, décharge et charge réseau sont **réactivées** à l'arrêt.
-- L'arrêt à la main dans le tableau de bord est possible à tout moment.
+Depuis la version 3.4, la charge de base est inférieure d'environ 0,9 kB ; au pic, il reste un peu plus de **7 kB** libres. Mesurer soi-même : « 🔍 Vérifier la mémoire » dans le [Configurator](../Multiconfigurator/readme_FR.md#vérifier-la-mémoire-dun-shelly). Combien d'appareils et de batteries tiennent : [Mémoire utilisée](../doku/zendash_speichermodell.md) (allemand).
 
-## Blocage de la décharge en cas de sous-tension
-
-Si la cellule la plus faible d'une batterie surveillée (`watch: true`) passe sous `minVoltWarn`, le watchdog écrit `zdmc_dev{numéro}_dischargeAllowed = 0` dans le Controller et signale « ⛔ … Entladen gesperrt ». La charge reste possible.
-
-- **Prérequis :** watchdog actif, `api.kvsHost` = IP du Shelly Controller, Controller avec `kvsEnabled: true`. `api.enabled` n'est pas nécessaire.
-- **Déblocage uniquement à la main** avec « Décharge autorisée » dans le [tableau de bord](dashboard_FR.md#utilisation), de préférence après recharge.
-- Si la décharge était déjà coupée, le watchdog n'écrit rien et signale seulement la sous-tension.
-- Si une charge manuelle est en cours, la décharge reste bloquée après la fin de celle-ci.
-- Pour les batteries surveillées, le tableau de bord affiche le seuil de blocage, p. ex. « min 3,31 V (blocage < 2,90 V) ».
-
-## Dernière charge complète
-
-Les batteries lithium devraient de temps en temps être chargées à fond pour que l'état de charge soit estimé correctement. Le script mémorise par batterie la date des derniers **vrais 100 %** :
-
-- enregistrée au plus une fois par jour sur le Shelly Controller (`zdmc_dev{numéro}_lastFull`), résiste aux redémarrages
-- **tableau de bord :** « 100 % : il y a N jours » – vert sous 7 jours, jaune jusqu'à 20, rouge au-delà ; un appui affiche la date
-- relevée seulement lors des requêtes : batteries surveillées toujours, `watch: false` seulement tableau de bord ouvert
-- **watchdog :** un seul message après 20 jours sans charge complète ; pas de message sans date enregistrée
-
-## Passer des anciens scripts
+### Passer des anciens scripts
 
 Depuis zenDash API 2.x et AkkuVolt Watchdog 1.x :
 
@@ -214,7 +227,7 @@ Depuis zenDash API 2.x et AkkuVolt Watchdog 1.x :
 2. **Arrêter les anciens scripts et désactiver « Run on startup »** (ou les supprimer), sinon les messages arrivent en double.
 3. Tableau de bord : saisir le nouveau numéro de script dans le proxy sous `/setup`.
 
-## Déplacer le script vers un autre Shelly
+### Déplacer le script vers un autre Shelly
 
 Le watchdog crée sur son Shelly deux planifications pour le récapitulatif du matin et du soir. Elles appartiennent au **Shelly** et restent après l'arrêt, la suppression ou le déplacement du script. Si une ancienne planification pointe vers le numéro d'un autre script (p. ex. Controller), celui-ci s'arrête avec `ReferenceError: "sendAstroStatus" is not defined`.
 
@@ -226,17 +239,6 @@ Sur l'**ancien** Shelly :
 4. Si le Controller y tourne, le redémarrer.
 
 Sur le nouveau Shelly, le script crée lui-même ses planifications.
-
-## Mémoire utilisée
-
-Un script Shelly dispose d'environ **25 kB** de mémoire vive. Mesuré avec deux batteries (version 3.1) :
-
-| | au repos | pic |
-| --- | --- | --- |
-| Tableau de bord fermé | env. 13,5 kB | env. 17,8 kB |
-| Tableau de bord ouvert | env. 13,5 kB | env. 17,7–18,0 kB |
-
-Depuis la version 3.4, la charge de base est inférieure d'environ 0,9 kB ; au pic, il reste un peu plus de **7 kB** libres. Mesurer soi-même : « 🔍 Vérifier la mémoire » dans le [Configurator](../Multiconfigurator/readme_FR.md#vérifier-la-mémoire-dun-shelly).
 
 ## Dépannage
 

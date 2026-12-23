@@ -22,17 +22,6 @@ Versions and changes: [Shelly script changelog](CHANGELOG.md) · [Dashboard and 
 
 > **Note:** the Controller Shelly must **not have password protection**, otherwise the script cannot read and write its settings.
 
-## Request rate
-
-| Situation | Requests |
-| --- | --- |
-| **Dashboard open** | grid meter and all batteries every 8 s; the watchdog checks these values as well |
-| **Manual charging running** | every 8 s, even with the dashboard closed (for the auto-stop) |
-| **Cloud upload without dashboard** | one run per minute, triggered by the proxy ([ThingSpeak/ThingsBoard](#history-in-thingspeak-or-thingsboard)) |
-| **Otherwise** | watchdog only, every 120 s, monitored batteries only. The grid meter is not queried |
-
-Requests, writes and messages always run one after another, never in parallel.
-
 ## Installation
 
 How the script gets onto the dashboard Shelly (script name `zd`), with the configurator (recommended) or by hand: **[Setting up the Shellys](../doku/shellys_einrichten_EN.md)**. The configurator takes the device list, grid source and notifications from the Controller configuration. By hand you first adjust the CONFIG block, see [Configuration](#configuration).
@@ -52,6 +41,70 @@ Nachrichten: SIGNAL -> callmebot | Debug: AUS
 ```
 
 `[W]` = monitored by the watchdog. With messages enabled, **"✅ zenDash/Watchdog v… gestartet"** is also sent – this confirms the message path works.
+
+## Dashboard
+
+The dashboard is a web page that gets its data from this script. It runs via a proxy on a PC, NAS, Home Assistant or Raspberry Pi; for Windows and Mac it is available as a ready-made program. The proxy can also set a [schedule](dashboard_zeitplan_EN.md) for discharging (needs the watchdog).
+
+👉 **[Setting up and using the dashboard](dashboard_EN.md)** · Interface for your own integrations: [API description](API.md) (German)
+
+### History in ThingSpeak or ThingsBoard
+
+The proxy optionally sends the readings to ThingSpeak and/or ThingsBoard every minute (extra file `ts_bridge.py`). With a dashboard open, it reuses the dashboard's requests. Without a dashboard it triggers one run per minute (`status_api?bg=wake`) and collects the result (`?bg=read`). With the upload off, it does not query the script.
+
+👉 **[Set up ThingSpeak](thingspeak.md)** · **[Set up ThingsBoard](thingsboard.md)**
+
+## Messages
+
+The script sends messages in German.
+
+| Message | Trigger |
+| --- | --- |
+| ✅ zenDash/Watchdog v… gestartet (2/2 ueberwacht) | script start |
+| 🔋 SF2400 voll (99%) | state of charge reaches `vollSchwelle` |
+| 🔥 SF800 Temp hoch: 46.2C | device temperature above `tempWarn` |
+| ♨️ SF800: Heizung an | heater on (`heatState` = 1); again only after 30 min continuously off |
+| ⚠️ SF800 Zelle BO1234… nur 2.85V | cell below `minVoltWarn`, with serial number of the battery pack |
+| ⛔ SF800: Entladen gesperrt wegen Unterschreitung minVol (2.85V) | right after: [discharge lock](#discharge-lock-on-undervoltage) set; omitted if discharging was already off |
+| ❌ SF800: nicht erreichbar seit 10 min | battery does not respond |
+| ❌ SF800: Report unlesbar seit 10 min | response incomplete or unusable |
+| ✅ SF800: wieder erreichbar | after one of the two previous messages |
+| ⚠️ SF800 seit 20 Tagen nicht voll | checked once a day with the morning update ([Last full charge](#last-full-charge)) |
+| 🌅 Morgen-Update / 🌇 Abend-Update | sunrise/sunset; one line per monitored device, e.g. `SF800: 55%, Hub 16C, Pack 12C, 3.21V` (state of charge, device temperature, coolest battery pack, lowest cell voltage). `n/a` = no current values |
+| ✅ SF2400: manuelles Laden beendet (voll) … | auto-stop successful (`apiEvents: true`) |
+| ⚠️ SF2400: Auto-Stop fehlgeschlagen … | settings could not be reset – check in the dashboard |
+
+- Each warning is sent **once** and again only after the value has returned to normal.
+- Sent one after another; at most 5 wait, otherwise the oldest is dropped (log: "Nachrichten-Warteschlange voll").
+- The morning/evening update also serves as a sign of life: if it does not arrive, the script is probably not running.
+
+## Manual charging and auto-stop
+
+In the dashboard a battery can be charged manually from the grid. The script switches off discharging and grid charging for this device in the Controller and sets a fixed charging power.
+
+**Auto-stop:** when the battery reports "full", the script stops charging and restores the previous state – even with the dashboard closed.
+
+- The previous state is kept in RAM only. If the Shelly restarts during charging, discharging and grid charging are switched **on** when stopping.
+- Stopping by hand in the dashboard is possible at any time.
+
+## Discharge lock on undervoltage
+
+If the weakest cell of a monitored battery (`watch: true`) drops below `minVoltWarn`, the watchdog sets `zdmc_dev{number}_dischargeAllowed = 0` in the Controller and reports "⛔ … Entladen gesperrt". Charging remains possible.
+
+- **Requirements:** watchdog on, `api.kvsHost` = IP of the Controller Shelly, Controller with `kvsEnabled: true`. `api.enabled` is not required.
+- **Release by hand only** with "Discharge allowed" in the [dashboard](dashboard_EN.md#operation), preferably after recharging.
+- If discharging was already off, the watchdog writes nothing and only reports the undervoltage.
+- If manual charging is running, discharging stays blocked after it ends.
+- For monitored batteries the dashboard shows the lock threshold, e.g. "min 3.31 V (lock < 2.90 V)".
+
+## Last full charge
+
+Lithium batteries should occasionally be fully charged so that the state of charge is estimated correctly. The script stores the date of the last **real 100 %** per battery:
+
+- stored at most once a day on the Controller Shelly (`zdmc_dev{number}_lastFull`), survives restarts
+- **dashboard:** "100 %: N days ago" – green under 7 days, yellow up to 20, red above; tap shows the date
+- recorded only while queried: monitored batteries always, `watch: false` only with the dashboard open
+- **watchdog:** one message after 20 days without a full charge; no message without a stored date
 
 ## Configuration
 
@@ -142,71 +195,31 @@ In the Controller the block is called `signal`; `enabled`, `typ`, `phone`, `apiK
 | `httpTimeout` | maximum wait for a response in s (at least 3) | `5` |
 | `debug` | detailed log ([Troubleshooting](#troubleshooting)) | `false` |
 
-## Dashboard
+## Technical details
 
-The dashboard is a web page that gets its data from this script. It runs via a proxy on a PC, NAS, Home Assistant or Raspberry Pi; for Windows and Mac it is available as a ready-made program. The proxy can also set a [schedule](dashboard_zeitplan_EN.md) for discharging (needs the watchdog).
+### Request rate
 
-👉 **[Setting up and using the dashboard](dashboard_EN.md)** · Interface for your own integrations: [API description](API.md) (German)
-
-### History in ThingSpeak or ThingsBoard
-
-The proxy optionally sends the readings to ThingSpeak and/or ThingsBoard every minute (extra file `ts_bridge.py`). With a dashboard open, it reuses the dashboard's requests. Without a dashboard it triggers one run per minute (`status_api?bg=wake`) and collects the result (`?bg=read`). With the upload off, it does not query the script.
-
-👉 **[Set up ThingSpeak](thingspeak.md)** · **[Set up ThingsBoard](thingsboard.md)**
-
-## Messages
-
-The script sends messages in German.
-
-| Message | Trigger |
+| Situation | Requests |
 | --- | --- |
-| ✅ zenDash/Watchdog v… gestartet (2/2 ueberwacht) | script start |
-| 🔋 SF2400 voll (99%) | state of charge reaches `vollSchwelle` |
-| 🔥 SF800 Temp hoch: 46.2C | device temperature above `tempWarn` |
-| ♨️ SF800: Heizung an | heater on (`heatState` = 1); again only after 30 min continuously off |
-| ⚠️ SF800 Zelle BO1234… nur 2.85V | cell below `minVoltWarn`, with serial number of the battery pack |
-| ⛔ SF800: Entladen gesperrt wegen Unterschreitung minVol (2.85V) | right after: [discharge lock](#discharge-lock-on-undervoltage) set; omitted if discharging was already off |
-| ❌ SF800: nicht erreichbar seit 10 min | battery does not respond |
-| ❌ SF800: Report unlesbar seit 10 min | response incomplete or unusable |
-| ✅ SF800: wieder erreichbar | after one of the two previous messages |
-| ⚠️ SF800 seit 20 Tagen nicht voll | checked once a day with the morning update ([Last full charge](#last-full-charge)) |
-| 🌅 Morgen-Update / 🌇 Abend-Update | sunrise/sunset; one line per monitored device, e.g. `SF800: 55%, Hub 16C, Pack 12C, 3.21V` (state of charge, device temperature, coolest battery pack, lowest cell voltage). `n/a` = no current values |
-| ✅ SF2400: manuelles Laden beendet (voll) … | auto-stop successful (`apiEvents: true`) |
-| ⚠️ SF2400: Auto-Stop fehlgeschlagen … | settings could not be reset – check in the dashboard |
+| **Dashboard open** | grid meter and all batteries every 8 s; the watchdog checks these values as well |
+| **Manual charging running** | every 8 s, even with the dashboard closed (for the auto-stop) |
+| **Cloud upload without dashboard** | one run per minute, triggered by the proxy ([ThingSpeak/ThingsBoard](#history-in-thingspeak-or-thingsboard)) |
+| **Otherwise** | watchdog only, every 120 s, monitored batteries only. The grid meter is not queried |
 
-- Each warning is sent **once** and again only after the value has returned to normal.
-- Sent one after another; at most 5 wait, otherwise the oldest is dropped (log: "Nachrichten-Warteschlange voll").
-- The morning/evening update also serves as a sign of life: if it does not arrive, the script is probably not running.
+Requests, writes and messages always run one after another, never in parallel.
 
-## Manual charging and auto-stop
+### Memory usage
 
-In the dashboard a battery can be charged manually from the grid. The script switches off discharging and grid charging for this device in the Controller and sets a fixed charging power.
+A Shelly script has about **25 kB** of RAM. Measured with two batteries (version 3.1):
 
-**Auto-stop:** when the battery reports "full", the script stops charging and restores the previous state – even with the dashboard closed.
+| | idle | peak |
+| --- | --- | --- |
+| Dashboard closed | approx. 13.5 kB | approx. 17.8 kB |
+| Dashboard open | approx. 13.5 kB | approx. 17.7–18.0 kB |
 
-- The previous state is kept in RAM only. If the Shelly restarts during charging, discharging and grid charging are switched **on** when stopping.
-- Stopping by hand in the dashboard is possible at any time.
+Since version 3.4 the base load is about 0.9 kB lower; at the peak a good **7 kB** remain free. Measure yourself: "🔍 Check memory" in the [Configurator](../Multiconfigurator/readme_EN.md#checking-a-shellys-memory). How many devices and batteries fit: [Memory usage](../doku/zendash_speichermodell.md) (German).
 
-## Discharge lock on undervoltage
-
-If the weakest cell of a monitored battery (`watch: true`) drops below `minVoltWarn`, the watchdog sets `zdmc_dev{number}_dischargeAllowed = 0` in the Controller and reports "⛔ … Entladen gesperrt". Charging remains possible.
-
-- **Requirements:** watchdog on, `api.kvsHost` = IP of the Controller Shelly, Controller with `kvsEnabled: true`. `api.enabled` is not required.
-- **Release by hand only** with "Discharge allowed" in the [dashboard](dashboard_EN.md#operation), preferably after recharging.
-- If discharging was already off, the watchdog writes nothing and only reports the undervoltage.
-- If manual charging is running, discharging stays blocked after it ends.
-- For monitored batteries the dashboard shows the lock threshold, e.g. "min 3.31 V (lock < 2.90 V)".
-
-## Last full charge
-
-Lithium batteries should occasionally be fully charged so that the state of charge is estimated correctly. The script stores the date of the last **real 100 %** per battery:
-
-- stored at most once a day on the Controller Shelly (`zdmc_dev{number}_lastFull`), survives restarts
-- **dashboard:** "100 %: N days ago" – green under 7 days, yellow up to 20, red above; tap shows the date
-- recorded only while queried: monitored batteries always, `watch: false` only with the dashboard open
-- **watchdog:** one message after 20 days without a full charge; no message without a stored date
-
-## Switching from the old scripts
+### Switching from the old scripts
 
 From zenDash API 2.x and AkkuVolt Watchdog 1.x:
 
@@ -214,7 +227,7 @@ From zenDash API 2.x and AkkuVolt Watchdog 1.x:
 2. **Stop the old scripts and switch off "Run on startup"** (or delete them), otherwise messages arrive twice.
 3. Dashboard: enter the new script number in the proxy under `/setup`.
 
-## Moving the script to another Shelly
+### Moving the script to another Shelly
 
 The watchdog creates two schedules on its Shelly for the morning and evening update. They belong to the **Shelly** and remain after stopping, deleting or moving the script. If an old schedule points to the script number of another script (e.g. Controller), that script aborts with `ReferenceError: "sendAstroStatus" is not defined`.
 
@@ -226,17 +239,6 @@ On the **old** Shelly:
 4. If the Controller runs there, restart it.
 
 On the new Shelly the script creates its schedules itself.
-
-## Memory usage
-
-A Shelly script has about **25 kB** of RAM. Measured with two batteries (version 3.1):
-
-| | idle | peak |
-| --- | --- | --- |
-| Dashboard closed | approx. 13.5 kB | approx. 17.8 kB |
-| Dashboard open | approx. 13.5 kB | approx. 17.7–18.0 kB |
-
-Since version 3.4 the base load is about 0.9 kB lower; at the peak a good **7 kB** remain free. Measure yourself: "🔍 Check memory" in the [Configurator](../Multiconfigurator/readme_EN.md#checking-a-shellys-memory).
 
 ## Troubleshooting
 
