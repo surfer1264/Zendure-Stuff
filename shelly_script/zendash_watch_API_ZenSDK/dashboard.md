@@ -146,98 +146,9 @@ Einrichten unter **Ansicht → Einspeisung**:
 
 ### Zeitplan
 
-<img width="709" alt="Zeitplan: eine Zeitleiste mit Wochentagen, Geräte mit Schalter „folgt Plan“ und eingeklappte Bereiche" src="../img/zeitplan_de.png" />
-
 Der Proxy gibt das Entladen nach Uhrzeit frei, sperrt es und lädt zu festen Zeiten aus dem Netz. Geplant werden **Entladefenster** und **Ladefenster**. Was außerhalb der Fenster gilt, wählst du unter der Fensterliste (**Außerhalb der Fenster**, ab 6.6.0): **Gesperrt** (Standard, wie bisher) oder **Nulleinspeisung**. Ein Plan gilt für alle Geräte. Fenster dürfen sich nicht überschneiden, aber direkt aneinander anschließen. Folgen Laden und Entladen direkt aufeinander (auch Nulleinspeisung außerhalb der Fenster), bleibt die erste Minute gesperrt: An der Planzeit wird das alte Fenster abgeschlossen, eine Minute später das neue begonnen. So schreibt der Proxy Beenden und Beginnen nie gleichzeitig in die KVS, und das Gerät wechselt die Richtung über Standby.
 
-Betriebsart je Fenster:
-
-- **Nulleinspeisung** – der Regler folgt dem Zähler.
-- **Entladen fix** – feste Leistung (`zdmc_dischargeFixed`), von `dischargeStartupPower` bis zur Summe `maxOutput` aller Geräte.
-- **Laden** – aus dem Netz, optional mit **Leistung** je Gerät (ab 6.5.0, 50 W bis Max) und **bis %** (1–99). Leistung leer = volle Leistung (`maxInputPower` je Gerät); ein Gerät mit kleinerem `maxInputPower` lädt mit seinem Maximum. „bis %“ leer = bis zum Fensterende oder bis der Akku voll ist. Leistung und „bis %“ stehen nebeneinander, die Erklärung darunter.
-- **Gesperrt** (ab 6.6.0) – kein Entladen. Nützlich mit „Außerhalb der Fenster: Nulleinspeisung“, um gezielt Sperrzeiten festzulegen.
-
-**Sonnenzeit** (ab 8.0.0): Oben im Block **Fenster** wählst du **Feste Uhrzeiten** oder **Sonnenzeit**. Mit Sonnenzeit gibt es genau **ein** Fenster, das zu Sonnenaufgang oder Sonnenuntergang beginnt oder endet, wahlweise mit **Versatz** bis ±60 min (z. B. „Sonnenuntergang +30 min – Sonnenaufgang“). Das Fenster wandert übers Jahr mit dem Sonnenstand; außerhalb gilt die Einstellung **Außerhalb der Fenster**. Weil es nur dieses eine Fenster gibt, kann sich nichts überschneiden.
-
-- **Folgetag oder selber Tag:** Am Folgetag endet das Fenster nur, wenn es ab Sonnenuntergang (oder ab 12:00) bis Sonnenaufgang (oder bis 12:00) läuft, z. B. „Sonnenuntergang – Sonnenaufgang“ oder „Sonnenuntergang – 06:00“. Alles andere endet am selben Tag, z. B. „Sonnenuntergang – 22:00“ oder „Sonnenaufgang – 08:00“ (ab 8.0.0).
-- **Tage ohne Fenster** (ab 8.0.0): Liegt bei einem Fenster am selben Tag der Start nicht vor dem Ende, etwa weil die Sonne im Hochsommer erst nach 22:00 untergeht, gibt es an diesem Tag kein Fenster. Die Fensterliste zeigt dann „heute kein Fenster“ und für das gespeicherte Fenster, an wie vielen Tagen im Jahr und in welchen Zeiträumen das vorkommt, z. B. „entfällt an 37 Tagen im Jahr: 07.06.–13.07.“.
-- **Umschalten** zwischen festen Uhrzeiten und Sonnenzeit löscht nach Rückfrage die bisherigen Fenster.
-- **Standort:** Die Sonnenzeiten kommen aus dem Standort des Shellys (wie beim täglichen Abgleich der Reserve). Ohne Standort lässt sich Sonnenzeit nicht wählen und nicht speichern. Ist der Standort zeitweise nicht abrufbar, gilt der zuletzt bekannte. Fehlt er ganz (z. B. nach einem Neustart des Proxys ohne Standort im Shelly), gelten 06:00 für Sonnenaufgang und 18:00 für Sonnenuntergang, jeweils mit Versatz; das steht einmal am Tag im Proxy-Protokoll und auf `/zeitplan`.
-- Die Fensterliste zeigt die heutigen Uhrzeiten, z. B. „heute 16:43–08:15“; das Proxy-Protokoll nennt sie einmal am Tag (`[zeitplan] Sonnenfenster heute …`).
-
-Öffnen über **Ansicht → Zeitplan**, Taste **Z** oder `http://<Proxy-Adresse>:8000/zeitplan`. Zurück zum Dashboard mit **←** oder wieder **Z**.
-
-**Voraussetzung:** Watchdog im zendash-Script an (`watchdog.enabled: true`). Geschaltet werden nur überwachte Geräte (`watch: true`).
-
-| Bereich | Inhalt |
-| --- | --- |
-| **Zeitplan aktiv** | Plan an/aus, die Fenster bleiben erhalten |
-| **Zeitleiste** | **eine** für alle Geräte (ab 8.1.0): oben, was der Plan gerade vorgibt, dann die Tage **Mo bis So** (heute unterstrichen) und die Leiste (türkis = Nulleinspeisung, orange = Entladen fix, blau = Laden, grau = gesperrt, roter Strich = jetzt). Antippen eines Tages zeigt dessen Plan. Darunter stehen dieselben Zeiten als Text. Die Leiste zeigt Änderungen schon vor dem Speichern. Beim Blättern bleibt sie stehen, solange der Block „Fenster“ offen ist (ab 8.2.0, in 8.1.0 immer) |
-| **Geräte** | je Gerät Zustand und Schalter **folgt Plan**. Geräte, die nicht folgen, schaltet der Proxy nie (z. B. für eine Offgrid-Steckdose) |
-| **Klappblöcke** | ab 8.1.0: Fenster, minSoc-Reserve, Auto-Kalibrierung, Kälte-Weckruf und „So arbeitet der Plan“. Zugeklappt zeigen sie einen Kurzstand, höchstens einer ist offen. Die Erklärtexte stehen unten im Block unter **Hilfe** |
-| **Wonach richten sich die Fenster?** | im Block „Fenster“, ab 8.0.0: **Feste Uhrzeiten** (mehrere Fenster) oder **Sonnenzeit** (ein Fenster, siehe oben) |
-| **Fenster** | Liste der Fenster. Antippen öffnet: Von/Bis, Betriebsart (bei „Entladen fix“ mit Leistung, bei „Laden“ mit Leistung und Ziel „bis %“), Wochentage, Kurzwahl „täglich · Mo–Fr · Sa, So“. Fenster über Mitternacht zählen zum Starttag |
-| **Außerhalb der Fenster** | ab 6.6.0: **Gesperrt** (Standard) oder **Nulleinspeisung**. Mit Nulleinspeisung zeigt die Zeitleiste die Lücken türkis |
-| **Plan speichern** | erscheint nach einer Änderung, gilt sofort |
-
-**Schaltregeln:**
-
-- Geschaltet wird **nur zu den Planzeiten**. Änderungen von Hand gelten bis zum nächsten Wechsel; die Karte zeigt „von Hand · bis …“. Wird der Schalter auf den Planstand zurückgestellt, übernimmt der Plan wieder.
-- **Sperren** gelingt immer. **Freigeben** nur, wenn die schwächste Zelle über `minVoltReset` liegt (Standard 3,1 V); sonst neuer Versuch alle 2 min („wartet auf Zellspannung“).
-- **Manuelles Laden** pausiert den Plan für dieses Gerät.
-- **Voller Akku** (`socLimit` 1) während einer Sperre: Das Gerät wird freigegeben, damit Solarstrom durchkommt.
-- **Gerät offline:** Sperren wirkt trotzdem, Freigeben erst nach Rückkehr. Anzeige „Plan · Gerät offline“.
-
-**Ladefenster:**
-
-- **Start** am Fensterbeginn wie **Manuelles Laden starten**: Entladen und Laden vom Netz aus, Ladeleistung die Leistung des Fensters bzw. `maxInputPower` („Max“). Die Gerätekarte zeigt „manuelles Laden aktiv“ und z. B. „Plan · lädt bis 06:00“ oder „Plan · lädt mit 400 W bis 80 %, längstens bis 06:00“.
-- **Leistung ändern im laufenden Fenster:** Nach dem Speichern schreibt der Proxy je Gerät nur das neue `zdmc_devN_inputLimit`; das Laden läuft weiter.
-- **Kein Start**, wenn das Gerät das Ziel schon erreicht hat, voll ist (`socLimit` 1) oder schon manuell lädt. Ist es offline, startet das Laden, sobald es im Fenster wieder erreichbar ist.
-- **Ende** beim Ziel, bei vollem Akku (`socLimit` 1, unabhängig von `socSet`) oder am Fensterende. Danach gilt wieder der Zustand von vor dem Laden bzw. was außerhalb der Fenster eingestellt ist. Akku voll oder Laden im Dashboard beendet erkennt der Zeitplan sofort. Sieht es ohne solches Signal nach „lädt nicht mehr“ aus, glaubt er das ab 6.6.1 erst nach drei Prüfungen hintereinander (rund 2 Minuten). Eine kurze Netzstörung nimmt ihm das Laden so nicht ab; das Proxy-Protokoll meldet sie (`[zeitplan] … pruefe erneut`, mit zendash ab 4.6.2 `zendash kann die KVS nicht lesen`).
-- **Abbrechen:** **Manuelles Laden beenden** in der Gerätekarte. Im selben Fenster startet der Plan nicht neu.
-- **Neustart des Proxys** im Fenster: Ein laufendes Laden wird wie geplant beendet, ein neues startet erst im nächsten Ladefenster.
-
-**Gut zu wissen:**
-
-- Der Plan läuft im Proxy nach dessen Uhrzeit. Bei mehr als 3 min Abweichung zur Uhr des Handys erscheint ein Hinweis. Ist der Proxy aus, bleibt der letzte Zustand stehen.
-- Geschrieben werden nur `zdmc_devN_dischargeAllowed` und `zdmc_dischargeFixed`, im Ladefenster zusätzlich `zdmc_devN_reverse` und `zdmc_devN_inputLimit`, mit minSoc-Reserve `zdmc_devN_minSoc`. Zwischen den Planzeiten prüft der Proxy alle 2 min, während eines Ladefensters jede Minute, mit den Werten, die ohnehin abgefragt werden.
-- Die Fix-Leistung gilt für alle Geräte, die entladen dürfen, auch für solche, die dem Plan nicht folgen. Lädt ein Gerät aus Überschuss, verteilt sich die Fix-Leistung auf die übrigen.
-- Speicherort: `zendure_schedule_config.json` neben der Proxy-Konfiguration (Home Assistant: `/data`), dazu `zendure_minsoc_state.json` (zuletzt angewendeter Monat der minSoc-Reserve) und `zendure_calib_state.json` (laufende Auto-Kalibrierung) und `zendure_coldkick_state.json` (Kälte-Weckruf).
-
-**minSoc-Reserve** (ab 6.4.0):
-
-- Eigener Abschnitt auf `/zeitplan`: Schalter und je Monat ein Wert für die Reserve (`minSoc`), z. B. im Winter höher als im Sommer. Ein Wert gilt für alle Geräte. Der aktuelle Monat ist hervorgehoben. Ab 8.1.0 zeigen zwölf Balken darüber den Verlauf übers Jahr, Antippen führt zum Feld des Monats. Die Balken reichen bis 50 %, ab einem Wert über 50 % bis 100 %.
-- Gesetzt wird zum Monatswechsel, beim Einschalten, nach dem Speichern geänderter Werte und nach einem Proxy-Start, wenn ein Monatswechsel verpasst wurde.
-- **Täglicher Abgleich zum Sonnenuntergang:** Der Proxy vergleicht die Reserve aller Geräte mit dem Monatswert und schreibt nur bei Abweichung. Eine Reserve, die du im Dashboard von Hand änderst, gilt also bis zum nächsten Sonnenuntergang. Die Uhrzeit wird aus dem Standort des Shellys berechnet (wie die Anzeige im Dashboard); ist dort kein Standort eingetragen, gleicht der Proxy um 18:00 ab. Die Seite zeigt die Uhrzeit an.
-- Ein Gerät nach dem anderen im Minutenabstand und nie in einer Minute, in der der Zeitplan schreibt. Beginnt am Monatsersten um 00:00 ein Ladefenster, folgt die Reserve eine Minute später.
-- Erlaubt sind 10 % bis `maxSoc` − 5 (maßgeblich ist das Gerät mit dem kleinsten `maxSoc`). Nimmt ein Gerät den Wert nicht an, wird es bis zum nächsten Wechsel ausgelassen; die Seite zeigt den Hinweis.
-- Jeder Schritt steht im Proxy-Protokoll als `[zeitplan] minSoc-Reserve …`.
-
-**Auto-Kalibrierung** (ab 6.7.0):
-
-- Eigener Abschnitt auf `/zeitplan`: Schalter, **Start ab** (Uhrzeit, ab 7.7.0 wahlweise **zum Sonnenuntergang**), bei mehreren fälligen Geräten **gleichzeitig** oder **nacheinander**, je Gerät ein Schalter und der Abstand **5 bis 29 Tage**.
-- **Fällig** ist ein Gerät, wenn es seit dem Abstand nicht mehr wirklich bei 100 % war (`lastFull` aus zendash, auch eine Vollladung per Solar zählt). Ohne erfasste Vollladung zählt der Proxy ab dem Einschalten. Die Seite zeigt je Gerät „zuletzt voll“ und „fällig am“.
-- Am Tag der Fälligkeit ab der Startzeit lädt der Proxy das Gerät aus dem Netz mit voller Leistung (`maxInputPower`), bis zendash bei 100 % selbst stoppt. Läuft der Proxy zur Startzeit nicht, startet er später am selben Tag.
-- **Zum Sonnenuntergang** (Häkchen unter „Start ab“, ab 7.7.0): Start ab dem Sonnenuntergang am Standort des Shellys, wie beim täglichen Abgleich der Reserve (minSoc). Kennt der Shelly keinen Standort, gilt die eingestellte Uhrzeit als Ersatz; `/zeitplan` zeigt, welche Zeit heute gilt. Vorteil: Nach einem Sonnentag ist der Akku am Abend meist am vollsten und braucht am wenigsten Netzstrom. Nachteil: Solange kalibriert wird, entlädt das Gerät am Abend nicht.
-- **Vorrang:** Solange die Kalibrierung läuft, ist das Gerät für Zeitplan, Ladefenster und Entladeplan nicht vorhanden – wie ein ausgenommenes Gerät. Lädt ein Ladefenster gerade, übernimmt die Kalibrierung ohne Unterbrechung und lädt mit voller Leistung bis 100 %. Danach gilt sofort wieder, was der Plan für diese Zeit vorsieht. Die Kalibrierung läuft auch bei ausgeschaltetem Zeitplan.
-- **Dashboard:** Auf der Gerätekarte steht deutlich „Kalibrierung läuft – lädt auf 100 % (seit …)“, auf `/zeitplan` „Kalibrierung läuft – Pläne pausiert“.
-- **Abbrechen:** im Dashboard „Manuelles Laden“ beenden. Neuer Versuch am nächsten Tag ab der Startzeit. Nach 12 Stunden ohne 100 % bricht der Proxy selbst ab.
-- **Nicht gestartet** wird bei Ladegrenze am Gerät (`socSet`) unter 100 %, ohne Watchdog bzw. ohne `watch: true` und bei schon vollem Akku. Läuft gerade ein manuelles Laden, wartet die Kalibrierung, bis es endet.
-- Der Zustand liegt in `zendure_calib_state.json`. Nach einem Proxy-Neustart setzt der Proxy eine laufende Kalibrierung fort (bzw. startet sie neu, wenn das Gerät zwischendurch aufgehört hat zu laden).
-- Jeder Schritt steht im Proxy-Protokoll, z. B. `[zeitplan] SF800: Kalibrierung faellig (zuletzt voll vor 14 Tagen) - aus dem Plan genommen, Laden mit 800 W` und `… Kalibrierung fertig (Akku voll nach 5 h 12 min) - zurueck im Plan`.
-- **SoC-Aufzeichnung** (ab 7.8.0): Der Proxy merkt sich je Gerät einmal am Tag zum Sonnenuntergang + 10 min den SoC und die Tage seit der letzten Vollladung, immer die letzten 30 Tage, für alle Geräte – auch ohne eingeschaltete Kalibrierung. Ohne Standort im Shelly gilt 18:10. Die Werte liegen in `zendure_calib_state.json` und stehen im Diagnosepaket. Sie steuern nichts, sondern dienen einer späteren Auswertung, wann sich eine Kalibrierung mit wenig Netzstrom lohnt.
-
-**Kälte-Weckruf** (ab 7.4.0, braucht zendash 4.8.0):
-
-- **Wofür:** Einige Geräte, beobachtet am SolarFlow 2400 Pro, nehmen im Kälteschutz keinen Solarstrom an und heizen deshalb auch nicht. Ein kurzes Laden aus dem Netz weckt Heizung und Solar. Geräte, die mit der ersten Sonne von selbst heizen, brauchen das nicht.
-- Eigener Abschnitt auf `/zeitplan`, **ab Werk aus**: Schalter, Ladeleistung (Vorgabe 50 W), Höchstdauer (Vorgabe 4 h), Kickstart nach Sonnenaufgang (0 bis 60 min, Vorgabe 60, ab 7.5.0) und je Gerät ein Schalter. Läuft auch bei ausgeschaltetem Zeitplan.
-- **Start:** wenn das Gerät im Kälteschutz ist (`is_error` = 1 und kühlstes Akkupack unter 10 °C, wie bei der Schneeflocke), frühestens zur eingestellten Zeit nach Sonnenaufgang und nur bis Sonnenuntergang. Ohne Standort im Shelly zählt die Zeit ab 08:00 (mit der Vorgabe also ab 09:00), Schluss ist dann um 18:00.
-- **Ende:** wenn Fehler und Heizung 2 min durchgehend aus sind, spätestens nach der Höchstdauer. Liegt der Kälteschutz dann noch an, folgt nach 30 min ein zweiter Weckruf. Mehr als zwei je Gerät und Tag gibt es nicht.
-- **Vorrang:** Solange er läuft, schaltet kein Plan das Gerät, und es speist nichts ins Haus ein, auch keinen Solarstrom. Danach gilt sofort wieder der Plan.
-- **Netzbezug:** Reicht die Sonne nicht, kommt der Strom bis zur eingestellten Leistung aus dem Netz oder aus einem anderen Speicher.
-- **Nicht gestartet** wird bei vollem Akku, laufendem Laden oder laufender Kalibrierung und ohne Watchdog bzw. ohne `watch: true`.
-- **Abbrechen:** im Dashboard „Manuelles Laden“ beenden. An diesem Tag startet dann keiner mehr.
-- Jeder Schritt steht im Proxy-Protokoll, z. B. `[zeitplan] Kaelte-Weckruf SF2400: gestartet (1/2 heute), Laden mit 50 W, kuehlstes Pack 0 Grad - aus dem Plan genommen`.
+👉 Alles zum Zeitplan: **[Zeitplan](dashboard_zeitplan.md)**
 
 ### Was du einstellen kannst
 
@@ -304,36 +215,7 @@ Abfragetakt, Schnittstelle und Wertebereiche: [API-Beschreibung](API.md).
 
 Ab 8.2.0 zeigt der Proxy auf `/preise` den Börsenstrompreis (Day-Ahead, Viertelstunden) für heute und morgen. Daraus rechnet er, wann sich Laden, Entladen oder Warten lohnt. Ab Werk ist das nur eine Vorschau, geschaltet wird erst mit dem Schalter „Schalten“ (ab 8.8.0).
 
-**Nur für reine AC-Lader:** Die Rechnung („Nach Preis steuern“) geht davon aus, dass der Akku nur aus dem Netz geladen wird, also zum Börsenpreis. Sie passt nicht für Speicher, die Überschuss einer Dachanlage aufnehmen oder mit eigenen Modulen laden. Deren Strom im Akku kostet praktisch nichts, dafür bräuchte die Rechnung eine Solarprognose. Die ist noch nicht eingebaut.
-
-**Lohnt sich das?** Die [Preis-Simulation 2026](https://surfer1264.github.io/Zendure-Stuff/zendash_watch_API_ZenSDK/preis_simulation/preis_simulation.html) rechnet mit den echten Börsenpreisen vom 1.1. bis 20.12.2026, was die Preissteuerung gebracht hätte. Akku, Aufschlag, Verbrauch und Festpreis sind einstellbar, jeder Tag lässt sich einzeln ansehen. Verbrauch und Akku sind angenommen, das Ergebnis zeigt also die Größenordnung.
-
-- **Ab Werk aus.** Solange es aus ist, fragt der Proxy nichts im Internet ab. Einschalten auf `/preise` unter „Einstellungen“.
-- **Quelle:** Energy-Charts (Fraunhofer ISE), ohne Anmeldung. Die Preise stammen von der Bundesnetzagentur | SMARD.de und stehen unter CC BY 4.0, der Hinweis steht unten auf der Seite. Fällt Energy-Charts aus, holt der Proxy die Preise für DE-LU und AT direkt von SMARD (ab 8.3.1), ohne dass etwas einzustellen ist. Unten steht dann „über smard.de“.
-- **Gebotszone:** DE-LU, AT, CH, NL, BE, FR, CZ, PL, DK1, DK2, HU, SI, IT-NORTH, NO2 oder SE4. Energy-Charts liefert alle Zonen in Euro.
-- **Abruf:** einmal für heute und morgen. Die Preise für morgen gibt es nach der Auktion. Der Proxy fragt ab 13:30 alle 15 min, ab 20:00 stündlich (ab 8.3.0), bis die Preise da sind. Bei Fehlern versucht er es nach 15 min wieder, bei „zu viele Anfragen“ nach der Wartezeit des Servers. Gespeichert in `zendure_prices.json` (gestern, heute, morgen), die Einstellungen in `zendure_preise_config.json`.
-- **Endpreis:** (Börsenpreis + Aufschlag) × (1 + MwSt). Der Aufschlag ist alles, was der Tarif auf den Börsenpreis legt (Netzentgelt, Umlagen, Stromsteuer, Marge), netto in ct/kWh. Ohne Aufschlag zeigt die Seite nur den Börsenpreis. Mit Aufschlag ist der Endpreis vorausgewählt, die letzte Auswahl „Börse | Endpreis“ merkt sich der Browser (ab 8.7.4).
-- **Anzeige:** Preis jetzt, Balken je Viertelstunde für heute und morgen (günstig, mittel, teuer, negativ), Min, Max, Mittel und Anzahl negativer Viertelstunden. Ein Tipp auf einen Balken zeigt Uhrzeit und Preise. Waagerechte Linien stehen alle 10 ct (ab 8.3.0), bei kleiner Spanne alle 5 oder 2 ct, über 100 ct Spanne alle 50 ct.
-- **Hilfe je Einstellung:** Neben jeder Einstellung steht ein „?“. Maus darüber, antippen oder mit der Tastatur ansteuern zeigt, was sie bewirkt.
-- **Entscheidungen:** Schalter „Nach Preis steuern“ mit Laden aus dem Netz (Laden bis, Ladeleistung, Laden bei höchstens) sowie Akku für teure Stunden aufheben (Entladen ab, mittlere Entladeleistung). Negative Viertelstunden sind für das Laden aus dem Netz einfach sehr billige Viertelstunden, entladen wird dann nicht. Der Proxy speichert die Werte. Der Proxy rechnet daraus die Vorschau (ab 8.5.0, vorher die Seite; `POST /prices/plan` rechnet mit noch nicht gespeicherten Werten): ein Farbstreifen unter jedem Tag (laden, entladen, warten), die Zeiten und ob sich Laden lohnt. Der Abendpreis ist gegeben, daraus folgt der höchste sinnvolle Ladepreis: Entladepreis × Wirkungsgrad − Verschleiß. Kostet der günstigste Zeitraum weniger, lohnt Laden (ab 8.5.0 so erklärt). Die Vorschau nimmt an, dass der Akku um Mitternacht halb voll ist.
-- **Werte aus den Geräten** (ab 8.3.0): Ladeleistung (`maxInputPower`), Reserve (`minSoc`) und Ladegrenze (`maxSoc`) kommen aus `config_api`. „Ladeleistung“ leer = Summe der Geräte, ein Wert begrenzt sie. Die Kapazität liefern die Geräte nicht, sie wird unter „Einstellungen → Akku“ eingetragen, und zwar die ganze Kapazität aller Akkus von 0 bis 100 % (die Reserve zieht die Rechnung je Gerät selbst ab), dort ab 8.7.3 auch Wirkungsgrad und Verschleiß (gelten für Laden und Entladen). Der Proxy liest mit, was ohnehin abgerufen wird, und fragt nur bei offener Seite selbst, höchstens alle 5 min.
-- **Wann wird geladen?** (Hilfe zum Ausklappen, ab 8.3.0) Die Seite sucht den billigsten zusammenhängenden Zeitraum und prüft, ob sich Laden mit Wirkungsgrad und Verschleiß lohnt. Lohnt die volle Menge nicht, lädt sie die Teilmenge mit dem größten Gewinn (ab 8.7.1). Empfohlener Wirkungsgrad: 81 % (90 % Laden × 90 % Entladen), leeres Feld = 81 % (ab 8.7.0). Das gilt, solange „Laden bei höchstens“ (`lade_max_ct`) leer ist.
-- **Feste Preisgrenzen** (ab 8.5.0): „Laden bei höchstens“ (`lade_max_ct`) und „Entladen ab“ (`entlade_min_ct`) wirken jedes für sich. Leer = die Rechnung entscheidet. Mit Wert = feste Grenze für jede einzelne Viertelstunde: Geladen wird in jeder Viertelstunde, die höchstens so viel kostet, bis „Laden bis“ oder die Ladegrenze (maxSoc) erreicht ist. Entladen wird in jeder Viertelstunde, die mindestens so viel kostet, bis die Reserve (minSoc) erreicht ist. Dazwischen wartet der Akku. Die Rechnung „lohnt sich“ steht dann nur zur Information da. Passen die beiden Grenzen nicht zusammen, nennt die Seite den höchsten sinnvollen Ladepreis (Entladegrenze × Wirkungsgrad − Verschleiß), sonst entstehen Mehrkosten. Bis 8.4 waren die Felder nur zusätzliche Einschränkungen der Rechnung.
-- **Entscheidung erklären** (Knopf unter den Balken, ab 8.4.0): erklärt für heute und morgen Schritt für Schritt, warum geladen, entladen oder gewartet wird, mit den Einstellungen und Zahlen dahinter. **Kopieren** legt den Text in die Zwischenablage, z. B. für ein GitHub-Issue. Adressen und Gerätenamen stehen nicht darin.
-- **Probelauf** (ab 8.6.0): Ist „Nach Preis steuern“ an, prüft der Proxy alle 30 s, was er in der laufenden Viertelstunde tun würde: laden, entladen oder warten (ab 8.7.3 gibt es im Preismodus nur diese drei; ohne Preisregel heißt entladen: Nulleinspeisung wie gewohnt). Die Seite zeigt das mit Grund unter „Probelauf“. Jeder Wechsel steht mit Grund im Proxy-Log (`[preise] Probelauf …`) und in `zendure_preise_probelauf.json` (14 Tage), die Wechsel der letzten 24 h auch auf der Seite, in „Entscheidung erklären“ und in der Diagnose. Der Link „Entscheidungslog herunterladen“ speichert die vollen 14 Tage als Datei (ab 8.7.5). **Vorrang** (ab 8.7.3): Preis oder Zeitplan, nie beides. Mit „Nach Preis steuern“ und „Schalten“ ruhen alle Zeitplan-Fenster (im Probelauf schaltet der Zeitplan weiter), nur Kalibrierung und Kälte-Weckruf gehen vor. Mit „Schalten“ nennt die Seite den Zeitplan nicht mehr (ab 8.10.1), es gibt dann nur den Preis. Im Probelauf ohne „Schalten“ steht „Der Preis hätte anders entschieden“, wenn ein Fenster etwas anderes tut, weil das Fenster ja schaltet (ab 8.8.0). Ohne Aufschlag oder ohne Preis für jetzt gilt warten, weil keine wirtschaftliche Entscheidung möglich ist. Ohne Gerätedaten (Reserve, Ladegrenze) entscheidet er nicht und holt sie selbst beim Shelly (ab 8.6.1). **Echter Ladestand** (ab 8.7.0): Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem Ladestand der Geräte (`status_api`, nur gelesen). Liegen die Preise für morgen vor, rechnen sie über Mitternacht bis morgen 24:00. Ohne aktuellen Ladestand wartet der Probelauf und die Vorschau rechnet wie bisher den ganzen Tag. **Vor einem Laden** (ab 8.7.2) wird nur entladen, wenn der Preis über Ladepreis ÷ Wirkungsgrad + Verschleiß liegt, sonst müsste die Energie danach teurer nachgeladen werden. Eine Entscheidung gilt für die ganze Viertelstunde, außer Einstellungen, Preise oder Gerätedaten ändern sich, der Akku ist leer oder das Ladeziel erreicht. Ins Log kommt ein Wechsel nur bei anderer Handlung (ab 8.7.3). Das Laden von heute darf über Mitternacht laufen, wenn die Preise für morgen da sind; beginnt das Laden morgen um 00:00, rückt es in billigere Viertelstunden vor Mitternacht vor. Ist der Akku an der Reserve, bleibt es bei Nulleinspeisung, gesperrt wird dafür nicht (ab 8.10.1). Wird bis morgen 24:00 nicht geladen, zählt bis zum Sonnenaufgang morgen die Ladung von jetzt, nachts lädt keine Sonne nach; erst danach gilt der Akku als halb voll (ab 8.10.1, Sonnenaufgang aus dem Standort des Shellys, sonst 08:00). Solarstrom kennt die Rechnung nicht. Der Probelauf schaltet nichts. Kommt der Ladestand mitten in einer Viertelstunde nicht an, gilt die letzte Entscheidung bis zur nächsten (ab 8.8.0).
-- **Schalten** (ab 8.8.0, vorher ohne Funktion): **Testmodus, experimentell.** Bisher nur mit simulierten Geräten geprüft, bitte die Speicher anfangs beobachten. Schalter unter „Nach Preis steuern“, ab Werk aus. Ist er an, setzt der Proxy die Entscheidungen um. Ein bis 8.7.5 gesetztes „an“ wird beim Update ausgeschaltet, bitte neu einschalten.
-  - **Voraussetzung:** Watchdog im zendash-Script an (`watchdog.enabled: true`). Geschaltet werden alle Geräte mit `watch: true`. Die Liste „folgt Plan“ des Zeitplans gilt hier nicht.
-  - **Laden** (`charge`): aus dem Netz bis „Laden bis“. Die Ladeleistung wird im Verhältnis der Höchstleistungen aufgeteilt, z. B. 3000 W auf 800 W und 2400 W: 750 W und 2250 W. Leer = jedes Gerät mit seinem Maximum.
-  - **Entladen** (`zero`): Nulleinspeisung. **Warten** (`locked`): Entladen gesperrt, der Strom kommt aus dem Netz. Auch ein voller Akku wartet.
-  - Die Geräte werden nacheinander geschaltet. Zwischen Laden und Entladen liegt eine Minute Standby.
-  - **Zeitplan:** Alle Fenster ruhen, auch außerhalb der Fenster gilt der Preis. Kalibrierung und Kälte-Weckruf gehen auf ihrem Gerät vor, die anderen folgen weiter dem Preis. Die minSoc-Reserve läuft weiter.
-  - **Eingriff von Hand pausiert den Preisplan für alle Geräte.** Dazu zählen Entladen sperren oder freigeben, manuelles Laden starten oder beenden und die Fix-Leistung, im Dashboard oder in Home Assistant. Das geänderte Gerät bleibt, wie es ist. Bei den anderen endet das Laden, Entladen wird freigegeben. Wurde Laden beendet, wird auch dieses Gerät freigegeben. Aus dem Dashboard erkennt der Proxy das nach höchstens einer Minute, von anderswo nach drei bis vier Minuten. Voller Akku, Spannungssperre, eine geänderte Reserve oder ein Gerät offline zählen nicht.
-  - **Fortsetzen:** Die Pause endet von selbst, sobald der Preisplan zu einer anderen Handlung wechselt, früher mit dem Knopf „Preisplan fortsetzen“ auf `/preise`. Warten nur wegen fehlender Daten beendet sie nicht. Beim Fortsetzen übernimmt der Preis wieder alle Geräte, auch laufendes manuelles Laden. Bis dahin steht der Hinweis auf `/preise`, `/zeitplan` und in jeder Gerätekarte. Die Pause übersteht einen Neustart des Proxys.
-  - **Anzeige in der Gerätekarte:** „Strompreis · lädt“, „· Nulleinspeisung“ oder „· wartet, Entladen gesperrt“, mit „bis ca.“ zum voraussichtlich nächsten Wechsel. Der Preisplan rechnet jede Viertelstunde neu, die Uhrzeit kann sich verschieben.
-  - **Ausschalten:** Laden endet, Entladen wird freigegeben (bei Spannungssperre erst nach Erholung), danach gilt wieder der Zeitplan.
-  - **Proxy-Neustart:** Die aktuelle Entscheidung gilt sofort wieder. Fällt der Proxy länger aus, bleibt der letzte Zustand stehen: Laden endet bei vollem Akku, Entladen an der Reserve, eine Sperre bleibt bis zum nächsten Start.
-  - Zustand in `zendure_preis_schalten.json` neben der Proxy-Konfiguration.
-- Im Menü „Ansicht“ steht der Eintrag **Strompreis**, wenn der Proxy `preise.py` hat.
+👉 Alles zum Strompreis: **[Strompreis](dashboard_strompreis.md)**
 
 ### Berichtsstatistik
 

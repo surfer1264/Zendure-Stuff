@@ -144,7 +144,7 @@ In the Controller the block is called `signal`; `enabled`, `typ`, `phone`, `apiK
 
 ## Dashboard
 
-The dashboard is a web page that gets its data from this script. It runs via a proxy on a PC, NAS, Home Assistant or Raspberry Pi; for Windows and Mac it is available as a ready-made program. The proxy can also set a [schedule](dashboard_EN.md#schedule) for discharging (needs the watchdog).
+The dashboard is a web page that gets its data from this script. It runs via a proxy on a PC, NAS, Home Assistant or Raspberry Pi; for Windows and Mac it is available as a ready-made program. The proxy can also set a [schedule](dashboard_zeitplan_EN.md) for discharging (needs the watchdog).
 
 👉 **[Setting up and using the dashboard](dashboard_EN.md)** · Interface for your own integrations: [API description](API.md) (German)
 

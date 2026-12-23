@@ -63,14 +63,14 @@ These parts run in the dashboard proxy, not on the Shellys. For them to switch a
 * **Auto calibration** – charges a battery to 100 % if it has not been full for too long
 * **Cold wake-up** – briefly charges a battery in cold protection from the grid so it starts heating again
 
-📖 [Schedule](../zendash_watch_API_ZenSDK/dashboard_EN.md#schedule)
+📖 [Schedule](../zendash_watch_API_ZenSDK/dashboard_zeitplan_EN.md)
 
 ### 5. The electricity price – when it pays off
 
 * fetches the **exchange prices** (day-ahead) and shows when charging, discharging or waiting pays off
 * **Trial run** to follow along; it only switches by itself with "Switch" (off by default, experimental)
 
-📖 [Electricity price](../zendash_watch_API_ZenSDK/dashboard_EN.md#electricity-price)
+📖 [Electricity price](../zendash_watch_API_ZenSDK/dashboard_strompreis_EN.md)
 
 ### 6. The statistics – how well it regulates
 

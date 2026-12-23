@@ -70,6 +70,8 @@ nav:
   - Dashboard & Meldungen:
       - Dashboard-Shelly: zendash_watch_API_ZenSDK/readme.md
       - Live-Dashboard: zendash_watch_API_ZenSDK/dashboard.md
+      - Zeitplan: zendash_watch_API_ZenSDK/dashboard_zeitplan.md
+      - Strompreis: zendash_watch_API_ZenSDK/dashboard_strompreis.md
       - Tech Details:
         - Home-Assistant-App: zendash_watch_API_ZenSDK/HA_zendure_proxy/INSTALLATION.md
         - Synology-Paket: zendash_watch_API_ZenSDK/Synology_zendure_proxy/INSTALLATION.md

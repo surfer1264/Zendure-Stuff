@@ -78,9 +78,9 @@ The **zendash_watch script** (on Shelly 2) displays and watches. It reads the ba
 
 ## Software for the schedule
 
-The **[schedule](../zendash_watch_API_ZenSDK/dashboard_EN.md#schedule)** is part of the dashboard proxy (`zeitplan.py`). It switches by time of day, without anyone having the dashboard open.
+The **[schedule](../zendash_watch_API_ZenSDK/dashboard_zeitplan_EN.md)** is part of the dashboard proxy (`zeitplan.py`). It switches by time of day, without anyone having the dashboard open.
 
-What it can do in detail – charge and discharge windows, reserve per month, auto calibration, cold wake-up and the [electricity price with price plan](../zendash_watch_API_ZenSDK/dashboard_EN.md#electricity-price) (`preise.py`) – is described under [What the suite can do](szscs_EN.md#4-the-schedule--the-automation).
+What it can do in detail – charge and discharge windows, reserve per month, auto calibration, cold wake-up and the [electricity price with price plan](../zendash_watch_API_ZenSDK/dashboard_strompreis_EN.md) (`preise.py`) – is described under [What the suite can do](szscs_EN.md#4-the-schedule--the-automation).
 
 The schedule never writes directly to Shellys or batteries. Via the zendash_watch script (`kvs_set_api`) it sets the same KVS values you can change in the dashboard. It needs the watchdog and only switches monitored devices (`watch: true`).
 

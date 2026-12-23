@@ -41,6 +41,6 @@ The words that mean the same thing throughout the documentation.
 |---|---|
 | **Discharge lock on undervoltage** | the watchdog blocks discharging when a cell drops below the warning threshold and releases it after recovery ([more](../zendash_watch_API_ZenSDK/readme_EN.md#discharge-lock-on-undervoltage)) |
 | **Cold protection** | protective state in the cold: from frost on, the device reports an error (`is_error`) and stays in it until the battery packs are warm again. The suite detects it by the error together with a battery pack below 10 °C. Some devices then do not accept solar power |
-| **Cold wake-up** | the schedule briefly charges a device in cold protection from the grid so it starts heating again ([more](../zendash_watch_API_ZenSDK/dashboard_EN.md#schedule)) |
-| **Auto calibration** | the schedule charges a battery to 100 % if it has not been full for too long ([more](../zendash_watch_API_ZenSDK/dashboard_EN.md#schedule)) |
+| **Cold wake-up** | the schedule briefly charges a device in cold protection from the grid so it starts heating again ([more](../zendash_watch_API_ZenSDK/dashboard_zeitplan_EN.md)) |
+| **Auto calibration** | the schedule charges a battery to 100 % if it has not been full for too long ([more](../zendash_watch_API_ZenSDK/dashboard_zeitplan_EN.md)) |
 | **SoC calibration** | not the same: the battery firmware aligns its state of charge by itself (`socStatus` = 1). Meanwhile the Controller takes the device out of the distribution |

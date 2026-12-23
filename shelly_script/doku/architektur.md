@@ -78,9 +78,9 @@ Tipp: Gib Speichern und Shellys im Router feste IP-Adressen.
 
 ## Software für den Zeitplan
 
-Der **[Zeitplan](../zendash_watch_API_ZenSDK/dashboard.md#zeitplan)** ist ein Teil des Dashboard-Proxys (`zeitplan.py`). Er schaltet nach Uhrzeit, ohne dass jemand das Dashboard offen hat.
+Der **[Zeitplan](../zendash_watch_API_ZenSDK/dashboard_zeitplan.md)** ist ein Teil des Dashboard-Proxys (`zeitplan.py`). Er schaltet nach Uhrzeit, ohne dass jemand das Dashboard offen hat.
 
-Was er im Einzelnen kann – Lade- und Entladefenster, Reserve je Monat, Auto-Kalibrierung, Kälte-Weckruf und der [Strompreis mit Preisplan](../zendash_watch_API_ZenSDK/dashboard.md#strompreis) (`preise.py`) –, steht unter [Was die Suite kann](szscs.md#4-der-zeitplan--die-automatik).
+Was er im Einzelnen kann – Lade- und Entladefenster, Reserve je Monat, Auto-Kalibrierung, Kälte-Weckruf und der [Strompreis mit Preisplan](../zendash_watch_API_ZenSDK/dashboard_strompreis.md) (`preise.py`) –, steht unter [Was die Suite kann](szscs.md#4-der-zeitplan--die-automatik).
 
 Der Zeitplan schreibt nie direkt auf Shellys oder Speicher. Er setzt über das zendash_watch-Script (`kvs_set_api`) dieselben KVS-Werte, die du auch im Dashboard umstellst. Er braucht den Watchdog und schaltet nur überwachte Geräte (`watch: true`).
 

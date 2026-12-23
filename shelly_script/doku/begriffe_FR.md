@@ -41,6 +41,6 @@ Les mots qui veulent dire la même chose dans toute la documentation.
 |---|---|
 | **Blocage de décharge en sous-tension** | le watchdog bloque la décharge quand une cellule passe sous le seuil d'alerte et la libère après récupération ([plus](../zendash_watch_API_ZenSDK/readme_FR.md#blocage-de-la-décharge-en-cas-de-sous-tension)) |
 | **Protection contre le froid** | état de protection par temps froid : dès le gel, l'appareil signale une erreur (`is_error`) et y reste jusqu'à ce que les packs soient de nouveau chauds. La suite la reconnaît à l'erreur associée à un pack sous 10 °C. Certains appareils n'acceptent alors pas l'énergie solaire |
-| **Réveil par grand froid** | le planning charge brièvement depuis le réseau un appareil en protection contre le froid, pour qu'il se remette à chauffer ([plus](../zendash_watch_API_ZenSDK/dashboard_FR.md#planning)) |
-| **Calibrage auto** | le planning charge une batterie à 100 % si elle n'a pas été pleine depuis trop longtemps ([plus](../zendash_watch_API_ZenSDK/dashboard_FR.md#planning)) |
+| **Réveil par grand froid** | le planning charge brièvement depuis le réseau un appareil en protection contre le froid, pour qu'il se remette à chauffer ([plus](../zendash_watch_API_ZenSDK/dashboard_zeitplan_FR.md)) |
+| **Calibrage auto** | le planning charge une batterie à 100 % si elle n'a pas été pleine depuis trop longtemps ([plus](../zendash_watch_API_ZenSDK/dashboard_zeitplan_FR.md)) |
 | **Calibrage du SoC** | pas la même chose : le firmware de la batterie recale lui-même son niveau de charge (`socStatus` = 1). Pendant ce temps, le Controller retire l'appareil de la répartition |

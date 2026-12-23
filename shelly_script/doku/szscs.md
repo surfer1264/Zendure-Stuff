@@ -61,14 +61,14 @@ Diese Teile laufen im Dashboard-Proxy, nicht auf den Shellys. Damit sie ohne dic
 * **Auto-Kalibrierung** – lädt einen Akku auf 100 %, wenn er zu lange nicht voll war
 * **Kälte-Weckruf** – lädt einen Akku im Kälteschutz kurz aus dem Netz, damit er wieder heizt
 
-📖 [Zeitplan](../zendash_watch_API_ZenSDK/dashboard.md#zeitplan)
+📖 [Zeitplan](../zendash_watch_API_ZenSDK/dashboard_zeitplan.md)
 
 ### 5. Der Strompreis – wann es sich lohnt
 
 * holt die **Börsenpreise** (Day-Ahead) und zeigt, wann sich Laden, Entladen oder Warten lohnt
 * **Probelauf** zum Mitlesen; selbst schalten lässt sich das erst mit „Schalten“ (ab Werk aus, experimentell)
 
-📖 [Strompreis](../zendash_watch_API_ZenSDK/dashboard.md#strompreis)
+📖 [Strompreis](../zendash_watch_API_ZenSDK/dashboard_strompreis.md)
 
 ### 6. Die Statistik – wie gut geregelt wird
 

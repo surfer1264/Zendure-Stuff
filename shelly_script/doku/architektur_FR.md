@@ -78,9 +78,9 @@ Le **script zendash_watch** (sur le Shelly 2) affiche et surveille. Il lit les r
 
 ## Logiciel de planning
 
-Le **[planning](../zendash_watch_API_ZenSDK/dashboard_FR.md#planning)** fait partie du proxy du tableau de bord (`zeitplan.py`). Il commute selon l'heure, sans que personne n'ait le tableau de bord ouvert.
+Le **[planning](../zendash_watch_API_ZenSDK/dashboard_zeitplan_FR.md)** fait partie du proxy du tableau de bord (`zeitplan.py`). Il commute selon l'heure, sans que personne n'ait le tableau de bord ouvert.
 
-Ce qu'il fait en détail – fenêtres de charge et de décharge, réserve par mois, calibrage auto, réveil par grand froid et le [prix de l'électricité avec plan de prix](../zendash_watch_API_ZenSDK/dashboard_FR.md#prix-de-lélectricité) (`preise.py`) – est décrit sous [Ce que fait la suite](szscs_FR.md#4-le-planning--lautomatisme).
+Ce qu'il fait en détail – fenêtres de charge et de décharge, réserve par mois, calibrage auto, réveil par grand froid et le [prix de l'électricité avec plan de prix](../zendash_watch_API_ZenSDK/dashboard_strompreis_FR.md) (`preise.py`) – est décrit sous [Ce que fait la suite](szscs_FR.md#4-le-planning--lautomatisme).
 
 Le planning n'écrit jamais directement sur les Shelly ou les batteries. Via le script zendash_watch (`kvs_set_api`), il règle les mêmes valeurs KVS que vous modifiez dans le tableau de bord. Il nécessite le watchdog et ne commute que les appareils surveillés (`watch: true`).
 

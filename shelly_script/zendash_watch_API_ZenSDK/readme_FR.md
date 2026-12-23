@@ -144,7 +144,7 @@ Dans le Controller, le bloc s'appelle `signal` ; `enabled`, `typ`, `phone`, `api
 
 ## Tableau de bord
 
-Le tableau de bord est une page web qui reçoit ses données de ce script. Il passe par un proxy sur PC, NAS, Home Assistant ou Raspberry Pi ; pour Windows et Mac, il existe en programme prêt à l'emploi. Le proxy permet aussi de définir un [planning](dashboard_FR.md#planning) de décharge (nécessite le watchdog).
+Le tableau de bord est une page web qui reçoit ses données de ce script. Il passe par un proxy sur PC, NAS, Home Assistant ou Raspberry Pi ; pour Windows et Mac, il existe en programme prêt à l'emploi. Le proxy permet aussi de définir un [planning](dashboard_zeitplan_FR.md) de décharge (nécessite le watchdog).
 
 👉 **[Installer et utiliser le tableau de bord](dashboard_FR.md)** · Interface pour vos propres intégrations : [description de l'API](API.md) (en allemand)
 

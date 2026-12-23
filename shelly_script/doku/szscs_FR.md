@@ -63,14 +63,14 @@ Ces parties tournent dans le proxy du tableau de bord, pas sur les Shelly. Pour 
 * **Calibrage auto** – charge une batterie à 100 % si elle n'a pas été pleine depuis trop longtemps
 * **Réveil par grand froid** – charge brièvement depuis le réseau une batterie en protection contre le froid, pour qu'elle se remette à chauffer
 
-📖 [Planning](../zendash_watch_API_ZenSDK/dashboard_FR.md#planning)
+📖 [Planning](../zendash_watch_API_ZenSDK/dashboard_zeitplan_FR.md)
 
 ### 5. Le prix de l'électricité – quand ça vaut le coup
 
 * récupère les **prix de bourse** (day-ahead) et montre quand charger, décharger ou attendre est rentable
 * **Essai** à suivre ; il ne commute lui-même qu'avec « Commuter » (désactivé par défaut, expérimental)
 
-📖 [Prix de l'électricité](../zendash_watch_API_ZenSDK/dashboard_FR.md#prix-de-lélectricité)
+📖 [Prix de l'électricité](../zendash_watch_API_ZenSDK/dashboard_strompreis_FR.md)
 
 ### 6. Les statistiques – la qualité de régulation
 
