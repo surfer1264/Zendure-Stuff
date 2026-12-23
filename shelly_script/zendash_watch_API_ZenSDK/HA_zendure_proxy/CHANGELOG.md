@@ -4,7 +4,7 @@ Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changel
 
 ## 8.11.1.0
 
-- Strompreis: an der Reserve steht „Nulleinspeisung“ statt „entladen“, das Feld Kapazität heißt „Kapazität aller Akkus (gesamt, 0–100 %)“ (siehe Changelog Dashboard und Proxy 8.11.1)
+- Strompreis: an der Reserve steht „Nulleinspeisung“ statt „entladen“, das Feld Kapazität heißt „Kapazität aller Akkus (gesamt, 0–100 %)“; HEMS-Status in der Diagnose und immer unter Details (siehe Changelog Dashboard und Proxy 8.11.1)
 
 ## 8.11.0.0
 

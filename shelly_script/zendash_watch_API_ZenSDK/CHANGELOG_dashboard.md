@@ -10,10 +10,12 @@ Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard un
 
 ## Changelog 8.11.1
 
-**Ziel:** Zwei missverständliche Texte auf der Strompreis-Seite und im Probelauf-Log richtigstellen.
+**Ziel:** Zwei missverständliche Texte im Strompreis richtigstellen und den HEMS-Status für den Support sichtbar machen.
 
 - **Akku an der Reserve:** Log und Seite beginnen jetzt mit „Nulleinspeisung“ statt mit „entladen“ bzw. „würde entladen“. Vorher stand dort z. B. „entladen – Akku an der Reserve …, nichts zu entladen“. Die Entscheidung bleibt wie seit 8.10.1: nicht sperren, die Nulleinspeisung läuft weiter und das Gerät stoppt an der Reserve selbst.
 - **Kapazität:** Das Feld hieß „Nutzbare Kapazität“, gerechnet wird aber mit der ganzen Kapazität von 0 bis 100 %. Die Reserve (minSoc) zieht die Rechnung je Gerät selbst ab. Neue Beschriftung „Kapazität aller Akkus (gesamt, 0–100 %)“, der Hinweis nennt ein Beispiel. Wer nur den nutzbaren Teil eingetragen hat, bekam die Reserve doppelt abgezogen und zu kurze Lade- und Entladezeiten: Wert auf die ganze Kapazität ändern.
+- **HEMS in der Diagnose:** Das Diagnosepaket für den Support fragt jeden Speicher beim Erstellen frisch ab und hat einen eigenen Abschnitt „HEMS“: sysState mit Namen, „Firmware ohne lokale Konsole“ (HTTP 404/405/501 oder kein `sysState`), „nicht erreichbar“ oder „nicht abgefragt“ bei Adressen ohne einfache IP (Bridge). Nicht im Selbstcheck.
+- **HEMS unter Details immer sichtbar:** Die Zeile „HEMS (sysState)“ steht auf jeder Karte, auch ohne Daten (`–`). Kennt die Firmware die Konsole nicht, steht dort „nicht abfragbar (Firmware ohne lokale Konsole)“. `/hems` liefert dafür neu `unsupported`.
 - Texte DE/EN/FR, ein Test mehr (Logtext an der Reserve). Home-Assistant-App 8.11.1.0, Synology-Paket `zendureproxy-8.11.1-1-noarch.spk`.
 
 Keine Änderung am Shelly-Script und am CONFIG-Block nötig. Auf der Strompreis-Seite die Kapazität prüfen: gesamt, nicht nur nutzbar.

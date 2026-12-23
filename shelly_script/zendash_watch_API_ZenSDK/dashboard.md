@@ -107,7 +107,8 @@ Ab 8.11.0 zeigt die Gerätekarte den Hinweis **„In HEMS eingebunden – Zendur
 - Der Proxy fragt dafür die lokale Konsole des Speichers (neuere Firmware): `POST http://<IP-Speicher>/rpc` mit `{"method":"HEMS.GetLcnStatus"}`. Maßgeblich ist `sysState`: 0 = nicht in HEMS, jeder andere Wert = in HEMS.
 - Gefragt wird nur bei offenem Dashboard, je Speicher höchstens alle 5 Minuten. Die Antwort ist etwa 600 Bytes groß. Die Shellys sind nicht beteiligt.
 - Antwortet ein Speicher nicht oder kennt seine Firmware die Konsole noch nicht, gibt es keinen Hinweis.
-- Unter **Details** steht der Rohwert, z. B. `3 · HEMS_MASTER_LCN_METER_CTRL_SURPLUS · ID …`.
+- Unter **Details** steht die Zeile HEMS immer (ab 8.11.1): der Rohwert, z. B. `3 · HEMS_MASTER_LCN_METER_CTRL_SURPLUS · ID …`, „nicht abfragbar (Firmware ohne lokale Konsole)“ oder `–`, solange keine Daten vorliegen.
+- Die **Diagnose** für den Support fragt jeden Speicher beim Erstellen frisch ab und schreibt das Ergebnis in den Abschnitt „HEMS“: in HEMS oder nicht, Firmware ohne Konsole, nicht erreichbar (ab 8.11.1). Im Selbstcheck erscheint HEMS nicht.
 
 ### Energiefluss
 

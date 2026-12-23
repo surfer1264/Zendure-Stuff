@@ -107,7 +107,8 @@ From 8.11.0 the device card shows the notice **"In HEMS – Zendure also regulat
 - The proxy asks the local console of the storage (newer firmware): `POST http://<storage-IP>/rpc` with `{"method":"HEMS.GetLcnStatus"}`. What counts is `sysState`: 0 = not in HEMS, any other value = in HEMS.
 - It only asks while the dashboard is open, at most every 5 minutes per storage. The answer is about 600 bytes. The Shellys are not involved.
 - If a storage does not answer or its firmware has no console yet, there is no notice.
-- **Details** shows the raw value, e.g. `3 · HEMS_MASTER_LCN_METER_CTRL_SURPLUS · ID …`.
+- **Details** always shows the HEMS row (from 8.11.1): the raw value, e.g. `3 · HEMS_MASTER_LCN_METER_CTRL_SURPLUS · ID …`, "not available (firmware without local console)" or `–` as long as there is no data.
+- The **diagnosis** for support queries each storage freshly when it is created and writes the result to the "HEMS" section: in HEMS or not, firmware without console, not reachable (from 8.11.1). HEMS does not appear in the self-check.
 
 ### Energy flow
 

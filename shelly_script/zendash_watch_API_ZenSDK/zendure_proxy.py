@@ -218,8 +218,9 @@ def namen_merken(body):
 # jeder andere Wert = Geraet aktiv in HEMS eingebunden (Zendure regelt mit).
 # Nur zur Anzeige im Dashboard. Abgefragt wird nur, wenn das Dashboard /hems
 # holt, hoechstens alle HEMS_TTL Sekunden, Geraet fuer Geraet. Antwortet ein
-# Geraet nicht oder ohne sysState (aeltere Firmware), bleibt der Stand
-# "unbekannt" und das Dashboard zeigt nichts. Die IPs kommen aus config_api.
+# Geraet nicht, bleibt der letzte Stand. Ohne Konsole (aeltere Firmware: HTTP 404
+# oder kein sysState) meldet /hems "unsupported", das Dashboard zeigt das unter
+# Details (ab 8.11.1). Die IPs kommen aus config_api. Die Diagnose fragt frisch.
 # ---------------------------------------------------------------------------
 HEMS_TTL = 300
 HEMS_TIMEOUT = 3
@@ -265,12 +266,15 @@ def _hems_abfrage(ip):
         with urllib.request.urlopen(req, timeout=HEMS_TIMEOUT) as resp:
             d = json.loads(resp.read(HEMS_MAX_BYTES).decode("utf-8"))
     except urllib.error.HTTPError as e:
-        return {"sysState": None, "error": "HTTP {}".format(e.code)}
+        # ab 8.11.1: 404/405/501 = Firmware ohne lokale Konsole (nicht abfragbar)
+        return {"sysState": None, "error": "HTTP {}".format(e.code), "unsupported": e.code in (404, 405, 501)}
+    except ValueError:
+        return {"sysState": None, "error": "Antwort kein JSON", "unsupported": True}
     except Exception:
         return {"sysState": None, "error": "keine Antwort"}
     s = d.get("sysState") if isinstance(d, dict) else None
     if not isinstance(s, int) or isinstance(s, bool):
-        return {"sysState": None, "error": "kein sysState"}
+        return {"sysState": None, "error": "kein sysState", "unsupported": True}
     hid = d.get("hemsId")
     return {"sysState": s, "inHems": s != 0,
             "name": HEMS_NAMEN[s] if 0 <= s < len(HEMS_NAMEN) else None,
@@ -2382,6 +2386,24 @@ def diag_sammeln(namen_behalten=False):
                      "erlaubt" if d.get("reverse") else "gesperrt", d.get("inputLimit"),
                      "%.2f V" % (h["minVol"] / 100.0) if isinstance(h.get("minVol"), (int, float)) and h.get("minVol") else "?",
                      "ja" if d.get("watch") else "nein"))
+    # HEMS (ab 8.11.1): jeden Speicher frisch fragen, nacheinander. Nur im
+    # Diagnosepaket, nicht als Befund im Selbstcheck.
+    L.append("")
+    L.append("== HEMS (lokale Konsole der Speicher) ==")
+    for d in devs:
+        ip = d.get("ip").strip() if isinstance(d.get("ip"), str) else ""
+        if not RE_IPV4.match(ip):
+            L.append("{}: nicht abgefragt (keine einfache IP-Adresse, z. B. Bridge)".format(nm(d)))
+            continue
+        x = _hems_abfrage(ip)
+        s = x.get("sysState")
+        if s is not None:
+            L.append("{}: sysState {}{} - {}".format(nm(d), s, " ({})".format(x["name"]) if x.get("name") else "",
+                                                    "in HEMS eingebunden, Zendure regelt mit" if s else "nicht in HEMS"))
+        elif x.get("unsupported"):
+            L.append("{}: nicht abfragbar - Firmware ohne lokale Konsole ({})".format(nm(d), x.get("error")))
+        else:
+            L.append("{}: nicht erreichbar ({})".format(nm(d), x.get("error")))
     if zs is not None:
         L.append("")
         L.append("== Zeitplan ==")

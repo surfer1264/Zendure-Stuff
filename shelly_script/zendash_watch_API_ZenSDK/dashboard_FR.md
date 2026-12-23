@@ -107,7 +107,8 @@ La bascule **Appareils | Flux d'énergie** change de vue. Le bouton rond **Déta
 - Le proxy interroge pour cela la console locale de la batterie (firmware récent) : `POST http://<IP-batterie>/rpc` avec `{"method":"HEMS.GetLcnStatus"}`. Seul compte `sysState` : 0 = pas dans HEMS, toute autre valeur = dans HEMS.
 - Il n'interroge que lorsque le tableau de bord est ouvert, au plus toutes les 5 minutes par batterie. La réponse fait environ 600 octets. Les Shelly ne sont pas concernés.
 - Si une batterie ne répond pas ou si son firmware n'a pas encore de console, aucune remarque ne s'affiche.
-- **Détails** montre la valeur brute, p. ex. `3 · HEMS_MASTER_LCN_METER_CTRL_SURPLUS · ID …`.
+- **Détails** montre toujours la ligne HEMS (à partir de 8.11.1) : la valeur brute, p. ex. `3 · HEMS_MASTER_LCN_METER_CTRL_SURPLUS · ID …`, « non interrogeable (firmware sans console locale) » ou `–` tant qu'il n'y a pas de données.
+- Le **diagnostic** pour le support interroge chaque batterie à nouveau lors de sa création et écrit le résultat dans la section « HEMS » : dans HEMS ou non, firmware sans console, injoignable (à partir de 8.11.1). HEMS n'apparaît pas dans l'autocontrôle.
 
 ### Flux d'énergie
 
