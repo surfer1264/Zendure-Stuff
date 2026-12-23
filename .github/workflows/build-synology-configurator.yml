@@ -1,0 +1,132 @@
+name: Synology-Paket Configurator
+
+# Baut den Multi-Configurator (lokaler Helfer + Configurator-Seite) als
+# Synology-Paket (.spk, DSM 7, noarch) und haengt es an das Release - wie das
+# Paket des Dashboard-Proxys (build-synology.yml), die exe
+# (build-and-release.yml) und die Home-Assistant-App. Inhalt und Aufbau: siehe
+# shelly_script/Multiconfigurator/Synology_zendure_configurator/build_spk.py.
+#
+# Vor dem Hochladen ein Probelauf unter Linux mit Python 3.8 (so alt ist das
+# Python von DSM 7): Paket auspacken, mit start-stop-status starten wie das
+# Paket-Zentrum, Seite und Herkunftspruefung abfragen, Selbst-Stopp pruefen,
+# stoppen.
+#
+# Ausloeser: ein veroeffentlichtes Release (keine Pre-Releases) oder von Hand
+# ("Run workflow"). Von Hand MIT Tag: baut den Stand dieses Tags und ersetzt
+# das Paket im bestehenden Release (--clobber). OHNE Tag: Testlauf, das Paket
+# liegt dann nur als Workflow-Artifact bereit (5 Tage).
+
+"on":
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag eines BESTEHENDEN Releases (leer = Testlauf, nur Workflow-Artifact)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write   # noetig, um das Paket am Release hochzuladen
+
+jobs:
+  spk:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      SRC: shelly_script/Multiconfigurator/Synology_zendure_configurator
+    steps:
+      - name: Repo auschecken
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.RELEASE_TAG || github.ref }}
+
+      - name: Python 3.8 installieren (wie DSM 7)
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          export PATH="$HOME/.local/bin:$PATH"
+          uv python install 3.8
+          PY38="$(uv python find 3.8)"
+          "$PY38" -V
+          echo "PY38=$PY38" >> "$GITHUB_ENV"
+
+      - name: Paket bauen
+        run: |
+          "$PY38" "$SRC/build_spk.py" --out dist
+          ls -l dist
+
+      - name: Probelauf wie im Paket-Zentrum
+        run: |
+          set -e
+          SPK=$(ls dist/*.spk)
+          T=$(mktemp -d)
+          tar -xf "$SPK" -C "$T"
+          cat "$T/INFO"
+          mkdir -p "$T/target" "$T/var"
+          tar -xzf "$T/package.tgz" -C "$T/target"
+          # Python 3.8 an die Stelle legen, die start-stop-status vor /usr/bin/python3 prueft
+          sudo ln -sf "$PY38" /usr/local/bin/python3
+          export SYNOPKG_PKGDEST="$T/target" SYNOPKG_PKGVAR="$T/var"
+          S="$T/scripts/start-stop-status"
+          U=http://127.0.0.1:8787
+          fehler() { echo "FEHLER: $1"; cat "$T/var/start.log"; exit 1; }
+
+          sh "$S" status && fehler "laeuft schon?" || true
+          sh "$S" start
+          sh "$S" status
+          ok=0
+          for i in $(seq 1 20); do
+            curl -sf -o /dev/null "$U/api/health" && { ok=1; break; }
+            sleep 1
+          done
+          [ "$ok" = 1 ] || fehler "Helfer antwortet nicht"
+
+          # Seite vom Helfer, im Modus "same-origin" (nicht HA-App)
+          curl -sf "$U/" -o page.html
+          grep -q '<meta name="zendure-helper" content="same-origin">' page.html || fehler "Seite ohne Helfer-Markierung"
+          # Version des Pakets = Version des Helfers
+          V=$(sed -n 's/^version="\([0-9.]*\)-.*/\1/p' "$T/INFO")
+          curl -sf "$U/api/health" | tee health.json
+          grep -q "\"version\": \"$V\"" health.json || fehler "Version passt nicht zu INFO ($V)"
+          # Im Netz lauschend darf der Helfer nichts auf der DiskStation installieren
+          grep -q '"install"' health.json && fehler "Installation freigeschaltet"
+          code() { curl -s -o /dev/null -w "%{http_code}" "$@"; }
+          c=$(code "$U/api/install/check");                                              echo "install/check -> $c"; [ "$c" = 403 ] || fehler "install/check offen"
+          c=$(code -H "Origin: https://evil.example" "$U/api/health");                    echo "fremde Seite -> $c";  [ "$c" = 403 ] || fehler "fremde Seite zugelassen"
+          c=$(code -H "Origin: http://192.168.1.5:8787" -H "Host: 192.168.1.5:8787" "$U/api/settings"); echo "eigene Seite per IP -> $c"; [ "$c" = 200 ] || fehler "eigene Seite abgelehnt"
+          c=$(code -H "Origin: http://nas.example:8787" -H "Host: nas.example:8787" "$U/api/health"); echo "per Hostname -> $c"; [ "$c" = 403 ] || fehler "Hostname zugelassen"
+
+          sh "$S" stop
+          if sh "$S" status; then fehler "Helfer laeuft nach stop noch"; fi
+
+          # Selbst-Stopp: mit kurzer Laufzeit starten und warten
+          ZENDURE_LAUFZEIT_S=5 sh "$S" start
+          sh "$S" status
+          for i in $(seq 1 20); do
+            sh "$S" status || break
+            sleep 1
+          done
+          if sh "$S" status; then fehler "kein Selbst-Stopp"; fi
+          grep -q "automatisch gestoppt" "$T/var/start.log" || fehler "Selbst-Stopp nicht protokolliert"
+          sh "$S" stop
+          cat "$T/var/start.log"
+          ls -l "$T/var"
+
+      - name: SHA-256 berechnen
+        run: |
+          cd dist
+          for f in *.spk; do sha256sum "$f" > "$f.sha256"; cat "$f.sha256"; done
+
+      - name: An Release anhaengen
+        if: env.RELEASE_TAG != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$RELEASE_TAG" dist/*.spk dist/*.spk.sha256 --clobber
+
+      - name: Als Workflow-Artifact bereitstellen (Testlauf ohne Release)
+        if: env.RELEASE_TAG == ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: synology-spk-configurator
+          path: dist/
+          retention-days: 5

@@ -1,0 +1,16 @@
+{
+    ".url": {
+        "com.github.surfer1264.zendureconfigurator": {
+            "type": "url",
+            "title": "Zendure Configurator",
+            "desc": "Scripte f\u00fcr die Shellys einrichten, hochladen und aktualisieren",
+            "icon": "images/zendureconfigurator-{0}.png",
+            "protocol": "http",
+            "port": "8787",
+            "url": "/",
+            "allUsers": false,
+            "grantPrivilege": "local",
+            "advanceGrantPrivilege": true
+        }
+    }
+}

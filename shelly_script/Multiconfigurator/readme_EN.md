@@ -168,6 +168,8 @@ Add the repository `https://github.com/surfer1264/ha-zendure-apps` in the app st
 
 For computers where the EXE does not run or that are on all the time anyway: Linux, Intel Mac, Raspberry Pi, Synology with Python 3. The helper is the same program as in the EXE, only as a Python script.
 
+**Synology with DSM 7:** the package for Package Center is easier, without a terminal and without an SSH tunnel. 👉 **[Guide for the Synology package](Synology_zendure_configurator/INSTALLATION_EN.md)**
+
 Put the files from [14. Download](#14-download) into one folder and open a terminal there:
 
 ```bash

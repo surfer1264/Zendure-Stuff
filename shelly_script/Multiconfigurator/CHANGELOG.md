@@ -7,6 +7,10 @@
 - **Keine pandas-Prüfung mehr:** Der Helfer startet beim Prüfen von Python keinen zusätzlichen Prozess für `pandas` (spart etwa 1 s). Das Feld `pandas` fällt aus der Antwort weg.
 - **Keine pandas-Hinweise mehr:** Die Zeile „pandas gefunden/fehlt“ und der Befehl zum Nachinstallieren entfallen. Geblieben ist der Hinweis, wenn das gefundene Python für die Auswertung zu alt ist (nötig 3.8).
 - Texte und Doku DE/EN/FR, Termux-Anleitung ohne `pandas`/`numpy` und ohne zusätzliche Paketquelle. Home-Assistant-App 3.5.1.0.
+- **Neu: Synology-Paket** für DSM 7 (`zendureconfigurator-3.5.1-1-noarch.spk`, auf der Releases-Seite). Installation im Paket-Zentrum über „Manuelle Installation“, Configurator unter `http://<IP-der-DiskStation>:8787/`, Eintrag im DSM-Hauptmenü und Knopf „Öffnen“. Reines Python, läuft mit dem Python 3.8 von DSM auf ARM und Intel.
+  - **Nur bei Bedarf:** Der Helfer lauscht im Heimnetz ohne Anmeldung. Deshalb im Paket-Zentrum starten, nach dem Einrichten stoppen. Er stoppt nach 2 Stunden von selbst, auch nach einem Neustart der DiskStation.
+  - Aufruf nur über die IP-Adresse. Über einen Namen oder QuickConnect lehnt die Herkunftsprüfung ab. „Auf diesem Rechner installieren“ ist gesperrt. Gemerkte Shelly-Adressen bleiben bei Updates erhalten.
+  - Gebaut vom neuen Workflow „Synology-Paket Configurator“ bei jedem Release. Vorher läuft ein Probelauf unter Linux mit Python 3.8: Start, Seite, Herkunftsprüfung, Selbst-Stopp, Stopp. Code von Helfer und Configurator unverändert. Anleitung DE/EN/FR: [Synology-Paket](Synology_zendure_configurator/INSTALLATION.md).
 
 Keine Änderung am CONFIG-Block nötig.
 

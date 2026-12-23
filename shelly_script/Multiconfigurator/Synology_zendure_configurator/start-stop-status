@@ -1,0 +1,116 @@
+#!/bin/sh
+# Start, Stopp und Status des Zendure Multi-Configurators (lokaler Helfer) als
+# Synology-Paket (DSM 7). Das Paket-Zentrum ruft das Skript mit start, stop,
+# status bzw. log auf. Das Paket laeuft als eigener Benutzer ohne root-Rechte
+# (conf/privilege).
+#
+# Nur bei Bedarf: Der Helfer lauscht im Heimnetz ohne Anmeldung und kann Scripte
+# auf jeden Shelly schreiben. Er stoppt deshalb LAUFZEIT_S Sekunden nach dem
+# Start von selbst (Vorgabe 2 Stunden), auch nach einem Neustart der DiskStation.
+#
+# SYNOPKG_PKGDEST: Programmdateien (werden bei jedem Update ersetzt)
+# SYNOPKG_PKGVAR:  gemerkte Shelly-IPs, Protokoll (bleiben bei Updates erhalten)
+
+PKG="zendureconfigurator"
+ZIEL="${SYNOPKG_PKGDEST:-/var/packages/$PKG/target}"
+DATEN="${SYNOPKG_PKGVAR:-/var/packages/$PKG/var}"
+PIDDATEI="$DATEN/helper.pid"
+STARTLOG="$DATEN/start.log"
+PORT=8787
+# ZENDURE_LAUFZEIT_S nur fuer den Probelauf im Workflow
+LAUFZEIT_S="${ZENDURE_LAUFZEIT_S:-7200}"
+
+# Python suchen: zuerst ein Python aus dem Paket-Zentrum, sonst das Python 3
+# von DSM 7 (3.8). Der Helfer braucht nur die Standardbibliothek.
+python_suchen() {
+    for p in /var/packages/Python3.11/target/usr/bin/python3.11 \
+             /var/packages/Python3.11/target/bin/python3 \
+             /var/packages/Python3.9/target/usr/bin/python3.9 \
+             /var/packages/Python3.9/target/bin/python3 \
+             /usr/local/bin/python3 \
+             /usr/bin/python3 \
+             /bin/python3; do
+        if [ -x "$p" ]; then
+            echo "$p"
+            return 0
+        fi
+    done
+    return 1
+}
+
+laeuft() {
+    [ -f "$PIDDATEI" ] && kill -0 "$(cat "$PIDDATEI")" 2>/dev/null
+}
+
+case "$1" in
+    start)
+        if laeuft; then
+            exit 0
+        fi
+        PY=$(python_suchen)
+        if [ -z "$PY" ]; then
+            echo "Kein Python 3 gefunden. Bitte im Paket-Zentrum Python 3 installieren." > "$STARTLOG"
+            [ -n "$SYNOPKG_TEMP_LOGFILE" ] && cat "$STARTLOG" > "$SYNOPKG_TEMP_LOGFILE"
+            exit 1
+        fi
+        mkdir -p "$DATEN"
+        cd "$ZIEL" || exit 1
+        # Im Heimnetz lauschen, keinen Browser oeffnen, gemerkte IPs in den Datenordner.
+        # Die Herkunftspruefung des Helfers laesst nur die eigene Seite zu
+        # (Aufruf ueber die IP-Adresse), fremde Webseiten nicht.
+        ZENDURE_HELPER_BIND=0.0.0.0 ZENDURE_HELPER_PORT=$PORT ZENDURE_HELPER_DATA_DIR="$DATEN" \
+            ZENDURE_HELPER_NO_BROWSER=1 PYTHONUNBUFFERED=1 \
+            nohup "$PY" zendure_local_helper.py > "$STARTLOG" 2>&1 &
+        PID=$!
+        echo $PID > "$PIDDATEI"
+        # Selbst-Stopp nach LAUFZEIT_S. Die Schleife endet auch, sobald der Helfer
+        # vorher gestoppt wird.
+        SCHRITT=30
+        [ "$LAUFZEIT_S" -lt 60 ] && SCHRITT=1
+        nohup sh -c '
+            i=0
+            while [ $i -lt '"$LAUFZEIT_S"' ] && kill -0 '"$PID"' 2>/dev/null; do
+                sleep '"$SCHRITT"'
+                i=$((i + '"$SCHRITT"'))
+            done
+            if kill -0 '"$PID"' 2>/dev/null; then
+                kill '"$PID"' 2>/dev/null
+                echo "Nach '"$LAUFZEIT_S"' s automatisch gestoppt. Bei Bedarf im Paket-Zentrum wieder starten." >> "'"$STARTLOG"'"
+            fi
+        ' > /dev/null 2>&1 &
+        sleep 2
+        if laeuft; then
+            exit 0
+        fi
+        [ -n "$SYNOPKG_TEMP_LOGFILE" ] && tail -n 20 "$STARTLOG" > "$SYNOPKG_TEMP_LOGFILE"
+        rm -f "$PIDDATEI"
+        exit 1
+        ;;
+    stop)
+        if laeuft; then
+            PID=$(cat "$PIDDATEI")
+            kill "$PID" 2>/dev/null
+            i=0
+            while kill -0 "$PID" 2>/dev/null && [ $i -lt 10 ]; do
+                sleep 1
+                i=$((i + 1))
+            done
+            kill -0 "$PID" 2>/dev/null && kill -9 "$PID" 2>/dev/null
+        fi
+        rm -f "$PIDDATEI"
+        exit 0
+        ;;
+    status)
+        if laeuft; then
+            exit 0
+        fi
+        exit 3
+        ;;
+    log)
+        echo "$STARTLOG"
+        exit 0
+        ;;
+    *)
+        exit 1
+        ;;
+esac

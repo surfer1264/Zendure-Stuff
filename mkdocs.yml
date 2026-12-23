@@ -52,6 +52,7 @@ nav:
       - Configurator: Multiconfigurator/readme.md
       - Helfer/Proxy auf Mac: Multiconfigurator/local_helper/mcos_helper.md
       - Home-Assistant-App: Multiconfigurator/HA_zendure_installer/INSTALLATION.md
+      - Synology-Paket: Multiconfigurator/Synology_zendure_configurator/INSTALLATION.md
       - Änderungen: Multiconfigurator/CHANGELOG.md
   - Controller:
       - Kernfunktionen: Controller/controller.md

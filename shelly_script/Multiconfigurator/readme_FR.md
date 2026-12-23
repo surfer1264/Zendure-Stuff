@@ -168,6 +168,8 @@ Ajouter le dépôt `https://github.com/surfer1264/ha-zendure-apps` dans la bouti
 
 Pour les ordinateurs où l'EXE ne tourne pas ou qui sont allumés en permanence : Linux, Mac Intel, Raspberry Pi, Synology avec Python 3. L'assistant local est le même programme que dans l'EXE, simplement en script Python.
 
+**Synology avec DSM 7 :** le paquet pour le Centre de paquets est plus simple, sans terminal et sans tunnel SSH. 👉 **[Guide du paquet Synology](Synology_zendure_configurator/INSTALLATION_FR.md)**
+
 Placer les fichiers de [14. Téléchargement](#14-téléchargement) dans un dossier et y ouvrir un terminal :
 
 ```bash

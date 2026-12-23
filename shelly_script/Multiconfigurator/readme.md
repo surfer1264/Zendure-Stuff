@@ -168,6 +168,8 @@ Repository `https://github.com/surfer1264/ha-zendure-apps` im App Store hinzufü
 
 Für Rechner, auf denen die EXE nicht läuft oder die ohnehin dauerhaft an sind: Linux, Mac mit Intel, Raspberry Pi, Synology mit Python 3. Der Helfer ist dasselbe Programm wie in der EXE, nur als Python-Script.
 
+**Synology mit DSM 7:** Einfacher geht es mit dem Paket für das Paket-Zentrum, ohne Terminal und ohne SSH-Tunnel. 👉 **[Anleitung für das Synology-Paket](Synology_zendure_configurator/INSTALLATION.md)**
+
 Dateien laut [14. Download](#14-download) in einen Ordner legen, dort ein Terminal öffnen:
 
 ```bash
