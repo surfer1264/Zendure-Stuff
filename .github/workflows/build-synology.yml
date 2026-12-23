@@ -88,8 +88,9 @@ jobs:
       - name: SHA-256 berechnen
         run: |
           cd dist
-          # Kopie mit festem Namen fuer den Direktlink .../releases/latest/download/zendureproxy.spk
-          cp "$(ls zendureproxy-*-noarch.spk)" zendureproxy.spk
+          # Fester Name fuer den Direktlink .../releases/latest/download/zendureproxy.spk
+          # (die Version zeigt DSM beim Installieren aus dem Paket selbst an)
+          mv "$(ls zendureproxy-*-noarch.spk)" zendureproxy.spk
           for f in *.spk; do sha256sum "$f" > "$f.sha256"; cat "$f.sha256"; done
 
       - name: An Release anhaengen

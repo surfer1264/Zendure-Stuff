@@ -29,7 +29,7 @@ For continuous operation on the DiskStation use the [dashboard proxy](../../zend
 
 ## Install
 
-1. **Download the package:** 👉 [`zendureconfigurator.spk`](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendureconfigurator.spk) (always the latest version). The same file is also on the [releases page](https://github.com/surfer1264/Zendure-Stuff/releases/latest) with the version in its name (`zendureconfigurator-<version>-noarch.spk`).
+1. **Download the package:** 👉 [`zendureconfigurator.spk`](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendureconfigurator.spk) (always the latest version, also on the [releases page](https://github.com/surfer1264/Zendure-Stuff/releases/latest)). DSM shows the version during installation.
 2. Open **Package Center** → **Manual Install** → choose the file → **Next**.
 3. DSM reports that the package is not from Synology. Click **Continue** or **I agree**. If DSM refuses: Package Center → **Settings** → **General** → **Trust Level** → **Any publisher**, then repeat step 2.
 4. **Find the package:** if it does not show up under **Installed** right away, reload the DSM page in the browser (F5).

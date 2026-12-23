@@ -29,7 +29,7 @@ Pour un fonctionnement permanent sur le DiskStation, c'est le [proxy du tableau 
 
 ## Installer
 
-1. **Télécharger le paquet :** 👉 [`zendureconfigurator.spk`](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendureconfigurator.spk) (toujours la dernière version). Le même fichier se trouve aussi sur la [page des versions](https://github.com/surfer1264/Zendure-Stuff/releases/latest) avec le numéro de version dans le nom (`zendureconfigurator-<version>-noarch.spk`).
+1. **Télécharger le paquet :** 👉 [`zendureconfigurator.spk`](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendureconfigurator.spk) (toujours la dernière version, aussi sur la [page des versions](https://github.com/surfer1264/Zendure-Stuff/releases/latest)). DSM affiche la version lors de l'installation.
 2. Ouvrir le **Centre de paquets** → **Installation manuelle** → choisir le fichier → **Suivant**.
 3. DSM signale que le paquet ne vient pas de Synology. **Continuer** ou **J'accepte**. Si DSM refuse : Centre de paquets → **Paramètres** → **Général** → **Niveau de confiance** → **N'importe quel éditeur**, puis refaire l'étape 2.
 4. **Trouver le paquet :** s'il n'apparaît pas tout de suite sous **Installés**, recharger la page DSM dans le navigateur (F5).

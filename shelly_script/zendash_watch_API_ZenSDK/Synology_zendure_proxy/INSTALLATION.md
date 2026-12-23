@@ -16,11 +16,11 @@ Auf einer DiskStation mit DSM 7 läuft der Proxy als eigenes Paket: Installation
 
 ## Installieren
 
-1. **Paket herunterladen:** 👉 [`zendureproxy.spk`](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendureproxy.spk) (immer die neueste Version). Dieselbe Datei steht auf der [Releases-Seite](https://github.com/surfer1264/Zendure-Stuff/releases/latest) auch mit Versionsnummer im Namen (`zendureproxy-<Version>-noarch.spk`).
+1. **Paket herunterladen:** 👉 [`zendureproxy.spk`](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/zendureproxy.spk) (immer die neueste Version, auch auf der [Releases-Seite](https://github.com/surfer1264/Zendure-Stuff/releases/latest)). Die Version zeigt DSM beim Installieren an.
 2. **Paket-Zentrum** öffnen → **Manuelle Installation** → Datei auswählen → **Weiter**.
 3. DSM meldet, dass das Paket nicht von Synology stammt. **Fortfahren** bzw. **Ich stimme zu**. Lehnt DSM ab: Paket-Zentrum → **Einstellungen** → **Allgemein** → **Vertrauensebene** → **Jeder Herausgeber**, dann Schritt 2 wiederholen.
 4. **Paket finden und starten:** Erscheint das Paket nicht gleich unter **Installiert**, die DSM-Seite im Browser neu laden (F5). Steht es auf „Angehalten“, beim Paket auf **Ausführen** klicken. Danach startet es bei jedem Hochfahren von selbst.
-5. **Einrichten:** im DSM-Hauptmenü **Zendure Dashboard** wählen, im Paket-Zentrum beim Paket auf **Öffnen** klicken oder `http://<IP-der-DiskStation>:8000/` aufrufen. Den Eintrag im Hauptmenü und den Knopf **Öffnen** gibt es ab Paket-Build 2 (`…-8.10.2-2-noarch.spk`). Beim ersten Aufruf erscheint die Einrichtungsseite: **Shelly-IP** (des Dashboard-Shellys) und **Script-ID** eintragen, **„Speichern & testen“**.
+5. **Einrichten:** im DSM-Hauptmenü **Zendure Dashboard** wählen, im Paket-Zentrum beim Paket auf **Öffnen** klicken oder `http://<IP-der-DiskStation>:8000/` aufrufen. Den Eintrag im Hauptmenü und den Knopf **Öffnen** gibt es ab Paket-Version 8.10.2-2 (so zeigt sie DSM an). Beim ersten Aufruf erscheint die Einrichtungsseite: **Shelly-IP** (des Dashboard-Shellys) und **Script-ID** eintragen, **„Speichern & testen“**.
 
 **Firewall:** Ist die Firewall der DiskStation an, eine Regel für TCP **8000** anlegen (Systemsteuerung → Sicherheit → Firewall).
 
