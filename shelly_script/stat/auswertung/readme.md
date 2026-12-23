@@ -345,6 +345,10 @@ sie enthalten alle Geräte, die der Controller regelt, auch wenn `GERAETE` nur e
 
 ## Änderungen
 
+- **2.1.1**: Geräte mit Offgrid-Ausgang (SolarFlow 800 Pro, 2400 Pro) fehlten im Bericht, wenn der Controller
+  mit `debug: true` lief: Die Gerätezeile enthält dann zusätzlich `offGP … W`, und die Auswertung übersprang sie.
+  Gerätenamen dürfen jetzt auch `:`, `|`, `[` und `]` enthalten. Alle Logs werden einmal neu gerechnet; Logs ohne
+  `offGP` ergeben dasselbe wie mit 2.1.0.
 - **2.1.0**: Eigener Arbeitsordner mit `--daten <ordner>` oder der Umgebungsvariable `ZENDURE_STAT_DIR`
   (siehe [Eigener Arbeitsordner](#eigener-arbeitsordner)). Vorbereitung dafür, dass der Dashboard-Proxy die
   Auswertung später selbst startet. Ohne Angabe ändert sich nichts. Geprüft: CSV-Dateien und `bericht.html` gleich

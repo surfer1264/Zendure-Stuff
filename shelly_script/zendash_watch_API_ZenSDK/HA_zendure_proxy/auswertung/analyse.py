@@ -51,10 +51,10 @@ import unicodedata
 import zlib
 
 # Version der Auswertung (analyse.py + bericht.py gemeinsam); erscheint in der Ausgabe und im Bericht
-VERSION = "2.1.0"
+VERSION = "2.1.1"
 # Stand der Tagesberechnung. Nur erhöhen, wenn sich Ergebnisse einzelner Tage ändern: dann werden alle Logs neu gerechnet.
 # Reine Änderungen am Bericht (bericht.py) erhöhen nur VERSION.
-RECHEN_VERSION = "1.7.0"
+RECHEN_VERSION = "1.7.1"
 
 # =============================================================================
 # EINSTELLUNGEN – nur hier anpassen
@@ -170,9 +170,13 @@ config_laden()
 
 TS = r"^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\] \[Script \d+\] "
 R_NETZ = re.compile(TS + r"Netzsaldo: (-?\d+) W \| Ist-Summe: (-?\d+) W \| Regelsignal: (-?\d+) W(?: \[FIX\])? \| Ladekorrektur: (-?\d+) W")
-# Gerätename: alles bis zum Doppelpunkt (auch Leerzeichen, Umlaute), aber ohne | [ ] und ohne führendes Leerzeichen
-NAME = r"([^\s:|\[\]][^:|\[\]]*?)"
-R_DEV = re.compile(TS + r"  " + NAME + r": SOC (\d+|n/a)%? \| socL (\S+) \| gridR (\S+) \| Ist (-?\d+) W \| Soll (-?\d+) W \| acMode (\d)")
+# Gerätename: freier Text aus CONFIG (label), ohne führendes Leerzeichen. Ab 2.1.1 auch mit : | [ ];
+# die Zeile ist über den festen Text danach (": SOC ", ": Leistung gesetzt") eindeutig.
+NAME = r"(\S.*?)"
+# "| offGP <W> W" (Offgrid-Leistung, nur mit debug: true und Geräten mit Offgrid-Ausgang) ab 2.1.1 erlaubt,
+# vorher fiel ein solches Gerät ganz aus der Auswertung
+R_DEV = re.compile(TS + r"  " + NAME + r": SOC (\d+|n/a)%? \| socL (\S+) \| gridR (\S+) \| Ist (-?\d+) W \| Soll (-?\d+) W"
+                   r"(?: \| offGP -?\d+ W)? \| acMode (\d)")
 R_SET = re.compile(TS + NAME + r": Leistung gesetzt")
 R_SPAR = re.compile(r"Sparmodus an: (\d+)|setze Polling fuer (\d+) Zyklen")
 # Stundenzeile ab Controller 5.2.6
