@@ -113,7 +113,7 @@ except ImportError:
 # ts_bridge.py, zeitplan.py, preise.py und statistik.py tragen dieselbe Nummer als VERSION
 # (ab 6.2.2, preise.py ab 8.2.0, statistik.py ab 8.10.0) - bei jeder neuen Version alle mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "8.10.2"
+APP_VERSION = "8.11.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -207,6 +207,116 @@ def namen_merken(body):
     for d in (data.get("devices") or []) if isinstance(data, dict) else []:
         if isinstance(d, dict) and isinstance(d.get("id"), int) and d.get("label"):
             GERAETE_NAMEN[d["id"]] = str(d["label"])[:40]
+    hems_ips_merken(data)
+
+
+# ---------------------------------------------------------------------------
+# HEMS-Status der Speicher (ab 8.11.0)
+#
+# Neuere Firmware hat eine lokale Konsole. Ueber POST /rpc mit der Methode
+# HEMS.GetLcnStatus liefert sie u. a. "sysState": 0 = Geraet nicht in HEMS,
+# jeder andere Wert = Geraet aktiv in HEMS eingebunden (Zendure regelt mit).
+# Nur zur Anzeige im Dashboard. Abgefragt wird nur, wenn das Dashboard /hems
+# holt, hoechstens alle HEMS_TTL Sekunden, Geraet fuer Geraet. Antwortet ein
+# Geraet nicht oder ohne sysState (aeltere Firmware), bleibt der Stand
+# "unbekannt" und das Dashboard zeigt nichts. Die IPs kommen aus config_api.
+# ---------------------------------------------------------------------------
+HEMS_TTL = 300
+HEMS_TIMEOUT = 3
+HEMS_MAX_BYTES = 8192
+HEMS_LOCK = threading.Lock()
+HEMS = {"ips": {}, "geraete": {}, "geholt": 0.0, "laeuft": False}
+# Namen der Zustaende, wie die Konsole des Geraets sie zeigt (nur Anzeige)
+HEMS_NAMEN = (
+    "HEMS_STATE_NOT_IN_HEMS",
+    "HEMS_STATE_CLOUD_CTRL",
+    "HEMS_SLAVE_NONE_CTRL",
+    "HEMS_MASTER_LCN_METER_CTRL_SURPLUS",
+    "HEMS_MASTER_LCN_METER_CTRL_SURPLUS_ONLY_CHARGE",
+    "HEMS_MASTER_LCN_TS_CTRL_CHARGE",
+    "HEMS_MASTER_LCN_TS_CTRL_DISCHARGE",
+)
+RE_IPV4 = re.compile(r"^\d{1,3}(\.\d{1,3}){3}$")
+
+
+def hems_ips_merken(data):
+    """IPs der Speicher aus config_api. Aendert sich die Liste, wird beim
+    naechsten /hems sofort neu gefragt."""
+    ips = {}
+    for d in (data.get("devices") or []) if isinstance(data, dict) else []:
+        if isinstance(d, dict) and isinstance(d.get("id"), int) and isinstance(d.get("ip"), str):
+            ip = d["ip"].strip()
+            if RE_IPV4.match(ip):
+                ips[d["id"]] = ip
+    with HEMS_LOCK:
+        if ips != HEMS["ips"]:
+            HEMS["ips"] = ips
+            HEMS["geholt"] = 0.0
+            HEMS["geraete"] = {k: v for k, v in HEMS["geraete"].items() if k in ips}
+
+
+def _hems_abfrage(ip):
+    """sysState und hemsId eines Speichers. Gibt ein Dict zurueck; ohne
+    gueltige Antwort {"sysState": None, "error": ...}."""
+    req = urllib.request.Request(
+        "http://{}/rpc".format(ip), data=b'{"method":"HEMS.GetLcnStatus"}',
+        headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=HEMS_TIMEOUT) as resp:
+            d = json.loads(resp.read(HEMS_MAX_BYTES).decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        return {"sysState": None, "error": "HTTP {}".format(e.code)}
+    except Exception:
+        return {"sysState": None, "error": "keine Antwort"}
+    s = d.get("sysState") if isinstance(d, dict) else None
+    if not isinstance(s, int) or isinstance(s, bool):
+        return {"sysState": None, "error": "kein sysState"}
+    hid = d.get("hemsId")
+    return {"sysState": s, "inHems": s != 0,
+            "name": HEMS_NAMEN[s] if 0 <= s < len(HEMS_NAMEN) else None,
+            "hemsId": hid if isinstance(hid, int) and not isinstance(hid, bool) else None}
+
+
+def hems_holen():
+    """Alle Speicher nacheinander fragen; Wechsel in oder aus HEMS ins Protokoll."""
+    try:
+        with HEMS_LOCK:
+            ips = dict(HEMS["ips"])
+        neu = {}
+        for gid in sorted(ips):
+            neu[gid] = _hems_abfrage(ips[gid])
+        with HEMS_LOCK:
+            alt = HEMS["geraete"]
+            for gid, x in neu.items():
+                vorher = (alt.get(gid) or {}).get("inHems")
+                if x.get("sysState") is not None and vorher is not None and vorher != x["inHems"]:
+                    say("HEMS: {} {} (sysState {})".format(
+                        GERAETE_NAMEN.get(gid, "Geraet {}".format(gid)),
+                        "jetzt in HEMS eingebunden" if x["inHems"] else "nicht mehr in HEMS",
+                        x["sysState"]))
+                if x.get("sysState") is None and (alt.get(gid) or {}).get("sysState") is not None:
+                    # Aussetzer: letzten bekannten Stand behalten, Fehler dazuschreiben
+                    x = dict(alt[gid], error=x.get("error"))
+                neu[gid] = x
+            HEMS["geraete"] = neu
+            HEMS["geholt"] = time.time()
+    finally:
+        with HEMS_LOCK:
+            HEMS["laeuft"] = False
+
+
+def hems_stand():
+    """Antwort fuer /hems; stoesst bei Bedarf eine neue Abfrage an."""
+    with HEMS_LOCK:
+        faellig = HEMS["ips"] and not HEMS["laeuft"] and time.time() - HEMS["geholt"] >= HEMS_TTL
+        if faellig:
+            HEMS["laeuft"] = True
+        geraete = {str(k): v for k, v in HEMS["geraete"].items()}
+        geholt = HEMS["geholt"]
+    if faellig:
+        threading.Thread(target=hems_holen, name="hems", daemon=True).start()
+    return {"devices": geraete,
+            "fetched": (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(geholt)) if geholt else None)}
 
 
 def _zahl(v):
@@ -1013,6 +1123,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path == "/versions":
             # Eigene Version + zuletzt geholtes versions.json fuer die Fusszeile
             self._json(200, versions_stand())
+            return
+
+        if path == "/hems":
+            # HEMS-Status je Speicher fuer die Hinweise im Dashboard (ab 8.11.0)
+            self._json(200, hems_stand())
             return
 
         if path == "/proxy_fehler":

@@ -45,7 +45,7 @@ try:
 except Exception:                      # ohne tzdata (z. B. Windows ohne Paket): Rechnerzeit
     TZ = None
 
-VERSION = "8.10.2"
+VERSION = "8.11.0"
 
 CONFIG_FILE = "zendure_preise_config.json"
 CACHE_FILE = "zendure_prices.json"

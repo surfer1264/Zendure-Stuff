@@ -8,6 +8,18 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.11.0
+
+**Ziel:** Das Dashboard zeigt, wenn ein Speicher in der Zendure-App in HEMS eingebunden ist und Zendure damit zusätzlich zum Controller regelt.
+
+- **Hinweis „In HEMS eingebunden – Zendure regelt mit“** in der Gerätekarte. Grundlage ist `sysState` aus der lokalen Konsole des Geräts (`POST /rpc`, Methode `HEMS.GetLcnStatus`, neuere Firmware): 0 = nicht in HEMS, jeder andere Wert = in HEMS. Unter **Details** steht der Rohwert mit Namen und HEMS-ID.
+- **Abfrage im Proxy, nicht auf den Shellys:** nur wenn das Dashboard offen ist, je Speicher höchstens alle 5 Minuten, nacheinander, Antwort etwa 600 Bytes. Die IPs kommen aus der Geräteliste des Shellys. Neue Seite `/hems`.
+- Ältere Firmware ohne Konsole oder ein Speicher ohne Antwort: kein Hinweis, keine Fehlermeldung. Bei einem Aussetzer bleibt der letzte Stand.
+- Wechselt ein Speicher in HEMS oder heraus, schreibt der Proxy eine Zeile ins Protokoll. Keine Meldung über den Watchdog.
+- Home-Assistant-App 8.11.0.0, Synology-Paket `zendureproxy-8.11.0-1-noarch.spk`.
+
+Keine Änderung am Shelly-Script und am CONFIG-Block nötig.
+
 ## Changelog 8.10.2
 
 **Ziel:** Die Seite der Berichtsstatistik sieht aus wie Strompreis und Zeitplan.

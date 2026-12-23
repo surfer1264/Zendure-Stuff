@@ -175,8 +175,8 @@ def bauen(out, build):
 def main():
     ap = argparse.ArgumentParser(description="Synology-Paket (DSM 7) des Dashboard-Proxys bauen")
     ap.add_argument("--out", default=os.path.join(HIER, "dist"), help="Ausgabeordner")
-    ap.add_argument("--build", type=int, default=2,
-                    help="Build-Nummer hinter der Version (Vorgabe 2: ab hier mit Hauptmenue-Eintrag)")
+    ap.add_argument("--build", type=int, default=1,
+                    help="Build-Nummer hinter der Version (Vorgabe 1; bei gleicher Version hochzaehlen)")
     a = ap.parse_args()
     datei = bauen(a.out, a.build)
     print("Gebaut: %s (%d KB)" % (datei, (os.path.getsize(datei) + 1023) // 1024))

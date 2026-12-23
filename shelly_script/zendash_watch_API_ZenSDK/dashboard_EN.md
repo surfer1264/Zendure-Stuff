@@ -95,10 +95,19 @@ The **Devices | Energy flow** switch changes the view. The round **Details** but
 | **Power** | power at the AC connection |
 | **Charge bar** | state of charge (SOC). Hatched: below the reserve (`minSoc`) and above the charge limit. Below it the working range, e.g. `Range 15–100 %`, and the usable share. On the right "100 %: N days ago", tap shows the date ([Last full charge](readme_EN.md#last-full-charge)) |
 | **Values** | PV, battery (+ charging, − discharging) and off-grid. Below them temperature and weakest cell |
-| **Notices** | deviations only: full or empty blocked, `socSet`/`minSoc` differing, export blocked, discharge disabled (from 6.8.0 with zendash 4.7.0 with the reason: voltage lock / schedule / by hand / external, e.g. Home Assistant; a weakest cell below the watchdog warning threshold `minVoltWarn` shows in red as "cell below warning threshold", even if discharging is allowed), manual charging active. Otherwise "No notices" |
+| **Notices** | deviations only: full or empty blocked, `socSet`/`minSoc` differing, export blocked, discharge disabled (from 6.8.0 with zendash 4.7.0 with the reason: voltage lock / schedule / by hand / external, e.g. Home Assistant; a weakest cell below the watchdog warning threshold `minVoltWarn` shows in red as "cell below warning threshold", even if discharging is allowed), manual charging active, part of HEMS (from 8.11.0, see [HEMS](#hems)). Otherwise "No notices" |
 | **Schedule** | only with an active [schedule](#schedule): state and next change, e.g. "Schedule · blocked until 17:00", below it a bar for today (teal = zero feed-in, orange = fixed discharge, blue = charge, red line = now). Tap opens the schedule |
 | **Settings** | tabs **Control · Off-grid · Charge**, only when unlocked. "Off-grid" only for devices with an off-grid output. After loading the page and after unlocking each card shows "Control"; drafts not applied are discarded |
 | **Technical details** | raw values, only with **Details**. From zendash_watch 4.9.0 also per battery pack "Battery 1", "Battery 2" …: warmest reading and weakest cell. `outputHomePower` is the output to the home as reported by the device (from 8.0.3). The power shown on the card is calculated from PV, battery and off-grid instead. From 8.2.0 that value is shown below it as "calculated": if the two differ permanently, the value is stuck in the device |
+
+### HEMS
+
+From 8.11.0 the device card shows the notice **"In HEMS – Zendure also regulates"** when a storage is part of HEMS in the Zendure app. HEMS then regulates in addition to the controller. For control by the controller, switch HEMS off for this storage in the Zendure app.
+
+- The proxy asks the local console of the storage (newer firmware): `POST http://<storage-IP>/rpc` with `{"method":"HEMS.GetLcnStatus"}`. What counts is `sysState`: 0 = not in HEMS, any other value = in HEMS.
+- It only asks while the dashboard is open, at most every 5 minutes per storage. The answer is about 600 bytes. The Shellys are not involved.
+- If a storage does not answer or its firmware has no console yet, there is no notice.
+- **Details** shows the raw value, e.g. `3 · HEMS_MASTER_LCN_METER_CTRL_SURPLUS · ID …`.
 
 ### Energy flow
 
@@ -484,6 +493,7 @@ All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant 
 | `/prices/probelauf` | decision log of the last 14 days as a file (GET, from 8.7.5) |
 | `/einspeisung` | read (GET, `?mess=1` with current power) and save (POST) the [feed-in](#feed-in-in-the-energy-flow) |
 | `/versions` | versions and version manifest |
+| `/hems` | [HEMS status](#hems) per storage as JSON (from 8.11.0) |
 | `/standort` | location of the dashboard Shelly for the sun times |
 
 ## Good to know

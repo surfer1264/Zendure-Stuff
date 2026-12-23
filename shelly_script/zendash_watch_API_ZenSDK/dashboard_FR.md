@@ -63,7 +63,7 @@ La page démarre **verrouillée** et ne fait qu'afficher (« Affichage seul »).
 | **Plein écran** | masque les barres du navigateur, seulement si le navigateur le permet |
 | **Réinitialiser l'affichage** ↺ | taille, jour/nuit, détails, vue d'ensemble et arrière-plan par défaut. La langue est conservée |
 | **Planning** | ouvre le [planning](#planning), seulement si le proxy le fournit |
-| **Prix de l'électricité** | ouvre le [prix de l'électricité](#prix-de-lelectricite), seulement si le proxy le fournit |
+| **Prix de l'électricité** | ouvre le [prix de l'électricité](#prix-de-lélectricité), seulement si le proxy le fournit |
 | **Statistiques du rapport** | ouvre les [statistiques du rapport](#statistiques-du-rapport), seulement si le proxy les fournit (à partir de 8.10.0) |
 | **Injection** | injection supplémentaire dans le flux d'énergie, voir [Injection dans le flux d'énergie](#injection-dans-le-flux-dénergie) |
 
@@ -76,7 +76,7 @@ Pas pendant la saisie dans un champ, ni avec Ctrl, Alt ou Cmd.
 | Touche | Effet |
 | --- | --- |
 | **Z** | ouvre le [planning](#planning) |
-| **P** | ouvre le [prix de l’électricité](#prix-de-lelectricite), où **P** ramène au tableau de bord |
+| **P** | ouvre le [prix de l’électricité](#prix-de-lélectricité), où **P** ramène au tableau de bord |
 | **B** | ouvre le rapport de l’analyse des journaux (s’il existe), où **B** ramène au tableau de bord |
 | **S** | ouvre les [statistiques du rapport](#statistiques-du-rapport) (si le proxy les propose), où **S** ramène au tableau de bord |
 | **T** | **Détails** activés/désactivés |
@@ -95,10 +95,19 @@ La bascule **Appareils | Flux d'énergie** change de vue. Le bouton rond **Déta
 | **Puissance** | puissance au raccordement AC |
 | **Barre de charge** | état de charge (SOC). Hachuré : sous la réserve (`minSoc`) et au-dessus de la limite de charge. En dessous la plage de travail, p. ex. `Plage 15–100 %`, et la part utilisable. À droite « 100 % : il y a N jours », un appui affiche la date ([Dernière charge complète](readme_FR.md#dernière-charge-complète)) |
 | **Valeurs** | PV, batterie (+ charge, − décharge) et hors réseau. En dessous température et cellule la plus faible |
-| **Remarques** | seulement les écarts : pleine ou vide bloquée, `socSet`/`minSoc` différents, export interdit, décharge bloquée, charge manuelle active. Sinon « Aucune remarque ». À partir de 6.8.0 avec zendash 4.7.0, la raison s'affiche : « décharge désactivée · blocage tension / planning / à la main / externe (p. ex. Home Assistant) ». Si la cellule la plus faible passe sous le seuil d'alerte du watchdog (`minVoltWarn`), « cellule sous le seuil d'alerte » s'affiche en rouge, même si la décharge est autorisée |
+| **Remarques** | seulement les écarts : pleine ou vide bloquée, `socSet`/`minSoc` différents, export interdit, décharge bloquée, charge manuelle active, intégré à HEMS (dès 8.11.0, voir [HEMS](#hems)). Sinon « Aucune remarque ». À partir de 6.8.0 avec zendash 4.7.0, la raison s'affiche : « décharge désactivée · blocage tension / planning / à la main / externe (p. ex. Home Assistant) ». Si la cellule la plus faible passe sous le seuil d'alerte du watchdog (`minVoltWarn`), « cellule sous le seuil d'alerte » s'affiche en rouge, même si la décharge est autorisée |
 | **Planning** | seulement avec un [planning](#planning) actif : état et prochain changement, p. ex. « Planning · bloqué jusqu'à 17:00 », en dessous une barre pour aujourd'hui (turquoise = injection zéro, orange = décharge fixe, bleu = charge, trait rouge = maintenant). Un appui ouvre le planning |
 | **Réglages** | onglets **Régulation · Hors réseau · Charge**, seulement déverrouillé. « Hors réseau » seulement pour les appareils avec sortie hors réseau. Après le chargement de la page et après le déverrouillage, chaque carte est sur « Régulation » ; les brouillons non appliqués sont abandonnés |
 | **Détails techniques** | valeurs brutes, seulement avec **Détails**. À partir de zendash_watch 4.9.0, aussi par pack « Batterie 1 », « Batterie 2 » … : valeur la plus chaude et cellule la plus faible. `outputHomePower` est la puissance vers la maison indiquée par l’appareil (à partir de 8.0.3). La puissance affichée sur la carte est en revanche calculée à partir du PV, de la batterie et du hors réseau. À partir de 8.2.0, cette valeur figure en dessous (« calculé ») : si les deux diffèrent durablement, la valeur est bloquée dans l’appareil |
+
+### HEMS
+
+À partir de 8.11.0, la carte d'appareil affiche la remarque **« Dans HEMS – Zendure régule aussi »** quand une batterie fait partie de HEMS dans l'app Zendure. HEMS régule alors en plus du contrôleur. Pour une régulation par le contrôleur, désactiver HEMS pour cette batterie dans l'app Zendure.
+
+- Le proxy interroge pour cela la console locale de la batterie (firmware récent) : `POST http://<IP-batterie>/rpc` avec `{"method":"HEMS.GetLcnStatus"}`. Seul compte `sysState` : 0 = pas dans HEMS, toute autre valeur = dans HEMS.
+- Il n'interroge que lorsque le tableau de bord est ouvert, au plus toutes les 5 minutes par batterie. La réponse fait environ 600 octets. Les Shelly ne sont pas concernés.
+- Si une batterie ne répond pas ou si son firmware n'a pas encore de console, aucune remarque ne s'affiche.
+- **Détails** montre la valeur brute, p. ex. `3 · HEMS_MASTER_LCN_METER_CTRL_SURPLUS · ID …`.
 
 ### Flux d'énergie
 
@@ -356,7 +365,7 @@ La configuration est partout la même : lancer le proxy, l'ouvrir dans le naviga
   - [`zendure_proxy.py`](zendure_proxy.py) – proxy
   - [`zendure-dashboard-neu.html`](zendure-dashboard-neu.html) – page du tableau de bord, dans le même dossier ou un niveau au-dessus
   - [`zeitplan.py`](zeitplan.py) – [planning](#planning), facultatif
-  - [`preise.py`](preise.py) – [prix de l'électricité](#prix-de-lelectricite), facultatif
+  - [`preise.py`](preise.py) – [prix de l'électricité](#prix-de-lélectricité), facultatif
   - [`ts_bridge.py`](ts_bridge.py) – envoi vers le cloud, facultatif
 
 > **Versions :** tableau de bord/proxy et script ont leurs propres numéros ; le pied de page affiche les deux (p. ex. « v6.0.2 · Script v4.6.0 »). Jaune = script trop ancien. Une version plus récente sur GitHub affiche « ⬆ Mise à jour … disponible » (désactivable avec `--no-update-check`).
@@ -469,7 +478,7 @@ Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Ho
 | `/` | tableau de bord (`/klassisch` et `/neu` y redirigent) |
 | `/setup` | configuration : IP et numéro de script |
 | `/zeitplan` | [planning](#planning), nécessite `zeitplan.py` |
-| `/preise` | [prix de l'électricité](#prix-de-lelectricite), nécessite `preise.py` (à partir de 8.2.0) |
+| `/preise` | [prix de l'électricité](#prix-de-lélectricité), nécessite `preise.py` (à partir de 8.2.0) |
 | `/diagnose` | [diagnostic](#en-cas-de-problème) : autocontrôle et diagnostic pour le support (à partir de 7.0.0) |
 | `/diag_api` | autocontrôle et diagnostic en JSON (`?namen=1` : garder les noms des appareils) |
 | `/thingspeak`, `/thingsboard` | configurer l'envoi vers le cloud ([ThingSpeak](thingspeak.md), [ThingsBoard](thingsboard.md)), nécessite `ts_bridge.py` |
@@ -484,6 +493,7 @@ Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Ho
 | `/prices/probelauf` | journal des décisions des 14 derniers jours dans un fichier (GET, à partir de 8.7.5) |
 | `/einspeisung` | lire (GET, `?mess=1` avec la puissance actuelle) et enregistrer (POST) l'[injection](#injection-dans-le-flux-dénergie) |
 | `/versions` | versions et manifeste des versions |
+| `/hems` | [état HEMS](#hems) par batterie en JSON (dès 8.11.0) |
 | `/standort` | position du Shelly tableau de bord pour les heures du soleil |
 
 ## Bon à savoir

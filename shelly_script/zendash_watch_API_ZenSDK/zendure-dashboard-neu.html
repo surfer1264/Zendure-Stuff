@@ -1240,7 +1240,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "8.10.2";
+  const APP_VERSION = "8.11.0";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -1272,6 +1272,7 @@
       helpFrost: 'Kältewarnung',
       helpOg: 'Offgrid-Modus, der gerade am Gerät eingestellt ist (gridOffMode), verglichen mit dem Wert aus der KVS (zdmc_devN_gridOffMode). Das Regel-Script schreibt den Modus nur, wenn sich der KVS-Wert ändert – nicht beim Start und nicht, wenn er in der App geändert wurde. Bleibt eine Abweichung länger als etwa eine Minute bestehen, wurde der Modus von außen geändert oder das Regel-Script hat ihn nicht übernommen. Abhilfe: Regel-Script prüfen bzw. den Modus in der App zurückstellen.',
       helpSocLimit: 'Ladegrenze des Geräts: 0 = frei, 1 = voll (Laden gesperrt), 2 = untere Grenze erreicht (Entladen gesperrt).',
+      helpHems: 'Das Gerät ist in der Zendure-App in HEMS eingebunden (sysState ungleich 0, gelesen aus der lokalen Konsole des Geräts). HEMS regelt dann zusätzlich zum Controller. Für die Regelung durch den Controller HEMS in der Zendure-App für dieses Gerät ausschalten.',
       helpGridReverse: '2 - Überschuss exportieren verboten für das Gerät; 1 - Export erlaubt. Im gridReverseMode „dynamic“ entscheidet der Controller selbstständig über die Einstellung.',
       helpInputLimit: 'Wählt nur die Leistung. Wirksam erst mit „Manuelles Laden starten“.',
       helpManual: 'Endet von selbst, sobald das Gerät voll meldet (Auto-Stop), auch bei geschlossenem Dashboard.',
@@ -1379,6 +1380,7 @@
       flagMinSocDiff: 'abweichend, KVS {kvs} %',
       flagFull: 'voll, Laden gesperrt', flagEmpty: 'leer, Entladen gesperrt', flagFree: 'frei',
       flagExportBlocked: 'Export verboten', flagExportAllowed: 'Export erlaubt',
+      flagHems: 'In HEMS eingebunden – Zendure regelt mit',
       target: '(Ziel {v} W)',
       importVs: '<b>Import</b> ggü. Sollwert',
       exportVs: '<b>Export</b> ggü. Sollwert',
@@ -1400,6 +1402,7 @@
       helpFrost: 'Cold warning',
       helpOg: 'Off-grid mode currently set on the device (gridOffMode), compared with the value from the KVS (zdmc_devN_gridOffMode). The control script writes the mode only when the KVS value changes – not at startup and not when it was changed in the app. If a difference persists for more than about a minute, the mode was changed externally or the control script did not apply it. Remedy: check the control script or set the mode back in the app.',
       helpSocLimit: 'Charge limit of the device: 0 = free, 1 = full (charging blocked), 2 = lower limit reached (discharge blocked).',
+      helpHems: 'The device is part of HEMS in the Zendure app (sysState not 0, read from the local console of the device). HEMS then regulates in addition to the controller. For control by the controller, switch HEMS off for this device in the Zendure app.',
       helpGridReverse: '2 - exporting surplus is blocked for this device; 1 - export allowed. In gridReverseMode "dynamic" the controller decides on this setting by itself.',
       helpInputLimit: 'Only selects the power. Takes effect with “Start manual charging”.',
       helpManual: 'Stops by itself as soon as the device reports full (auto-stop), even with the dashboard closed.',
@@ -1507,6 +1510,7 @@
       flagMinSocDiff: 'differs, KVS {kvs} %',
       flagFull: 'full, charging blocked', flagEmpty: 'empty, discharge blocked', flagFree: 'free',
       flagExportBlocked: 'export blocked', flagExportAllowed: 'export allowed',
+      flagHems: 'In HEMS – Zendure also regulates',
       target: '(target {v} W)',
       importVs: '<b>Import</b> vs. setpoint',
       exportVs: '<b>Export</b> vs. setpoint',
@@ -1528,6 +1532,7 @@
       helpFrost: 'Alerte de froid',
       helpOg: 'Mode hors réseau actuellement réglé sur l’appareil (gridOffMode), comparé à la valeur de la KVS (zdmc_devN_gridOffMode). Le script de régulation n’écrit le mode que lorsque la valeur KVS change – ni au démarrage, ni lorsqu’il a été modifié dans l’application. Si un écart persiste plus d’une minute environ, le mode a été modifié de l’extérieur ou le script de régulation ne l’a pas appliqué. Remède\u00a0: vérifier le script de régulation ou remettre le mode dans l’application.',
       helpSocLimit: 'Limite de charge de l’appareil\u00a0: 0 = libre, 1 = pleine (charge bloquée), 2 = limite basse atteinte (décharge bloquée).',
+      helpHems: 'L’appareil fait partie de HEMS dans l’app Zendure (sysState différent de 0, lu dans la console locale de l’appareil). HEMS régule alors en plus du contrôleur. Pour une régulation par le contrôleur, désactiver HEMS pour cet appareil dans l’app Zendure.',
       helpGridReverse: '2 - exportation du surplus interdite pour l’appareil\u00a0; 1 - exportation autorisée. En gridReverseMode «\u00a0dynamic\u00a0», le contrôleur décide lui-même de ce réglage.',
       helpInputLimit: 'Choisit seulement la puissance. Effective avec «\u00a0Démarrer la charge manuelle\u00a0».',
       helpManual: 'S’arrête d’elle-même dès que l’appareil signale qu’il est plein (arrêt automatique), même tableau de bord fermé.',
@@ -1635,6 +1640,7 @@
       flagMinSocDiff: 'différent, KVS {kvs}\u00a0%',
       flagFull: 'pleine, charge bloquée', flagEmpty: 'vide, décharge bloquée', flagFree: 'libre',
       flagExportBlocked: 'export interdit', flagExportAllowed: 'export autorisé',
+      flagHems: 'Dans HEMS – Zendure régule aussi',
       target: '(cible {v} W)',
       importVs: '<b>Import</b> par rapport à la consigne',
       exportVs: '<b>Export</b> par rapport à la consigne',
@@ -1736,7 +1742,7 @@
     flagDischargeOff: 'Entladen gesperrt', byVolt: 'Spannungssperre', byPlan: 'Zeitplan', byDash: 'von Hand', byExt: 'extern (z. B. Home Assistant)',
     flagCellLow: 'Zelle unter Warnschwelle ({v} V < {w} V)', planVoltLock: 'Plan · Spannungssperre',
     helpDaBy: 'Wer das Entladen gesperrt hat (zendash ab 4.7.0): Spannungssperre = Watchdog wegen zu niedriger Zellspannung, Zeitplan = Proxy nach Plan, von Hand = Schalter im Dashboard, extern = ein anderes Programm über die API, z. B. Home Assistant. Nach einem Neustart von zendash ist der Grund bis zum nächsten Schreiben unbekannt.', flagChargeOff: 'Laden aus dem Netz gesperrt', flagManualOn: 'manuelles Laden aktiv · Regelung pausiert',
-    techMinSoc: 'minSoc KVS / Gerät', techLock: 'Entladen / Netzladen', techKvs: 'KVS-Schlüssel', techIp: 'IP',
+    techMinSoc: 'minSoc KVS / Gerät', techLock: 'Entladen / Netzladen', techKvs: 'KVS-Schlüssel', techIp: 'IP', techHems: 'HEMS (sysState)',
     techCellLock: 'Sperrschwelle Zelle', yes: 'ja', no: 'nein'
   });
   Object.assign(STRINGS.en, {
@@ -1778,7 +1784,7 @@
     flagDischargeOff: 'discharge disabled', byVolt: 'voltage lock', byPlan: 'schedule', byDash: 'by hand', byExt: 'external (e.g. Home Assistant)',
     flagCellLow: 'cell below warning threshold ({v} V < {w} V)', planVoltLock: 'Schedule · voltage lock',
     helpDaBy: 'Who disabled discharging (zendash 4.7.0 or later): voltage lock = watchdog because of low cell voltage, schedule = proxy following the plan, by hand = switch in the dashboard, external = another program via the API, e.g. Home Assistant. After a zendash restart the reason is unknown until the next write.', flagChargeOff: 'grid charging disabled', flagManualOn: 'manual charging active · control paused',
-    techMinSoc: 'minSoc KVS / device', techLock: 'Discharge / grid charging', techKvs: 'KVS keys', techIp: 'IP',
+    techMinSoc: 'minSoc KVS / device', techLock: 'Discharge / grid charging', techKvs: 'KVS keys', techIp: 'IP', techHems: 'HEMS (sysState)',
     techCellLock: 'Cell lock threshold', yes: 'yes', no: 'no'
   });
   Object.assign(STRINGS.fr, {
@@ -1820,7 +1826,7 @@
     flagDischargeOff: 'décharge désactivée', byVolt: 'blocage tension', byPlan: 'planning', byDash: 'à la main', byExt: 'externe (p. ex. Home Assistant)',
     flagCellLow: 'cellule sous le seuil d’alerte ({v}\u00a0V < {w}\u00a0V)', planVoltLock: 'Planning · blocage tension',
     helpDaBy: 'Qui a désactivé la décharge (zendash 4.7.0 ou plus récent)\u00a0: blocage tension = watchdog pour tension de cellule trop basse, planning = proxy selon le planning, à la main = interrupteur du tableau de bord, externe = un autre programme via l’API, p. ex. Home Assistant. Après un redémarrage de zendash, la raison est inconnue jusqu’à la prochaine écriture.', flagChargeOff: 'charge réseau désactivée', flagManualOn: 'charge manuelle active · régulation en pause',
-    techMinSoc: 'minSoc KVS / appareil', techLock: 'Décharge / charge réseau', techKvs: 'Clés KVS', techIp: 'IP',
+    techMinSoc: 'minSoc KVS / appareil', techLock: 'Décharge / charge réseau', techKvs: 'Clés KVS', techIp: 'IP', techHems: 'HEMS (sysState)',
     techCellLock: 'Seuil de blocage cellule', yes: 'oui', no: 'non'
   });
 
@@ -3002,6 +3008,8 @@
 
   /* ---------------- Hub-Karten: einmal aus config_api aufbauen ---------------- */
   let hubs = [];
+  let hemsInfo = {};   // HEMS-Status je Geraete-ID vom Proxy (/hems, ab 8.11.0)
+  let hemsRetry = false;
   // Nur im Browser, nie gespeichert: Reserve-Entwurf und gewaehlte Ladestufe je Geraet
   const socDraft = {}, manualSel = {};
   const hubsGrid = document.getElementById('hubsGrid');
@@ -3918,6 +3926,20 @@
     el.title = t('errDetail', { a: j.timeout, b: j.unreachable, c: j.shelly });
     el.hidden = false;
   }
+  // HEMS-Status je Speicher vom Proxy (ab 8.11.0). Ohne Proxy oder bei
+  // aelterem Proxy: 404, dann bleibt hemsInfo leer und es gibt keinen Hinweis.
+  function updateHems(){
+    fetch('hems', { cache: 'no-store' }).then(function(r){
+      return r.ok ? r.json() : null;
+    }).then(function(j){
+      hemsInfo = (j && j.devices && typeof j.devices === 'object') ? j.devices : {};
+      hubs.forEach(function(h){ renderFlags(h); renderTech(h); });
+      // Erster Aufruf: der Proxy fragt die Speicher gerade erst ab (dauert
+      // wenige Sekunden). Dann kurz danach noch einmal holen statt erst beim
+      // naechsten Config-Abgleich.
+      if (j && j.fetched === null && !hemsRetry) { hemsRetry = true; setTimeout(updateHems, 5000); }
+    }).catch(function(){});
+  }
   function updateFehler(){
     fetch('proxy_fehler', { cache: 'no-store' }).then(function(r){
       return r.ok ? r.json() : null;
@@ -3942,6 +3964,7 @@
         configFresh = true;
         const cfg = await fetchJ('config_api');
         updateFehler();
+        updateHems();
         loadSchedule();
         readWdVolt(cfg);
         lastConfigAt = Date.now();
@@ -4176,6 +4199,9 @@
       flags.push(['block', t('flagCellLow', { v: fmtVolt(d.minVol / 100), w: fmtVolt(wdVolt.warn) }), 'helpCellLock']);
     }
     if (d.gridReverse === 2) flags.push(['block', t('flagExportBlocked'), 'helpGridReverse']);
+    // Geraet in HEMS eingebunden (Proxy liest die lokale Konsole, ab 8.11.0)
+    const hm = hemsInfo[d.id];
+    if (hm && hm.inHems) flags.push(['warn', t('flagHems'), 'helpHems']);
     // Manuelles Laden schaltet beide Schalter ab: dann nur dieser eine Hinweis
     if (isManualActive(d)) flags.push(['info', t('flagManualOn'), 'helpManual']);
     else {
@@ -4300,6 +4326,11 @@
     // die Einstellungen darueber auf gleicher Hoehe (fehlt der Wert: "–").
     if (hubs.some(function(h){ return h.gridOffMode !== null || h.gridOffModeHw !== null; })) {
       rows.splice(5, 0, [t('techOg'), v(d.gridOffMode) + ' / ' + v(d.gridOffModeHw)]);
+    }
+    if (hubs.some(function(h){ const x = hemsInfo[h.id]; return x && typeof x.sysState === 'number'; })) {
+      const hx = hemsInfo[d.id];
+      rows.push([t('techHems'), hx && typeof hx.sysState === 'number'
+        ? hx.sysState + (hx.name ? ' · ' + hx.name : '') + (hx.hemsId ? ' · ID ' + hx.hemsId : '') : '–']);
     }
     if (hubs.some(function(h){ return h.packTempLow !== null; })) {
       rows.push([t('techPackLow'), d.packTempLow === null ? '–' : d.packTempLow + ' °C']);

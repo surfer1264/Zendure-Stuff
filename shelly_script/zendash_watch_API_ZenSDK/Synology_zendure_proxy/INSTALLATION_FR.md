@@ -90,4 +90,4 @@ Les statistiques du rapport remplacent aussi une tâche propre pour `analyse.py`
 
 - **Heure :** avec le Python de DSM (3.8), le prix de l’électricité utilise l’heure du DiskStation. Régler correctement le fuseau horaire dans DSM (Panneau de configuration → Options régionales).
 - **Port :** fixe, 8000.
-- **Dépannage :** **Journal** au niveau du paquet dans le Centre de paquets affiche la sortie du dernier démarrage. Le journal du proxy lui-même se télécharge sur la page [diagnostic](../dashboard_FR.md#en-cas-de-probleme).
+- **Dépannage :** **Journal** au niveau du paquet dans le Centre de paquets affiche la sortie du dernier démarrage. Le journal du proxy lui-même se télécharge sur la page [diagnostic](../dashboard_FR.md#en-cas-de-problème).

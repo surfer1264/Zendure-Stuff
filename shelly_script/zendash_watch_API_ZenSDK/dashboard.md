@@ -95,10 +95,19 @@ Der Umschalter **Geräte | Energiefluss** wechselt die Ansicht. Der runde Knopf 
 | **Leistung** | Leistung am AC-Anschluss |
 | **Ladebalken** | Ladestand (SOC). Schraffiert: unter der Reserve (`minSoc`) und über der Ladegrenze. Darunter Arbeitsfenster, z. B. `Bereich 15–100 %`, und nutzbarer Anteil. Rechts „100 %: vor N Tagen“, Antippen zeigt das Datum ([Letzte Vollladung](readme.md#letzte-vollladung)) |
 | **Werte** | PV, Akku (+ lädt, − entlädt) und Offgrid. Darunter Temperatur und schwächste Zelle |
-| **Hinweise** | nur Abweichungen: voll oder leer gesperrt, `socSet`/`minSoc` abweichend, Export verboten, Entladen gesperrt, manuelles Laden aktiv. Sonst „Keine Hinweise“. Ab 6.8.0 mit zendash 4.7.0 steht der Grund dabei: „Entladen gesperrt · Spannungssperre / Zeitplan / von Hand / extern (z. B. Home Assistant)“. Liegt die schwächste Zelle unter der Warnschwelle des Watchdogs (`minVoltWarn`), erscheint rot „Zelle unter Warnschwelle“, auch wenn Entladen erlaubt ist |
+| **Hinweise** | nur Abweichungen: voll oder leer gesperrt, `socSet`/`minSoc` abweichend, Export verboten, Entladen gesperrt, manuelles Laden aktiv, in HEMS eingebunden (ab 8.11.0, siehe [HEMS](#hems)). Sonst „Keine Hinweise“. Ab 6.8.0 mit zendash 4.7.0 steht der Grund dabei: „Entladen gesperrt · Spannungssperre / Zeitplan / von Hand / extern (z. B. Home Assistant)“. Liegt die schwächste Zelle unter der Warnschwelle des Watchdogs (`minVoltWarn`), erscheint rot „Zelle unter Warnschwelle“, auch wenn Entladen erlaubt ist |
 | **Zeitplan** | nur bei aktivem [Zeitplan](#zeitplan): Zustand und nächster Wechsel, z. B. „Plan · gesperrt bis 17:00“, darunter eine Leiste für heute (türkis = Nulleinspeisung, orange = Entladen fix, blau = Laden, roter Strich = jetzt). Antippen öffnet den Zeitplan |
 | **Einstellungen** | Reiter **Regelung · Offgrid · Laden**, nur im entsperrten Zustand. „Offgrid“ nur bei Geräten mit Offgrid-Ausgang. Beim Laden der Seite und beim Entsperren steht jede Karte auf „Regelung“; nicht übernommene Entwürfe werden verworfen |
 | **Technische Details** | Rohwerte, nur mit **Details**. Ab zendash_watch 4.9.0 auch je Akkupack „Akku 1“, „Akku 2“ …: wärmster Messwert und schwächste Zelle. `outputHomePower` ist die vom Gerät gemeldete Abgabe ans Haus (ab 8.0.3). Die Leistung in der Karte wird dagegen aus PV, Akku und Offgrid berechnet. Ab 8.2.0 steht dieser Wert als „gerechnet“ darunter: Weichen beide dauerhaft ab, hängt der Wert im Gerät |
+
+### HEMS
+
+Ab 8.11.0 zeigt die Gerätekarte den Hinweis **„In HEMS eingebunden – Zendure regelt mit“**, wenn ein Speicher in der Zendure-App in HEMS eingebunden ist. HEMS regelt dann zusätzlich zum Controller. Für die Regelung durch den Controller HEMS in der Zendure-App für diesen Speicher ausschalten.
+
+- Der Proxy fragt dafür die lokale Konsole des Speichers (neuere Firmware): `POST http://<IP-Speicher>/rpc` mit `{"method":"HEMS.GetLcnStatus"}`. Maßgeblich ist `sysState`: 0 = nicht in HEMS, jeder andere Wert = in HEMS.
+- Gefragt wird nur bei offenem Dashboard, je Speicher höchstens alle 5 Minuten. Die Antwort ist etwa 600 Bytes groß. Die Shellys sind nicht beteiligt.
+- Antwortet ein Speicher nicht oder kennt seine Firmware die Konsole noch nicht, gibt es keinen Hinweis.
+- Unter **Details** steht der Rohwert, z. B. `3 · HEMS_MASTER_LCN_METER_CTRL_SURPLUS · ID …`.
 
 ### Energiefluss
 
@@ -486,6 +495,7 @@ Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an di
 | `/prices/probelauf` | Entscheidungslog der letzten 14 Tage als Datei (GET, ab 8.7.5) |
 | `/einspeisung` | [Einspeisung](#einspeisung-im-energiefluss) lesen (GET, `?mess=1` mit aktueller Leistung) und speichern (POST) |
 | `/versions` | Versionen und Versions-Manifest |
+| `/hems` | [HEMS-Status](#hems) je Speicher als JSON (ab 8.11.0) |
 | `/standort` | Standort des Dashboard-Shellys für die Sonnenzeiten |
 
 ## Gut zu wissen
