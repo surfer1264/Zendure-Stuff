@@ -52,6 +52,33 @@ The dashboard is a web page that runs through a small **proxy** – as a ready-m
 
 📖 [zenDash API + watchdog](../zendash_watch_API_ZenSDK/readme_EN.md)
 
+## Also in the dashboard proxy – automation and analysis
+
+These parts run in the dashboard proxy, not on the Shellys. For them to switch and record without you, the proxy must run **around the clock**, e.g. as a Home Assistant app or on a Synology ([what must run around the clock](architektur_EN.md#what-must-run-around-the-clock)).
+
+### 4. The schedule – the automation
+
+* **Charge and discharge windows** by time of day, also tied to sunrise and sunset
+* **Reserve (minSoc) per month** – e.g. more in winter than in summer
+* **Auto calibration** – charges a battery to 100 % if it has not been full for too long
+* **Cold wake-up** – briefly charges a battery in cold protection from the grid so it starts heating again
+
+📖 [Schedule](../zendash_watch_API_ZenSDK/dashboard_EN.md#schedule)
+
+### 5. The electricity price – when it pays off
+
+* fetches the **exchange prices** (day-ahead) and shows when charging, discharging or waiting pays off
+* **Trial run** to follow along; it only switches by itself with "Switch" (off by default, experimental)
+
+📖 [Electricity price](../zendash_watch_API_ZenSDK/dashboard_EN.md#electricity-price)
+
+### 6. The statistics – how well it regulates
+
+* **Report statistics:** records the Controller log and builds a report on control quality every night
+* **History** on request in [ThingSpeak](../zendash_watch_API_ZenSDK/thingspeak.md) or [ThingsBoard](../zendash_watch_API_ZenSDK/thingsboard.md) (German)
+
+📖 [Report statistics](../zendash_watch_API_ZenSDK/dashboard_EN.md#report-statistics)
+
 ## 👉 How to get started
 
 Download the helper, answer the questions, upload – after 10 minutes your control is running. The three steps are on the **[start page](../readme_EN.md#-start-here)**, the detailed instructions with the **[Configurator](../Multiconfigurator/readme_EN.md)**.

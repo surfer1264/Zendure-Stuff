@@ -50,6 +50,33 @@ Das Dashboard ist eine Webseite, die über einen kleinen **Proxy** läuft – al
 
 📖 [zenDash-API + Watchdog](../zendash_watch_API_ZenSDK/readme.md)
 
+## Dazu im Dashboard-Proxy – Automatik und Auswertung
+
+Diese Teile laufen im Dashboard-Proxy, nicht auf den Shellys. Damit sie ohne dich schalten und aufzeichnen, muss der Proxy **rund um die Uhr** laufen, z. B. als Home-Assistant-App oder auf einer Synology ([was rund um die Uhr laufen muss](architektur.md#was-rund-um-die-uhr-laufen-muss)).
+
+### 4. Der Zeitplan – die Automatik
+
+* **Lade- und Entladefenster** nach Uhrzeit, auch an Sonnenauf- und -untergang gekoppelt
+* **Reserve (minSoc) je Monat** – z. B. im Winter mehr als im Sommer
+* **Auto-Kalibrierung** – lädt einen Akku auf 100 %, wenn er zu lange nicht voll war
+* **Kälte-Weckruf** – lädt einen Akku im Kälteschutz kurz aus dem Netz, damit er wieder heizt
+
+📖 [Zeitplan](../zendash_watch_API_ZenSDK/dashboard.md#zeitplan)
+
+### 5. Der Strompreis – wann es sich lohnt
+
+* holt die **Börsenpreise** (Day-Ahead) und zeigt, wann sich Laden, Entladen oder Warten lohnt
+* **Probelauf** zum Mitlesen; selbst schalten lässt sich das erst mit „Schalten“ (ab Werk aus, experimentell)
+
+📖 [Strompreis](../zendash_watch_API_ZenSDK/dashboard.md#strompreis)
+
+### 6. Die Statistik – wie gut geregelt wird
+
+* **Berichtsstatistik:** schreibt das Log des Controllers mit und erstellt jede Nacht einen Bericht zur Regelgüte
+* **Verläufe** auf Wunsch in [ThingSpeak](../zendash_watch_API_ZenSDK/thingspeak.md) oder [ThingsBoard](../zendash_watch_API_ZenSDK/thingsboard.md)
+
+📖 [Berichtsstatistik](../zendash_watch_API_ZenSDK/dashboard.md#berichtsstatistik)
+
 ## 👉 So startest du
 
 Helfer herunterladen, Fragen beantworten, hochladen – nach 10 Minuten läuft deine Regelung. Die drei Schritte stehen auf der **[Startseite](../readme.md#-hier-starten)**, die ausführliche Anleitung beim **[Configurator](../Multiconfigurator/readme.md)**.

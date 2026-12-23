@@ -78,17 +78,13 @@ Le **script zendash_watch** (sur le Shelly 2) affiche et surveille. Il lit les r
 
 ## Logiciel de planning
 
-Le **[planning](../zendash_watch_API_ZenSDK/dashboard_FR.md#planning)** fait partie du proxy du tableau de bord (`zeitplan.py`). Il commute selon l'heure, sans que personne n'ait le tableau de bord ouvert :
+Le **[planning](../zendash_watch_API_ZenSDK/dashboard_FR.md#planning)** fait partie du proxy du tableau de bord (`zeitplan.py`). Il commute selon l'heure, sans que personne n'ait le tableau de bord ouvert.
 
-- **Fenêtres de charge et de décharge** – par fenêtre : injection zéro, décharge à puissance fixe, charge depuis le réseau ou bloqué ; hors fenêtres : bloqué ou injection zéro.
-- **Réserve minSoc par mois** – p. ex. plus de réserve en hiver qu'en été.
-- **Calibrage auto** – charge un appareil à 100 % s'il n'a pas été plein depuis trop longtemps.
-- **Réveil par grand froid** – charge brièvement depuis le réseau un appareil en protection contre le froid, pour qu'il se remette à chauffer.
-- **[Prix de l'électricité avec plan de prix](../zendash_watch_API_ZenSDK/dashboard_FR.md#prix-de-lélectricité)** (`preise.py`) – récupère les prix de bourse et détermine quand charger, décharger ou attendre est rentable. Avec « Commuter » (désactivé par défaut), le planning l'applique et ses fenêtres sont suspendues.
+Ce qu'il fait en détail – fenêtres de charge et de décharge, réserve par mois, calibrage auto, réveil par grand froid et le [prix de l'électricité avec plan de prix](../zendash_watch_API_ZenSDK/dashboard_FR.md#prix-de-lélectricité) (`preise.py`) – est décrit sous [Ce que fait la suite](szscs_FR.md#4-le-planning--lautomatisme).
 
 Le planning n'écrit jamais directement sur les Shelly ou les batteries. Via le script zendash_watch (`kvs_set_api`), il règle les mêmes valeurs KVS que vous modifiez dans le tableau de bord. Il nécessite le watchdog et ne commute que les appareils surveillés (`watch: true`).
 
-**Important :** le planning et le plan de prix tournent dans le proxy, pas sur les Shelly. Si le proxy est arrêté, le dernier état écrit reste – p. ex. « décharge bloquée » ou une charge depuis le réseau qui ne s'arrête alors qu'à 100 %. Si vous utilisez le planning ou le plan de prix, faites tourner le proxy 24 h/24 sur du matériel toujours allumé (application Home Assistant, NAS, Raspberry Pi ou [vieux téléphone Android](../zendash_watch_API_ZenSDK/termux_FR.md)).
+Le planning et le plan de prix tournent dans le proxy, pas sur les Shelly. Ce qui se passe avec un proxy qui ne tourne pas en permanence : [Ce qui doit tourner 24 h/24](#ce-qui-doit-tourner-24-h24).
 
 ## Logiciel de pilotage
 

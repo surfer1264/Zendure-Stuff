@@ -4,9 +4,9 @@
 
 [← zurück zum Controller](readme.md)
 
-Der Controller ist ein Shelly-Script (JavaScript) für **Shelly Gen2/3/4-Geräte**. Er regelt den Netzbezug auf nahe 0 W (Nulleinspeisung) und verteilt die Lade- und Entladeleistung auf **einen oder mehrere Zendure-Speicher** mit zenSDK-Schnittstelle (SF800 und neuer, siehe [Kompatible Geräte](../doku/kompatible_geraete.md)).
+Der Controller ist ein Shelly-Script (JavaScript) für **Shelly Gen2/3/4-Geräte**. Er regelt den Netzbezug auf nahe 0 W (Nulleinspeisung) und verteilt die Lade- und Entladeleistung auf **einen oder mehrere Zendure-Speicher** mit zenSDK-Schnittstelle (SF800 und neuer, siehe [Voraussetzungen und kompatible Geräte](../doku/kompatible_geraete.md)).
 
-Diese Seite gibt einen Überblick. Alle Details stehen in der [Gesamtdokumentation](gesamtdoku.md).
+Diese Seite ist die technische Kurzfassung mit Verweisen in die [Gesamtdokumentation](gesamtdoku.md). Was der Controller für dich tut, in einfachen Worten: [Controller im Alltag](benutzerdoku.md). Was die ganze Suite kann: [Was die Suite kann](../doku/szscs.md).
 
 ## 1. Hauptzweck und Funktionsweise
 

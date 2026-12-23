@@ -78,17 +78,13 @@ Tipp: Gib Speichern und Shellys im Router feste IP-Adressen.
 
 ## Software für den Zeitplan
 
-Der **[Zeitplan](../zendash_watch_API_ZenSDK/dashboard.md#zeitplan)** ist ein Teil des Dashboard-Proxys (`zeitplan.py`). Er schaltet nach Uhrzeit, ohne dass jemand das Dashboard offen hat:
+Der **[Zeitplan](../zendash_watch_API_ZenSDK/dashboard.md#zeitplan)** ist ein Teil des Dashboard-Proxys (`zeitplan.py`). Er schaltet nach Uhrzeit, ohne dass jemand das Dashboard offen hat.
 
-- **Lade- und Entladefenster** – je Fenster Nulleinspeisung, Entladen mit fester Leistung, Laden aus dem Netz oder gesperrt; außerhalb der Fenster gesperrt oder Nulleinspeisung.
-- **minSoc-Reserve je Monat** – z. B. im Winter mehr Reserve als im Sommer.
-- **Auto-Kalibrierung** – lädt ein Gerät auf 100 %, wenn es zu lange nicht voll war.
-- **Kälte-Weckruf** – lädt ein Gerät im Kälteschutz kurz aus dem Netz, damit es wieder heizt.
-- **[Strompreis mit Preisplan](../zendash_watch_API_ZenSDK/dashboard.md#strompreis)** (`preise.py`) – holt die Börsenpreise und ermittelt, wann sich Laden, Entladen oder Warten lohnt. Mit „Schalten“ (ab Werk aus) setzt der Zeitplan das um, seine Fenster ruhen dann.
+Was er im Einzelnen kann – Lade- und Entladefenster, Reserve je Monat, Auto-Kalibrierung, Kälte-Weckruf und der [Strompreis mit Preisplan](../zendash_watch_API_ZenSDK/dashboard.md#strompreis) (`preise.py`) –, steht unter [Was die Suite kann](szscs.md#4-der-zeitplan--die-automatik).
 
 Der Zeitplan schreibt nie direkt auf Shellys oder Speicher. Er setzt über das zendash_watch-Script (`kvs_set_api`) dieselben KVS-Werte, die du auch im Dashboard umstellst. Er braucht den Watchdog und schaltet nur überwachte Geräte (`watch: true`).
 
-**Wichtig:** Zeitplan und Preisplan laufen im Proxy, nicht auf den Shellys. Ist der Proxy aus, bleibt der zuletzt geschriebene Zustand stehen – z. B. „Entladen gesperrt“ oder ein Laden aus dem Netz, das dann erst bei 100 % endet. Wer Zeitplan oder Preisplan nutzt, betreibt den Proxy rund um die Uhr auf Hardware, die 24/7 läuft (Home-Assistant-App, NAS, Raspberry Pi oder [altes Android-Handy](../zendash_watch_API_ZenSDK/termux.md)).
+Zeitplan und Preisplan laufen im Proxy, nicht auf den Shellys. Was bei einem Proxy ohne Dauerbetrieb passiert: [Was rund um die Uhr laufen muss](#was-rund-um-die-uhr-laufen-muss).
 
 ## Software zur Bedienung
 

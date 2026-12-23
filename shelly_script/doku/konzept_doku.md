@@ -65,7 +65,7 @@ Die Seitenleiste bleibt dabei unverändert. Jeder Punkt ist ein eigener kleiner 
 | 4 | Script auf den Shelly | `doku/shellys_einrichten.md` (Configurator, von Hand, deploy.cmd für beide Scripte) | Controller-/zendash-Readme und Configurator-How-To: Link, CONFIG-Erklärung bleibt je Script | erledigt |
 | 5 | Update (Configurator, Auto-Update, Pakete) | `doku/update.md` (Scripte, Programme je Plattform, passende Versionen) | Link; Configurator §4 bleibt die Detailbeschreibung | erledigt |
 | 6 | Fehlersuche | `doku/fehlersuche.md` (erste Schritte, häufige Ursachen, Wegweiser je Teil, Hilfe holen) | Link oben im Fehlerabschnitt; doppelte Zeilen in Controller im Alltag und Dashboard entfernt, teilspezifische Tabellen bleiben | erledigt |
-| 7 | Funktionsüberblick | „Was die Suite kann“ (aus szscs + controller.md) | architektur nur Zusammenspiel | offen |
+| 7 | Funktionsüberblick | `szscs` „Was die Suite kann“, ergänzt um Zeitplan, Strompreis, Statistik | architektur nur Zusammenspiel (Funktionsliste und doppelter 24/7-Hinweis raus); controller.md ist technische Kurzfassung, in der Seitenleiste unter Tech Details | erledigt |
 | 8 | Kälteschutz, Unterspannung, Kalibrierung | Bedienung: was der Nutzer sieht · Technik: wie es arbeitet | 1 Zeile + Link | offen |
 | 9 | Begriffe | eigene Seite (aus readme) | Link | offen |
 

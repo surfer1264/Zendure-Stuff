@@ -60,9 +60,9 @@ nav:
       - Synology-Paket: Multiconfigurator/Synology_zendure_configurator/INSTALLATION.md
       - Änderungen: Multiconfigurator/CHANGELOG.md
   - Controller:
-      - Kernfunktionen: Controller/controller.md
       - Controller-Shelly: Controller/readme.md
       - Tech Details:
+        - Kurzfassung Technik: Controller/controller.md
         - Gesamtdokumentation: Controller/gesamtdoku.md
         - Damping/Simulation: Controller/Damping_Kompromiss.md
       - Änderungen: Controller/CHANGELOG.md

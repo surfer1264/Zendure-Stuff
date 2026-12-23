@@ -78,17 +78,13 @@ The **zendash_watch script** (on Shelly 2) displays and watches. It reads the ba
 
 ## Software for the schedule
 
-The **[schedule](../zendash_watch_API_ZenSDK/dashboard_EN.md#schedule)** is part of the dashboard proxy (`zeitplan.py`). It switches by time of day, without anyone having the dashboard open:
+The **[schedule](../zendash_watch_API_ZenSDK/dashboard_EN.md#schedule)** is part of the dashboard proxy (`zeitplan.py`). It switches by time of day, without anyone having the dashboard open.
 
-- **Charge and discharge windows** – per window zero feed-in, discharge with fixed power, charge from the grid or blocked; outside the windows blocked or zero feed-in.
-- **minSoc reserve per month** – e.g. more reserve in winter than in summer.
-- **Auto calibration** – charges a device to 100 % if it has not been full for too long.
-- **Cold wake-up** – briefly charges a device in cold protection from the grid so it starts heating again.
-- **[Electricity price with price plan](../zendash_watch_API_ZenSDK/dashboard_EN.md#electricity-price)** (`preise.py`) – fetches exchange prices and works out when charging, discharging or waiting pays off. With "Switch" (off by default) the schedule carries this out and its windows rest.
+What it can do in detail – charge and discharge windows, reserve per month, auto calibration, cold wake-up and the [electricity price with price plan](../zendash_watch_API_ZenSDK/dashboard_EN.md#electricity-price) (`preise.py`) – is described under [What the suite can do](szscs_EN.md#4-the-schedule--the-automation).
 
 The schedule never writes directly to Shellys or batteries. Via the zendash_watch script (`kvs_set_api`) it sets the same KVS values you can change in the dashboard. It needs the watchdog and only switches monitored devices (`watch: true`).
 
-**Important:** Schedule and price plan run in the proxy, not on the Shellys. If the proxy is off, the last written state stays – e.g. "discharge blocked" or grid charging that then only ends at 100 %. If you use the schedule or price plan, run the proxy around the clock on hardware that runs 24/7 (Home Assistant app, NAS, Raspberry Pi or [old Android phone](../zendash_watch_API_ZenSDK/termux_EN.md)).
+Schedule and price plan run in the proxy, not on the Shellys. What happens with a proxy that does not run permanently: [What must run around the clock](#what-must-run-around-the-clock).
 
 ## Software for the user interface
 

@@ -52,6 +52,33 @@ Le tableau de bord est une page web qui passe par un petit **proxy** – sous fo
 
 📖 [API zenDash + watchdog](../zendash_watch_API_ZenSDK/readme_FR.md)
 
+## En plus dans le proxy du tableau de bord – automatisme et analyse
+
+Ces parties tournent dans le proxy du tableau de bord, pas sur les Shelly. Pour qu'elles commutent et enregistrent sans toi, le proxy doit tourner **24 h/24**, p. ex. comme app Home Assistant ou sur un Synology ([ce qui doit tourner 24 h/24](architektur_FR.md#ce-qui-doit-tourner-24-h24)).
+
+### 4. Le planning – l'automatisme
+
+* **Fenêtres de charge et de décharge** selon l'heure, aussi liées au lever et au coucher du soleil
+* **Réserve (minSoc) par mois** – p. ex. plus en hiver qu'en été
+* **Calibrage auto** – charge une batterie à 100 % si elle n'a pas été pleine depuis trop longtemps
+* **Réveil par grand froid** – charge brièvement depuis le réseau une batterie en protection contre le froid, pour qu'elle se remette à chauffer
+
+📖 [Planning](../zendash_watch_API_ZenSDK/dashboard_FR.md#planning)
+
+### 5. Le prix de l'électricité – quand ça vaut le coup
+
+* récupère les **prix de bourse** (day-ahead) et montre quand charger, décharger ou attendre est rentable
+* **Essai** à suivre ; il ne commute lui-même qu'avec « Commuter » (désactivé par défaut, expérimental)
+
+📖 [Prix de l'électricité](../zendash_watch_API_ZenSDK/dashboard_FR.md#prix-de-lélectricité)
+
+### 6. Les statistiques – la qualité de régulation
+
+* **Statistiques du rapport :** enregistre le journal du Controller et crée chaque nuit un rapport sur la qualité de régulation
+* **Historique** sur demande dans [ThingSpeak](../zendash_watch_API_ZenSDK/thingspeak.md) ou [ThingsBoard](../zendash_watch_API_ZenSDK/thingsboard.md) (allemand)
+
+📖 [Statistiques du rapport](../zendash_watch_API_ZenSDK/dashboard_FR.md#statistiques-du-rapport)
+
 ## 👉 Pour commencer
 
 Télécharger l'assistant, répondre aux questions, charger – en 10 minutes ta régulation tourne. Les trois étapes sont sur la **[page d'accueil](../readme_FR.md#-commencer-ici)**, les instructions détaillées dans le **[configurateur](../Multiconfigurator/readme_FR.md)**.
