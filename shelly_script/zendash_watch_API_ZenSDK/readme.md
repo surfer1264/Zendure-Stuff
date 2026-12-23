@@ -238,6 +238,8 @@ Seit Version 3.4 liegt die Grundlast etwa 0,9 kB niedriger; in der Spitze bleibe
 
 ## Fehlersuche
 
+Allgemeine Ursachen und wie du Hilfe bekommst: **[Wenn etwas nicht klappt](../doku/fehlersuche.md)**.
+
 ### Debug-Ausgabe
 
 `debug: true` setzen und Script neu starten (oder im Configurator beim Update „Debug-Ausgaben“ anhaken). Zusätzlich im Log:

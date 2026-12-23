@@ -511,22 +511,20 @@ Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Ho
 - **Diagnostic pour le support :** rassemble versions, constats, valeurs des appareils, planning (à partir de 7.7.1 avec « position présente/absente » et les heures du soleil du jour, sans coordonnées ; à partir de 7.8.0 avec le SoC au coucher du soleil des 30 derniers jours), `config_api`, `status_api`, (à partir de 7.2.0) mémoire, erreurs et durée de fonctionnement des scripts zendash et Controller et les 300 dernières lignes du journal du proxy dans un fichier texte. Adresses, numéros de série, clés, adresses e-mail et noms d'utilisateur dans les chemins sont remplacés, les noms des appareils au choix aussi. À lire avant de le transmettre – la page affiche le texte complet. **Journal complet (14 jours)** (à partir de 8.9.0) télécharge en plus toutes les lignes conservées, avec les mêmes remplacements.
 - **Poser une question :** ouvre une nouvelle question dans les [discussions GitHub](https://github.com/surfer1264/Zendure-Stuff/discussions) avec un modèle. Y joindre le fichier de diagnostic.
 
+Causes générales et dépannage des autres parties : **[En cas de problème](../doku/fehlersuche_FR.md)**. Spécifique au tableau de bord et au proxy :
+
 | Symptôme | Solution |
 | --- | --- |
 | Page vide, « Failed to fetch » | fichier HTML ouvert par double-clic. L'ouvrir via `http://localhost:8000/` |
 | Page de configuration au lieu du tableau de bord | proxy pas configuré, ou `zendure_proxy_config.json` absent ou endommagé. Reconfigurer |
 | « Speichern & testen » signale une erreur | IP ou numéro de script incorrect – vérifier avec le test de l'[étape 2](#lancer-comme-processus-python). Utiliser l'IP du **Shelly tableau de bord** |
 | « Erreur au chargement de la configuration » | Shelly injoignable ou numéro de script modifié – vérifier `/setup` |
-| Mention de version jaune dans le pied de page | script trop ancien – mettre le script à jour |
 | 404 sous `http://localhost:8000/` | `zendure-dashboard-neu.html` absent à côté du proxy et un niveau au-dessus. Le résumé de démarrage liste les emplacements cherchés |
 | La configuration ne s'enregistre pas | pas de droit d'écriture dans le dossier (p. ex. `C:\Program Files`) |
-| Les réglages n'ont pas d'effet | mettre `kvsEnabled: true` dans le Controller |
-| Réglages perdus après redémarrage du Controller | mettre `kvsForceReseed: false` dans le Controller |
 | Pas d'entrée « Planning » dans le menu | `zeitplan.py` absent à côté du proxy |
 | Pas d'entrée « Prix de l'électricité » dans le menu | `preise.py` absent à côté du proxy |
 | Pas de ligne de planning sur la carte d'appareil | planning arrêté, aucune plage, l'appareil ne suit pas le planning ou n'est pas surveillé par le watchdog (`watch: true`) |
 | Le planning commute à la mauvaise heure | vérifier l'heure ou le fuseau horaire de l'ordinateur du proxy ; `/zeitplan` affiche l'heure du proxy |
-| Inaccessible depuis le téléphone | `http://` au lieu de `https://`, IP de la ligne « Im Netz », autorisation du pare-feu |
 | Aucune commande ne réagit | page verrouillée – toucher le cadenas |
 | Clés KVS, adresses IP, codes bruts absents | bouton **Détails** (`</>`) ou touche **T** |
 | « Konnte Port 8000 nicht oeffnen » | proxy déjà lancé ou port occupé |

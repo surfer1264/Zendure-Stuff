@@ -340,6 +340,8 @@ Pour un nouveau Shelly ou une nouvelle adresse IP :
 
 ## 12. Messages d'erreur
 
+Causes générales et dépannage des autres parties : **[En cas de problème](../doku/fehlersuche_FR.md)**.
+
 ### Plusieurs scripts sur un Shelly
 
 ⚠️ **Un seul script par Shelly.** D'autres scripts – même arrêtés – peuvent empêcher le démarrage ou le fonctionnement. Pour le Controller, la régulation s'arrête alors.

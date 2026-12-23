@@ -43,6 +43,7 @@ nav:
       - Startseite: readme.md
       - Prinzipien: doku/prinzipien.md
       - Videos: doku/videos.md
+      - Wenn etwas nicht klappt: doku/fehlersuche.md
   - Überblick:
       - Was die Suite kann: doku/szscs.md
       - So arbeiten die Teile zusammen: doku/architektur.md

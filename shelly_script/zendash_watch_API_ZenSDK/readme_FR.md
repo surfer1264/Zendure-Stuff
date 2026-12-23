@@ -240,6 +240,8 @@ Depuis la version 3.4, la charge de base est inférieure d'environ 0,9 kB ; au p
 
 ## Dépannage
 
+Causes générales et comment obtenir de l'aide : **[En cas de problème](../doku/fehlersuche_FR.md)**.
+
 ### Sortie de débogage
 
 Mettre `debug: true` et redémarrer le script (ou cocher « Sorties de débogage (détaillées) » dans le Configurator lors de la mise à jour). En plus dans le journal :

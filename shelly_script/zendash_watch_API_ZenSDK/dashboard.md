@@ -513,22 +513,20 @@ Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an di
 - **Diagnose für den Support:** fasst Versionen, Befunde, Gerätewerte, Zeitplan (ab 7.7.1 mit „Standort vorhanden/fehlt“ und den heutigen Sonnenzeiten, ohne Koordinaten; ab 7.8.0 mit dem SoC zum Sonnenuntergang der letzten 30 Tage), `config_api`, `status_api`, (ab 7.2.0) Speicher, Fehler und Laufzeit von zendash- und Controller-Script und die letzten 300 Zeilen des Proxy-Protokolls in einer Textdatei zusammen. Adressen, Seriennummern, Schlüssel, Mailadressen und Benutzernamen in Pfaden werden ersetzt, Gerätenamen wahlweise auch. Vor dem Weitergeben lesen – die Seite zeigt den ganzen Text. **Ganzes Protokoll (14 Tage)** (ab 8.9.0) lädt zusätzlich alle gespeicherten Protokollzeilen herunter, ebenso ersetzt.
 - **Frage stellen:** öffnet eine neue Frage in den [GitHub-Diskussionen](https://github.com/surfer1264/Zendure-Stuff/discussions) mit Vorlage. Die Diagnosedatei dort anhängen.
 
+Allgemeine Ursachen und die Fehlersuche der anderen Teile: **[Wenn etwas nicht klappt](../doku/fehlersuche.md)**. Speziell bei Dashboard und Proxy:
+
 | Symptom | Lösung |
 | --- | --- |
 | Seite leer, „Failed to fetch“ | HTML-Datei per Doppelklick geöffnet. Über `http://localhost:8000/` öffnen |
 | Einrichtungsseite statt Dashboard | Proxy nicht eingerichtet oder `zendure_proxy_config.json` fehlt bzw. ist beschädigt. Neu einrichten |
 | „Speichern & testen“ meldet Fehler | IP oder Script-Nummer falsch – mit dem Test aus [Schritt 2](#als-python-prozess-starten) prüfen. IP des **Dashboard-Shellys** verwenden |
 | „Fehler beim Laden der Konfiguration“ | Shelly nicht erreichbar oder Script-Nummer geändert – `/setup` prüfen |
-| Versionshinweis in der Fußzeile gelb | Script zu alt – Script aktualisieren |
 | 404 unter `http://localhost:8000/` | `zendure-dashboard-neu.html` fehlt neben dem Proxy und eine Ebene höher. Die Startübersicht listet die Suchorte |
 | Einrichtung lässt sich nicht speichern | kein Schreibrecht im Ordner (z. B. `C:\Programme`) |
-| Einstellungen wirken nicht | im Controller `kvsEnabled: true` setzen |
-| Einstellungen nach Neustart des Controllers weg | im Controller `kvsForceReseed: false` setzen |
 | Kein Eintrag „Zeitplan“ im Menü | `zeitplan.py` fehlt neben dem Proxy |
 | Kein Eintrag „Strompreis“ im Menü | `preise.py` fehlt neben dem Proxy |
 | Keine Zeitplan-Zeile in der Gerätekarte | Zeitplan aus, keine Fenster, Gerät folgt dem Plan nicht oder wird vom Watchdog nicht überwacht (`watch: true`) |
 | Zeitplan schaltet zur falschen Uhrzeit | Uhrzeit bzw. Zeitzone des Proxy-Rechners prüfen; `/zeitplan` zeigt die Proxy-Zeit |
-| Vom Handy nicht erreichbar | `http://` statt `https://`, IP aus „Im Netz“, Firewall-Freigabe |
 | Nichts lässt sich bedienen | Seite gesperrt – Schloss antippen |
 | KVS-Schlüssel, IP-Adressen, Rohcodes fehlen | Knopf **Details** (`</>`) oder Taste **T** |
 | „Konnte Port 8000 nicht oeffnen“ | Proxy läuft schon oder Port belegt |

@@ -340,6 +340,8 @@ Zusätzlich beachten:
 
 ## 12. Fehlermeldungen
 
+Allgemeine Ursachen und die Fehlersuche der anderen Teile: **[Wenn etwas nicht klappt](../doku/fehlersuche.md)**.
+
 ### Mehrere Scripte auf einem Shelly
 
 ⚠️ **Genau ein Script pro Shelly.** Weitere Scripte – auch gestoppte – können Start oder Betrieb verhindern. Beim Controller steht dann die Regelung.

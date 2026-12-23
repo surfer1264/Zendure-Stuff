@@ -340,6 +340,8 @@ Also note:
 
 ## 12. Error messages
 
+General causes and troubleshooting of the other parts: **[If something does not work](../doku/fehlersuche_EN.md)**.
+
 ### Several scripts on one Shelly
 
 ⚠️ **Exactly one script per Shelly.** Additional scripts – even stopped ones – can prevent start-up or operation. For the Controller this means control stops.

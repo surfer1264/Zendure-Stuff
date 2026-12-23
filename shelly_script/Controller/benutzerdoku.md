@@ -83,14 +83,12 @@ Helfer starten → **„Updaten“**. Deine Einstellungen bleiben erhalten. Alle
 
 ## 5) Wenn etwas nicht klappt
 
+Häufige Ursachen (HEMS, nicht erreichbar, mehrere Scripte) und wie du Hilfe bekommst: **[Wenn etwas nicht klappt](../doku/fehlersuche.md)**. Speziell beim Controller:
+
 | Was passiert | Was du tun kannst |
 |---|---|
-| Ein Speicher ist dauerhaft „nicht erreichbar“ | IP-Adresse noch richtig? Am besten im Router eine feste IP vergeben. Speicher im selben Netz (nicht im Gast-WLAN)? |
-| Ein Speicher macht nicht, was er soll | Ist er in der Zendure-App noch im **HEMS**? Dort entfernen, sonst steuert die Cloud dazwischen. |
-| Der Controller startet nicht oder stürzt ab | Auf dem Controller-Shelly darf nur dieses eine Script liegen. Mit [Speicher prüfen](../Multiconfigurator/readme.md#speicher-eines-shelly-prüfen) nachsehen, wie viel frei ist. |
 | Netzwert läuft falsch herum | siehe [Läuft alles?](#2-läuft-alles) – Vorzeichen umdrehen |
 | Ein Speicher tut gerade nichts | Im Dashboard steht der Grund in Klartext, z. B. „voll, Laden gesperrt“ oder „leer, Entladen gesperrt“. Meist ist das gewollt. |
-| Du brauchst Hilfe | Mit dem Helfer ein [Log aufzeichnen](../Multiconfigurator/readme.md#10-log-aufzeichnen) und in den [Discussions](https://github.com/surfer1264/Zendure-Stuff/discussions) fragen. Für mehr Details vorher die Debug-Ausgaben einschalten (Häkchen im Ergebnis-Schritt), danach wieder aus. |
 
 ## 6) Weiter lesen
 

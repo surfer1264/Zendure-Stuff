@@ -240,6 +240,8 @@ Since version 3.4 the base load is about 0.9 kB lower; at the peak a good **7 kB
 
 ## Troubleshooting
 
+General causes and how to get help: **[If something does not work](../doku/fehlersuche_EN.md)**.
+
 ### Debug output
 
 Set `debug: true` and restart the script (or tick "Debug output (verbose)" in the Configurator when updating). Additionally in the log:
