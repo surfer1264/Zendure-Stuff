@@ -22,7 +22,7 @@ Les instructions détaillées (y compris mise à jour, remplacement d'un Shelly 
 
 ## Ce qu'il vous faut
 
-Deux Shelly, un compteur intelligent et des batteries compatibles zenSDK – les appareils qui conviennent sont listés sous **[Appareils compatibles](doku/kompatible_geraete_FR.md)**. Le nombre de batteries que le script du tableau de bord peut gérer est indiqué dans [l’analyse des besoins en mémoire](doku/zendash_speichermodell.md) (en allemand).
+Deux Shelly, un compteur intelligent et des batteries compatibles zenSDK – les appareils qui conviennent sont listés sous **[Prérequis et appareils compatibles](doku/kompatible_geraete_FR.md)**. Le nombre de batteries que le script du tableau de bord peut gérer est indiqué dans [l’analyse des besoins en mémoire](doku/zendash_speichermodell.md) (en allemand).
 
 ## Structure du système
 

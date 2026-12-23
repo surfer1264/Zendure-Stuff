@@ -58,9 +58,7 @@ Download the helper, answer the questions, upload – after 10 minutes your cont
 
 ## What you need
 
-Two Shellys (ideally one of them a **Shelly Pro 3EM**, which measures the grid power as well), a smart meter and zenSDK-capable SolarFlows in the same network. Which devices work and what else is needed is listed under **[Compatible devices](kompatible_geraete_EN.md)**.
-
-**Important:** Remove your SolarFlows from **HEMS** in the Zendure app, otherwise the cloud sends its own control commands in parallel.
+Two Shellys (ideally one of them a **Shelly Pro 3EM**, which measures the grid power as well), a smart meter and zenSDK-capable SolarFlows in the same network. The SolarFlows must be removed from **HEMS** in the Zendure app. All details: **[Requirements and compatible devices](kompatible_geraete_EN.md)**.
 
 ## Downloads
 

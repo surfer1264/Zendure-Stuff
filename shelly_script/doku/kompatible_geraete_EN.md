@@ -2,7 +2,7 @@
 
 [:de: Deutsch](kompatible_geraete.md) · :gb: **English** · [:fr: Français](kompatible_geraete_FR.md)
 
-# Compatible devices
+# Requirements and compatible devices
 
 What you need for the suite: two Shellys, a smart meter and zenSDK-capable Zendure batteries.
 
@@ -56,5 +56,5 @@ The Controller Shelly must reach all batteries and the smart meter in the local 
 
 ## Also needed
 
-- A **Windows PC or Mac** (Apple Silicon) for the [helper with configurator](../Multiconfigurator/readme_EN.md). Without the helper any browser will do – you then upload the script yourself.
+- A device for the [helper with configurator](../Multiconfigurator/readme_EN.md): Windows PC, Mac with Apple Silicon, Synology, Home Assistant or a computer with Python, see [Downloads](downloads_EN.md). Without the helper any browser will do – you then upload the script yourself.
 - **Optional for notifications:** a free API key from [CallMeBot](https://www.callmebot.com/blog/free-api-signal-send-messages/) for Signal or WhatsApp – or a webhook, e.g. in Home Assistant.

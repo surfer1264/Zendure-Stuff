@@ -17,10 +17,8 @@ Versions et modifications : [changelog du script Shelly](CHANGELOG.md) · [chang
 
 ## Prérequis
 
-- **Un Shelly dédié** avec fonction script (génération 2 ou plus récente : Plus, Pro, Gen3 …). Le Controller et ce script ne tiennent pas ensemble sur un même Shelly.
-- **Batteries Zendure avec zenSDK**, joignables sous `http://<IP-batterie>/properties/report`. Testé avec SolarFlow 2400 Pro et SolarFlow 800.
+- Tout ce qui figure dans **[Prérequis et appareils compatibles](../doku/kompatible_geraete_FR.md)**. Ce script a besoin d'un Shelly **à lui**, le Controller et ce script ne tiennent pas ensemble sur un même Shelly.
 - **[Controller](../Controller/readme_FR.md)** sur le Shelly Controller – nécessaire seulement pour le tableau de bord, pas pour le watchdog seul.
-- **Messages** (facultatif) : clé API gratuite de [CallMeBot](https://www.callmebot.com) pour Signal/WhatsApp, ou un webhook (p. ex. Home Assistant).
 
 > **Remarque :** le Shelly Controller ne doit **pas être protégé par mot de passe**, sinon le script ne peut ni lire ni écrire ses réglages.
 

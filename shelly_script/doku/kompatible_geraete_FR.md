@@ -2,7 +2,7 @@
 
 [:de: Deutsch](kompatible_geraete.md) · [:gb: English](kompatible_geraete_EN.md) · :fr: **Français**
 
-# Appareils compatibles
+# Prérequis et appareils compatibles
 
 Ce qu’il te faut pour la suite : deux Shelly, un compteur intelligent et des batteries Zendure compatibles zenSDK.
 
@@ -56,5 +56,5 @@ Le Shelly du Controller doit joindre toutes les batteries et le compteur dans le
 
 ## Également nécessaire
 
-- Un **PC Windows ou un Mac** (Apple Silicon) pour [l’assistant local avec le configurateur](../Multiconfigurator/readme_FR.md). Sans l’assistant, n’importe quel navigateur suffit – tu charges alors le script toi-même.
+- Un appareil pour [l’assistant local avec le configurateur](../Multiconfigurator/readme_FR.md) : PC Windows, Mac avec Apple Silicon, Synology, Home Assistant ou un ordinateur avec Python, voir [Téléchargements](downloads_FR.md). Sans l’assistant, n’importe quel navigateur suffit – tu charges alors le script toi-même.
 - **Facultatif pour les notifications :** une clé API gratuite de [CallMeBot](https://www.callmebot.com/blog/free-api-signal-send-messages/) pour Signal ou WhatsApp – ou un webhook, par ex. dans Home Assistant.

@@ -26,7 +26,7 @@ Die ausführliche Anleitung (auch zu Update, Shelly-Wechsel und Fehlermeldungen)
 
 ## Was du brauchst
 
-Zwei Shellys, ein Smartmeter und zenSDK-fähige Speicher – welche Geräte passen, steht unter **[Kompatible Geräte](doku/kompatible_geraete.md)**. Wie viele Speicher das Dashboard-Script verkraftet, zeigt die [Speicherbedarfsbetrachtung](doku/zendash_speichermodell.md).
+Zwei Shellys, ein Smartmeter und zenSDK-fähige Speicher – welche Geräte passen, steht unter **[Voraussetzungen und kompatible Geräte](doku/kompatible_geraete.md)**. Wie viele Speicher das Dashboard-Script verkraftet, zeigt die [Speicherbedarfsbetrachtung](doku/zendash_speichermodell.md).
 
 ## So ist das System aufgebaut
 

@@ -17,10 +17,8 @@ Versionen und Änderungen: [Changelog Shelly-Script](CHANGELOG.md) · [Changelog
 
 ## Voraussetzungen
 
-- **Eigener Shelly** mit Script-Funktion (Generation 2 oder neuer: Plus, Pro, Gen3 …). Controller und dieses Script passen nicht gemeinsam auf einen Shelly.
-- **Zendure-Speicher mit zenSDK**, erreichbar unter `http://<IP-Speicher>/properties/report`. Getestet mit SolarFlow 2400 Pro und SolarFlow 800.
+- Alles aus **[Voraussetzungen und kompatible Geräte](../doku/kompatible_geraete.md)**. Dieses Script braucht einen **eigenen** Shelly, Controller und dieses Script passen nicht gemeinsam auf einen.
 - **[Controller](../Controller/readme.md)** auf dem Controller-Shelly – nur für das Dashboard nötig, nicht für den Watchdog allein.
-- **Nachrichten** (optional): kostenloser API-Key von [CallMeBot](https://www.callmebot.com) für Signal/WhatsApp, oder ein Webhook (z. B. Home Assistant).
 
 > **Hinweis:** Auf dem Controller-Shelly darf **kein Passwortschutz** aktiv sein, sonst kann das Script dessen Einstellungen nicht lesen und schreiben.
 

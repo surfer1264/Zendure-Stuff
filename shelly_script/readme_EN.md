@@ -22,7 +22,7 @@ Detailed instructions (including updates, replacing a Shelly and error messages)
 
 ## What you need
 
-Two Shellys, a smart meter and zenSDK-capable batteries – which devices work is listed under **[Compatible devices](doku/kompatible_geraete_EN.md)**. How many batteries the dashboard script can handle is shown in the [memory requirements](doku/zendash_speichermodell.md) (German).
+Two Shellys, a smart meter and zenSDK-capable batteries – which devices work is listed under **[Requirements and compatible devices](doku/kompatible_geraete_EN.md)**. How many batteries the dashboard script can handle is shown in the [memory requirements](doku/zendash_speichermodell.md) (German).
 
 ## How the system is structured
 

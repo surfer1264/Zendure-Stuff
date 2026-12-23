@@ -2,7 +2,7 @@
 
 :de: **Deutsch** · [:gb: English](kompatible_geraete_EN.md) · [:fr: Français](kompatible_geraete_FR.md)
 
-# Kompatible Geräte
+# Voraussetzungen und kompatible Geräte
 
 Was du für die Suite brauchst: zwei Shellys, ein Smartmeter und zenSDK-fähige Zendure-Speicher.
 
@@ -57,5 +57,5 @@ Der Controller-Shelly muss alle Speicher und das Smartmeter im lokalen Netz erre
 
 ## Außerdem
 
-- Ein **Windows-PC oder Mac** (Apple Silicon) für den [Helfer mit Configurator](../Multiconfigurator/readme.md). Ohne Helfer reicht jeder Browser – dann lädst du das Script selbst hoch.
+- Ein Gerät für den [Helfer mit Configurator](../Multiconfigurator/readme.md): Windows-PC, Mac mit Apple Silicon, Synology, Home Assistant oder ein Rechner mit Python, siehe [Downloads](downloads.md). Ohne Helfer reicht jeder Browser – dann lädst du das Script selbst hoch.
 - **Optional für Benachrichtigungen:** ein kostenloser API-Key von [CallMeBot](https://www.callmebot.com/blog/free-api-signal-send-messages/) für Signal oder WhatsApp – oder ein Webhook, z. B. in Home Assistant.

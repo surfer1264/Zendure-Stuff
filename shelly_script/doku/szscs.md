@@ -66,9 +66,7 @@ und wie ich Qualität sicherstelle
 
 ## Was du brauchst
 
-Zwei Shellys (idealerweise einer davon ein **Shelly Pro 3EM**, der gleich den Netzbezug misst), ein Smartmeter und zenSDK-fähige SolarFlow im selben Netz. Welche Geräte passen und was sonst noch nötig ist, steht unter **[Kompatible Geräte](kompatible_geraete.md)**.
-
-**Wichtig:** Die SolarFlow in der Zendure-App aus dem **HEMS** entfernen, sonst schickt die Cloud parallel eigene Steuerbefehle.
+Zwei Shellys (idealerweise einer davon ein **Shelly Pro 3EM**, der gleich den Netzbezug misst), ein Smartmeter und zenSDK-fähige SolarFlow im selben Netz. Die SolarFlow müssen in der Zendure-App aus dem **HEMS** heraus. Alles dazu: **[Voraussetzungen und kompatible Geräte](kompatible_geraete.md)**.
 
 ## Downloads
 

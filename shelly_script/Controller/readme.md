@@ -10,10 +10,8 @@ Diese Seite bringt dich zum **ersten funktionierenden Lauf**. Wie du ihn danach 
 
 ## Checkliste, bevor du anfängst
 
-- [ ] **Zwei Shellys** Gen2 oder neuer mit Script-Funktion ([kompatible Geräte](../doku/kompatible_geraete.md)) – einer für den Controller, einer für zenDash-API + Watchdog. Der Controller läuft immer **allein** auf seinem Shelly.
-- [ ] **Speicher mit zenSDK** (ab SolarFlow 800) im selben Netz, am besten mit fester IP-Adresse (im Router einstellen).
-- [ ] **Wichtig:** Die Speicher in der Zendure-App aus dem **HEMS** (Home Energy Management System) entfernen – sonst schickt die Cloud parallel eigene Steuerbefehle. Ausnahme Zendure Smart Meter D0: Dessen lokale Schnittstelle wird einmalig über HEMS freigeschaltet. Das betrifft nur den Zähler, die Speicher bleiben trotzdem aus dem HEMS draußen.
-- [ ] Ein **Smartmeter** für den Netzbezug. Am einfachsten: Der Controller läuft direkt auf einem Shelly Pro 3EM.
+- [ ] Alles aus **[Voraussetzungen und kompatible Geräte](../doku/kompatible_geraete.md)** ist da: zwei Shellys, ein Smartmeter und Speicher mit zenSDK im selben Netz. Der Controller läuft immer **allein** auf seinem Shelly.
+- [ ] **Wichtig:** Die Speicher sind in der Zendure-App aus dem **HEMS** entfernt – sonst schickt die Cloud parallel eigene Steuerbefehle.
 
 ## Einrichten mit dem Configurator (empfohlen)
 

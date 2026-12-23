@@ -58,9 +58,7 @@ Télécharger l'assistant, répondre aux questions, charger – en 10 minutes ta
 
 ## Ce qu'il te faut
 
-Deux Shelly (idéalement l'un d'eux est un **Shelly Pro 3EM**, qui mesure aussi la puissance réseau), un compteur intelligent et des SolarFlow compatibles zenSDK dans le même réseau. Les appareils qui conviennent et ce qu'il faut d'autre : **[Appareils compatibles](kompatible_geraete_FR.md)**.
-
-**Important :** retire tes SolarFlow du **HEMS** dans l'application Zendure, sinon le cloud envoie en parallèle ses propres commandes.
+Deux Shelly (idéalement l'un d'eux est un **Shelly Pro 3EM**, qui mesure aussi la puissance réseau), un compteur intelligent et des SolarFlow compatibles zenSDK dans le même réseau. Les SolarFlow doivent être retirés du **HEMS** dans l'application Zendure. Tous les détails : **[Prérequis et appareils compatibles](kompatible_geraete_FR.md)**.
 
 ## Téléchargements
 
