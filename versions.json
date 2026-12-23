@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-23T15:22:03Z",
+  "generated": "2026-12-23T17:44:18Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -454,13 +454,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "8.11.0",
+      "version": "8.11.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/d560c84dc05c050f6f9fcfdf399497e72cdec080/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/9cbd0a5c4fd1e9e6ddf4001eef7a385c01328409/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Hinweis „In HEMS eingebunden – Zendure regelt mit“** in der Gerätekarte. Grundlage ist `sysState` aus der lokalen Konsole des Geräts (`POST /rpc`, Methode `HEMS.GetLcnStatus`, neuere Firmware): 0 = nicht in HEMS, jeder andere Wert = in HEMS. Unter **Details** steht der Rohwert mit Namen und HEMS-ID.",
-        "**Abfrage im Proxy, nicht auf den Shellys:** nur wenn das Dashboard offen ist, je Speicher höchstens alle 5 Minuten, nacheinander, Antwort etwa 600 Bytes. Die IPs kommen aus der Geräteliste des Shellys. Neue Seite `/hems`.",
-        "Ältere Firmware ohne Konsole oder ein Speicher ohne Antwort: kein Hinweis, keine Fehlermeldung. Bei einem Aussetzer bleibt der letzte Stand."
+        "**Akku an der Reserve:** Log und Seite beginnen jetzt mit „Nulleinspeisung“ statt mit „entladen“ bzw. „würde entladen“. Vorher stand dort z. B. „entladen – Akku an der Reserve …, nichts zu entladen“. Die Entscheidung bleibt wie seit 8.10.1: nicht sperren, die Nulleinspeisung läuft weiter und das Gerät stoppt an der Reserve selbst.",
+        "**Kapazität:** Das Feld hieß „Nutzbare Kapazität“, gerechnet wird aber mit der ganzen Kapazität von 0 bis 100 %. Die Reserve (minSoc) zieht die Rechnung je Gerät selbst ab. Neue Beschriftung „Kapazität aller Akkus (gesamt, 0–100 %)“, der Hinweis nennt ein Beispiel. Wer nur den nutzbaren Teil eingetragen hat, bekam die Reserve doppelt abgezogen und zu kurze Lade- und Entladezeiten: Wert auf die ganze Kapazität ändern.",
+        "**HEMS in der Diagnose:** Das Diagnosepaket für den Support fragt jeden Speicher beim Erstellen frisch ab und hat einen eigenen Abschnitt „HEMS“: sysState mit Namen, „Firmware ohne lokale Konsole“ (HTTP 404/405/501 oder kein `sysState`), „nicht erreichbar“ oder „nicht abgefragt“ bei Adressen ohne einfache IP (Bridge). Nicht im Selbstcheck."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -469,6 +469,15 @@
       },
       "history": [
         {
+          "version": "8.11.0",
+          "changes": [
+            "**Hinweis „In HEMS eingebunden – Zendure regelt mit“** in der Gerätekarte. Grundlage ist `sysState` aus der lokalen Konsole des Geräts (`POST /rpc`, Methode `HEMS.GetLcnStatus`, neuere Firmware): 0 = nicht in HEMS, jeder andere Wert = in HEMS. Unter **Details** steht der Rohwert mit Namen und HEMS-ID.",
+            "**Abfrage im Proxy, nicht auf den Shellys:** nur wenn das Dashboard offen ist, je Speicher höchstens alle 5 Minuten, nacheinander, Antwort etwa 600 Bytes. Die IPs kommen aus der Geräteliste des Shellys. Neue Seite `/hems`.",
+            "Ältere Firmware ohne Konsole oder ein Speicher ohne Antwort: kein Hinweis, keine Fehlermeldung. Bei einem Aussetzer bleibt der letzte Stand."
+          ],
+          "notice": null
+        },
+        {
           "version": "8.10.2",
           "changes": [
             "**Gleiche Gestaltung:** Farben, Hintergrund, Karten, Schalter und Knöpfe wie auf den anderen Proxy-Seiten. Die Kopfzeile hat den runden Zurück-Knopf. Die Schriftgröße aus dem Dashboard gilt jetzt auch hier, und Hell/Dunkel wechselt mit dem System.",
@@ -546,15 +555,6 @@
             "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel.",
             "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
             "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Billiger Strom am Abend zählt dann auch für den teuren Morgen. Die echte Ladung gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.6.1",
-          "changes": [
-            "**Keine Entscheidung ohne Gerätedaten:** Gleich nach dem Start rechnete der Probelauf mit Ersatzwerten (10 % Reserve) und meldete kurz „entladen“, bis die echten Daten da waren. Jetzt gilt bis dahin normal („Gerätedaten fehlen noch“), und der Proxy holt sie bei aktivem Probelauf selbst beim Shelly (`config_api`, sofort und dann höchstens alle 30 min, wenn Dashboard oder Zeitplan sie nicht ohnehin liefern).",
-            "**Gründe mit Zahlen:** Entladen und Warten nennen, für wie viele der teuersten Viertelstunden die Akkuladung reicht, bis wann und was die günstigste davon kostet. Bei Gleichstand steht da, dass die früheren gewählt sind.",
-            "**Zeitplan-Satz klarer:** statt „Zeitplan: aus. Der Preis würde gelten.“ jetzt „Kein Zeitplan aktiv. Sobald „Schalten“ wirkt, würde diese Preisentscheidung umgesetzt.“, bei laufendem Fenster „… hat Vorrang, die Preisentscheidung würde nicht umgesetzt“."
           ],
           "notice": null
         }
@@ -562,18 +562,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "8.11.0",
+      "version": "8.11.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/d560c84dc05c050f6f9fcfdf399497e72cdec080/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/9cbd0a5c4fd1e9e6ddf4001eef7a385c01328409/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Hinweis „In HEMS eingebunden – Zendure regelt mit“** in der Gerätekarte. Grundlage ist `sysState` aus der lokalen Konsole des Geräts (`POST /rpc`, Methode `HEMS.GetLcnStatus`, neuere Firmware): 0 = nicht in HEMS, jeder andere Wert = in HEMS. Unter **Details** steht der Rohwert mit Namen und HEMS-ID.",
-        "**Abfrage im Proxy, nicht auf den Shellys:** nur wenn das Dashboard offen ist, je Speicher höchstens alle 5 Minuten, nacheinander, Antwort etwa 600 Bytes. Die IPs kommen aus der Geräteliste des Shellys. Neue Seite `/hems`.",
-        "Ältere Firmware ohne Konsole oder ein Speicher ohne Antwort: kein Hinweis, keine Fehlermeldung. Bei einem Aussetzer bleibt der letzte Stand."
+        "**Akku an der Reserve:** Log und Seite beginnen jetzt mit „Nulleinspeisung“ statt mit „entladen“ bzw. „würde entladen“. Vorher stand dort z. B. „entladen – Akku an der Reserve …, nichts zu entladen“. Die Entscheidung bleibt wie seit 8.10.1: nicht sperren, die Nulleinspeisung läuft weiter und das Gerät stoppt an der Reserve selbst.",
+        "**Kapazität:** Das Feld hieß „Nutzbare Kapazität“, gerechnet wird aber mit der ganzen Kapazität von 0 bis 100 %. Die Reserve (minSoc) zieht die Rechnung je Gerät selbst ab. Neue Beschriftung „Kapazität aller Akkus (gesamt, 0–100 %)“, der Hinweis nennt ein Beispiel. Wer nur den nutzbaren Teil eingetragen hat, bekam die Reserve doppelt abgezogen und zu kurze Lade- und Entladezeiten: Wert auf die ganze Kapazität ändern.",
+        "**HEMS in der Diagnose:** Das Diagnosepaket für den Support fragt jeden Speicher beim Erstellen frisch ab und hat einen eigenen Abschnitt „HEMS“: sysState mit Namen, „Firmware ohne lokale Konsole“ (HTTP 404/405/501 oder kein `sysState`), „nicht erreichbar“ oder „nicht abgefragt“ bei Adressen ohne einfache IP (Bridge). Nicht im Selbstcheck."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "8.11.0",
+          "changes": [
+            "**Hinweis „In HEMS eingebunden – Zendure regelt mit“** in der Gerätekarte. Grundlage ist `sysState` aus der lokalen Konsole des Geräts (`POST /rpc`, Methode `HEMS.GetLcnStatus`, neuere Firmware): 0 = nicht in HEMS, jeder andere Wert = in HEMS. Unter **Details** steht der Rohwert mit Namen und HEMS-ID.",
+            "**Abfrage im Proxy, nicht auf den Shellys:** nur wenn das Dashboard offen ist, je Speicher höchstens alle 5 Minuten, nacheinander, Antwort etwa 600 Bytes. Die IPs kommen aus der Geräteliste des Shellys. Neue Seite `/hems`.",
+            "Ältere Firmware ohne Konsole oder ein Speicher ohne Antwort: kein Hinweis, keine Fehlermeldung. Bei einem Aussetzer bleibt der letzte Stand."
+          ],
+          "notice": null
+        },
         {
           "version": "8.10.2",
           "changes": [
@@ -652,15 +661,6 @@
             "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel.",
             "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
             "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Billiger Strom am Abend zählt dann auch für den teuren Morgen. Die echte Ladung gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.6.1",
-          "changes": [
-            "**Keine Entscheidung ohne Gerätedaten:** Gleich nach dem Start rechnete der Probelauf mit Ersatzwerten (10 % Reserve) und meldete kurz „entladen“, bis die echten Daten da waren. Jetzt gilt bis dahin normal („Gerätedaten fehlen noch“), und der Proxy holt sie bei aktivem Probelauf selbst beim Shelly (`config_api`, sofort und dann höchstens alle 30 min, wenn Dashboard oder Zeitplan sie nicht ohnehin liefern).",
-            "**Gründe mit Zahlen:** Entladen und Warten nennen, für wie viele der teuersten Viertelstunden die Akkuladung reicht, bis wann und was die günstigste davon kostet. Bei Gleichstand steht da, dass die früheren gewählt sind.",
-            "**Zeitplan-Satz klarer:** statt „Zeitplan: aus. Der Preis würde gelten.“ jetzt „Kein Zeitplan aktiv. Sobald „Schalten“ wirkt, würde diese Preisentscheidung umgesetzt.“, bei laufendem Fenster „… hat Vorrang, die Preisentscheidung würde nicht umgesetzt“."
           ],
           "notice": null
         }
