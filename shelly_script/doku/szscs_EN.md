@@ -66,7 +66,7 @@ All programs with guides, also for Synology, Home Assistant and Python: **[Downl
 
 ## Update
 
-Start the helper, choose **"Update"** – your settings are kept. Details, including switching from the old separate scripts: [Configurator → update](../Multiconfigurator/readme_EN.md#4-update). If you use the dashboard, the dashboard page and the script must have the same version number ([Dashboard](../zendash_watch_API_ZenSDK/dashboard_EN.md)).
+Start the helper, choose **"Update"** – your settings are kept. What else needs updating and whether the versions match: **[Update](update_EN.md)**.
 
 ---
 

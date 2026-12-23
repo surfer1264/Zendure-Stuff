@@ -66,7 +66,7 @@ Tous les programmes avec leur guide, aussi pour Synology, Home Assistant et Pyth
 
 ## Mise à jour
 
-Lance l'assistant local, choisis **« Mettre à jour »** – tes réglages sont conservés. Détails, y compris le passage des anciens scripts séparés : [Configurateur → mise à jour](../Multiconfigurator/readme_FR.md#4-mise-à-jour). Si tu utilises le tableau de bord, la page du tableau de bord et le script doivent avoir le même numéro de version ([tableau de bord](../zendash_watch_API_ZenSDK/dashboard_FR.md)).
+Lance l'assistant local, choisis **« Mettre à jour »** – tes réglages sont conservés. Ce qu'il faut mettre à jour d'autre et si les versions vont ensemble : **[Mise à jour](update_FR.md)**.
 
 ---
 

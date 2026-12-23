@@ -74,7 +74,7 @@ Alle Programme mit Anleitung, auch für Synology, Home Assistant und Python: **[
 
 ## Update
 
-Helfer starten, **„Updaten“** wählen – deine Einstellungen bleiben erhalten. Details, auch zum Umstieg von den alten Einzelscripten: [Configurator → Update](../Multiconfigurator/readme.md#4-update). Nutzt du das Dashboard, müssen Dashboard-Seite und Script dieselbe Versionsnummer haben ([Dashboard](../zendash_watch_API_ZenSDK/dashboard.md)).
+Helfer starten, **„Updaten“** wählen – deine Einstellungen bleiben erhalten. Was sonst noch zu aktualisieren ist und ob die Versionen zusammenpassen: **[Update](update.md)**.
 
 ---
 

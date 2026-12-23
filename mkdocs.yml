@@ -53,6 +53,7 @@ nav:
       - Configurator: Multiconfigurator/readme.md
       - Shellys einrichten: doku/shellys_einrichten.md
       - Downloads: doku/downloads.md
+      - Update: doku/update.md
       - Helfer/Proxy auf Mac: Multiconfigurator/local_helper/mcos_helper.md
       - Home-Assistant-App: Multiconfigurator/HA_zendure_installer/INSTALLATION.md
       - Synology-Paket: Multiconfigurator/Synology_zendure_configurator/INSTALLATION.md

@@ -76,8 +76,9 @@ Home Assistant sucht selbst nach neuen Versionen. Gibt es eine, erscheint auf de
 Seite der App **Aktualisieren** (und unter **Einstellungen** ein Hinweis). Sofort
 prüfen lässt es sich im App Store über die drei Punkte → **Nach Updates suchen**.
 
-Das ist nach jedem Script-Update nötig, denn Dashboard-Seite und Script
-müssen dieselbe Versionsnummer haben.
+Nach einem Script-Update auch die App prüfen: Proxy und Script haben eigene
+Versionsnummern, ein neues Script kann einen neueren Proxy voraussetzen
+([Update](../../doku/update.md#passen-die-versionen-zusammen)).
 
 Beim Update bleibt `/data` erhalten. **Nicht** deinstallieren – das löscht
 `/data` und damit Shelly-IP sowie ThingSpeak- und ThingsBoard-Zugangsdaten.

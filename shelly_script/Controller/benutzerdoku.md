@@ -79,7 +79,7 @@ Das geht nur mit eingeschalteten Live-Einstellungen (KVS). Ändere solche Werte 
 
 ### Update auf eine neue Version
 
-Helfer starten → **„Updaten“**. Deine Einstellungen bleiben erhalten. Ablauf: [Update](../Multiconfigurator/readme.md#4-update).
+Helfer starten → **„Updaten“**. Deine Einstellungen bleiben erhalten. Alles dazu: [Update](../doku/update.md).
 
 ## 5) Wenn etwas nicht klappt
 
