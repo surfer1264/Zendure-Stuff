@@ -71,7 +71,7 @@ All files belong to the package user `zendureproxy`. To view them via SSH: `sudo
 
 ## Moving from the Task Scheduler
 
-If the proxy ran via the Task Scheduler so far ([old guide](../dashboard_EN.md#continuous-operation-on-a-synology)):
+If the proxy ran via the Task Scheduler so far ([old guide](../../doku/install_synology_EN.md#without-a-package-dsm-6)):
 
 1. **Stop and disable** the task in the Task Scheduler. Otherwise port 8000 is taken and the package does not start.
 2. Install the package as above and set it up again.

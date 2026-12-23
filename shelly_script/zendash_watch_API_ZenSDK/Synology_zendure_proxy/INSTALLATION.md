@@ -71,7 +71,7 @@ Alle Dateien gehören dem Paket-Benutzer `zendureproxy`. Zum Ansehen per SSH: `s
 
 ## Umstieg vom Aufgabenplaner
 
-Lief der Proxy bisher über den Aufgabenplaner ([alte Anleitung](../dashboard.md#dauerbetrieb-auf-einer-synology)):
+Lief der Proxy bisher über den Aufgabenplaner ([alte Anleitung](../../doku/install_synology.md#ohne-paket-dsm-6)):
 
 1. Die Aufgabe im Aufgabenplaner **beenden und deaktivieren**. Sonst ist Port 8000 belegt und das Paket startet nicht.
 2. Paket installieren wie oben und neu einrichten.

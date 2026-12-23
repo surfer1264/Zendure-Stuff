@@ -128,7 +128,7 @@ Home Assistant plays two separate roles in the suite.
 
 | App | contains | runs |
 |---|---|---|
-| **[Zendure Dashboard Proxy](../zendash_watch_API_ZenSDK/dashboard_EN.md#as-an-app-in-home-assistant)** | dashboard page and proxy in one, plus schedule, statistics upload and report statistics | permanently (automatic start) – so the schedule is covered |
+| **[Zendure Dashboard Proxy](install_ha_EN.md)** | dashboard page and proxy in one, plus schedule, statistics upload and report statistics | permanently (automatic start) – so the schedule is covered |
 | **[Zendure Multi-Configurator](../Multiconfigurator/readme_EN.md#6-home-assistant-app)** | Configurator page and helper in one | only when needed; stop it afterwards, the scripts keep running |
 
 You open both via **"Open Web UI"** in Home Assistant (Ingress) – in the browser or in the HA Companion app, with your Home Assistant sign-in. You do not need ports 8000 or 8787 for this. The Configurator's port 8787 is off on purpose: without HA sign-in, anyone in the home network could otherwise write scripts to the Shellys.

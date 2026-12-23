@@ -71,7 +71,7 @@ Tous les fichiers appartiennent à l’utilisateur du paquet `zendureproxy`. Pou
 
 ## Passer du planificateur de tâches au paquet
 
-Si le proxy tournait jusqu’ici via le planificateur de tâches ([ancien guide](../dashboard_FR.md#fonctionnement-permanent-sur-un-synology)) :
+Si le proxy tournait jusqu’ici via le planificateur de tâches ([ancien guide](../../doku/install_synology_FR.md#sans-paquet-dsm-6)) :
 
 1. **Arrêter et désactiver** la tâche dans le planificateur. Sinon le port 8000 est occupé et le paquet ne démarre pas.
 2. Installer le paquet comme ci-dessus et le reconfigurer.

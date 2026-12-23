@@ -28,7 +28,8 @@ Die Wörter, die in der ganzen Doku immer dasselbe meinen.
 
 | Begriff | Bedeutung |
 |---|---|
-| **Nulleinspeisung** | der Controller hält den Netzbezug nahe 0 W: nichts aus dem Netz holen, nichts ungenutzt einspeisen |
+| **Nulleinspeisung** | der Controller hält den Netzbezug nahe 0 W , nichts ungenutzt einspeisen |
+| **Nullbezug** | der Controller hält den Netzbezug nahe 0 W nichts aus dem Netz holen |
 | **Sollwert** (`setpoint`) | der Netzwert, auf den geregelt wird, meist 0 W |
 | **Reserve** (`minSoc`) | bis zu diesem Ladestand wird höchstens entladen |
 | **Ladegrenze** (`maxSoc`) | bis zu diesem Ladestand wird höchstens geladen |
@@ -41,6 +42,6 @@ Die Wörter, die in der ganzen Doku immer dasselbe meinen.
 |---|---|
 | **Entladesperre bei Unterspannung** | der Watchdog sperrt das Entladen, wenn eine Zelle unter die Warnschwelle fällt, und gibt es nach Erholung wieder frei ([mehr](../zendash_watch_API_ZenSDK/readme.md#entladesperre-bei-unterspannung)) |
 | **Kälteschutz** | Schutzzustand bei Kälte: Das Gerät meldet ab Frost einen Fehler (`is_error`) und bleibt darin, bis die Akkupacks wieder warm sind. Die Suite erkennt ihn am Fehler zusammen mit einem Akkupack unter 10 °C. Manche Geräte nehmen dann keinen Solarstrom an |
-| **Kälte-Weckruf** | der Zeitplan lädt ein Gerät im Kälteschutz kurz aus dem Netz, damit es wieder heizt ([mehr](../zendash_watch_API_ZenSDK/dashboard_zeitplan.md)) |
-| **Auto-Kalibrierung** | der Zeitplan lädt einen Akku auf 100 %, wenn er zu lange nicht voll war ([mehr](../zendash_watch_API_ZenSDK/dashboard_zeitplan.md)) |
+| **Kälte-Weckruf** | der Zeitplan lädt ein Gerät im Kälteschutz kurz aus dem Netz, damit es wieder heizt ([mehr](../zendash_watch_API_ZenSDK/dashboard.md#zeitplan)) |
+| **Auto-Kalibrierung** | der Zeitplan lädt einen Akku auf 100 %, wenn er zu lange nicht voll war ([mehr](../zendash_watch_API_ZenSDK/dashboard.md#zeitplan)) |
 | **SoC-Kalibrierung** | nicht dasselbe: Die Firmware des Speichers gleicht ihren Ladestand selbst ab (`socStatus` = 1). Der Controller nimmt das Gerät solange aus der Verteilung |

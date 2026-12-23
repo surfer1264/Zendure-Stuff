@@ -44,20 +44,14 @@ Langues : allemand, anglais, français.
 
 ## 2. Télécharger l'assistant local (EXE)
 
-Programme sans installation et sans Python. Ouvre le configurateur dans le navigateur et le relie aux Shelly.
+Programme sans installation et sans Python. Ouvre le configurateur dans le navigateur et le relie aux Shelly. Téléchargement et premier lancement selon l'ordinateur :
 
-👉 **[Version actuelle (latest release)](https://github.com/surfer1264/Zendure-Stuff/releases/latest)**
+- **Windows :** [Windows](../doku/install_windows_FR.md) (EXE, avec une note sur l'avertissement SmartScreen)
+- **Mac avec Apple Silicon :** [guide macOS](local_helper/mcos_helper.md) (allemand)
+- **Linux, Mac Intel, Raspberry Pi :** [Python](../doku/install_python_FR.md)
+- **Synology, Home Assistant :** [Synology](../doku/install_synology_FR.md), [Home Assistant](#6-app-home-assistant)
 
-- [Windows (64 bits)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc.exe)
-- [Windows (32 bits)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-x86.exe)
-- [macOS](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-macos) – uniquement Apple Silicon (M1 ou plus récent)
-
-Le fichier n'est pas signé ; le système d'exploitation avertit au premier lancement :
-
-- **Windows :** SmartScreen « Windows a protégé votre ordinateur » → « Informations complémentaires » → « Exécuter quand même ».
-- **macOS :** lancement via le Terminal ou les Réglages Système, voir [guide macOS](local_helper/mcos_helper.md) (allemand).
-
-[Vérifier](../doku/downloads_FR.md#vérifier-le-téléchargement) le téléchargement (facultatif).
+Toutes les possibilités en un coup d'œil : [Installation](../doku/installation_FR.md).
 
 - La fenêtre de l'assistant local doit rester ouverte pendant la configuration ou la mise à jour. Quitter : fermer la fenêtre ou `Ctrl+C`.
 - L'assistant local écoute uniquement sur `http://127.0.0.1:8787` et n'est pas accessible depuis le réseau.
@@ -166,26 +160,9 @@ Ajouter le dépôt `https://github.com/surfer1264/ha-zendure-apps` dans la bouti
 
 ## 7. Python sans l'EXE
 
-Pour les ordinateurs où l'EXE ne tourne pas ou qui sont allumés en permanence : Linux, Mac Intel, Raspberry Pi, Synology avec Python 3. L'assistant local est le même programme que dans l'EXE, simplement en script Python.
+Pour les ordinateurs où l'EXE ne tourne pas ou qui sont allumés en permanence : Linux, Mac Intel, Raspberry Pi. L'assistant local est le même programme que dans l'EXE, simplement en script Python. Lancement à la main, aussi sans écran par tunnel SSH : 👉 **[Python](../doku/install_python_FR.md)**
 
-**Synology avec DSM 7 :** le paquet pour le Centre de paquets est plus simple, sans terminal et sans tunnel SSH. 👉 **[Guide du paquet Synology](Synology_zendure_configurator/INSTALLATION_FR.md)**
-
-Placer `zendure_local_helper.py` et `zendure-multi-configurator_multilang.html` ([Téléchargements → Version Python](../doku/downloads_FR.md#version-python)) dans un dossier et y ouvrir un terminal :
-
-```bash
-python3 zendure_local_helper.py
-```
-
-Sous Windows, éventuellement `python` ou `py`. Laisser la fenêtre ouverte, quitter avec `Ctrl+C`. Sur un ordinateur avec écran, le navigateur s'ouvre automatiquement.
-
-**Sans écran** (Raspberry Pi, Synology) : l'assistant local n'accepte que les requêtes du même appareil. Se connecter depuis le PC par un tunnel SSH, puis ouvrir `http://127.0.0.1:8787` dans le navigateur du PC :
-
-```bash
-ssh -L 8787:127.0.0.1:8787 utilisateur@<IP-de-l-appareil>
-ZENDURE_HELPER_NO_BROWSER=1 python3 zendure_local_helper.py
-```
-
-Une fois l'assistant lancé, [Installer sur cet ordinateur](#5-installer-sur-cet-ordinateur) récupère les autres parties Python avec leurs fichiers de démarrage. Sur un appareil allumé en permanence, le proxy du tableau de bord et la [mise à jour automatique](#9-mise-à-jour-automatique-auto_updatepy) via cron sont tout indiqués.
+Une fois l'assistant lancé, [Installer sur cet ordinateur](#5-installer-sur-cet-ordinateur) récupère les autres parties Python avec leurs fichiers de démarrage. Sur un appareil allumé en permanence, le proxy du tableau de bord et la [mise à jour automatique](#9-mise-à-jour-automatique-auto_updatepy) via cron sont tout indiqués. Pour Synology avec DSM 7, il existe un paquet dédié : [Synology](../doku/install_synology_FR.md).
 
 ## 8. Configurateur web
 

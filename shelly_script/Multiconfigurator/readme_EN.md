@@ -44,20 +44,14 @@ Languages: German, English, French.
 
 ## 2. Downloading the helper (EXE)
 
-Program without installation and without Python. Opens the configurator in the browser and connects it to the Shellys.
+Program without installation and without Python. Opens the configurator in the browser and connects it to the Shellys. Download and first start depending on your computer:
 
-👉 **[Current version (latest release)](https://github.com/surfer1264/Zendure-Stuff/releases/latest)**
+- **Windows:** [Windows](../doku/install_windows_EN.md) (EXE, with a note on the SmartScreen warning)
+- **Mac with Apple Silicon:** [macOS guide](local_helper/mcos_helper.md) (German)
+- **Linux, Intel Mac, Raspberry Pi:** [Python](../doku/install_python_EN.md)
+- **Synology, Home Assistant:** [Synology](../doku/install_synology_EN.md), [Home Assistant](#6-home-assistant-app)
 
-- [Windows (64-bit)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc.exe)
-- [Windows (32-bit)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-x86.exe)
-- [macOS](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-macos) – Apple Silicon only (M1 or newer)
-
-The file is not signed; the operating system warns on first start:
-
-- **Windows:** SmartScreen "Windows protected your PC" → "More info" → "Run anyway".
-- **macOS:** start via Terminal or System Settings, see [macOS guide](local_helper/mcos_helper.md) (German).
-
-[Verify](../doku/downloads_EN.md#checking-the-download) the download (optional).
+All options at a glance: [Installation](../doku/installation_EN.md).
 
 - The helper window must stay open during setup or update. To quit: close the window or `Ctrl+C`.
 - The helper only listens on `http://127.0.0.1:8787` and cannot be reached from the network.
@@ -166,26 +160,9 @@ Add the repository `https://github.com/surfer1264/ha-zendure-apps` in the app st
 
 ## 7. Python without the EXE
 
-For computers where the EXE does not run or that are on all the time anyway: Linux, Intel Mac, Raspberry Pi, Synology with Python 3. The helper is the same program as in the EXE, only as a Python script.
+For computers where the EXE does not run or that are on all the time anyway: Linux, Intel Mac, Raspberry Pi. The helper is the same program as in the EXE, only as a Python script. Starting it by hand, also without a screen via SSH tunnel: 👉 **[Python](../doku/install_python_EN.md)**
 
-**Synology with DSM 7:** the package for Package Center is easier, without a terminal and without an SSH tunnel. 👉 **[Guide for the Synology package](Synology_zendure_configurator/INSTALLATION_EN.md)**
-
-Put `zendure_local_helper.py` and `zendure-multi-configurator_multilang.html` ([Downloads → Python version](../doku/downloads_EN.md#python-version)) into one folder and open a terminal there:
-
-```bash
-python3 zendure_local_helper.py
-```
-
-On Windows possibly `python` or `py`. Keep the window open, quit with `Ctrl+C`. On a computer with a screen the browser opens automatically.
-
-**Without a screen** (Raspberry Pi, Synology): the helper only accepts requests from the same device. Connect from your PC through an SSH tunnel, then open `http://127.0.0.1:8787` in the PC's browser:
-
-```bash
-ssh -L 8787:127.0.0.1:8787 user@<device-IP>
-ZENDURE_HELPER_NO_BROWSER=1 python3 zendure_local_helper.py
-```
-
-Once the helper is running, [Installing on this computer](#5-installing-on-this-computer) fetches the other Python parts with start files. On a device that is always on, the dashboard proxy and [auto-update](#9-auto-update-auto_updatepy) via cron are a good fit.
+Once the helper is running, [Installing on this computer](#5-installing-on-this-computer) fetches the other Python parts with start files. On a device that is always on, the dashboard proxy and [auto-update](#9-auto-update-auto_updatepy) via cron are a good fit. For Synology with DSM 7 there is a package of its own: [Synology](../doku/install_synology_EN.md).
 
 ## 8. Web configurator
 

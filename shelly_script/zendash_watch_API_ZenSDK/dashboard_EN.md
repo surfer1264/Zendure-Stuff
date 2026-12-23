@@ -25,7 +25,7 @@ Browser  ──►  Proxy (PC/NAS/HA/Raspi)  ──►  Dashboard Shelly (zenDas
 
     **If the proxy is off, the schedule no longer switches.** The last state written simply stays – e.g. "discharging blocked" or charging from the grid that then only ends at 100 %. Nothing is uploaded in that time.
 
-    For this, run the proxy permanently: as a [Home Assistant app](#as-an-app-in-home-assistant), on a [Synology](#continuous-operation-on-a-synology), a Raspberry Pi or an [old Android phone](termux_EN.md). For the dashboard alone it's enough to start it when needed – control (controller) and notifications (watchdog) run on the Shellys without the proxy.
+    For this, run the proxy permanently: as a [Home Assistant app](../doku/install_ha_EN.md), on a [Synology](../doku/install_synology_EN.md), a Raspberry Pi or an [old Android phone](termux_EN.md). For the dashboard alone it's enough to start it when needed – control (controller) and notifications (watchdog) run on the Shellys without the proxy.
 
 ## Operation
 
@@ -230,101 +230,25 @@ From 8.10.0 the proxy builds the [log analysis report](../stat/auswertung/readme
 
 ## Installation
 
-There is **one** proxy (`zendure_proxy.py`). Only the way of starting it differs:
-
-| Option | Suitable for | Start | Browser opens |
-| --- | --- | --- | --- |
-| **Ready-made program** | Windows or Mac with Apple Silicon, no Python | double-click | yes |
-| **Python script** | PC, laptop, Raspberry Pi | `python3 zendure_proxy.py` | yes (with a screen) |
-| **Synology** | continuous operation on the NAS | as a package (from 8.10.2) or Task Scheduler | no |
-| **Home Assistant** | Home Assistant OS | as an app | no |
-
-Setup is the same everywhere: start the proxy, open it in the browser, enter IP and script number of the dashboard Shelly. For continuous operation use a device that is always on (NAS, Home Assistant, Raspberry Pi, mini PC).
+There is **one** proxy (`zendure_proxy.py`): as a program for Windows and Mac, as a Python script, as a package for Synology, as an app in Home Assistant and on an Android phone. How to start it on your device: **[Installation](../doku/installation_EN.md)**.
 
 ### Requirements
 
 - Script [zenDash API + Watchdog](readme_EN.md) on the dashboard Shelly with **`api.enabled: true`**.
 - To **change settings**: `kvsEnabled: true` and `kvsForceReseed: false` in the Controller. Without KVS the dashboard only displays.
-- For Python script and Synology: **Python 3.7 or newer** ([python.org](https://www.python.org/downloads/)), no extra packages.
-- Except for the ready-made program, the files from [this folder](.):
-  - [`zendure_proxy.py`](zendure_proxy.py) – proxy
-  - [`zendure-dashboard-neu.html`](zendure-dashboard-neu.html) – dashboard page, in the same folder or one level up
-  - [`zeitplan.py`](zeitplan.py) – [schedule](#schedule), optional
-  - [`preise.py`](preise.py) – [electricity price](#electricity-price), optional
-  - [`ts_bridge.py`](ts_bridge.py) – cloud upload, optional
 
 > **Versions:** dashboard/proxy and script have their own version numbers; the footer shows both (e.g. "v6.0.2 · Script v4.6.0"). Yellow = script too old. A newer version on GitHub shows "⬆ Update … available" (turn off with `--no-update-check`).
 
-### Start as a Python process
+### Setting up
 
 1. **Look up the script number:** dashboard Shelly web interface → **Scripts**, e.g. `id: 1`. Uploaded with the Configurator, the script is named `zd`.
 2. **Test:** open `http://<IP-of-dashboard-Shelly>/script/<script-number>/status_api` in the browser. A line of data must appear.
-3. **Start:** open a terminal in the folder with the files:
-
-    ```bash
-    python3 zendure_proxy.py
-    ```
-
-    On Windows often `python` or `py`. Keep the window open, stop with `Ctrl+C`. The start summary (German) shows the HTML file found, the configuration location and under **Im Netz** ("on the network") the address for other devices, e.g. `http://<proxy-IP>:8000/`.
-
+3. **Start the proxy** as described under [Installation](../doku/installation_EN.md) for your device, and open it in the browser.
 4. **Set up:** on the first visit the setup page appears. Enter **Shelly IP** (of the **dashboard Shelly**, not the Controller) and **Script ID**, then **"Speichern & testen"** (save & test). On error nothing is saved. The settings are stored in `zendure_proxy_config.json`; change them at `http://<proxy-address>:8000/setup`.
 
 Notes: always `http://`, not `https://`. Windows firewall on first start: **"Allow access"** (private network).
 
-### As a program on Windows or macOS
-
-Ready-made program with the dashboard page built in:
-
-- [Windows](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc.exe)
-- [macOS](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc-macos) – Apple Silicon only (M1 or newer)
-
-1. Put it into **its own folder with write access**, e.g. `C:\Users\<name>\zendure\` – not under `C:\Program Files`.
-2. Start with a **double-click**. Keep the console window open; the browser opens the setup page.
-3. Windows SmartScreen: **"More info" → "Run anyway"**. macOS: as for the helper, see the [macOS guide](../Multiconfigurator/local_helper/mcos_helper.md) (file name `Dashboard_smdc-macos`).
-4. Windows firewall: **"Allow access"** (private network).
-5. Set up as in [Start as a Python process](#start-as-a-python-process), step 4.
-
-Stop: close the console window or `Ctrl+C`. Checking the download: [Downloads](../doku/downloads_EN.md#checking-the-download).
-
-### Continuous operation on a Synology
-
-From 8.10.2 the proxy is available as a **package for DSM 7**: install it in the Package Center, it starts at boot, start and stop with a button, with schedule, electricity price and report statistics.
-
-👉 **[Guide for the Synology package](Synology_zendure_proxy/INSTALLATION_EN.md)**
-
-Without the package (e.g. DSM 6) via the Task Scheduler:
-
-1. **Check Python:** `which python3 && python3 --version` (3.7 or newer). If missing, install **Python 3** in the Package Center (path `/var/packages/Python3*/target/bin/python3`).
-2. **Place the files:** `zendure_proxy.py`, `zeitplan.py` and `zendure-dashboard-neu.html` in their own folder, e.g. `/volume1/homes/<user>/zendure` – not in the `web` folder.
-3. **Create a task:** Control Panel → Task Scheduler → Create → **Triggered Task** → User-defined script. Event **Boot-up**, user **root**:
-
-    ```bash
-    /bin/python3 /volume1/homes/<user>/zendure/zendure_proxy.py -q
-    ```
-
-4. **Start:** select the task → **Run**. It stays listed as "running".
-5. **Firewall:** if active, add a rule for TCP **8000**.
-6. **Set up:** open `http://<IP-of-Synology>:8000/`, continue as in [step 4](#start-as-a-python-process).
-
-The configuration file belongs to `root`. After a crash the Task Scheduler does not restart the proxy; for that use a container in Container Manager instead (`python:3-slim`, folder as volume, port 8000, restart policy "always").
-
-### As an app in Home Assistant
-
-On Home Assistant OS the proxy runs as an app, starts with Home Assistant and restarts after a crash.
-
-👉 **[Guide for the Home Assistant app](HA_zendure_proxy/INSTALLATION.md)**
-
-[![Add repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fsurfer1264%2Fha-zendure-apps)
-
-In short: add the repository `https://github.com/surfer1264/ha-zendure-apps` in the App Store, install and start "Zendure Dashboard Proxy", open `http://<IP-of-Home-Assistant>:8000/` and set it up. Home Assistant offers updates itself.
-
-> **Note:** always install updates via **Update**. After uninstalling and reinstalling, the setup has to be repeated.
-
-### Continuous operation on an Android phone
-
-A retired phone without a SIM card can run the proxy around the clock with **Termux**, with access from outside through the Fritz!Box VPN.
-
-👉 **[Guide: proxy on an old Android phone (Termux)](termux_EN.md)** – by [@romualdcz](https://github.com/romualdcz), from [GitHub discussion #170](https://github.com/surfer1264/Zendure-Stuff/discussions/170)
+## Technical details
 
 ### Start options
 
@@ -354,7 +278,7 @@ At `http://<proxy-address>:8000/bericht_zendure` the proxy shows the report of t
 Home Assistant app: `/share/zendure/bericht.html`. With a report, the footer shows the link **"Analysis: log report"**.
 If the [report statistics](#report-statistics) are on and already have a report, the proxy shows that one first.
 
-## Proxy addresses
+### Proxy addresses
 
 All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant to the app's address.
 
@@ -401,7 +325,7 @@ General causes and troubleshooting of the other parts: **[If something does not 
 | --- | --- |
 | Empty page, "Failed to fetch" | HTML file opened by double-click. Open via `http://localhost:8000/` |
 | Setup page instead of dashboard | proxy not set up, or `zendure_proxy_config.json` missing or damaged. Set it up again |
-| "Speichern & testen" reports an error | IP or script number wrong – check with the test from [step 2](#start-as-a-python-process). Use the IP of the **dashboard Shelly** |
+| "Speichern & testen" reports an error | IP or script number wrong – check with the test from [step 2](#setting-up). Use the IP of the **dashboard Shelly** |
 | "Error loading configuration" | Shelly unreachable or script number changed – check `/setup` |
 | 404 at `http://localhost:8000/` | `zendure-dashboard-neu.html` missing next to the proxy and one level up. The start summary lists the search locations |
 | Setup cannot be saved | no write access in the folder (e.g. `C:\Program Files`) |

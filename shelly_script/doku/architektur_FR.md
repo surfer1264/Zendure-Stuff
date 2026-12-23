@@ -128,7 +128,7 @@ Home Assistant joue deux rôles distincts dans la suite.
 
 | Application | contient | fonctionne |
 |---|---|---|
-| **[Zendure Dashboard Proxy](../zendash_watch_API_ZenSDK/dashboard_FR.md#en-tant-quapp-dans-home-assistant)** | page du tableau de bord et proxy en un, plus planning, envoi des statistiques et statistiques du rapport | en permanence (démarrage automatique) – le planning est ainsi assuré |
+| **[Zendure Dashboard Proxy](install_ha_FR.md)** | page du tableau de bord et proxy en un, plus planning, envoi des statistiques et statistiques du rapport | en permanence (démarrage automatique) – le planning est ainsi assuré |
 | **[Zendure Multi-Configurator](../Multiconfigurator/readme_FR.md#6-app-home-assistant)** | page du Configurator et assistant en un | seulement au besoin ; l'arrêter ensuite, les scripts continuent de tourner |
 
 Vous ouvrez les deux via **« Ouvrir l'interface web »** dans Home Assistant (Ingress) – dans le navigateur ou dans l'appli HA Companion, avec la connexion Home Assistant. Les ports 8000 et 8787 ne sont pas nécessaires pour cela. Le port 8787 du Configurator est fermé exprès : sans connexion HA, n'importe qui dans le réseau local pourrait sinon écrire des scripts sur les Shelly.

@@ -18,7 +18,7 @@ Your Zendure batteries (zenSDK-capable devices from SolarFlow 800 onwards) are c
 2. The Configurator opens in your browser. Choose **"Configure from scratch or update manually"** and answer the questions.
 3. Finally click **"⚡ Upload directly"** – done.
 
-Next steps: **[Setting up the Shellys](doku/shellys_einrichten_EN.md)** (also by hand) · **[Downloads](doku/downloads_EN.md)** (Synology, Home Assistant, Python) · **[Update](doku/update_EN.md)** · **[If something does not work](doku/fehlersuche_EN.md)**. Everything about the configurator: **[Configurator](Multiconfigurator/readme_EN.md)**.
+Next steps: **[Setting up the Shellys](doku/shellys_einrichten_EN.md)** (also by hand) · **[Installation](doku/installation_EN.md)** (Windows, Mac, Python, Synology, Home Assistant) · **[Downloads](doku/downloads_EN.md)** · **[Update](doku/update_EN.md)** · **[If something does not work](doku/fehlersuche_EN.md)**. Everything about the configurator: **[Configurator](Multiconfigurator/readme_EN.md)**.
 
 ## What you need
 

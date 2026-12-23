@@ -52,6 +52,11 @@ nav:
       - Voraussetzungen & Geräte: doku/kompatible_geraete.md
       - Speicherbedarf: doku/zendash_speichermodell.md
   - Einrichten & Updaten:
+      - Installation: doku/installation.md
+      - Windows: doku/install_windows.md
+      - Python: doku/install_python.md
+      - Synology: doku/install_synology.md
+      - Home Assistant: doku/install_ha.md
       - Configurator: Multiconfigurator/readme.md
       - Shellys einrichten: doku/shellys_einrichten.md
       - Downloads: doku/downloads.md

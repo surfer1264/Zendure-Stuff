@@ -22,7 +22,7 @@ Deine Zendure-Speicher (zenSDK-fähige Geräte ab SolarFlow 800) werden damit oh
 2. Im Browser öffnet sich der Configurator. **„Neu konfigurieren oder manuell updaten“** wählen und die Fragen beantworten.
 3. Am Ende **„⚡ Direkt hochladen“** – fertig.
 
-Weiter geht es mit: **[Shellys einrichten](doku/shellys_einrichten.md)** (auch von Hand) · **[Downloads](doku/downloads.md)** (Synology, Home Assistant, Python) · **[Update](doku/update.md)** · **[Wenn etwas nicht klappt](doku/fehlersuche.md)**. Alles zum Configurator: **[Configurator](Multiconfigurator/readme.md)**.
+Weiter geht es mit: **[Shellys einrichten](doku/shellys_einrichten.md)** (auch von Hand) · **[Installation](doku/installation.md)** (Windows, Mac, Python, Synology, Home Assistant) · **[Downloads](doku/downloads.md)** · **[Update](doku/update.md)** · **[Wenn etwas nicht klappt](doku/fehlersuche.md)**. Alles zum Configurator: **[Configurator](Multiconfigurator/readme.md)**.
 
 ## Was du brauchst
 

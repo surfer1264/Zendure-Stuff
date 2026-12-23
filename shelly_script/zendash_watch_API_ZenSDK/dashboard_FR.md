@@ -25,7 +25,7 @@ Navigateur  ──►  Proxy (PC/NAS/HA/Raspi)  ──►  Shelly tableau de bor
 
     **Si le proxy est arrêté, le planning ne commute plus.** Le dernier état écrit reste simplement en place – p. ex. « décharge bloquée » ou une charge sur le réseau qui ne s'arrête alors qu'à 100 %. Rien n'est envoyé pendant ce temps.
 
-    Pour cela, faire tourner le proxy en permanence : comme [app Home Assistant](#en-tant-quapp-dans-home-assistant), sur un [Synology](#fonctionnement-permanent-sur-un-synology), un Raspberry Pi ou un [vieux téléphone Android](termux_FR.md). Pour le tableau de bord seul, il suffit de le lancer au besoin – la régulation (Controller) et les notifications (watchdog) tournent sur les Shelly sans le proxy.
+    Pour cela, faire tourner le proxy en permanence : comme [app Home Assistant](../doku/install_ha_FR.md), sur un [Synology](../doku/install_synology_FR.md), un Raspberry Pi ou un [vieux téléphone Android](termux_FR.md). Pour le tableau de bord seul, il suffit de le lancer au besoin – la régulation (Controller) et les notifications (watchdog) tournent sur les Shelly sans le proxy.
 
 ## Utilisation
 
@@ -230,101 +230,25 @@ Cadence des requêtes, interface et plages de valeurs : [description de l'API](A
 
 ## Installation
 
-Il n'existe **qu'un** proxy (`zendure_proxy.py`). Seule la façon de le lancer diffère :
-
-| Variante | Pour | Lancement | Le navigateur s'ouvre |
-| --- | --- | --- | --- |
-| **Programme prêt à l'emploi** | Windows ou Mac avec Apple Silicon, sans Python | double-clic | oui |
-| **Script Python** | PC, portable, Raspberry Pi | `python3 zendure_proxy.py` | oui (avec écran) |
-| **Synology** | fonctionnement permanent sur le NAS | en paquet (dès 8.10.2) ou planificateur de tâches | non |
-| **Home Assistant** | Home Assistant OS | en tant qu'app | non |
-
-La configuration est partout la même : lancer le proxy, l'ouvrir dans le navigateur, saisir l'IP et le numéro de script du Shelly tableau de bord. Pour un fonctionnement permanent, utiliser un appareil toujours allumé (NAS, Home Assistant, Raspberry Pi, mini-PC).
+Il existe **un** proxy (`zendure_proxy.py`) : en programme pour Windows et Mac, en script Python, en paquet pour Synology, en app dans Home Assistant et sur un téléphone Android. Comment le lancer sur ton appareil : **[Installation](../doku/installation_FR.md)**.
 
 ### Prérequis
 
 - Script [zenDash API + Watchdog](readme_FR.md) sur le Shelly tableau de bord avec **`api.enabled: true`**.
 - Pour **modifier les réglages** : `kvsEnabled: true` et `kvsForceReseed: false` dans le Controller. Sans KVS, le tableau de bord ne fait qu'afficher.
-- Pour le script Python et le Synology : **Python 3.7 ou plus récent** ([python.org](https://www.python.org/downloads/)), sans paquet supplémentaire.
-- Sauf pour le programme prêt à l'emploi, les fichiers de [ce dossier](.) :
-  - [`zendure_proxy.py`](zendure_proxy.py) – proxy
-  - [`zendure-dashboard-neu.html`](zendure-dashboard-neu.html) – page du tableau de bord, dans le même dossier ou un niveau au-dessus
-  - [`zeitplan.py`](zeitplan.py) – [planning](#planning), facultatif
-  - [`preise.py`](preise.py) – [prix de l'électricité](#prix-de-lélectricité), facultatif
-  - [`ts_bridge.py`](ts_bridge.py) – envoi vers le cloud, facultatif
 
 > **Versions :** tableau de bord/proxy et script ont leurs propres numéros ; le pied de page affiche les deux (p. ex. « v6.0.2 · Script v4.6.0 »). Jaune = script trop ancien. Une version plus récente sur GitHub affiche « ⬆ Mise à jour … disponible » (désactivable avec `--no-update-check`).
 
-### Lancer comme processus Python
+### Configurer
 
 1. **Trouver le numéro de script :** interface web du Shelly tableau de bord → **Scripts**, p. ex. `id: 1`. Envoyé par le Configurator, le script s'appelle `zd`.
 2. **Test :** ouvrir `http://<IP-du-Shelly-tableau-de-bord>/script/<numéro-du-script>/status_api` dans le navigateur. Une ligne de données doit apparaître.
-3. **Lancer :** ouvrir un terminal dans le dossier des fichiers :
-
-    ```bash
-    python3 zendure_proxy.py
-    ```
-
-    Sous Windows souvent `python` ou `py`. Garder la fenêtre ouverte, arrêter avec `Ctrl+C`. Le résumé de démarrage (en allemand) indique le fichier HTML trouvé, l'emplacement de la configuration et sous **Im Netz** (« sur le réseau ») l'adresse pour les autres appareils, p. ex. `http://<IP-du-proxy>:8000/`.
-
+3. **Lancer le proxy** comme décrit sous [Installation](../doku/installation_FR.md) pour ton appareil, et l'ouvrir dans le navigateur.
 4. **Configurer :** à la première visite, la page de configuration s'affiche. Saisir **Shelly-IP** (du **Shelly tableau de bord**, pas du Controller) et **Script-ID**, puis **« Speichern & testen »** (enregistrer et tester). En cas d'erreur, rien n'est enregistré. Les réglages sont dans `zendure_proxy_config.json` ; les modifier sous `http://<adresse-du-proxy>:8000/setup`.
 
 Remarques : toujours `http://`, pas `https://`. Pare-feu Windows au premier lancement : **« Autoriser l'accès »** (réseau privé).
 
-### En tant que programme sous Windows ou macOS
-
-Programme prêt à l'emploi avec la page du tableau de bord intégrée :
-
-- [Windows](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc.exe)
-- [macOS](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc-macos) – Apple Silicon uniquement (M1 ou plus récent)
-
-1. Le placer dans **son propre dossier avec droit d'écriture**, p. ex. `C:\Users\<nom>\zendure\` – pas sous `C:\Program Files`.
-2. Lancer par **double-clic**. Garder la fenêtre de console ouverte ; le navigateur ouvre la page de configuration.
-3. Windows SmartScreen : **« Informations complémentaires » → « Exécuter quand même »**. macOS : comme pour l'assistant, voir le [guide macOS](../Multiconfigurator/local_helper/mcos_helper.md) (nom de fichier `Dashboard_smdc-macos`).
-4. Pare-feu Windows : **« Autoriser l'accès »** (réseau privé).
-5. Configurer comme dans [Lancer comme processus Python](#lancer-comme-processus-python), étape 4.
-
-Arrêt : fermer la fenêtre de console ou `Ctrl+C`. Vérifier le téléchargement : [Téléchargements](../doku/downloads_FR.md#vérifier-le-téléchargement).
-
-### Fonctionnement permanent sur un Synology
-
-Dès 8.10.2, le proxy existe en **paquet pour DSM 7** : installation dans le Centre de paquets, démarrage avec le NAS, marche/arrêt par bouton, avec planning, prix de l’électricité et statistiques du rapport.
-
-👉 **[Guide du paquet Synology](Synology_zendure_proxy/INSTALLATION_FR.md)**
-
-Sans paquet (p. ex. DSM 6) via le planificateur de tâches :
-
-1. **Vérifier Python :** `which python3 && python3 --version` (3.7 ou plus). S'il manque, installer **Python 3** depuis le Centre de paquets (chemin `/var/packages/Python3*/target/bin/python3`).
-2. **Déposer les fichiers :** `zendure_proxy.py`, `zeitplan.py` et `zendure-dashboard-neu.html` dans un dossier dédié, p. ex. `/volume1/homes/<utilisateur>/zendure` – pas dans le dossier `web`.
-3. **Créer une tâche :** Panneau de configuration → Planificateur de tâches → Créer → **Tâche déclenchée** → Script défini par l'utilisateur. Événement **Démarrage**, utilisateur **root** :
-
-    ```bash
-    /bin/python3 /volume1/homes/<utilisateur>/zendure/zendure_proxy.py -q
-    ```
-
-4. **Lancer :** sélectionner la tâche → **Exécuter**. Elle reste affichée comme « en cours ».
-5. **Pare-feu :** s'il est actif, ajouter une règle pour TCP **8000**.
-6. **Configurer :** ouvrir `http://<IP-du-Synology>:8000/`, continuer comme à l'[étape 4](#lancer-comme-processus-python).
-
-Le fichier de configuration appartient à `root`. Après un plantage, le Planificateur de tâches ne relance pas le proxy ; pour cela, utiliser plutôt un conteneur dans Container Manager (`python:3-slim`, dossier en volume, port 8000, politique de redémarrage « toujours »).
-
-### En tant qu'app dans Home Assistant
-
-Sous Home Assistant OS, le proxy tourne en tant qu'app, démarre avec Home Assistant et redémarre après un plantage.
-
-👉 **[Guide de l'app Home Assistant](HA_zendure_proxy/INSTALLATION.md)**
-
-[![Ajouter le dépôt à Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fsurfer1264%2Fha-zendure-apps)
-
-En bref : ajouter le dépôt `https://github.com/surfer1264/ha-zendure-apps` dans l'App Store, installer et démarrer « Zendure Dashboard Proxy », ouvrir `http://<IP-de-Home-Assistant>:8000/` et configurer. Home Assistant propose lui-même les mises à jour.
-
-> **Attention :** installer les mises à jour toujours via **Mettre à jour**. Après désinstallation et réinstallation, la configuration est à refaire.
-
-### Fonctionnement permanent sur un téléphone Android
-
-Un téléphone retiré du service, sans carte SIM, peut faire tourner le proxy jour et nuit avec **Termux**, avec accès depuis l'extérieur via le VPN de la Fritz!Box.
-
-👉 **[Guide : proxy sur un vieux téléphone Android (Termux)](termux_FR.md)** – par [@romualdcz](https://github.com/romualdcz), tiré de la [discussion GitHub #170](https://github.com/surfer1264/Zendure-Stuff/discussions/170)
+## Détails techniques
 
 ### Options de démarrage
 
@@ -354,7 +278,7 @@ Le port (`PORT`, 8000 par défaut) et l'interface (`BIND_ADDRESS`) se règlent e
 App Home Assistant : `/share/zendure/bericht.html`. Avec un rapport, le pied de page affiche le lien **« Analyse : rapport des journaux »**.
 Si les [statistiques du rapport](#statistiques-du-rapport) sont activées et ont déjà un rapport, le proxy affiche celui-ci en premier.
 
-## Adresses du proxy
+### Adresses du proxy
 
 Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Home Assistant à l'adresse de l'app.
 
@@ -401,7 +325,7 @@ Causes générales et dépannage des autres parties : **[En cas de problème](..
 | --- | --- |
 | Page vide, « Failed to fetch » | fichier HTML ouvert par double-clic. L'ouvrir via `http://localhost:8000/` |
 | Page de configuration au lieu du tableau de bord | proxy pas configuré, ou `zendure_proxy_config.json` absent ou endommagé. Reconfigurer |
-| « Speichern & testen » signale une erreur | IP ou numéro de script incorrect – vérifier avec le test de l'[étape 2](#lancer-comme-processus-python). Utiliser l'IP du **Shelly tableau de bord** |
+| « Speichern & testen » signale une erreur | IP ou numéro de script incorrect – vérifier avec le test de l'[étape 2](#configurer). Utiliser l'IP du **Shelly tableau de bord** |
 | « Erreur au chargement de la configuration » | Shelly injoignable ou numéro de script modifié – vérifier `/setup` |
 | 404 sous `http://localhost:8000/` | `zendure-dashboard-neu.html` absent à côté du proxy et un niveau au-dessus. Le résumé de démarrage liste les emplacements cherchés |
 | La configuration ne s'enregistre pas | pas de droit d'écriture dans le dossier (p. ex. `C:\Program Files`) |

@@ -44,20 +44,14 @@ Sprachen: Deutsch, Englisch, Französisch.
 
 ## 2. Helfer herunterladen (EXE)
 
-Programm ohne Installation und ohne Python. Startet den Configurator im Browser und verbindet ihn mit den Shellys.
+Programm ohne Installation und ohne Python. Startet den Configurator im Browser und verbindet ihn mit den Shellys. Herunterladen und erster Start je nach Rechner:
 
-👉 **[Aktuelle Version (latest release)](https://github.com/surfer1264/Zendure-Stuff/releases/latest)**
+- **Windows:** [Windows](../doku/install_windows.md) (EXE, mit Hinweis zur SmartScreen-Warnung)
+- **Mac mit Apple Silicon:** [macOS-Anleitung](local_helper/mcos_helper.md)
+- **Linux, Mac mit Intel, Raspberry Pi:** [Python](../doku/install_python.md)
+- **Synology, Home Assistant:** [Synology](../doku/install_synology.md), [Home Assistant](#6-home-assistant-app)
 
-- [Windows (64 Bit)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc.exe)
-- [Windows (32 Bit)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-x86.exe)
-- [macOS](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-macos) – nur Apple Silicon (M1 oder neuer)
-
-Die Datei ist nicht signiert, beim ersten Start warnt das Betriebssystem:
-
-- **Windows:** SmartScreen „Windows hat den Computer geschützt“ → „Weitere Informationen“ → „Trotzdem ausführen“.
-- **macOS:** Start mit Terminal oder über die Systemeinstellungen, siehe [macOS-Anleitung](local_helper/mcos_helper.md).
-
-Download [prüfen](../doku/downloads.md#download-prüfen) (optional).
+Alle Wege im Überblick: [Installation](../doku/installation.md).
 
 - Das Fenster des Helfers muss während Einrichtung oder Update offen bleiben. Beenden: Fenster schließen oder `Strg+C`.
 - Der Helfer läuft nur unter `http://127.0.0.1:8787` und ist aus dem Netzwerk nicht erreichbar.
@@ -166,26 +160,9 @@ Repository `https://github.com/surfer1264/ha-zendure-apps` im App Store hinzufü
 
 ## 7. Python ohne EXE
 
-Für Rechner, auf denen die EXE nicht läuft oder die ohnehin dauerhaft an sind: Linux, Mac mit Intel, Raspberry Pi, Synology mit Python 3. Der Helfer ist dasselbe Programm wie in der EXE, nur als Python-Script.
+Für Rechner, auf denen die EXE nicht läuft oder die ohnehin dauerhaft an sind: Linux, Mac mit Intel, Raspberry Pi. Der Helfer ist dasselbe Programm wie in der EXE, nur als Python-Script. Start von Hand, auch ohne Bildschirm per SSH-Tunnel: 👉 **[Python](../doku/install_python.md)**
 
-**Synology mit DSM 7:** Einfacher geht es mit dem Paket für das Paket-Zentrum, ohne Terminal und ohne SSH-Tunnel. 👉 **[Anleitung für das Synology-Paket](Synology_zendure_configurator/INSTALLATION.md)**
-
-`zendure_local_helper.py` und `zendure-multi-configurator_multilang.html` ([Downloads → Python-Fassung](../doku/downloads.md#python-fassung)) in einen Ordner legen, dort ein Terminal öffnen:
-
-```bash
-python3 zendure_local_helper.py
-```
-
-Unter Windows ggf. `python` oder `py`. Das Fenster offen lassen, beenden mit `Strg+C`. Auf einem Rechner mit Bildschirm öffnet sich der Browser automatisch.
-
-**Ohne Bildschirm** (Raspberry Pi, Synology): Der Helfer nimmt nur Anfragen vom selben Gerät an. Vom PC aus per SSH-Tunnel verbinden und dann im Browser des PCs `http://127.0.0.1:8787` öffnen:
-
-```bash
-ssh -L 8787:127.0.0.1:8787 benutzer@<IP-des-Geräts>
-ZENDURE_HELPER_NO_BROWSER=1 python3 zendure_local_helper.py
-```
-
-Läuft der Helfer, holt [Auf diesem Rechner installieren](#5-auf-diesem-rechner-installieren) die übrigen Python-Teile samt Start-Dateien. Auf einem dauerhaft laufenden Gerät bieten sich danach Dashboard-Proxy und [Auto-Update](#9-auto-update-auto_updatepy) per cron an.
+Läuft der Helfer, holt [Auf diesem Rechner installieren](#5-auf-diesem-rechner-installieren) die übrigen Python-Teile samt Start-Dateien. Auf einem dauerhaft laufenden Gerät bieten sich danach Dashboard-Proxy und [Auto-Update](#9-auto-update-auto_updatepy) per cron an. Für Synology mit DSM 7 gibt es ein eigenes Paket: [Synology](../doku/install_synology.md).
 
 ## 8. Web-Configurator
 

@@ -85,6 +85,14 @@ Grundregel: **Ein Abschnitt hat eigenen Inhalt oder eine einzige Linkzeile, nie 
 
 Größter Aufwand: `Multiconfigurator/readme`, `dashboard.md`, zendash-Readme, `Controller/readme`, `benutzerdoku`.
 
+| Seite | Umbau | Stand |
+|---|---|---|
+| `dashboard.md` | Zeitplan und Strompreis als eigene Seiten (`dashboard_zeitplan`, `dashboard_strompreis`), im Dashboard nur Kurzabsatz + Link | erledigt |
+| Installation je Plattform | `doku/installation.md` (Wegweiser) + `install_windows`, `install_python`, `install_synology` (mit DSM 6 ohne Paket), `install_ha`; Mac bleibt `mcos_helper.md`. Dashboard: Installation nur Link, „Einrichten“ als Schritte, Startoptionen/Bericht/Adressen unter „Technische Details“. Configurator §2 und §7 nur noch Links | erledigt |
+| `Multiconfigurator/readme` | nur Bedienung, Rest Link | offen |
+| zendash-Readme | Parameter-Tabelle getrennt von Bedienung | offen |
+| `Controller/readme`, `benutzerdoku` | Bedienung / Parameter trennen | offen |
+
 ## Schritt 3 – Umbau
 
 - **Dateien möglichst nicht verschieben.** Die Seitenleiste in `mkdocs.yml` ist unabhängig vom Ablageort. Neue Seiten kommen nach `doku/`.
