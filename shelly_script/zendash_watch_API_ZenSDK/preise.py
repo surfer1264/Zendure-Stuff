@@ -45,7 +45,7 @@ try:
 except Exception:                      # ohne tzdata (z. B. Windows ohne Paket): Rechnerzeit
     TZ = None
 
-VERSION = "8.11.0"
+VERSION = "8.11.1"
 
 CONFIG_FILE = "zendure_preise_config.json"
 CACHE_FILE = "zendure_prices.json"
@@ -88,7 +88,7 @@ CONFIG_DEFAULT = {"enabled": False, "bzn": "DE-LU", "aufschlag_ct": None, "mwst"
 #   (Schluessel, Art, min, max, Standard)  Art: b = an/aus, n = Zahl, o = Zahl oder leer
 PLAN_FIELDS = [
     ("aktiv", "b", None, None, False),       # nach Preis steuern
-    ("kap_kwh", "n", 0.5, 100, 5.0),          # nutzbare Akkukapazitaet
+    ("kap_kwh", "n", 0.5, 100, 5.0),          # Akkukapazitaet gesamt (0-100 %), die Reserve zieht die Rechnung je Geraet ab
     ("netz_laden", "b", None, None, False),   # aus dem Netz laden, wenn es sich lohnt
     ("ziel_soc", "n", 20, 100, 90),           # bis dahin laden
     ("lade_w", "o", 100, 20000, None),        # Ladeleistung aus dem Netz, leer = Summe der Geraete
@@ -1308,8 +1308,9 @@ def probe_text(r):
         z = "aus - mit Schalten wuerde die Preisentscheidung umgesetzt"
     else:
         z = "aus"
-    s = "{}: {} - {}".format(
-        (r.get("slot") or r["t"])[11:16], (ACT_AN if sch == "an" else ACT_DE).get(r["act"], r["act"]), why)
+    # ab 8.11.1: an der Reserve vorne "Nulleinspeisung" statt "entladen" (es gibt nichts zu entladen)
+    act = "Nulleinspeisung" if r.get("why") == "leer" else (ACT_AN if sch == "an" else ACT_DE).get(r["act"], r["act"])
+    s = "{}: {} - {}".format((r.get("slot") or r["t"])[11:16], act, why)
     if z is not None:
         s += " | Zeitplan: " + z
     if sch:
@@ -1921,7 +1922,7 @@ _PAGE = r"""<!DOCTYPE html>
       vTeil:'Teilweise laden lohnt: {k} von {m} Viertelstunden. Bei Ø {d} beim Entladen lohnt Laden bis höchstens {x}, dieser Zeitraum kostet Ø {c}.', xL6:'Die volle Menge lohnt sich nicht. Den größten Gewinn bringen {n} von {m} Viertelstunden ({e} kWh)', vVoll:'Nichts mehr zu laden: Der Akku steht schon bei „Laden bis“ {z}.', wnoSoc:'Der Ladestand der Geräte fehlt noch, deshalb warten (keine wirtschaftliche Entscheidung möglich). Der Proxy fragt ihn beim Shelly ab.', wleer:'Der Akku ist an der Reserve (Ladestand {s} %, Reserve {r} %), es gibt nichts zu entladen. Es bleibt bei Nulleinspeisung, gesperrt wird nicht.',
       xW:'Warten: {h} h. In dieser Zeit kommt der Strom aus dem Netz', xG:'Nicht berücksichtigt', xG1:'Echter Ladestand, Solarstrom und Schutzfunktionen. Den Zeitplan beachtet nur der Probelauf', xG2:'Gerechnet wird immer der ganze Tag ab 00:00, auch wenn ein Teil schon vorbei ist',
       needAuf:'Entscheidungen brauchen den Endpreis: unter „Einstellungen“ einen Aufschlag eintragen. Sonst lohnt sich auf dem Papier fast alles.',
-      hAkku:'Akku', kap:'Nutzbare Kapazität (alle Geräte zusammen)',
+      hAkku:'Akku', kap:'Kapazität aller Akkus (gesamt, 0–100 %)',
       gerS:'Reserve und Ladegrenze kommen aus den Geräten: {d}.', gerSNo:'Noch keine Gerätedaten. Gerechnet wird mit 10 % Reserve.',
       gerW:'Ladeleistung leer = Summe der Geräte, {w} W ({d}). Ein Wert begrenzt die Summe.', gerWNo:'Ladeleistung leer = Summe der Geräte. Noch keine Gerätedaten, gerechnet wird mit 1200 W.',
       kurz:'Zone {z} · Aufschlag {a} · Akku {k} kWh · {e} %', kurzAus:'Strompreis aus', vLeer:'Nichts zu laden: „Laden bis“ {z} liegt nicht über der Reserve der Geräte.', vGr:'Feste Grenze: {n} Viertelstunden kosten höchstens {x}, dort wird geladen, solange der Akku Platz hat.', vGr0:'Feste Grenze: Keine Viertelstunde kostet höchstens {x}, es wird nicht geladen.', vWarn:'Achtung: Wenn du ab {e} entlädst, darfst du höchstens für {r} laden ({e} × {y} % − {v}), sonst entstehen Mehrkosten. „Laden bei höchstens“ steht auf {x}.',
@@ -1943,7 +1944,7 @@ _PAGE = r"""<!DOCTYPE html>
       plC:'{f}–{t} aus dem Netz laden · Ø {p}', plD:'{f}–{t} entladen · Ø {p}', plH:'Akku wartet {h} h', plD1:'dazu {n} einzelne Viertelstunden entladen',
       plNone:'Keine Aktion nach Preis – Akku läuft wie gewohnt.',
       pbSec:'Probelauf', pbTag:'schaltet nichts', pbAct:'Jetzt: {a}',
-      aC:'würde laden', aD:'würde entladen', aH:'würde warten', aN:'normal, wie ohne Preis', aOff:'Probelauf aus',
+      aC:'würde laden', aD:'würde entladen', aL:'Nulleinspeisung', aH:'würde warten', aN:'normal, wie ohne Preis', aOff:'Probelauf aus',
       wnoDev:'Gerätedaten (Reserve, Ladegrenze) fehlen noch, deshalb warten (keine wirtschaftliche Entscheidung möglich). Der Proxy fragt sie beim Shelly ab.', wtop0:'Eine der teuersten Viertelstunden des Tages ({e} ct).', whold0:'Der Akku wird für teurere Viertelstunden aufgehoben ({e} ct).', wholdT:'Die Akkuladung reicht bis {bis} nur für die {n} teuersten Viertelstunden. Zu {e} ct gibt es mehr davon, gewählt sind die früheren.', wnoAuf:'Kein Aufschlag eingetragen. Ohne Endpreis keine wirtschaftliche Entscheidung, deshalb warten.', wnoPrice:'Für jetzt liegt kein Preis vor, deshalb warten (keine wirtschaftliche Entscheidung möglich).',
       wgL:'Endpreis {e} ct liegt bei höchstens {g} ct („{LM}“).', wcalc:'Billigster Zeitraum {f}–{t}, im Schnitt {c} ct, liegt unter dem höchsten sinnvollen Ladepreis von {m} ct.',
       wgE:'Endpreis {e} ct liegt bei mindestens {g} ct („{EM}“).', wtop:'Eine der {n} teuersten Viertelstunden bis {bis}, für die die Akkuladung reicht ({e} ct).',
@@ -2006,7 +2007,7 @@ _PAGE = r"""<!DOCTYPE html>
       vTeil:'Partial charging pays: {k} of {m} quarter hours. At avg {d} when discharging, charging pays up to at most {x}, this period costs avg {c}.', xL6:'The full amount does not pay off. {n} of {m} quarter hours ({e} kWh) bring the largest gain', vVoll:'Nothing left to charge: the battery is already at “Charge to” {z}.', wnoSoc:'The charge level of the devices is still missing, so wait (no economic decision possible). The proxy is asking the Shelly.', wleer:'The battery is at the reserve (charge level {s} %, reserve {r} %), there is nothing to discharge. Zero feed-in stays on, nothing is blocked.',
       xW:'Waiting: {h} h. During this time the power comes from the grid', xG:'Not taken into account', xG1:'Actual charge level, solar power and protection functions. Only the trial run takes the schedule into account', xG2:'The whole day from 00:00 is always calculated, even if part of it has already passed',
       needAuf:'Decisions need the final price: enter a surcharge under “Settings”. Otherwise almost everything pays off on paper.',
-      hAkku:'Battery', kap:'Usable capacity (all devices together)',
+      hAkku:'Battery', kap:'Capacity of all batteries (total, 0–100 %)',
       gerS:'Reserve and charge limit come from the devices: {d}.', gerSNo:'No device data yet. Calculated with 10 % reserve.',
       gerW:'Charging power empty = sum of the devices, {w} W ({d}). A value limits the sum.', gerWNo:'Charging power empty = sum of the devices. No device data yet, calculated with 1200 W.',
       kurz:'Zone {z} · surcharge {a} · battery {k} kWh · {e} %', kurzAus:'Electricity price off', vLeer:'Nothing to charge: “Charge to” {z} is not above the reserve of the devices.', vGr:'Fixed limit: {n} quarter hours cost at most {x}, charging there as long as the battery has room.', vGr0:'Fixed limit: no quarter hour costs at most {x}, no charging.', vWarn:'Note: if you discharge from {e}, you may charge for at most {r} ({e} × {y} % − {v}), otherwise it costs extra. “Charge at or below” is set to {x}.',
@@ -2028,7 +2029,7 @@ _PAGE = r"""<!DOCTYPE html>
       plC:'{f}–{t} charge from grid · avg {p}', plD:'{f}–{t} discharge · avg {p}', plH:'Battery waits {h} h', plD1:'plus {n} single quarter hours discharging',
       plNone:'No price action – the battery runs as usual.',
       pbSec:'Trial run', pbTag:'switches nothing', pbAct:'Now: {a}',
-      aC:'would charge', aD:'would discharge', aH:'would wait', aN:'normal, as without price', aOff:'trial run off',
+      aC:'would charge', aD:'would discharge', aL:'zero feed-in', aH:'would wait', aN:'normal, as without price', aOff:'trial run off',
       wnoDev:'Device data (reserve, charge limit) still missing, so wait (no economic decision possible). The proxy is asking the Shelly.', wtop0:'One of the most expensive quarter hours of the day ({e} ct).', whold0:'The battery is saved for more expensive quarter hours ({e} ct).', wholdT:'Until {bis} the battery charge only covers the {n} most expensive quarter hours. There are more at {e} ct, the earlier ones are chosen.', wnoAuf:'No surcharge entered. Without the final price no economic decision, so wait.', wnoPrice:'No price for now, so wait (no economic decision possible).',
       wgL:'Final price {e} ct is at most {g} ct (“{LM}”).', wcalc:'Cheapest period {f}–{t}, on average {c} ct, is below the highest sensible charging price of {m} ct.',
       wgE:'Final price {e} ct is at least {g} ct (“{EM}”).', wtop:'One of the {n} most expensive quarter hours until {bis} that the battery charge covers ({e} ct).',
@@ -2091,7 +2092,7 @@ _PAGE = r"""<!DOCTYPE html>
       vTeil:'Charger en partie est rentable : {k} quarts d’heure sur {m}. À {d} en moyenne à la décharge, charger est rentable jusqu’à {x} au plus, cette période coûte {c} en moyenne.', xL6:'La quantité complète n’est pas rentable. {n} quarts d’heure sur {m} ({e} kWh) rapportent le plus', vVoll:'Plus rien à charger : la batterie est déjà à « Charger jusqu’à » {z}.', wnoSoc:'Le niveau de charge des appareils manque encore, donc attendre (aucune décision économique possible). Le proxy le demande au Shelly.', wleer:'La batterie est à la réserve (niveau {s} %, réserve {r} %), rien à décharger. La zéro injection reste active, rien n’est bloqué.',
       xW:'Attente : {h} h. Pendant ce temps, le courant vient du réseau', xG:'Non pris en compte', xG1:'Niveau de charge réel, solaire et fonctions de protection. Seul l’essai à blanc tient compte du planning', xG2:'Le calcul porte toujours sur la journée entière dès 00:00, même si une partie est déjà passée',
       needAuf:'Les décisions ont besoin du prix final : saisir un supplément sous « Réglages ». Sinon presque tout est rentable sur le papier.',
-      hAkku:'Batterie', kap:'Capacité utile (tous les appareils ensemble)',
+      hAkku:'Batterie', kap:'Capacité de toutes les batteries (totale, 0–100 %)',
       gerS:'La réserve et la limite de charge viennent des appareils : {d}.', gerSNo:'Pas encore de données des appareils. Calcul avec 10 % de réserve.',
       gerW:'Puissance de charge vide = somme des appareils, {w} W ({d}). Une valeur limite la somme.', gerWNo:'Puissance de charge vide = somme des appareils. Pas encore de données, calcul avec 1200 W.',
       kurz:'Zone {z} · supplément {a} · batterie {k} kWh · {e} %', kurzAus:'Prix de l’électricité désactivé', vLeer:'Rien à charger : « Charger jusqu’à » {z} n’est pas au-dessus de la réserve des appareils.', vGr:'Limite fixe : {n} quarts d’heure coûtent au plus {x}, la charge y a lieu tant que la batterie a de la place.', vGr0:'Limite fixe : aucun quart d’heure ne coûte au plus {x}, pas de charge.', vWarn:'Attention : si tu décharges dès {e}, tu peux charger au plus à {r} ({e} × {y} % − {v}), sinon cela coûte plus cher. « Charger si prix ≤ » est réglé sur {x}.',
@@ -2113,7 +2114,7 @@ _PAGE = r"""<!DOCTYPE html>
       plC:'{f}–{t} charge réseau · moy. {p}', plD:'{f}–{t} décharge · moy. {p}', plH:'La batterie attend {h} h', plD1:'plus {n} quarts d’heure isolés en décharge',
       plNone:'Aucune action selon le prix – la batterie fonctionne comme d’habitude.',
       pbSec:'Essai à blanc', pbTag:'ne commute rien', pbAct:'Maintenant : {a}',
-      aC:'chargerait', aD:'déchargerait', aH:'attendrait', aN:'normal, comme sans prix', aOff:'essai désactivé',
+      aC:'chargerait', aD:'déchargerait', aL:'zéro injection', aH:'attendrait', aN:'normal, comme sans prix', aOff:'essai désactivé',
       wnoDev:'Données des appareils (réserve, limite de charge) encore manquantes, donc attendre (aucune décision économique possible). Le proxy les demande au Shelly.', wtop0:'Un des quarts d’heure les plus chers de la journée ({e} ct).', whold0:'La batterie est gardée pour des quarts d’heure plus chers ({e} ct).', wholdT:'Jusqu’à {bis}, la charge de la batterie ne couvre que les {n} quarts d’heure les plus chers. Il y en a plus à {e} ct, les plus tôt sont choisis.', wnoAuf:'Aucun supplément saisi. Sans prix final, aucune décision économique, donc attendre.', wnoPrice:'Pas de prix pour maintenant, donc attendre (aucune décision économique possible).',
       wgL:'Le prix final {e} ct est au plus de {g} ct (« {LM} »).', wcalc:'La période la moins chère {f}–{t}, en moyenne {c} ct, est sous le prix de charge maximal utile de {m} ct.',
       wgE:'Le prix final {e} ct est d’au moins {g} ct (« {EM} »).', wtop:'Un des {n} quarts d’heure les plus chers jusqu’à {bis} que la charge de la batterie couvre ({e} ct).',
@@ -2147,7 +2148,7 @@ _PAGE = r"""<!DOCTYPE html>
       q_mwst:'Kommt auf Börsenpreis und Aufschlag obendrauf. Deutschland 19 %, Österreich 20 %.',
       q_aktiv:'Ein: Die Seite zeigt unter jedem Tag, wann der Akku laden, entladen oder warten würde, und der Probelauf meldet, was der Proxy jetzt tun würde. Geschaltet wird erst mit „Schalten“. Aus: keine Vorschau, kein Probelauf.',
       q_schalten:'Ein: Der Proxy schaltet nach Preis. Laden mit der eingestellten Leistung, auf die Geräte im Verhältnis ihrer Höchstleistung verteilt. Warten sperrt das Entladen, der Strom kommt dann aus dem Netz. Änderst du etwas von Hand, pausiert der Preis für alle Geräte bis zum nächsten Wechsel des Preisplans oder bis du ihn hier fortsetzt. Aus: Laden wird beendet, Entladen freigegeben, danach gilt wieder der Zeitplan.',
-      q_kap_kwh:'Wie viel Energie alle Akkus zusammen speichern. Größer = die Rechnung plant mehr Viertelstunden zum Laden und Entladen ein.',
+      q_kap_kwh:'Wie viel Energie alle Akkus zusammen speichern, von 0 bis 100 % (z. B. 2 Akkus mit je 1,92 kWh = 3,84 kWh). Nicht nur den nutzbaren Teil eintragen: Die Rechnung zieht die Reserve (minSoc) je Gerät selbst ab. Größer = die Rechnung plant mehr Viertelstunden zum Laden und Entladen ein.',
       q_netz_laden:'Ein: Die Vorschau plant Laden aus dem Netz, wenn es sich rechnet oder der Preis unter deiner festen Grenze liegt. Aus: Geladen wird nur mit Solarstrom. Die Rechnung siehst du trotzdem.',
       q_ziel_soc:'Bis zu diesem Ladestand wird aus dem Netz geladen. Niedriger = kürzer laden, und es bleibt Platz für Solarstrom.',
       q_lade_w:'Leistung aller Geräte zusammen beim Laden aus dem Netz. Leer = jedes Gerät lädt mit seiner Max-Leistung. Höher = kürzer laden und die billigsten Viertelstunden besser treffen. Niedriger = längeres Laden, oft zu einem höheren Durchschnittspreis.',
@@ -2171,7 +2172,7 @@ _PAGE = r"""<!DOCTYPE html>
       q_mwst:'Added on top of exchange price and surcharge. Germany 19 %, Austria 20 %.',
       q_aktiv:'On: below each day the page shows when the battery would charge, discharge or wait, and the trial run reports what the proxy would do now. Switching only starts with “Switch”. Off: no preview, no trial run.',
       q_schalten:'On: the proxy switches by price. It charges with the power you set, shared between the devices in proportion to their maximum power. Waiting blocks discharging, the power then comes from the grid. If you change something by hand, the price pauses for all devices until the next change of the price plan or until you resume it here. Off: charging is stopped, discharging is allowed, then the schedule applies again.',
-      q_kap_kwh:'How much energy all batteries store together. Larger = the calculation plans more quarter hours for charging and discharging.',
+      q_kap_kwh:'How much energy all batteries store together, from 0 to 100 % (e.g. 2 batteries with 1.92 kWh each = 3.84 kWh). Do not enter only the usable part: the calculation subtracts the reserve (minSoc) of each device itself. Larger = the calculation plans more quarter hours for charging and discharging.',
       q_netz_laden:'On: the preview plans charging from the grid when it pays off or the price is below your fixed limit. Off: only solar power charges the battery. You still see the calculation.',
       q_ziel_soc:'Charging from the grid goes up to this level. Lower = shorter charging, and room remains for solar power.',
       q_lade_w:'Power of all devices together when charging from the grid. Empty = each device charges with its maximum power. Higher = shorter charging that hits the cheapest quarter hours better. Lower = longer charging, often at a higher average price.',
@@ -2195,7 +2196,7 @@ _PAGE = r"""<!DOCTYPE html>
       q_mwst:'S’ajoute au prix de bourse et au supplément. Allemagne 19 %, Autriche 20 %.',
       q_aktiv:'Activé : la page montre sous chaque jour quand la batterie chargerait, déchargerait ou attendrait, et l’essai à blanc indique ce que le proxy ferait maintenant. La commutation ne commence qu’avec « Commuter ». Désactivé : ni aperçu, ni essai à blanc.',
       q_schalten:'Activé : le proxy commute selon le prix. Il charge avec la puissance réglée, répartie entre les appareils en proportion de leur puissance maximale. Attendre bloque la décharge, l’électricité vient alors du réseau. Si vous modifiez quelque chose à la main, le prix est en pause pour tous les appareils, jusqu’au prochain changement du plan de prix ou jusqu’à la reprise ici. Désactivé : la charge est arrêtée, la décharge autorisée, puis le planning s’applique de nouveau.',
-      q_kap_kwh:'L’énergie que toutes les batteries stockent ensemble. Plus grand = le calcul prévoit plus de quarts d’heure de charge et de décharge.',
+      q_kap_kwh:'L’énergie que toutes les batteries stockent ensemble, de 0 à 100 % (p. ex. 2 batteries de 1,92 kWh = 3,84 kWh). Ne pas saisir seulement la partie utile : le calcul déduit lui-même la réserve (minSoc) de chaque appareil. Plus grand = le calcul prévoit plus de quarts d’heure de charge et de décharge.',
       q_netz_laden:'Activé : l’aperçu prévoit une charge depuis le réseau si elle est rentable ou si le prix est sous ta limite fixe. Désactivé : seul le solaire charge la batterie. Le calcul reste affiché.',
       q_ziel_soc:'La charge depuis le réseau va jusqu’à ce niveau. Plus bas = charge plus courte, et il reste de la place pour le solaire.',
       q_lade_w:'Puissance de tous les appareils ensemble pendant la charge depuis le réseau. Vide = chaque appareil charge à sa puissance maximale. Plus haut = charge plus courte, mieux placée sur les quarts d’heure les moins chers. Plus bas = charge plus longue, souvent à un prix moyen plus élevé.',
@@ -2421,7 +2422,7 @@ _PAGE = r"""<!DOCTYPE html>
   var PW = { noAuf:'wnoAuf', noPrice:'wnoPrice', noDev:'wnoDev', noSoc:'wnoSoc', leer:'wleer', hold0:'whold0', holdT:'wholdT', gL:'wgL', calc:'wcalc', gE:'wgE', top:'wtop', neg:'wneg', holdG:'wholdG', hold:'whold', holdL:'wholdL', free:'wfree' };
   var PM = { zero:'mzero', fixed:'mfixed', charge:'mcharge', locked:'mlocked' }, PS = { calib:'spcalib', cold:'spcold' };
   // scharf (ab 8.8.0): "an" = wird geschaltet, "pause" = von Hand angehalten, fehlt = nur Probelauf
-  function pbAct(r){ return r && r.act ? t((r.scharf === 'an' ? { c:'bC', d:'bD', h:'bH', n:'bD' } : { c:'aC', d:'aD', h:'aH', n:'aN' })[r.act]) : t('aOff'); }
+  function pbAct(r){ if (r && r.why === 'leer') return t('aL'); return r && r.act ? t((r.scharf === 'an' ? { c:'bC', d:'bD', h:'bH', n:'bD' } : { c:'aC', d:'aD', h:'aH', n:'aN' })[r.act]) : t('aOff'); }
   function pbWhy(r){
     if (!r || !r.act) return '';
     var x = r.x || {}, p = PLBL();

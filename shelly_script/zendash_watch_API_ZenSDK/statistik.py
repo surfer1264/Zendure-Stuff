@@ -43,7 +43,7 @@ import urllib.request
 # EXE packt; dort laeuft die Auswertung ohne eigenes Python.
 import csv, glob, gzip, hashlib, html, math, shutil, unicodedata  # noqa: F401,E401
 
-VERSION = "8.11.0"
+VERSION = "8.11.1"
 
 DATEI = "zendure_statistik_config.json"
 ORDNER = "statistik"

@@ -317,6 +317,11 @@ r = bei(18)
 check("9b SoC auf der Reserve: Nulleinspeisung bleibt, Grund leer", r["act"] == "d" and r["why"] == "leer" and r["x"] == {"s": 45, "r": 45}, r)
 check("9b2 Logtext leer", "an der Reserve (Ladestand 45 %, Reserve 45 %)" in p.probe_text(r)
       and "gesperrt wird nicht" in p.probe_text(r), p.probe_text(r))
+# ab 8.11.1: vorne "Nulleinspeisung" statt "(wuerde) entladen" - mit und ohne Schalten
+check("9b4 Logtext leer beginnt mit Nulleinspeisung", " - " in p.probe_text(r)
+      and p.probe_text(r).split(" - ")[0].endswith(": Nulleinspeisung")
+      and "entladen" not in p.probe_text(r).split(" - ")[0]
+      and p.probe_text(dict(r, scharf="an")).split(" - ")[0].endswith(": Nulleinspeisung"), p.probe_text(r))
 setze(netz_laden=False, sparen=True, entlade_min_ct=40)
 r = bei(18)
 check("9b3 feste Entladegrenze, Akku leer: Nulleinspeisung, leer", r["act"] == "d" and r["why"] == "leer", r)

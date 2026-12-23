@@ -8,6 +8,16 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 8.11.1
+
+**Ziel:** Zwei missverständliche Texte auf der Strompreis-Seite und im Probelauf-Log richtigstellen.
+
+- **Akku an der Reserve:** Log und Seite beginnen jetzt mit „Nulleinspeisung“ statt mit „entladen“ bzw. „würde entladen“. Vorher stand dort z. B. „entladen – Akku an der Reserve …, nichts zu entladen“. Die Entscheidung bleibt wie seit 8.10.1: nicht sperren, die Nulleinspeisung läuft weiter und das Gerät stoppt an der Reserve selbst.
+- **Kapazität:** Das Feld hieß „Nutzbare Kapazität“, gerechnet wird aber mit der ganzen Kapazität von 0 bis 100 %. Die Reserve (minSoc) zieht die Rechnung je Gerät selbst ab. Neue Beschriftung „Kapazität aller Akkus (gesamt, 0–100 %)“, der Hinweis nennt ein Beispiel. Wer nur den nutzbaren Teil eingetragen hat, bekam die Reserve doppelt abgezogen und zu kurze Lade- und Entladezeiten: Wert auf die ganze Kapazität ändern.
+- Texte DE/EN/FR, ein Test mehr (Logtext an der Reserve). Home-Assistant-App 8.11.1.0, Synology-Paket `zendureproxy-8.11.1-1-noarch.spk`.
+
+Keine Änderung am Shelly-Script und am CONFIG-Block nötig. Auf der Strompreis-Seite die Kapazität prüfen: gesamt, nicht nur nutzbar.
+
 ## Changelog 8.11.0
 
 **Ziel:** Das Dashboard zeigt, wenn ein Speicher in der Zendure-App in HEMS eingebunden ist und Zendure damit zusätzlich zum Controller regelt.
