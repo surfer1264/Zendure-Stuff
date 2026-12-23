@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-23T10:06:19Z",
+  "generated": "2026-12-23T15:22:03Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -349,18 +349,27 @@
     },
     "zdmc-configurator": {
       "kind": "app",
-      "version": "3.5.1",
+      "version": "3.5.2",
       "file": "shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/3319c14e0a5bc11b4d270505eaad26be24e0f622/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/d560c84dc05c050f6f9fcfdf399497e72cdec080/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
       "changes": [
-        "**Keine pandas-Prüfung mehr:** Der Helfer startet beim Prüfen von Python keinen zusätzlichen Prozess für `pandas` (spart etwa 1 s). Das Feld `pandas` fällt aus der Antwort weg.",
-        "**Keine pandas-Hinweise mehr:** Die Zeile „pandas gefunden/fehlt“ und der Befehl zum Nachinstallieren entfallen. Geblieben ist der Hinweis, wenn das gefundene Python für die Auswertung zu alt ist (nötig 3.8).",
-        "Texte und Doku DE/EN/FR, Termux-Anleitung ohne `pandas`/`numpy` und ohne zusätzliche Paketquelle. Home-Assistant-App 3.5.1.0."
+        "**Neu: Synology-Paket** für DSM 7 (`zendureconfigurator-3.5.2-1-noarch.spk`, auf der Releases-Seite). Installation im Paket-Zentrum über „Manuelle Installation“, Configurator unter `http://<IP-der-DiskStation>:8787/`, Eintrag im DSM-Hauptmenü und Knopf „Öffnen“. Reines Python, läuft mit dem Python 3.8 von DSM auf ARM und Intel.",
+        "**Nur bei Bedarf:** Der Helfer lauscht im Heimnetz ohne Anmeldung. Deshalb im Paket-Zentrum starten, nach dem Einrichten stoppen. Er stoppt nach 2 Stunden von selbst, auch nach einem Neustart der DiskStation.",
+        "Aufruf über die IP-Adresse oder den Namen der DiskStation (`http://diskstation:8787`, auch `diskstation.local`). Andere Namen und QuickConnect lehnt die Herkunftsprüfung ab. „Auf diesem Rechner installieren“ ist gesperrt. Gemerkte Shelly-Adressen bleiben bei Updates erhalten."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "3.5.1",
+          "changes": [
+            "**Keine pandas-Prüfung mehr:** Der Helfer startet beim Prüfen von Python keinen zusätzlichen Prozess für `pandas` (spart etwa 1 s). Das Feld `pandas` fällt aus der Antwort weg.",
+            "**Keine pandas-Hinweise mehr:** Die Zeile „pandas gefunden/fehlt“ und der Befehl zum Nachinstallieren entfallen. Geblieben ist der Hinweis, wenn das gefundene Python für die Auswertung zu alt ist (nötig 3.8).",
+            "Texte und Doku DE/EN/FR, Termux-Anleitung ohne `pandas`/`numpy` und ohne zusätzliche Paketquelle. Home-Assistant-App 3.5.1.0."
+          ],
+          "notice": null
+        },
         {
           "version": "3.4.6",
           "changes": [
@@ -440,27 +449,18 @@
             "Längere Namen aus einer bestehenden Konfiguration bleiben erhalten, bis sie im Feld geändert werden."
           ],
           "notice": null
-        },
-        {
-          "version": "3.3.0",
-          "changes": [
-            "**Ein/Aus-Schalter je Shelly** unter „Deine Shellys“, mit Zustand („läuft“ / „gestoppt“). Geschaltet wird nur das Script der Suite (Controller bzw. zenDash-API + Watchdog), erkannt am Script-Typ. Andere Scripte bleiben unberührt. Kein oder mehr als ein passendes Script: kein Schalter, Hinweis „kein passendes Script“.",
-            "**Sicherheitsabfrage** vor jedem Schalten, für Ein und Aus und bei beiden Shellys. Sie nennt Shelly, IP und die Folge (Controller aus: keine Regelung mehr).",
-            "**Dauerhaft:** Ein = Autostart an und starten, Aus = Autostart aus und stoppen. Der Zustand nach dem Schalten wird vom Shelly zurückgelesen. Weicht der Autostart vom Laufzustand ab, steht das dabei („läuft · Autostart aus“)."
-          ],
-          "notice": null
         }
       ]
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "8.10.2",
+      "version": "8.11.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/2d6fc1dc884b1563c77fb5f24518a96436afdc15/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/d560c84dc05c050f6f9fcfdf399497e72cdec080/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Gleiche Gestaltung:** Farben, Hintergrund, Karten, Schalter und Knöpfe wie auf den anderen Proxy-Seiten. Die Kopfzeile hat den runden Zurück-Knopf. Die Schriftgröße aus dem Dashboard gilt jetzt auch hier, und Hell/Dunkel wechselt mit dem System.",
-        "**Taste S:** öffnet im Dashboard die Statistik, auf der Statistik-Seite führt sie zurück zum Dashboard. Die Kürzel-Hilfe (`?`) nennt sie.",
-        "Bedienung und Texte der Seite bleiben gleich."
+        "**Hinweis „In HEMS eingebunden – Zendure regelt mit“** in der Gerätekarte. Grundlage ist `sysState` aus der lokalen Konsole des Geräts (`POST /rpc`, Methode `HEMS.GetLcnStatus`, neuere Firmware): 0 = nicht in HEMS, jeder andere Wert = in HEMS. Unter **Details** steht der Rohwert mit Namen und HEMS-ID.",
+        "**Abfrage im Proxy, nicht auf den Shellys:** nur wenn das Dashboard offen ist, je Speicher höchstens alle 5 Minuten, nacheinander, Antwort etwa 600 Bytes. Die IPs kommen aus der Geräteliste des Shellys. Neue Seite `/hems`.",
+        "Ältere Firmware ohne Konsole oder ein Speicher ohne Antwort: kein Hinweis, keine Fehlermeldung. Bei einem Aussetzer bleibt der letzte Stand."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -469,6 +469,15 @@
       },
       "history": [
         {
+          "version": "8.10.2",
+          "changes": [
+            "**Gleiche Gestaltung:** Farben, Hintergrund, Karten, Schalter und Knöpfe wie auf den anderen Proxy-Seiten. Die Kopfzeile hat den runden Zurück-Knopf. Die Schriftgröße aus dem Dashboard gilt jetzt auch hier, und Hell/Dunkel wechselt mit dem System.",
+            "**Taste S:** öffnet im Dashboard die Statistik, auf der Statistik-Seite führt sie zurück zum Dashboard. Die Kürzel-Hilfe (`?`) nennt sie.",
+            "Bedienung und Texte der Seite bleiben gleich."
+          ],
+          "notice": null
+        },
+        {
           "version": "8.10.0",
           "changes": [
             "**Neue Seite „Berichtsstatistik“** (`/statistik`, im Menü „Ansicht“ unter Zeitplan und Strompreis). Ab Werk aus. Aus heißt: keine Verbindung zum Controller, keine Dateien.",
@@ -546,15 +555,6 @@
             "**Keine Entscheidung ohne Gerätedaten:** Gleich nach dem Start rechnete der Probelauf mit Ersatzwerten (10 % Reserve) und meldete kurz „entladen“, bis die echten Daten da waren. Jetzt gilt bis dahin normal („Gerätedaten fehlen noch“), und der Proxy holt sie bei aktivem Probelauf selbst beim Shelly (`config_api`, sofort und dann höchstens alle 30 min, wenn Dashboard oder Zeitplan sie nicht ohnehin liefern).",
             "**Gründe mit Zahlen:** Entladen und Warten nennen, für wie viele der teuersten Viertelstunden die Akkuladung reicht, bis wann und was die günstigste davon kostet. Bei Gleichstand steht da, dass die früheren gewählt sind.",
             "**Zeitplan-Satz klarer:** statt „Zeitplan: aus. Der Preis würde gelten.“ jetzt „Kein Zeitplan aktiv. Sobald „Schalten“ wirkt, würde diese Preisentscheidung umgesetzt.“, bei laufendem Fenster „… hat Vorrang, die Preisentscheidung würde nicht umgesetzt“."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.6.0",
-          "changes": [
-            "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er in der laufenden Viertelstunde tun würde: laden, entladen, warten oder normal. Die Strompreis-Seite zeigt das mit Grund unter „Probelauf“, z. B. „Endpreis 20,2 ct liegt bei höchstens 25,0 ct“.",
-            "**Log:** Jeder Wechsel steht mit Grund im Proxy-Log (`[preise] Probelauf …`) und in `zendure_preise_probelauf.json` (14 Tage). Die Seite zeigt die Wechsel der letzten 24 h, „Entscheidung erklären“ und die Diagnose enthalten sie auch.",
-            "**Abgleich mit dem Zeitplan:** Läuft ein Zeitplan-Fenster, hat es Vorrang, Kalibrierung und Kälte-Weckruf erst recht. Der Preis würde nur außerhalb der Fenster gelten. Will der Preis im Fenster etwas anderes, ist das markiert („Der Preis hätte anders entschieden“)."
           ],
           "notice": null
         }
@@ -562,18 +562,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "8.10.2",
+      "version": "8.11.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/2d6fc1dc884b1563c77fb5f24518a96436afdc15/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/d560c84dc05c050f6f9fcfdf399497e72cdec080/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Gleiche Gestaltung:** Farben, Hintergrund, Karten, Schalter und Knöpfe wie auf den anderen Proxy-Seiten. Die Kopfzeile hat den runden Zurück-Knopf. Die Schriftgröße aus dem Dashboard gilt jetzt auch hier, und Hell/Dunkel wechselt mit dem System.",
-        "**Taste S:** öffnet im Dashboard die Statistik, auf der Statistik-Seite führt sie zurück zum Dashboard. Die Kürzel-Hilfe (`?`) nennt sie.",
-        "Bedienung und Texte der Seite bleiben gleich."
+        "**Hinweis „In HEMS eingebunden – Zendure regelt mit“** in der Gerätekarte. Grundlage ist `sysState` aus der lokalen Konsole des Geräts (`POST /rpc`, Methode `HEMS.GetLcnStatus`, neuere Firmware): 0 = nicht in HEMS, jeder andere Wert = in HEMS. Unter **Details** steht der Rohwert mit Namen und HEMS-ID.",
+        "**Abfrage im Proxy, nicht auf den Shellys:** nur wenn das Dashboard offen ist, je Speicher höchstens alle 5 Minuten, nacheinander, Antwort etwa 600 Bytes. Die IPs kommen aus der Geräteliste des Shellys. Neue Seite `/hems`.",
+        "Ältere Firmware ohne Konsole oder ein Speicher ohne Antwort: kein Hinweis, keine Fehlermeldung. Bei einem Aussetzer bleibt der letzte Stand."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "8.10.2",
+          "changes": [
+            "**Gleiche Gestaltung:** Farben, Hintergrund, Karten, Schalter und Knöpfe wie auf den anderen Proxy-Seiten. Die Kopfzeile hat den runden Zurück-Knopf. Die Schriftgröße aus dem Dashboard gilt jetzt auch hier, und Hell/Dunkel wechselt mit dem System.",
+            "**Taste S:** öffnet im Dashboard die Statistik, auf der Statistik-Seite führt sie zurück zum Dashboard. Die Kürzel-Hilfe (`?`) nennt sie.",
+            "Bedienung und Texte der Seite bleiben gleich."
+          ],
+          "notice": null
+        },
         {
           "version": "8.10.0",
           "changes": [
@@ -652,15 +661,6 @@
             "**Keine Entscheidung ohne Gerätedaten:** Gleich nach dem Start rechnete der Probelauf mit Ersatzwerten (10 % Reserve) und meldete kurz „entladen“, bis die echten Daten da waren. Jetzt gilt bis dahin normal („Gerätedaten fehlen noch“), und der Proxy holt sie bei aktivem Probelauf selbst beim Shelly (`config_api`, sofort und dann höchstens alle 30 min, wenn Dashboard oder Zeitplan sie nicht ohnehin liefern).",
             "**Gründe mit Zahlen:** Entladen und Warten nennen, für wie viele der teuersten Viertelstunden die Akkuladung reicht, bis wann und was die günstigste davon kostet. Bei Gleichstand steht da, dass die früheren gewählt sind.",
             "**Zeitplan-Satz klarer:** statt „Zeitplan: aus. Der Preis würde gelten.“ jetzt „Kein Zeitplan aktiv. Sobald „Schalten“ wirkt, würde diese Preisentscheidung umgesetzt.“, bei laufendem Fenster „… hat Vorrang, die Preisentscheidung würde nicht umgesetzt“."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.6.0",
-          "changes": [
-            "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er in der laufenden Viertelstunde tun würde: laden, entladen, warten oder normal. Die Strompreis-Seite zeigt das mit Grund unter „Probelauf“, z. B. „Endpreis 20,2 ct liegt bei höchstens 25,0 ct“.",
-            "**Log:** Jeder Wechsel steht mit Grund im Proxy-Log (`[preise] Probelauf …`) und in `zendure_preise_probelauf.json` (14 Tage). Die Seite zeigt die Wechsel der letzten 24 h, „Entscheidung erklären“ und die Diagnose enthalten sie auch.",
-            "**Abgleich mit dem Zeitplan:** Läuft ein Zeitplan-Fenster, hat es Vorrang, Kalibrierung und Kälte-Weckruf erst recht. Der Preis würde nur außerhalb der Fenster gelten. Will der Preis im Fenster etwas anderes, ist das markiert („Der Preis hätte anders entschieden“)."
           ],
           "notice": null
         }
