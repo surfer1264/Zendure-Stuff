@@ -6,7 +6,7 @@
 
 [← zurück zu Dashboard einrichten und bedienen](../dashboard.md#installation) · [Als App in Home Assistant](../HA_zendure_proxy/INSTALLATION.md)
 
-Auf einer DiskStation mit DSM 7 läuft der Proxy als eigenes Paket: Installation im Paket-Zentrum, Start beim Hochfahren, Start und Stopp per Knopf. Dashboard, Zeitplan, Strompreis und Berichtsstatistik sind dieselben wie in der Home-Assistant-App. Neu ab 8.10.2.
+Auf einer DiskStation mit DSM 7 läuft der Proxy als eigenes Paket: Installation im Paket-Zentrum, Start beim Hochfahren, Start und Stopp per Knopf. Dashboard, Zeitplan, Strompreis und Berichtsstatistik sind dieselben wie in der Home-Assistant-App. Neu ab 8.10.2, geprüft auf einer DS218 (ARM, DSM 7).
 
 ## Voraussetzungen
 
@@ -19,7 +19,7 @@ Auf einer DiskStation mit DSM 7 läuft der Proxy als eigenes Paket: Installation
 1. **Paket herunterladen:** von der [Releases-Seite](https://github.com/surfer1264/Zendure-Stuff/releases/latest) die Datei `zendureproxy-<Version>-noarch.spk`.
 2. **Paket-Zentrum** öffnen → **Manuelle Installation** → Datei auswählen → **Weiter**.
 3. DSM meldet, dass das Paket nicht von Synology stammt. **Fortfahren** bzw. **Ich stimme zu**. Lehnt DSM ab: Paket-Zentrum → **Einstellungen** → **Allgemein** → **Vertrauensebene** → **Jeder Herausgeber**, dann Schritt 2 wiederholen.
-4. Nach der Installation startet der Proxy von selbst.
+4. **Paket finden und starten:** Erscheint das Paket nicht gleich unter **Installiert**, die DSM-Seite im Browser neu laden (F5). Steht es auf „Angehalten“, beim Paket auf **Ausführen** klicken. Danach startet es bei jedem Hochfahren von selbst.
 5. **Einrichten:** im Paket-Zentrum beim Paket auf **Öffnen** klicken oder `http://<IP-der-DiskStation>:8000/` aufrufen. Beim ersten Aufruf erscheint die Einrichtungsseite: **Shelly-IP** (des Dashboard-Shellys) und **Script-ID** eintragen, **„Speichern & testen“**.
 
 **Firewall:** Ist die Firewall der DiskStation an, eine Regel für TCP **8000** anlegen (Systemsteuerung → Sicherheit → Firewall).
@@ -36,9 +36,38 @@ Neue `.spk` von der Releases-Seite laden und wie oben über **Manuelle Installat
 
 ## Wo die Daten liegen
 
-Alles, was der Proxy speichert, liegt in `/var/packages/zendureproxy/var`: Einstellungen (`zendure_*.json`), Berichtsstatistik (`statistik/`), Protokoll (`zendure_proxy.log`) und die Ausgabe des letzten Starts (`start.log`). Der Ordner gehört dem Paket-Benutzer `zendureproxy`.
+Das Paket nutzt zwei Ordner. Beide sind Verweise von DSM auf das Volume, auf dem das Paket installiert ist (meist `volume1`). Sie sind nur per SSH sichtbar, nicht in der File Station.
 
-**Beim Deinstallieren löscht DSM diesen Ordner.** Wer die Einstellungen behalten will, aktualisiert statt neu zu installieren.
+| Ordner | Verweist auf | Inhalt | Bei Update | Bei Deinstallation |
+| --- | --- | --- | --- | --- |
+| `/var/packages/zendureproxy/target` | `/volume1/@appstore/zendureproxy` | Programmdateien | ersetzt | gelöscht |
+| `/var/packages/zendureproxy/var` | `/volume1/@appdata/zendureproxy` | Daten (Tabelle unten) | bleibt | gelöscht |
+
+**Programmdateien** in `target`: `zendure_proxy.py`, `ts_bridge.py`, `zeitplan.py`, `preise.py`, `statistik.py`, `zendure-dashboard-neu.html` und im Unterordner `auswertung/` die Log-Auswertung (`analyse.py`, `bericht.py`, `analyse_config.json`, `zendure_fonts.css`).
+
+**Daten** in `var` (eine Datei entsteht erst, wenn die Funktion genutzt wird):
+
+| Datei / Ordner | Inhalt |
+| --- | --- |
+| `zendure_proxy_config.json` | Einrichtung: Adresse und Script-ID des Dashboard-Shellys |
+| `zendure_einspeisung_config.json` | zusätzliche Einspeisung im Energiefluss (bis zu zwei Shellys, z. B. Balkonkraftwerk) |
+| `zendure_thingspeak_config.json`, `zendure_thingsboard_config.json` | Statistik-Upload (enthalten die Schlüssel bzw. Tokens) |
+| `zendure_schedule_config.json` | Zeitplan |
+| `zendure_minsoc_state.json`, `zendure_calib_state.json`, `zendure_coldkick_state.json`, `zendure_preis_schalten.json` | Zustand von Reserve je Monat, Kalibrierung, Kälte-Weckruf und Schalten nach Preis |
+| `zendure_preise_config.json` | Einstellungen Strompreis |
+| `zendure_prices.json`, `zendure_preise_probelauf.json` | Preise (Zwischenspeicher) und Entscheidungslog (14 Tage) |
+| `zendure_statistik_config.json` | Schalter der Berichtsstatistik |
+| `statistik/logs/shelly_debug_JJMMTT.log.gz` | Controller-Log, eine Datei pro Tag, 60 Tage |
+| `statistik/bericht.html`, `statistik/*.csv`, `statistik/cache/` | Bericht, Tageswerte und Zwischenspeicher der Auswertung |
+| `zendure_versions_cache.json` | zuletzt gefundene Versionen auf GitHub (Update-Hinweis) |
+| `zendure_proxy.log` | Protokoll des Proxys (rund 1000 Zeilen, höchstens 14 Tage) |
+| `start.log`, `proxy.pid` | Ausgabe des letzten Starts, Prozessnummer (vom Start-Skript) |
+
+Alle Dateien gehören dem Paket-Benutzer `zendureproxy`. Zum Ansehen per SSH: `sudo ls -la /var/packages/zendureproxy/var/`.
+
+**Sichern:** Wer die Einstellungen sichern will, kopiert die `zendure_*.json` per SSH, z. B. `sudo cp /var/packages/zendureproxy/var/zendure_*.json /volume1/homes/<benutzer>/`. Die Dateien mit ThingSpeak- oder ThingsBoard-Schlüsseln nicht weitergeben.
+
+**Beim Deinstallieren löscht DSM den Datenordner.** Wer die Einstellungen behalten will, aktualisiert statt neu zu installieren.
 
 ## Umstieg vom Aufgabenplaner
 

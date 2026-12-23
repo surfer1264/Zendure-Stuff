@@ -6,7 +6,7 @@
 
 [← back to Setting up and using the dashboard](../dashboard_EN.md#installation)
 
-On a DiskStation with DSM 7 the proxy runs as its own package: install it in the Package Center, it starts at boot, start and stop with a button. Dashboard, schedule, electricity price and report statistics are the same as in the Home Assistant app. New in 8.10.2.
+On a DiskStation with DSM 7 the proxy runs as its own package: install it in the Package Center, it starts at boot, start and stop with a button. Dashboard, schedule, electricity price and report statistics are the same as in the Home Assistant app. New in 8.10.2, tested on a DS218 (ARM, DSM 7).
 
 ## Requirements
 
@@ -19,7 +19,7 @@ On a DiskStation with DSM 7 the proxy runs as its own package: install it in the
 1. **Download the package:** the file `zendureproxy-<version>-noarch.spk` from the [releases page](https://github.com/surfer1264/Zendure-Stuff/releases/latest).
 2. Open the **Package Center** → **Manual Install** → choose the file → **Next**.
 3. DSM warns that the package is not from Synology. Click **Continue** or **I agree**. If DSM refuses: Package Center → **Settings** → **General** → **Trust Level** → **Any publisher**, then repeat step 2.
-4. After installation the proxy starts by itself.
+4. **Find and start the package:** if the package does not show up under **Installed** right away, reload the DSM page in the browser (F5). If it says "Stopped", click **Run** at the package. From then on it starts by itself at every boot.
 5. **Set up:** click **Open** at the package in the Package Center, or open `http://<IP-of-DiskStation>:8000/`. The first visit shows the setup page: enter the **Shelly IP** (of the dashboard Shelly) and the **script ID**, then **"Save & test"**.
 
 **Firewall:** if the DiskStation firewall is on, add a rule for TCP **8000** (Control Panel → Security → Firewall).
@@ -36,9 +36,38 @@ Download the new `.spk` from the releases page and install it via **Manual Insta
 
 ## Where the data is stored
 
-Everything the proxy stores is in `/var/packages/zendureproxy/var`: settings (`zendure_*.json`), report statistics (`statistik/`), log (`zendure_proxy.log`) and the output of the last start (`start.log`). The folder belongs to the package user `zendureproxy`.
+The package uses two folders. Both are links set by DSM to the volume the package is installed on (usually `volume1`). They are only visible via SSH, not in File Station.
 
-**Uninstalling deletes this folder.** To keep the settings, update instead of reinstalling.
+| Folder | Points to | Content | On update | On uninstall |
+| --- | --- | --- | --- | --- |
+| `/var/packages/zendureproxy/target` | `/volume1/@appstore/zendureproxy` | program files | replaced | deleted |
+| `/var/packages/zendureproxy/var` | `/volume1/@appdata/zendureproxy` | data (table below) | kept | deleted |
+
+**Program files** in `target`: `zendure_proxy.py`, `ts_bridge.py`, `zeitplan.py`, `preise.py`, `statistik.py`, `zendure-dashboard-neu.html` and, in the subfolder `auswertung/`, the log analysis (`analyse.py`, `bericht.py`, `analyse_config.json`, `zendure_fonts.css`).
+
+**Data** in `var` (a file only appears once the feature is used):
+
+| File / folder | Content |
+| --- | --- |
+| `zendure_proxy_config.json` | setup: address and script ID of the dashboard Shelly |
+| `zendure_einspeisung_config.json` | additional feed-in in the energy flow (up to two Shellys, e.g. balcony solar) |
+| `zendure_thingspeak_config.json`, `zendure_thingsboard_config.json` | statistics upload (contain the keys or tokens) |
+| `zendure_schedule_config.json` | schedule |
+| `zendure_minsoc_state.json`, `zendure_calib_state.json`, `zendure_coldkick_state.json`, `zendure_preis_schalten.json` | state of monthly reserve, calibration, cold wake-up and switching by price |
+| `zendure_preise_config.json` | electricity price settings |
+| `zendure_prices.json`, `zendure_preise_probelauf.json` | prices (cache) and decision log (14 days) |
+| `zendure_statistik_config.json` | switch of the report statistics |
+| `statistik/logs/shelly_debug_YYMMDD.log.gz` | controller log, one file per day, 60 days |
+| `statistik/bericht.html`, `statistik/*.csv`, `statistik/cache/` | report, daily values and cache of the analysis |
+| `zendure_versions_cache.json` | versions last found on GitHub (update notice) |
+| `zendure_proxy.log` | proxy log (about 1000 lines, at most 14 days) |
+| `start.log`, `proxy.pid` | output of the last start, process number (from the start script) |
+
+All files belong to the package user `zendureproxy`. To view them via SSH: `sudo ls -la /var/packages/zendureproxy/var/`.
+
+**Backup:** to back up the settings, copy the `zendure_*.json` via SSH, e.g. `sudo cp /var/packages/zendureproxy/var/zendure_*.json /volume1/homes/<user>/`. Do not pass on the files with ThingSpeak or ThingsBoard keys.
+
+**Uninstalling deletes the data folder.** To keep the settings, update instead of reinstalling.
 
 ## Moving from the Task Scheduler
 
