@@ -148,3 +148,42 @@
   height: 1.6rem;
   width: auto;
 }
+
+/* Vergleichstabelle (doku/Einordnung.md): eigenes Scrollfenster,
+   Kopfzeile und erste Spalte bleiben stehen */
+.md-typeset .vergleich .md-typeset__scrollwrap {
+  max-height: 75vh;
+  overflow: auto;
+  margin: 0;
+  border: 1px solid var(--zs-border);
+  border-radius: .5rem;
+}
+.md-typeset .vergleich .md-typeset__table { padding: 0; }
+.md-typeset .vergleich table:not([class]) {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.md-typeset .vergleich th,
+.md-typeset .vergleich td {
+  min-width: 15rem;
+  vertical-align: top;
+}
+.md-typeset .vergleich thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--zs-surface);
+}
+.md-typeset .vergleich tbody td:first-child,
+.md-typeset .vergleich thead th:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 9rem;
+  font-weight: 700;
+  background: var(--zs-surface);
+  border-right: 1px solid var(--zs-border);
+}
+.md-typeset .vergleich thead th:first-child { z-index: 3; }

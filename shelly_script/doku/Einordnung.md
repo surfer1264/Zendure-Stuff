@@ -2,15 +2,27 @@
 
 # Vergleich Multi-Device Lösungen
 
-- Sieben **Multi-Device-Systeme** für die Zendure-Flotte im Vergleich
-- ioBroker-Adapter (Nograx) – Z-HA (ex Fireson) – SMDC (surfer1264(2nd)) – EMS SolarFlow (basecubedev) – Omnibattery (ffunes) – zendure-automation (Felliglanz) – Battery SmartFlow AI (PalmManiac)
-- Vier Plattformen und sieben Lösungen
+Sieben Lösungen auf vier Plattformen, die mehrere Zendure-Speicher gemeinsam regeln:
 
-- Neu dabei: [Battery SmartFlow AI](https://github.com/PalmManiac/battery-smartflow-ai) (BSFAI) regelt seit Version 6.0.0 (Nov 2026) auch mehrere Speicher als Batteriegruppe und ist damit im Home-Assistant-Umfeld eine ernsthafte Alternative zu Z-HA und Omnibattery. Stand der Angaben: 6.1.0 vom 20.12.2026.
+| Lösung | Plattform | Projekt |
+|:---|:---|:---|
+| ioBroker-Adapter (nograx) | ioBroker | [nograx/ioBroker.zendure-solarflow](https://github.com/nograx/ioBroker.zendure-solarflow) |
+| Z-HA (ex fireson) | Home Assistant | [Zendure/Zendure-HA](https://github.com/Zendure/Zendure-HA) |
+| SMDC (surfer1264) | zwei Shellys | [surfer1264/Zendure-Stuff](szscs.md) |
+| EMS SolarFlow (basecubedev) | eigener Host (Docker, Raspberry Pi) | [basecubedev/ems-solarflow-api-control](https://github.com/basecubedev/ems-solarflow-api-control) |
+| Omnibattery (ffunes) | Home Assistant | [ffunes/omnibattery](https://github.com/ffunes/omnibattery) |
+| zendure-automation (Felliglanz) | ioBroker | [Felliglanz/ioBroker.zendure-automation](https://github.com/Felliglanz/ioBroker.zendure-automation) |
+| Battery SmartFlow AI (PalmManiac) | Home Assistant | [PalmManiac/battery-smartflow-ai](https://github.com/PalmManiac/battery-smartflow-ai) |
+
+Neu dabei ist Battery SmartFlow AI (BSFAI). Es regelt seit Version 6.0.0 (Nov 2026) auch mehrere Speicher als Batteriegruppe. Stand der Angaben: 6.1.0 vom 20.12.2026.
 
 **Achtung**: Analyse erfolgte nach bestem Wissen und Gewissen auf Basis der verfügbaren Doku oder eigenen Erfahrungen mit der SW.
 
 ## Technik und Funktionen
+
+Die Tabelle ist breiter als die Seite: seitlich scrollen. Kopfzeile und erste Spalte bleiben stehen.
+
+<div class="vergleich" markdown>
 
 | Aspekt | ioBroker-Adapter (nograx) | Z-HA (fireson) | SMDC (surfer1264) | EMS SolarFlow (basecubedev) | Omnibattery (ffunes) | zendure-automation (Felliglanz) | Battery SmartFlow AI (PalmManiac) |
 |:---|:---|:---|:---|:---|:---|:---| :--- |
@@ -46,3 +58,5 @@
 |Dokumentation | Die Doku besteht im Wesentlichen aus dem README, das inhaltlich solide ist (Modi, Geräte, Offline-Betrieb, Hinweis auf setDeviceAutomationInOutLimit, ab 6.0.0-alpha auch die Regelautomatik). Das GitHub-Wiki ist angelegt, enthält aber nur eine Begrüßungsseite. Das eigentliche Praxiswissen steckt im sehr langen Thread im ioBroker-Forum. | Wiki mit 9 Seiten, um Drittquellen erweitert, leider alles sehr veraltet | Die Doku ist am umfangreichsten. Jede Komponente hat ein eigenes README (rund 30 Markdown-Dateien im Repo), dazu kommen API.md, Anleitungen für Dashboard, ThingSpeak, ThingsBoard und Script-Poller. Im Wiki gibt es eigene SMDC-Seiten wie Getting Started, Benutzerdokumentation, Gesamtdokumentation, Prinzipien und Development Inside. Multilingual | README plus rund 110 Markdown-Dateien (User, Technical, Developer) mit Screenshots und Demo-Videos, Kompatibilitätsmatrix mit Status je Gerät, Sicherheitsleitfaden, FAQ. Nur Englisch; Release-Ankündigungen im Zendure-Forum zweisprachig. | eigene Doku-Website (MkDocs) mit rund 40 Seiten je Sprache: Installation, Konfiguration je Hersteller, Funktionsbeschreibungen, Troubleshooting, Entitätsreferenz, Architektur für Mitwirkende, Changelog; Englisch und Spanisch | ausführliches README auf Deutsch und Englisch (rund 3.000 Wörter) mit Parameter-Tabellen, Rechenbeispielen und Erklärung der Schutzmechanismen; Changelog; kein Wiki | README auf Deutsch und Englisch, ausführliche bebilderte Anleitung (Deutsch) und User Guide (Englisch) mit Schnellstart, Gruppen und Portal; Oberfläche Deutsch, Englisch, Französisch, Niederländisch |
 | Einschätzung der Doku-Lage | knapp, aber für den Einstieg ausreichend; Praxiswissen überwiegend im Forum | rudimentär und veraltet (Wiki zuletzt im März 2026 aktualisiert), ohne Drittquellen schwer nutzbar | ausführlich und strukturiert, für Einsteiger und Entwickler geeignet, Deutsch, Englisch, Französisch | sehr umfangreich und formal, eher technisch; Englisch als Hürde für deutschsprachige Einsteiger | sehr umfangreich, aktuell und gut navigierbar, mit Messwerten zur Effizienz; kein Deutsch | gut und praxisnah, deutschsprachig, aber alles in einem langen README | sehr umfangreich, aktuell und bebildert, auch auf Deutsch |
 | Fazit | Baukasten im Server, seit 6.0.0-alpha mit optionaler eingebauter Nulleinspeisung | fertige Regelung im Server, aber leider nicht konfigurierbar| fertige, transparent parametrierbare Regelung im Shelly Device, extrem einfacher Einstieg | komplettes lokales EMS auf eigenem Host, sehr umfangreich und abgesichert, aber jung und schwergewichtiger | umfassendstes Energiemanagement im HA-Umfeld, herstellerübergreifend und mit Tarif-/Prognoselogik; Zendure nur als einer von mehreren Herstellern | fertige Regelung als Aufsatz auf den Nograx-Adapter, mit starkem Batterieschutz und eigenem Dashboard; doppelte Abhängigkeit (ioBroker + Nograx), nicht parallel zum neuen Nograx-Regler betreiben | umfassendes Energiemanagement in HA speziell für Zendure, mit Preis-/Prognoseplanung und eigenem Portal; seit 6.0.0 auch mehrere Speicher, Gruppenregelung noch jung |
+
+</div>
