@@ -57,7 +57,7 @@ Le fichier n'est pas signé ; le système d'exploitation avertit au premier lanc
 - **Windows :** SmartScreen « Windows a protégé votre ordinateur » → « Informations complémentaires » → « Exécuter quand même ».
 - **macOS :** lancement via le Terminal ou les Réglages Système, voir [guide macOS](local_helper/mcos_helper.md) (allemand).
 
-[Vérifier](#vérifier-lintégrité-du-téléchargement) le téléchargement (facultatif).
+[Vérifier](../doku/downloads_FR.md#vérifier-le-téléchargement) le téléchargement (facultatif).
 
 - La fenêtre de l'assistant local doit rester ouverte pendant la configuration ou la mise à jour. Quitter : fermer la fenêtre ou `Ctrl+C`.
 - L'assistant local écoute uniquement sur `http://127.0.0.1:8787` et n'est pas accessible depuis le réseau.
@@ -170,7 +170,7 @@ Pour les ordinateurs où l'EXE ne tourne pas ou qui sont allumés en permanence 
 
 **Synology avec DSM 7 :** le paquet pour le Centre de paquets est plus simple, sans terminal et sans tunnel SSH. 👉 **[Guide du paquet Synology](Synology_zendure_configurator/INSTALLATION_FR.md)**
 
-Placer les fichiers de [14. Téléchargement](#14-téléchargement) dans un dossier et y ouvrir un terminal :
+Placer `zendure_local_helper.py` et `zendure-multi-configurator_multilang.html` ([Téléchargements → Version Python](../doku/downloads_FR.md#version-python)) dans un dossier et y ouvrir un terminal :
 
 ```bash
 python3 zendure_local_helper.py
@@ -434,39 +434,8 @@ Les IP sont enregistrées dans `zendure_helper_config.json` à côté du fichier
 
 Supprimer le fichier ; le configurateur redemande au prochain démarrage.
 
-### Vérifier l'intégrité du téléchargement
-
-Pour chaque fichier, la [page des releases](https://github.com/surfer1264/Zendure-Stuff/releases/latest) contient un fichier `.sha256`.
-
-**Windows (PowerShell)** – affiche `True` ou `False` :
-
-```powershell
-(Get-FileHash .\Installer_smdc.exe -Algorithm SHA256).Hash -eq (Get-Content .\Installer_smdc.exe.sha256).Split(' ')[0]
-```
-
-32 bits : utiliser `Installer_smdc-x86.exe`.
-
-**macOS :** voir [guide macOS → vérifier le téléchargement](local_helper/mcos_helper.md#download-prüfen-optional) (allemand).
-
 ## 14. Téléchargement
 
 Dans le configurateur : boîte de dialogue de démarrage → **« Téléchargements »** (assistant local, proxy du tableau de bord, apps Home Assistant ; ton système d'exploitation mis en évidence).
 
-| Quoi | Liens |
-| --- | --- |
-| Assistant local Windows (64 bits) | [Téléchargement](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc.exe.sha256) |
-| Assistant local Windows (32 bits) | [Téléchargement](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-x86.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-x86.exe.sha256) |
-| Assistant local macOS (Apple Silicon) | [Téléchargement](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-macos) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-macos.sha256) |
-| Proxy du tableau de bord Windows | [Téléchargement](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc.exe) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc.exe.sha256) |
-| Proxy du tableau de bord macOS | [Téléchargement](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc-macos) · [SHA-256](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc-macos.sha256) |
-| Toutes les versions | [Page des releases](https://github.com/surfer1264/Zendure-Stuff/releases/latest) |
-| Configurateur web | [ouvrir dans le navigateur](https://raw.githack.com/surfer1264/Zendure-Stuff/main/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html) |
-
-Fichiers sources – **Afficher** sur GitHub, **Téléchargement** en fichier brut (si affiché comme texte : clic droit → « Enregistrer le lien sous … »).
-
-| Fichier | Usage | Liens |
-| --- | --- | --- |
-| `zendure-multi-configurator_multilang.html` | configurateur en fichier HTML | [Afficher](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html) · [Téléchargement](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html) |
-| `zendure_local_helper.py` | assistant local en script Python | [Afficher](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/local_helper/zendure_local_helper.py) · [Téléchargement](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/Multiconfigurator/local_helper/zendure_local_helper.py) |
-| `proxy_start.cmd` | lancer l'assistant local via Python (Windows) | [Afficher](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/local_helper/proxy_start.cmd) · [Téléchargement](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/Multiconfigurator/local_helper/proxy_start.cmd) |
-| `CHANGELOG.md` | modifications par version (en allemand) | [Afficher](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md) · [Téléchargement](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/Multiconfigurator/CHANGELOG.md) |
+Tous les fichiers, sommes de contrôle et le configurateur web : **[Téléchargements](../doku/downloads_FR.md)**.

@@ -400,7 +400,7 @@ Programme prêt à l'emploi avec la page du tableau de bord intégrée :
 4. Pare-feu Windows : **« Autoriser l'accès »** (réseau privé).
 5. Configurer comme dans [Lancer comme processus Python](#lancer-comme-processus-python), étape 4.
 
-Arrêt : fermer la fenêtre de console ou `Ctrl+C`. Sommes de contrôle (`.sha256`) sur la [page des releases](https://github.com/surfer1264/Zendure-Stuff/releases/latest), voir [Vérifier l'intégrité du téléchargement](../Multiconfigurator/readme_FR.md#vérifier-lintégrité-du-téléchargement).
+Arrêt : fermer la fenêtre de console ou `Ctrl+C`. Vérifier le téléchargement : [Téléchargements](../doku/downloads_FR.md#vérifier-le-téléchargement).
 
 ### Fonctionnement permanent sur un Synology
 

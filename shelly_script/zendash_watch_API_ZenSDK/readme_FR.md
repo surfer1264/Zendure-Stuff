@@ -293,17 +293,4 @@ La désactiver ensuite. Pour enregistrer : « Enregistrer le journal » dans le 
 
 ## Téléchargement
 
-**Voir** ouvre le fichier sur GitHub, **Télécharger** fournit le fichier. Si le navigateur n'affiche que du texte : clic droit → « Enregistrer le lien sous … ».
-
-| Fichier | Usage | Liens |
-| --- | --- | --- |
-| `zendash_watch_mini.js` | à charger sur le Shelly tableau de bord | [Voir](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js) · [Télécharger](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_mini.js) |
-| `zendash_watch_src.js` | source lisible | [Voir](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_src.js) · [Télécharger](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/zendash_watch_API_ZenSDK/zendash_watch_src.js) |
-| `zendure_proxy.py` | proxy du tableau de bord | [Voir](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py) · [Télécharger](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py) |
-| `zendure-dashboard-neu.html` | page du tableau de bord | [Voir](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html) · [Télécharger](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html) |
-| `ts_bridge.py` | passerelle vers ThingSpeak/ThingsBoard | [Voir](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/ts_bridge.py) · [Télécharger](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/zendash_watch_API_ZenSDK/ts_bridge.py) |
-| `zeitplan.py` | planning de charge et de décharge (facultatif) | [Voir](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/zeitplan.py) · [Télécharger](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/zendash_watch_API_ZenSDK/zeitplan.py) |
-| `CHANGELOG.md` | modifications du script Shelly | [Voir](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md) · [Télécharger](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md) |
-| `CHANGELOG_dashboard.md` | modifications tableau de bord et proxy | [Voir](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md) · [Télécharger](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md) |
-
-Proxy en programme : [Windows](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc.exe) · [macOS (Apple Silicon)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc-macos) · [Page des releases](https://github.com/surfer1264/Zendure-Stuff/releases/latest)
+Tous les fichiers, y compris les scripts à charger à la main : **[Téléchargements](../doku/downloads_FR.md#scripts-shelly)**.

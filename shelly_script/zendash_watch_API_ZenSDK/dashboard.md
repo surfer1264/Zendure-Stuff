@@ -402,7 +402,7 @@ Fertiges Programm mit eingebauter Dashboard-Seite:
 4. Windows-Firewall: **„Zugriff zulassen“** (privates Netzwerk).
 5. Einrichten wie unter [Als Python-Prozess starten](#als-python-prozess-starten), Schritt 4.
 
-Beenden: Konsolenfenster schließen oder `Strg+C`. Prüfsummen (`.sha256`) auf der [Releases-Seite](https://github.com/surfer1264/Zendure-Stuff/releases/latest), Anleitung unter [Integrität des Downloads prüfen](../Multiconfigurator/readme.md#integrität-des-downloads-prüfen).
+Beenden: Konsolenfenster schließen oder `Strg+C`. Download prüfen: [Downloads](../doku/downloads.md#download-prüfen).
 
 ### Dauerbetrieb auf einer Synology
 

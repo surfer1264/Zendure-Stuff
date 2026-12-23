@@ -60,7 +60,7 @@ Die Seitenleiste bleibt dabei unverändert. Jeder Punkt ist ein eigener kleiner 
 | Nr. | Thema | Eine Quelle | Alle anderen | Stand |
 |---|---|---|---|---|
 | 1 | Mac | `Multiconfigurator/local_helper/mcos_helper.md` (Download, Start, Prüfen für Helfer und Proxy) | Link | erledigt |
-| 2 | Downloads | neue Seite „Downloads“ mit allen `latest`-Links | Plattformseite nennt nur ihre Datei | offen |
+| 2 | Downloads | `doku/downloads.md` (Programme, Python-Fassung, Shelly-Scripte, Download prüfen) | Link | erledigt |
 | 3 | Voraussetzungen, Geräte | `kompatible_geraete` → „Voraussetzungen & Geräte“ | 1 Satz + Link | offen |
 | 4 | Script auf den Shelly | neue Seite „Shellys einrichten“ | Controller-/zendash-Readme: Link | offen |
 | 5 | Update (Configurator, Auto-Update, Pakete) | neue Seite „Update“ | Link | offen |

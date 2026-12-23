@@ -400,7 +400,7 @@ Ready-made program with the dashboard page built in:
 4. Windows firewall: **"Allow access"** (private network).
 5. Set up as in [Start as a Python process](#start-as-a-python-process), step 4.
 
-Stop: close the console window or `Ctrl+C`. Checksums (`.sha256`) on the [releases page](https://github.com/surfer1264/Zendure-Stuff/releases/latest), see [Verifying the download](../Multiconfigurator/readme_EN.md#verifying-the-download).
+Stop: close the console window or `Ctrl+C`. Checking the download: [Downloads](../doku/downloads_EN.md#checking-the-download).
 
 ### Continuous operation on a Synology
 

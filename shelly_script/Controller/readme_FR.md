@@ -152,10 +152,4 @@ Plus pratique avec l'assistant local : « 🔍 Vérifier la mémoire » et « En
 
 ## Téléchargement
 
-**Voir** ouvre le fichier sur GitHub, **Télécharger** fournit le fichier brut. Si le navigateur l'ouvre seulement comme texte : clic droit → « Enregistrer le lien sous … ».
-
-| Fichier | Objet | Liens |
-|---|---|---|
-| `zerooutput_multi_kvs_mini.js` | à charger sur le Shelly | [Voir](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/zerooutput_multi_kvs_mini.js) · [Télécharger](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/Controller/zerooutput_multi_kvs_mini.js) |
-| `zerooutput_multi_kvs_src.js` | version source lisible | [Voir](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/zerooutput_multi_kvs_src.js) · [Télécharger](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/Controller/zerooutput_multi_kvs_src.js) |
-| `CHANGELOG.md` | modifications par version | [Voir](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/CHANGELOG.md) · [Télécharger](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/Controller/CHANGELOG.md) |
+Tous les fichiers, y compris les scripts à charger à la main : **[Téléchargements](../doku/downloads_FR.md#scripts-shelly)**.

@@ -152,10 +152,4 @@ More convenient with the helper: "🔍 Check memory" and "Recording a log" in th
 
 ## Download
 
-**View** opens the file on GitHub, **Download** delivers the plain file. If the browser only opens it as text: right-click → "Save link as …".
-
-| File | Purpose | Links |
-|---|---|---|
-| `zerooutput_multi_kvs_mini.js` | for uploading to the Shelly | [View](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/zerooutput_multi_kvs_mini.js) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/Controller/zerooutput_multi_kvs_mini.js) |
-| `zerooutput_multi_kvs_src.js` | readable source version | [View](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/zerooutput_multi_kvs_src.js) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/Controller/zerooutput_multi_kvs_src.js) |
-| `CHANGELOG.md` | changes per version | [View](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/CHANGELOG.md) · [Download](https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/main/shelly_script/Controller/CHANGELOG.md) |
+All files, including the scripts for uploading by hand: **[Downloads](../doku/downloads_EN.md#shelly-scripts)**.

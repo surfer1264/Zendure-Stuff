@@ -17,7 +17,7 @@ Deine Zendure-Speicher (zenSDK-fähige Geräte ab SolarFlow 800) werden damit oh
     - [Windows (32 Bit)](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-x86.exe) – `Installer_smdc-x86.exe`, nur für ältere 32-Bit-Windows
     - [macOS](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-macos) – `Installer_smdc-macos`, nur Macs mit Apple Silicon (M1 oder neuer); Start siehe [macOS-Anleitung](Multiconfigurator/local_helper/mcos_helper.md)
 
-    Warnt Windows mit „Windows hat den Computer geschützt“: **„Weitere Informationen“ → „Trotzdem ausführen“**. Die übrigen Dateien auf der [Releases-Seite](https://github.com/surfer1264/Zendure-Stuff/releases/latest) brauchst du dafür nicht: `Dashboard_smdc…` ist der Proxy für das [Dashboard](zendash_watch_API_ZenSDK/dashboard.md) (erst später, optional), die `.sha256`-Dateien dienen zum [Prüfen des Downloads](Multiconfigurator/readme.md#integrität-des-downloads-prüfen).
+    Warnt Windows mit „Windows hat den Computer geschützt“: **„Weitere Informationen“ → „Trotzdem ausführen“**. Die übrigen Dateien auf der [Releases-Seite](https://github.com/surfer1264/Zendure-Stuff/releases/latest) brauchst du dafür nicht: `Dashboard_smdc…` ist der Proxy für das [Dashboard](zendash_watch_API_ZenSDK/dashboard.md) (erst später, optional), die `.sha256`-Dateien dienen zum [Prüfen des Downloads](doku/downloads.md#download-prüfen).
 
 2. Im Browser öffnet sich der Configurator. **„Neu konfigurieren oder manuell updaten“** wählen und die Fragen beantworten.
 3. Am Ende **„⚡ Direkt hochladen“** – fertig.
