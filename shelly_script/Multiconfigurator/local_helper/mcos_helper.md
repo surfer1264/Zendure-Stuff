@@ -6,7 +6,14 @@
 
 **Voraussetzung:** Die macOS-Datei ist ein reines arm64-Programm. Sie läuft nur auf Macs mit **Apple Silicon** (M1 oder neuer), nicht auf älteren Macs mit Intel-Prozessor. Dort läuft der Helfer als [Python-Script](../readme.md#7-python-ohne-exe), ohne Komfort geht der [Web-Configurator](../readme.md#8-web-configurator).
 
-Die Datei (`Installer_smdc-macos`) hat keine Dateiendung und wird vom Browser meist ohne Ausführungsrecht gespeichert. Ein Doppelklick allein reicht deshalb oft nicht.
+## Herunterladen
+
+| Programm | Datei (immer die neueste Version) |
+| --- | --- |
+| Helfer mit Configurator | [Installer_smdc-macos](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Installer_smdc-macos) |
+| Dashboard-Proxy | [Dashboard_smdc-macos](https://github.com/surfer1264/Zendure-Stuff/releases/latest/download/Dashboard_smdc-macos) |
+
+Beide Dateien haben keine Dateiendung und werden vom Browser meist ohne Ausführungsrecht gespeichert. Ein Doppelklick allein reicht deshalb oft nicht. Die Schritte unten zeigen den Helfer, für den Proxy siehe [Dashboard-Proxy](#dashboard-proxy).
 
 ## Mit dem Terminal (am zuverlässigsten)
 
@@ -57,4 +64,4 @@ Vor dem ersten Start kannst du die Datei prüfen:
 shasum -a 256 -c Installer_smdc-macos.sha256
 ```
 
-Die `.sha256`-Datei von der [Releases-Seite](https://github.com/surfer1264/Zendure-Stuff/releases/latest) muss dafür im selben Ordner liegen. `OK` = alles in Ordnung, `FAILED` = Datei **nicht** ausführen, neu herunterladen.
+Für den Proxy `Dashboard_smdc-macos.sha256` einsetzen. Die `.sha256`-Datei von der [Releases-Seite](https://github.com/surfer1264/Zendure-Stuff/releases/latest) muss dafür im selben Ordner liegen. `OK` = alles in Ordnung, `FAILED` = Datei **nicht** ausführen, neu herunterladen.

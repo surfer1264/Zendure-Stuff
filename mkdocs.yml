@@ -23,6 +23,7 @@ exclude_docs: |
   /testController/
   /zendash_watch_API_ZenSDK/zeitplan_tests/
   /zendash_watch_API_ZenSDK/konzept_*.md
+  /doku/konzept_*.md
   /simplemon/config_local.py
   /simplemon/*.db
   /simplemon/*.csv

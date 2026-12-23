@@ -55,7 +55,7 @@ Programme sans installation et sans Python. Ouvre le configurateur dans le navig
 Le fichier n'est pas signé ; le système d'exploitation avertit au premier lancement :
 
 - **Windows :** SmartScreen « Windows a protégé votre ordinateur » → « Informations complémentaires » → « Exécuter quand même ».
-- **macOS :** clic droit → « Ouvrir » → à nouveau « Ouvrir ». En cas d'échec (fréquent à partir de macOS Sequoia) : [guide macOS](local_helper/mcos_helper.md) (allemand).
+- **macOS :** lancement via le Terminal ou les Réglages Système, voir [guide macOS](local_helper/mcos_helper.md) (allemand).
 
 [Vérifier](#vérifier-lintégrité-du-téléchargement) le téléchargement (facultatif).
 
@@ -446,13 +446,7 @@ Pour chaque fichier, la [page des releases](https://github.com/surfer1264/Zendur
 
 32 bits : utiliser `Installer_smdc-x86.exe`.
 
-**macOS (Terminal) :**
-
-```bash
-shasum -a 256 -c Installer_smdc-macos.sha256
-```
-
-`OK` = en ordre. `FAILED` = ne **pas** exécuter le fichier, le télécharger à nouveau.
+**macOS :** voir [guide macOS → vérifier le téléchargement](local_helper/mcos_helper.md#download-prüfen-optional) (allemand).
 
 ## 14. Téléchargement
 

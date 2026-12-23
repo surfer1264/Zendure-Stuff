@@ -55,7 +55,7 @@ Programm ohne Installation und ohne Python. Startet den Configurator im Browser 
 Die Datei ist nicht signiert, beim ersten Start warnt das Betriebssystem:
 
 - **Windows:** SmartScreen „Windows hat den Computer geschützt“ → „Weitere Informationen“ → „Trotzdem ausführen“.
-- **macOS:** Rechtsklick → „Öffnen“ → erneut „Öffnen“. Bei Problemen (häufig ab macOS Sequoia): [macOS-Anleitung](local_helper/mcos_helper.md).
+- **macOS:** Start mit Terminal oder über die Systemeinstellungen, siehe [macOS-Anleitung](local_helper/mcos_helper.md).
 
 Download [prüfen](#integrität-des-downloads-prüfen) (optional).
 
@@ -446,13 +446,7 @@ Zu jeder Datei gibt es auf der [Releases-Seite](https://github.com/surfer1264/Ze
 
 32 Bit: `Installer_smdc-x86.exe` einsetzen.
 
-**macOS (Terminal):**
-
-```bash
-shasum -a 256 -c Installer_smdc-macos.sha256
-```
-
-`OK` = in Ordnung. `FAILED` = Datei **nicht** ausführen, neu herunterladen.
+**macOS:** siehe [macOS-Anleitung → Download prüfen](local_helper/mcos_helper.md#download-prüfen-optional).
 
 ## 14. Download
 

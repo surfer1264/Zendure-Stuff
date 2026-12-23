@@ -55,7 +55,7 @@ Program without installation and without Python. Opens the configurator in the b
 The file is not signed; the operating system warns on first start:
 
 - **Windows:** SmartScreen "Windows protected your PC" → "More info" → "Run anyway".
-- **macOS:** right-click → "Open" → "Open" again. If that fails (common from macOS Sequoia on): [macOS guide](local_helper/mcos_helper.md) (German).
+- **macOS:** start via Terminal or System Settings, see [macOS guide](local_helper/mcos_helper.md) (German).
 
 [Verify](#verifying-the-download) the download (optional).
 
@@ -446,13 +446,7 @@ For every file the [releases page](https://github.com/surfer1264/Zendure-Stuff/r
 
 32-bit: use `Installer_smdc-x86.exe`.
 
-**macOS (Terminal):**
-
-```bash
-shasum -a 256 -c Installer_smdc-macos.sha256
-```
-
-`OK` = fine. `FAILED` = do **not** run the file, download it again.
+**macOS:** see [macOS guide → checking the download](local_helper/mcos_helper.md#download-prüfen-optional) (German).
 
 ## 14. Download
 

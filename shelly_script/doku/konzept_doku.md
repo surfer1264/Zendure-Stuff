@@ -1,0 +1,102 @@
+# Konzept: Doku schlanker und klarer gliedern
+
+Arbeitspapier, nicht Teil der Online-Doku (`exclude_docs` in `mkdocs.yml`). Stand 23.12.2026.
+
+## Ausgangslage
+
+Die Seitenleiste ist nach **Bauteilen** geordnet (Start, Überblick, Configurator, Dashboard, Controller, Statistik, Werkzeuge, Hintergrund). Leser kommen aber mit einer **Frage**: Was kann das? Wie installiere ich es? Wie bediene ich es? Wie funktioniert es innen? Folge: dieselbe Information steht an mehreren Stellen, und in vielen Seiten mischen sich Installation, Bedienung und Technik.
+
+Beispiele:
+
+- „Überblick“ enthält Bedienung (`benutzerdoku`) und tiefe Technik (`zendash_speichermodell`).
+- „Dashboard → Tech Details“ enthält die Installation (HA- und Synology-Proxy).
+- `dashboard.md` (534 Zeilen) und `Multiconfigurator/readme.md` (478 Zeilen) sind Bedienung und Installation in einem.
+
+Mehrfach vorhanden (deutsche Hauptseiten):
+
+| Thema | Seiten |
+|---|---|
+| Was du brauchst / Voraussetzungen | 14 |
+| Fehlersuche | ~12 |
+| Download-Abschnitt | 7 |
+| Installationswege Configurator/Proxy (EXE, Python, HA, Synology, Android) | 9 Stellen |
+| Script auf den Shelly bringen (Configurator / von Hand / `deploy.cmd`) | Controller- und zendash-Readme, je komplett |
+| Überblick „was macht die Suite“ | readme, szscs, controller.md, benutzerdoku, architektur, prinzipien |
+
+## Zielbild
+
+Gliederung nach Lesefrage. Die Kerndoku wird in **Einstieg** und **Installation** geteilt (entschieden).
+
+```
+Start                  1 Seite: was ist das, welcher Weg passt zu mir
+
+1 Einstieg             Was die Suite kann · Architektur · Voraussetzungen & Geräte · Begriffe
+1 Installation         Welcher Weg? (Entscheidungstabelle)
+                       Windows (EXE) · Mac · Synology · Python nativ (Win/Linux)
+                       Home Assistant · Android
+                       Shellys einrichten (Erstkonfiguration, beide Scripte)
+                       Update · Downloads
+2 Bedienung            Controller – Einstellungen
+                       Dashboard-Shelly – Einstellungen & Meldungen
+                       Dashboard (+ Zeitplan · Strompreis · Statistik-Seite)
+                       Configurator (Update, Log, Wechsel, How-Tos)
+                       Wenn etwas nicht klappt (zentral)
+3 Technik              Controller-Gesamtdoku · Dämpfung · zendash-Speichermodell
+                       API · Geräte-Report · Proxy-Startoptionen/Adressen
+                       Für Entwickler: deploy.cmd, Tests
+4 Mehr                 Auswertung & Simulationen · Werkzeuge · ThingSpeak/ThingsBoard
+                       Hintergrund (Prinzipien, Einordnung, Videos) · Changelogs
+```
+
+- **Installation nach Plattform**, nicht nach Bauteil: eine Plattformseite behandelt Configurator *und* Dashboard-Proxy.
+- **„Shellys einrichten“ nur einmal**, für beide Scripte. Bauteil-Seiten verlinken.
+- **Von-Hand-Weg mit `deploy.cmd`** nach Technik/Entwickler.
+- **`dashboard.md` aufteilen:** Dashboard, Zeitplan, Strompreis und Statistik-Seite als eigene Bedienseiten, Installation heraus.
+
+## Schritt 1 – eine Quelle je Thema
+
+Die Seitenleiste bleibt dabei unverändert. Jeder Punkt ist ein eigener kleiner Commit.
+
+| Nr. | Thema | Eine Quelle | Alle anderen | Stand |
+|---|---|---|---|---|
+| 1 | Mac | `Multiconfigurator/local_helper/mcos_helper.md` (Download, Start, Prüfen für Helfer und Proxy) | Link | erledigt |
+| 2 | Downloads | neue Seite „Downloads“ mit allen `latest`-Links | Plattformseite nennt nur ihre Datei | offen |
+| 3 | Voraussetzungen, Geräte | `kompatible_geraete` → „Voraussetzungen & Geräte“ | 1 Satz + Link | offen |
+| 4 | Script auf den Shelly | neue Seite „Shellys einrichten“ | Controller-/zendash-Readme: Link | offen |
+| 5 | Update (Configurator, Auto-Update, Pakete) | neue Seite „Update“ | Link | offen |
+| 6 | Fehlersuche | neue Seite „Wenn etwas nicht klappt“, nach Teil gegliedert | Link, höchstens 2–3 Fehler, die nur dort vorkommen | offen |
+| 7 | Funktionsüberblick | „Was die Suite kann“ (aus szscs + controller.md) | architektur nur Zusammenspiel | offen |
+| 8 | Kälteschutz, Unterspannung, Kalibrierung | Bedienung: was der Nutzer sieht · Technik: wie es arbeitet | 1 Zeile + Link | offen |
+| 9 | Begriffe | eigene Seite (aus readme) | Link | offen |
+
+## Schritt 2 – einheitliche Gliederung je Seite
+
+Seitenkopf wie in CLAUDE.md. Danach feste Reihenfolge, leere Abschnitte entfallen:
+
+1. Worum es geht (1–3 Sätze)
+2. Installation – nur Link auf Plattform-/Einrichtungsseite
+3. Bedienung
+4. Einstellungen / Parameter – Tabelle Schlüssel · Bedeutung · Standard
+5. Technische Details – kurz oder Link in den Technik-Teil
+6. Wenn etwas nicht klappt – Link
+7. Download – Link auf „Downloads“
+
+Grundregel: **Ein Abschnitt hat eigenen Inhalt oder eine einzige Linkzeile, nie eine Kopie.**
+
+Größter Aufwand: `Multiconfigurator/readme`, `dashboard.md`, zendash-Readme, `Controller/readme`, `benutzerdoku`.
+
+## Schritt 3 – Umbau
+
+- **Dateien möglichst nicht verschieben.** Die Seitenleiste in `mkdocs.yml` ist unabhängig vom Ablageort. Neue Seiten kommen nach `doku/`.
+- **Feste Adressen schützen.** Vorher in Configurator-HTML, Dashboard-HTML und Proxy nach Doku-Links suchen. Ändert sich eine Adresse doch: Weiterleitung von der alten Adresse (Stub-Seite oder Plugin `mkdocs-redirects`), Entscheidung erst dann.
+- **`INSTALLATION.md`/`DOCS.md` bleiben in den Paket- und App-Ordnern** (HA-App-Store, Synology-Pakete). Die Seitenleiste zeigt darauf.
+- Danach Doku-Regeln in CLAUDE.md nachziehen (Seitenvorlage, eine Quelle, Übersetzungsumfang).
+
+## Entscheidungen
+
+| Frage | Entscheidung |
+|---|---|
+| Kerndoku teilen in Einstieg + Installation | ja |
+| Übersetzungsumfang | später. Vorschlag: Einstieg, Installation, Bedienung DE/EN/FR; Technik und Mehr nur DE |
+| Controller-Gesamtdoku teilen | nein, bleibt eine Seite |
+| Weiterleitungen bei geänderten Adressen | erst entscheiden, wenn eine Adresse sich wirklich ändert |
