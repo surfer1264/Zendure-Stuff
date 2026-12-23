@@ -3,6 +3,10 @@
 Ausführliche Historie inklusive EXE:
 https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md
 
+## 3.5.2.0
+
+- Multi-Configurator 3.5.2: neues Synology-Paket, der Helfer kann zusätzlich eigene Gerätenamen zulassen. Für die App ändert sich nichts (siehe Changelog Multi-Configurator 3.5.2)
+
 ## 3.5.1.0
 
 - Multi-Configurator 3.5.1: keine Prüfung und keine Hinweise zu pandas mehr, die Statistik-Auswertung braucht es ab 2.0.0 nicht mehr

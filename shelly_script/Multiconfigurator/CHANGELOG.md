@@ -1,5 +1,18 @@
 # Changelog Multi-Configurator und lokaler Helfer
 
+## 3.5.2
+
+**Ziel:** Den Configurator als Paket auf der Synology DiskStation betreiben.
+
+- **Neu: Synology-Paket** für DSM 7 (`zendureconfigurator-3.5.2-1-noarch.spk`, auf der Releases-Seite). Installation im Paket-Zentrum über „Manuelle Installation“, Configurator unter `http://<IP-der-DiskStation>:8787/`, Eintrag im DSM-Hauptmenü und Knopf „Öffnen“. Reines Python, läuft mit dem Python 3.8 von DSM auf ARM und Intel.
+  - **Nur bei Bedarf:** Der Helfer lauscht im Heimnetz ohne Anmeldung. Deshalb im Paket-Zentrum starten, nach dem Einrichten stoppen. Er stoppt nach 2 Stunden von selbst, auch nach einem Neustart der DiskStation.
+  - Aufruf über die IP-Adresse oder den Namen der DiskStation (`http://diskstation:8787`, auch `diskstation.local`). Andere Namen und QuickConnect lehnt die Herkunftsprüfung ab. „Auf diesem Rechner installieren“ ist gesperrt. Gemerkte Shelly-Adressen bleiben bei Updates erhalten.
+  - Gebaut vom neuen Workflow „Synology-Paket Configurator“ bei jedem Release. Vorher läuft ein Probelauf unter Linux mit Python 3.8: Start, Seite, Herkunftsprüfung, Selbst-Stopp, Stopp. Anleitung DE/EN/FR: [Synology-Paket](Synology_zendure_configurator/INSTALLATION.md).
+- **Helfer: eigene Gerätenamen zulassen.** Lauscht der Helfer im Netz, nimmt er Anfragen seiner eigenen Seite bisher nur an, wenn sie über eine IP-Adresse geöffnet ist. Neu: Die Umgebungsvariable `ZENDURE_HELPER_HOSTS` nennt zusätzliche Namen des Geräts. Das Synology-Paket setzt dort den Namen der DiskStation ein. Behebt „origin not allowed“ beim Hochladen über `http://diskstation:8787`. Fremde Namen bleiben gesperrt (Schutz vor DNS-Rebinding). EXE, Installation und Home-Assistant-App verhalten sich unverändert.
+- Home-Assistant-App 3.5.2.0 (nur Version, gleicher Code).
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## 3.5.1
 
 **Ziel:** Die Statistik-Auswertung braucht ab 2.0.0 kein `pandas` mehr, also fragt der Configurator auch nicht mehr danach.
@@ -7,10 +20,6 @@
 - **Keine pandas-Prüfung mehr:** Der Helfer startet beim Prüfen von Python keinen zusätzlichen Prozess für `pandas` (spart etwa 1 s). Das Feld `pandas` fällt aus der Antwort weg.
 - **Keine pandas-Hinweise mehr:** Die Zeile „pandas gefunden/fehlt“ und der Befehl zum Nachinstallieren entfallen. Geblieben ist der Hinweis, wenn das gefundene Python für die Auswertung zu alt ist (nötig 3.8).
 - Texte und Doku DE/EN/FR, Termux-Anleitung ohne `pandas`/`numpy` und ohne zusätzliche Paketquelle. Home-Assistant-App 3.5.1.0.
-- **Neu: Synology-Paket** für DSM 7 (`zendureconfigurator-3.5.1-1-noarch.spk`, auf der Releases-Seite). Installation im Paket-Zentrum über „Manuelle Installation“, Configurator unter `http://<IP-der-DiskStation>:8787/`, Eintrag im DSM-Hauptmenü und Knopf „Öffnen“. Reines Python, läuft mit dem Python 3.8 von DSM auf ARM und Intel.
-  - **Nur bei Bedarf:** Der Helfer lauscht im Heimnetz ohne Anmeldung. Deshalb im Paket-Zentrum starten, nach dem Einrichten stoppen. Er stoppt nach 2 Stunden von selbst, auch nach einem Neustart der DiskStation.
-  - Aufruf nur über die IP-Adresse. Über einen Namen oder QuickConnect lehnt die Herkunftsprüfung ab. „Auf diesem Rechner installieren“ ist gesperrt. Gemerkte Shelly-Adressen bleiben bei Updates erhalten.
-  - Gebaut vom neuen Workflow „Synology-Paket Configurator“ bei jedem Release. Vorher läuft ein Probelauf unter Linux mit Python 3.8: Start, Seite, Herkunftsprüfung, Selbst-Stopp, Stopp. Code von Helfer und Configurator unverändert. Anleitung DE/EN/FR: [Synology-Paket](Synology_zendure_configurator/INSTALLATION.md).
 
 Keine Änderung am CONFIG-Block nötig.
 

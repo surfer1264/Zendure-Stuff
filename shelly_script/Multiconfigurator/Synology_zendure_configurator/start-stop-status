@@ -56,10 +56,14 @@ case "$1" in
         mkdir -p "$DATEN"
         cd "$ZIEL" || exit 1
         # Im Heimnetz lauschen, keinen Browser oeffnen, gemerkte IPs in den Datenordner.
-        # Die Herkunftspruefung des Helfers laesst nur die eigene Seite zu
-        # (Aufruf ueber die IP-Adresse), fremde Webseiten nicht.
+        # Die Herkunftspruefung des Helfers laesst nur die eigene Seite zu, aufgerufen
+        # ueber eine IP-Adresse oder den Namen der DiskStation (z. B. diskstation,
+        # diskstation.local). Fremde Webseiten und fremde Namen nicht.
+        NAME=$(hostname 2>/dev/null | cut -d. -f1)
+        HOSTS=""
+        [ -n "$NAME" ] && HOSTS="$NAME,$NAME.local"
         ZENDURE_HELPER_BIND=0.0.0.0 ZENDURE_HELPER_PORT=$PORT ZENDURE_HELPER_DATA_DIR="$DATEN" \
-            ZENDURE_HELPER_NO_BROWSER=1 PYTHONUNBUFFERED=1 \
+            ZENDURE_HELPER_HOSTS="$HOSTS" ZENDURE_HELPER_NO_BROWSER=1 PYTHONUNBUFFERED=1 \
             nohup "$PY" zendure_local_helper.py > "$STARTLOG" 2>&1 &
         PID=$!
         echo $PID > "$PIDDATEI"

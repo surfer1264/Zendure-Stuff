@@ -43,7 +43,7 @@ Für den Dauerbetrieb auf der DiskStation ist der [Dashboard-Proxy](../../zendas
 3. **Einrichten oder aktualisieren** wie im [Configurator](../readme.md) beschrieben. Die gemerkten Shelly-Adressen bleiben beim nächsten Start erhalten.
 4. **Stoppen:** im Paket-Zentrum beim Paket auf **Stoppen** klicken. Sonst stoppt er nach 2 Stunden von selbst.
 
-**Wichtig: die DiskStation über ihre IP-Adresse aufrufen**, z. B. `http://192.168.1.20:8787/`. Über einen Namen (`diskstation.local`) oder QuickConnect lehnt der Helfer die Anfragen ab („origin not allowed“). Das schützt vor Webseiten, die sich einen Namen im Heimnetz unterschieben. Öffnest du DSM selbst über einen Namen, führen auch Hauptmenü und **Öffnen** auf diesen Namen. Dann die Adresse mit IP von Hand eingeben.
+**Aufruf über IP-Adresse oder Namen der DiskStation**, z. B. `http://192.168.1.20:8787/` oder `http://diskstation:8787/` (auch `diskstation.local`). Der Name ist der, den DSM unter Systemsteuerung → Netzwerk als Servername führt. Über andere Namen, eine eigene Domain oder QuickConnect lehnt der Helfer das Hochladen ab („origin not allowed“). Das schützt vor Webseiten, die sich einen fremden Namen im Heimnetz unterschieben. Dann die Adresse mit IP von Hand eingeben. Den Namen der DiskStation gibt es ab Paket 3.5.2.
 
 **Was im Paket fehlt:** „Auf diesem Rechner installieren“ gibt es nicht. Der Configurator installiert nichts auf der DiskStation. Den Dashboard-Proxy gibt es als [eigenes Paket](../../zendash_watch_API_ZenSDK/Synology_zendure_proxy/INSTALLATION.md).
 

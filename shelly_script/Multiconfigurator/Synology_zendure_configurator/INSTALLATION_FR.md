@@ -43,7 +43,7 @@ Pour un fonctionnement permanent sur le DiskStation, c'est le [proxy du tableau 
 3. **Configurer ou mettre à jour** comme décrit pour le [configurateur](../readme_FR.md). Les adresses Shelly mémorisées restent pour le prochain démarrage.
 4. **Arrêter :** dans le Centre de paquets, cliquer sur **Arrêter** pour le paquet. Sinon il s'arrête seul après 2 heures.
 
-**Important : ouvrir le DiskStation par son adresse IP**, p. ex. `http://192.168.1.20:8787/`. Par un nom (`diskstation.local`) ou QuickConnect, l'assistant refuse les requêtes (« origin not allowed »). Cela protège contre les sites qui glissent un nom dans le réseau domestique. Si tu ouvres DSM lui-même par un nom, le menu principal et **Ouvrir** utilisent aussi ce nom. Saisir alors l'adresse avec l'IP à la main.
+**Ouvrir par l'adresse IP ou le nom du DiskStation**, p. ex. `http://192.168.1.20:8787/` ou `http://diskstation:8787/` (aussi `diskstation.local`). Le nom est celui que DSM indique comme nom de serveur sous Panneau de configuration → Réseau. Par d'autres noms, un domaine à soi ou QuickConnect, l'assistant refuse le téléversement (« origin not allowed »). Cela protège contre les sites qui glissent un nom étranger dans le réseau domestique. Saisir alors l'adresse avec l'IP à la main. Le nom du DiskStation fonctionne à partir du paquet 3.5.2.
 
 **Ce que le paquet n'a pas :** « Installer sur cet ordinateur » n'est pas disponible. Le configurateur n'installe rien sur le DiskStation. Le proxy du tableau de bord a son [propre paquet](../../zendash_watch_API_ZenSDK/Synology_zendure_proxy/INSTALLATION_FR.md).
 

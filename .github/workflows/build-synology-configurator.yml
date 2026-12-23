@@ -94,7 +94,14 @@ jobs:
           c=$(code "$U/api/install/check");                                              echo "install/check -> $c"; [ "$c" = 403 ] || fehler "install/check offen"
           c=$(code -H "Origin: https://evil.example" "$U/api/health");                    echo "fremde Seite -> $c";  [ "$c" = 403 ] || fehler "fremde Seite zugelassen"
           c=$(code -H "Origin: http://192.168.1.5:8787" -H "Host: 192.168.1.5:8787" "$U/api/settings"); echo "eigene Seite per IP -> $c"; [ "$c" = 200 ] || fehler "eigene Seite abgelehnt"
-          c=$(code -H "Origin: http://nas.example:8787" -H "Host: nas.example:8787" "$U/api/health"); echo "per Hostname -> $c"; [ "$c" = 403 ] || fehler "Hostname zugelassen"
+          c=$(code -H "Origin: http://nas.example:8787" -H "Host: nas.example:8787" "$U/api/health"); echo "fremder Name -> $c"; [ "$c" = 403 ] || fehler "fremder Name zugelassen"
+          # Eigener Name des Geraets (wie diskstation bzw. diskstation.local), auch in anderer Schreibweise
+          N=$(hostname | cut -d. -f1)
+          NG=$(echo "$N" | tr '[:lower:]' '[:upper:]')
+          for h in "$N" "$N.local" "$NG"; do
+            c=$(code -X POST -H "Origin: http://$h:8787" -H "Host: $h:8787" "$U/api/auth"); echo "eigener Name $h -> $c"
+            [ "$c" != 403 ] || fehler "eigener Name $h abgelehnt"
+          done
 
           sh "$S" stop
           if sh "$S" status; then fehler "Helfer laeuft nach stop noch"; fi

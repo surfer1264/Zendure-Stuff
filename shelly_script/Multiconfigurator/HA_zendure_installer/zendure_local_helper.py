@@ -65,6 +65,9 @@ run.sh setzt nur Umgebungsvariablen:
                                   Origin-Pruefung gelten (App: 172.30.32.2,
                                   der Ingress-Proxy von Home Assistant - der
                                   hat den Nutzer bereits angemeldet)
+    ZENDURE_HELPER_HOSTS          kommagetrennte eigene Namen des Geraets, unter
+                                  denen die Seite im Netz laufen darf (Synology-
+                                  Paket: hostname, hostname.local); sonst nur IPs
     ZENDURE_HELPER_HA_APP         gesetzt = Seite als HA-App kennzeichnen; der
                                   Configurator verweist fuer eigene Updates
                                   dann auf Home Assistant statt auf GitHub
@@ -96,6 +99,10 @@ OPEN_BROWSER = not os.environ.get("ZENDURE_HELPER_NO_BROWSER")
 HA_APP = bool(os.environ.get("ZENDURE_HELPER_HA_APP"))
 TRUSTED_PEERS = {p.strip() for p in (os.environ.get("ZENDURE_HELPER_TRUSTED_PEERS") or "").split(",")
                  if p.strip()}
+# Eigene Namen des Geraets (Synology-Paket: hostname und hostname.local), unter
+# denen die Seite im Netz aufgerufen werden darf - zusaetzlich zu IP-Adressen.
+ALLOWED_HOSTS = {h.strip().lower() for h in (os.environ.get("ZENDURE_HELPER_HOSTS") or "").split(",")
+                 if h.strip()}
 CHUNK_SIZE = 1024            # Zeichen pro Script.PutCode-Aufruf
 HTML_FILENAME = "zendure-multi-configurator_multilang.html"
 # Gemeinsame Version von Helfer und Configurator: steht NUR in der
@@ -1682,12 +1689,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return True
         if self.client_address[0] in TRUSTED_PEERS:
             return True
-        # Nur wenn der Helfer im Netz lauscht (HA-App mit freigegebenem Port):
-        # Seite und Helfer auf demselben Origin. Nur fuer IP-Adressen - ein
-        # Hostname koennte per DNS-Rebinding auf den Helfer umgebogen werden.
+        # Nur wenn der Helfer im Netz lauscht (HA-App mit freigegebenem Port,
+        # Synology-Paket): Seite und Helfer auf demselben Origin. Nur fuer
+        # IP-Adressen und die eigenen Namen des Geraets (ALLOWED_HOSTS) - ein
+        # fremder Hostname koennte per DNS-Rebinding auf den Helfer umgebogen werden.
         if BIND_ADDRESS != "127.0.0.1":
             host = self.headers.get("Host") or ""
-            if origin == "http://" + host and RE_IP.match(host.rsplit(":", 1)[0]):
+            name = host.rsplit(":", 1)[0].lower()
+            if origin.lower() == "http://" + host.lower() and (RE_IP.match(name) or name in ALLOWED_HOSTS):
                 return True
         return False
 
@@ -2106,6 +2115,8 @@ def main():
     print("Zendure Multi-Configurator %s - lokaler Helfer laeuft auf %s" % (APP_VERSION, url))
     if TRUSTED_PEERS:
         print("Ohne Origin-Pruefung zugelassen: %s" % ", ".join(sorted(TRUSTED_PEERS)))
+    if ALLOWED_HOSTS and BIND_ADDRESS != "127.0.0.1":
+        print("Aufruf ausser ueber IP auch unter: %s" % ", ".join(sorted(ALLOWED_HOSTS)))
     if not OPEN_BROWSER:
         sys.stdout.flush()
     else:
