@@ -18,7 +18,7 @@ Your Zendure batteries (zenSDK-capable devices from SolarFlow 800 onwards) are c
 2. The Configurator opens in your browser. Choose **"Configure from scratch or update manually"** and answer the questions.
 3. Finally click **"⚡ Upload directly"** – done.
 
-Detailed instructions (including updates, replacing a Shelly and error messages) can be found with the **[Configurator](Multiconfigurator/readme_EN.md)** · [Deutsch](Multiconfigurator/readme.md) · [Français](Multiconfigurator/readme_FR.md)
+Next steps: **[Setting up the Shellys](doku/shellys_einrichten_EN.md)** (also by hand) · **[Downloads](doku/downloads_EN.md)** (Synology, Home Assistant, Python) · **[Update](doku/update_EN.md)** · **[If something does not work](doku/fehlersuche_EN.md)**. Everything about the configurator: **[Configurator](Multiconfigurator/readme_EN.md)**.
 
 ## What you need
 
@@ -52,14 +52,7 @@ The **[Dashboard](zendash_watch_API_ZenSDK/dashboard_EN.md)** itself is a web pa
 
 ## Terms
 
-| Term | Meaning |
-|---|---|
-| **Battery** | your Zendure device (SolarFlow 800, SolarFlow 2400 Pro …) |
-| **Controller** | the control script `zerooutput_multi_kvs` |
-| **Helper** | small program for your computer that starts the Configurator and uploads the scripts to the Shellys |
-| **KVS** | key-value store in the Shelly for settings you can change during operation (e.g. from the dashboard) |
-
-More background can be found in the [system overview (S-Z-S-C-S)](doku/szscs_EN.md).
+Battery, Controller, helper, KVS, reserve (`minSoc`) and more – what the words in this documentation mean: **[Terms](doku/begriffe_EN.md)**.
 
 ## Notes on use
 

@@ -66,8 +66,8 @@ Die Seitenleiste bleibt dabei unverändert. Jeder Punkt ist ein eigener kleiner 
 | 5 | Update (Configurator, Auto-Update, Pakete) | `doku/update.md` (Scripte, Programme je Plattform, passende Versionen) | Link; Configurator §4 bleibt die Detailbeschreibung | erledigt |
 | 6 | Fehlersuche | `doku/fehlersuche.md` (erste Schritte, häufige Ursachen, Wegweiser je Teil, Hilfe holen) | Link oben im Fehlerabschnitt; doppelte Zeilen in Controller im Alltag und Dashboard entfernt, teilspezifische Tabellen bleiben | erledigt |
 | 7 | Funktionsüberblick | `szscs` „Was die Suite kann“, ergänzt um Zeitplan, Strompreis, Statistik | architektur nur Zusammenspiel (Funktionsliste und doppelter 24/7-Hinweis raus); controller.md ist technische Kurzfassung, in der Seitenleiste unter Tech Details | erledigt |
-| 8 | Kälteschutz, Unterspannung, Kalibrierung | Bedienung: was der Nutzer sieht · Technik: wie es arbeitet | 1 Zeile + Link | offen |
-| 9 | Begriffe | eigene Seite (aus readme) | Link | offen |
+| 8 | Kälteschutz, Unterspannung, Kalibrierung | schon je eine Quelle: Dashboard → Zeitplan, Dashboard-Shelly → Entladesperre, API-Referenz | sonst nur Stichwort; keine Änderung nötig, Begriffe klärt die zwei Bedeutungen von „Kalibrierung“ | erledigt |
+| 9 | Begriffe | `doku/begriffe.md` (Geräte und Programme, Regelung, Schutz und Automatik) | Startseite: Link; CLAUDE.md verweist dorthin | erledigt |
 
 ## Schritt 2 – einheitliche Gliederung je Seite
 

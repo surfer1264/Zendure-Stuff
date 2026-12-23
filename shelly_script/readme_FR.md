@@ -18,7 +18,7 @@ Vos batteries Zendure (appareils compatibles zenSDK à partir du SolarFlow 800) 
 2. Le Configurator s'ouvre dans votre navigateur. Choisissez **« Nouvelle configuration ou mise à jour manuelle »** et répondez aux questions.
 3. Pour finir, cliquez sur **« ⚡ Charger directement »** – c'est terminé.
 
-Les instructions détaillées (y compris mise à jour, remplacement d'un Shelly et messages d'erreur) se trouvent avec le **[Configurator](Multiconfigurator/readme_FR.md)** · [Deutsch](Multiconfigurator/readme.md) · [English](Multiconfigurator/readme_EN.md)
+Pour continuer : **[Installer les scripts sur les Shelly](doku/shellys_einrichten_FR.md)** (aussi à la main) · **[Téléchargements](doku/downloads_FR.md)** (Synology, Home Assistant, Python) · **[Mise à jour](doku/update_FR.md)** · **[En cas de problème](doku/fehlersuche_FR.md)**. Tout sur le configurateur : **[Configurateur](Multiconfigurator/readme_FR.md)**.
 
 ## Ce qu'il vous faut
 
@@ -52,14 +52,7 @@ Le **[tableau de bord](zendash_watch_API_ZenSDK/dashboard_FR.md)** est lui-même
 
 ## Termes
 
-| Terme | Signification |
-|---|---|
-| **Batterie** | votre appareil Zendure (SolarFlow 800, SolarFlow 2400 Pro …) |
-| **Controller** | le script de régulation `zerooutput_multi_kvs` |
-| **Assistant** | petit programme pour votre ordinateur qui lance le Configurator et téléverse les scripts sur les Shelly |
-| **KVS** | stockage clé-valeur dans le Shelly pour les réglages modifiables en cours de fonctionnement (p. ex. depuis le tableau de bord) |
-
-Plus d'informations dans la [vue d'ensemble du système (S-Z-S-C-S)](doku/szscs_FR.md).
+Batterie, Controller, assistant local, KVS, réserve (`minSoc`) et plus – ce que veulent dire les mots de cette documentation : **[Termes](doku/begriffe_FR.md)**.
 
 ## Remarques sur l'utilisation
 

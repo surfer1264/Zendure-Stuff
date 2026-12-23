@@ -22,7 +22,7 @@ Deine Zendure-Speicher (zenSDK-fähige Geräte ab SolarFlow 800) werden damit oh
 2. Im Browser öffnet sich der Configurator. **„Neu konfigurieren oder manuell updaten“** wählen und die Fragen beantworten.
 3. Am Ende **„⚡ Direkt hochladen“** – fertig.
 
-Die ausführliche Anleitung (auch zu Update, Shelly-Wechsel und Fehlermeldungen) steht beim **[Configurator](Multiconfigurator/readme.md)** · [English](Multiconfigurator/readme_EN.md) · [Français](Multiconfigurator/readme_FR.md)
+Weiter geht es mit: **[Shellys einrichten](doku/shellys_einrichten.md)** (auch von Hand) · **[Downloads](doku/downloads.md)** (Synology, Home Assistant, Python) · **[Update](doku/update.md)** · **[Wenn etwas nicht klappt](doku/fehlersuche.md)**. Alles zum Configurator: **[Configurator](Multiconfigurator/readme.md)**.
 
 ## Was du brauchst
 
@@ -55,14 +55,7 @@ Das **[Dashboard](zendash_watch_API_ZenSDK/dashboard.md)** selbst ist eine Webse
 
 ## Begriffe
 
-| Begriff | Bedeutung |
-|---|---|
-| **Speicher** | dein Zendure-Gerät (SolarFlow 800, SolarFlow 2400 Pro …) |
-| **Controller** | das Regel-Script `zerooutput_multi_kvs` |
-| **Helfer** | kleines Programm für deinen Rechner, das den Configurator startet und die Scripte auf die Shellys lädt |
-| **KVS** | Ablage im Shelly für Einstellungen, die du im laufenden Betrieb ändern kannst (z. B. aus dem Dashboard) |
-
-Mehr Hintergrund steht im [Systemüberblick (S-Z-S-C-S)](doku/szscs.md).
+Speicher, Controller, Helfer, KVS, Reserve (`minSoc`) und mehr – was die Wörter in dieser Doku bedeuten: **[Begriffe](doku/begriffe.md)**.
 
 ## Hinweise zur Nutzung
 

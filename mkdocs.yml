@@ -47,6 +47,7 @@ nav:
   - Überblick:
       - Was die Suite kann: doku/szscs.md
       - So arbeiten die Teile zusammen: doku/architektur.md
+      - Begriffe: doku/begriffe.md
       - Controller im Alltag: Controller/benutzerdoku.md
       - Voraussetzungen & Geräte: doku/kompatible_geraete.md
       - Speicherbedarf: doku/zendash_speichermodell.md
