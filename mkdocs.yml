@@ -41,14 +41,13 @@ exclude_docs: |
 nav:
   - Start:
       - Startseite: readme.md
+      - Videos: doku/videos.md
       - Wenn etwas nicht klappt: doku/fehlersuche.md
   - Einstieg:
       - Was die Suite kann: doku/szscs.md
       - So arbeiten die Teile zusammen: doku/architektur.md
       - Voraussetzungen & Geräte: doku/kompatible_geraete.md
       - Begriffe: doku/begriffe.md
-      - Prinzipien: doku/prinzipien.md
-      - Videos: doku/videos.md
   - Installation:
       - Welcher Weg passt?: doku/installation.md
       - Windows: doku/install_windows.md
@@ -75,6 +74,7 @@ nav:
       - Zeitplan: zendash_watch_API_ZenSDK/dashboard_zeitplan.md
       - Strompreis: zendash_watch_API_ZenSDK/dashboard_strompreis.md
   - Technik:
+      - Prinzipien: doku/prinzipien.md
       - Kurzfassung Controller: Controller/controller.md
       - Gesamtdokumentation Controller: Controller/gesamtdoku.md
       - Damping/Simulation: Controller/Damping_Kompromiss.md
