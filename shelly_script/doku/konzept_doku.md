@@ -100,6 +100,8 @@ Größter Aufwand: `Multiconfigurator/readme`, `dashboard.md`, zendash-Readme, `
 - **`INSTALLATION.md`/`DOCS.md` bleiben in den Paket- und App-Ordnern** (HA-App-Store, Synology-Pakete). Die Seitenleiste zeigt darauf.
 - Danach Doku-Regeln in CLAUDE.md nachziehen (Seitenvorlage, eine Quelle, Übersetzungsumfang).
 
+**Stand:** Seitenleiste umgebaut auf Start · Einstieg · Installation · Bedienung · Technik · Mehr (Installation mit Unterpunkten Synology und Home Assistant, Changelogs unter Mehr → Änderungen). Keine Datei verschoben, keine Adresse geändert, daher keine Weiterleitung nötig. CLAUDE.md: Abschnittsreihenfolge, eine Quelle je Thema, Seitenleiste nach Lesefrage, Anker schützen. Übersetzungsumfang noch offen.
+
 ## Entscheidungen
 
 | Frage | Entscheidung |

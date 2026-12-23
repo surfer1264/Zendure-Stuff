@@ -194,6 +194,10 @@ node compare_runs.js              # Stellbefehle zweier Läufe vergleichen
   - **Kein handgeschriebenes Inhaltsverzeichnis.** Die Doku-Seite und GitHub zeigen die Gliederung automatisch.
   - **Kein `---` vor Überschriften.** Eine Trennlinie nur, wo ein Absatz ohne Überschrift abgetrennt wird.
   - Ausnahme: `DOCS.md`/`README.md` der Home-Assistant-Apps (Anzeige im App-Store von Home Assistant).
+  - Abschnitte einer Bauteil-Seite in dieser Reihenfolge, leere entfallen: Voraussetzungen → Installation (nur Link) → Bedienung → Konfiguration/Parameter → Technische Details → Fehlersuche (Link auf `doku/fehlersuche.md` + Teilspezifisches) → Download (nur Link auf `doku/downloads.md`).
+- **Eine Quelle je Thema.** Ein Abschnitt hat eigenen Inhalt oder eine Linkzeile, nie eine Kopie. Feste Quellen: Voraussetzungen `doku/kompatible_geraete.md`, Installation je Plattform `doku/installation.md` + `install_*.md` (Mac: `Multiconfigurator/local_helper/mcos_helper.md`), Scripte auf die Shellys `doku/shellys_einrichten.md`, Update `doku/update.md`, Downloads und Prüfsummen `doku/downloads.md`, Fehlersuche `doku/fehlersuche.md`, Begriffe `doku/begriffe.md`.
+- **Seitenleiste** (`mkdocs.yml`, `nav`) nach Lesefrage: Start · Einstieg · Installation · Bedienung · Technik · Mehr. Neue Seiten dort einordnen; Dateien dafür nicht verschieben.
+- **Überschriften nicht umbenennen**, auf die andere Seiten verlinken (Anker). Vorher mit `grep "datei.md#"` prüfen.
 
 ## Arbeitsweise
 

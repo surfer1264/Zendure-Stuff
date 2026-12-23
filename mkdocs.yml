@@ -41,64 +41,66 @@ exclude_docs: |
 nav:
   - Start:
       - Startseite: readme.md
-      - Prinzipien: doku/prinzipien.md
-      - Videos: doku/videos.md
       - Wenn etwas nicht klappt: doku/fehlersuche.md
-  - Überblick:
+  - Einstieg:
       - Was die Suite kann: doku/szscs.md
       - So arbeiten die Teile zusammen: doku/architektur.md
-      - Begriffe: doku/begriffe.md
-      - Controller im Alltag: Controller/benutzerdoku.md
       - Voraussetzungen & Geräte: doku/kompatible_geraete.md
-      - Speicherbedarf: doku/zendash_speichermodell.md
-  - Einrichten & Updaten:
-      - Installation: doku/installation.md
+      - Begriffe: doku/begriffe.md
+      - Prinzipien: doku/prinzipien.md
+      - Videos: doku/videos.md
+  - Installation:
+      - Welcher Weg passt?: doku/installation.md
       - Windows: doku/install_windows.md
-      - Python: doku/install_python.md
-      - Synology: doku/install_synology.md
-      - Home Assistant: doku/install_ha.md
-      - Configurator: Multiconfigurator/readme.md
+      - Mac: Multiconfigurator/local_helper/mcos_helper.md
+      - Python (Linux, Raspberry Pi): doku/install_python.md
+      - Synology:
+        - Überblick: doku/install_synology.md
+        - Paket Dashboard-Proxy: zendash_watch_API_ZenSDK/Synology_zendure_proxy/INSTALLATION.md
+        - Paket Configurator: Multiconfigurator/Synology_zendure_configurator/INSTALLATION.md
+      - Home Assistant:
+        - Überblick: doku/install_ha.md
+        - App Dashboard-Proxy: zendash_watch_API_ZenSDK/HA_zendure_proxy/INSTALLATION.md
+        - App Configurator: Multiconfigurator/HA_zendure_installer/INSTALLATION.md
+      - Android (Termux): zendash_watch_API_ZenSDK/termux.md
       - Shellys einrichten: doku/shellys_einrichten.md
-      - Downloads: doku/downloads.md
       - Update: doku/update.md
-      - Helfer/Proxy auf Mac: Multiconfigurator/local_helper/mcos_helper.md
-      - Home-Assistant-App: Multiconfigurator/HA_zendure_installer/INSTALLATION.md
-      - Synology-Paket: Multiconfigurator/Synology_zendure_configurator/INSTALLATION.md
-      - Änderungen: Multiconfigurator/CHANGELOG.md
-  - Controller:
+      - Downloads: doku/downloads.md
+  - Bedienung:
+      - Configurator: Multiconfigurator/readme.md
       - Controller-Shelly: Controller/readme.md
-      - Tech Details:
-        - Kurzfassung Technik: Controller/controller.md
-        - Gesamtdokumentation: Controller/gesamtdoku.md
-        - Damping/Simulation: Controller/Damping_Kompromiss.md
-      - Änderungen: Controller/CHANGELOG.md
-  - Dashboard & Meldungen:
+      - Controller im Alltag: Controller/benutzerdoku.md
       - Dashboard-Shelly: zendash_watch_API_ZenSDK/readme.md
       - Live-Dashboard: zendash_watch_API_ZenSDK/dashboard.md
       - Zeitplan: zendash_watch_API_ZenSDK/dashboard_zeitplan.md
       - Strompreis: zendash_watch_API_ZenSDK/dashboard_strompreis.md
-      - Tech Details:
-        - Home-Assistant-App: zendash_watch_API_ZenSDK/HA_zendure_proxy/INSTALLATION.md
-        - Synology-Paket: zendash_watch_API_ZenSDK/Synology_zendure_proxy/INSTALLATION.md
-        - API-Referenz: zendash_watch_API_ZenSDK/API.md
-        - Proxy auf Android-Handy (Termux): zendash_watch_API_ZenSDK/termux.md
-      - Änderungen Shelly-Script: zendash_watch_API_ZenSDK/CHANGELOG.md
-      - Änderungen Dashboard und Proxy: zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md
-  - Statistik & Auswertung:
-      - Easy Statistik: stat/auswertung/readme.md
-      - Beispiel-Bericht: stat/auswertung/bericht.html
-      - Preis-Simulation 2026: zendash_watch_API_ZenSDK/preis_simulation/preis_simulation.html
-      - Entlade-Simulator: Controller/entlade-simulator.html
+  - Technik:
+      - Kurzfassung Controller: Controller/controller.md
+      - Gesamtdokumentation Controller: Controller/gesamtdoku.md
+      - Damping/Simulation: Controller/Damping_Kompromiss.md
+      - Speicherbedarf Dashboard-Shelly: doku/zendash_speichermodell.md
+      - API-Referenz: zendash_watch_API_ZenSDK/API.md
       - Referenz-Report: doku/referenz.md
-      - ThingSpeak: zendash_watch_API_ZenSDK/thingspeak.md
-      - ThingsBoard: zendash_watch_API_ZenSDK/thingsboard.md
-  - Werkzeuge:
-      - Script-Monitor: Script_poller/readme.md
-      - Reaktionszeit messen: reaktionszeit/readme.md
-      - Ladekurve messen: ladekurve/readme.md
-      - simplemon (Logger ohne Shelly): simplemon/readme.md
-  - Hintergrund:
+  - Mehr:
+      - Auswertung & Simulation:
+        - Easy Statistik: stat/auswertung/readme.md
+        - Beispiel-Bericht: stat/auswertung/bericht.html
+        - Preis-Simulation 2026: zendash_watch_API_ZenSDK/preis_simulation/preis_simulation.html
+        - Entlade-Simulator: Controller/entlade-simulator.html
+      - Verlauf online:
+        - ThingSpeak: zendash_watch_API_ZenSDK/thingspeak.md
+        - ThingsBoard: zendash_watch_API_ZenSDK/thingsboard.md
+      - Werkzeuge:
+        - Script-Monitor: Script_poller/readme.md
+        - Reaktionszeit messen: reaktionszeit/readme.md
+        - Ladekurve messen: ladekurve/readme.md
+        - simplemon (Logger ohne Shelly): simplemon/readme.md
       - Vergleich mit anderen Lösungen: doku/Einordnung.md
+      - Änderungen:
+        - Configurator: Multiconfigurator/CHANGELOG.md
+        - Controller: Controller/CHANGELOG.md
+        - Dashboard-Shelly: zendash_watch_API_ZenSDK/CHANGELOG.md
+        - Dashboard und Proxy: zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md
 
 # Englisch/Französisch nicht in der Seitenleiste zeigen
 # (bleiben über die Sprach-Links und die Suche erreichbar)
