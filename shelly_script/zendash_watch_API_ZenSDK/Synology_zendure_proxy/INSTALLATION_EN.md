@@ -20,7 +20,7 @@ On a DiskStation with DSM 7 the proxy runs as its own package: install it in the
 2. Open the **Package Center** → **Manual Install** → choose the file → **Next**.
 3. DSM warns that the package is not from Synology. Click **Continue** or **I agree**. If DSM refuses: Package Center → **Settings** → **General** → **Trust Level** → **Any publisher**, then repeat step 2.
 4. **Find and start the package:** if the package does not show up under **Installed** right away, reload the DSM page in the browser (F5). If it says "Stopped", click **Run** at the package. From then on it starts by itself at every boot.
-5. **Set up:** click **Open** at the package in the Package Center, or open `http://<IP-of-DiskStation>:8000/`. The first visit shows the setup page: enter the **Shelly IP** (of the dashboard Shelly) and the **script ID**, then **"Save & test"**.
+5. **Set up:** choose **Zendure Dashboard** in the DSM main menu, click **Open** at the package in the Package Center, or open `http://<IP-of-DiskStation>:8000/`. The main menu entry and the **Open** button exist from package build 2 (`…-8.10.2-2-noarch.spk`). The first visit shows the setup page: enter the **Shelly IP** (of the dashboard Shelly) and the **script ID**, then **"Save & test"**.
 
 **Firewall:** if the DiskStation firewall is on, add a rule for TCP **8000** (Control Panel → Security → Firewall).
 

@@ -1,0 +1,16 @@
+{
+    ".url": {
+        "com.github.surfer1264.zendureproxy": {
+            "type": "url",
+            "title": "Zendure Dashboard",
+            "desc": "Dashboard, Zeitplan, Strompreis und Berichtsstatistik",
+            "icon": "images/zendureproxy-{0}.png",
+            "protocol": "http",
+            "port": "8000",
+            "url": "/",
+            "allUsers": true,
+            "grantPrivilege": "local",
+            "advanceGrantPrivilege": true
+        }
+    }
+}

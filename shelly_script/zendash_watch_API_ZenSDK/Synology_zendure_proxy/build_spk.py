@@ -16,6 +16,7 @@ Aufbau einer .spk (ein tar-Archiv, nicht gepackt):
     package.tgz           Programmdateien, landen in /var/packages/<paket>/target
     scripts/              start-stop-status und die Installations-Hooks
     conf/privilege        DSM 7: Paket laeuft als eigener Benutzer, nicht als root
+    ui/config, ui/images  Eintrag im DSM-Hauptmenue und Knopf "Oeffnen" (oeffnet das Dashboard)
     PACKAGE_ICON.PNG      64 x 64, PACKAGE_ICON_256.PNG 256 x 256
 """
 import argparse
@@ -33,6 +34,8 @@ STAT_ORDNER = os.path.join(os.path.dirname(PROXY_ORDNER), "stat", "auswertung")
 
 PAKET = "zendureproxy"
 PORT = 8000
+APP_ID = "com.github.surfer1264.zendureproxy"   # Schluessel in ui/config
+UI_ORDNER = os.path.join(HIER, "ui")
 
 # Programmdateien: Quelle -> Ziel im Paket (wie Dockerfile der HA-App und die exe)
 DATEIEN = [
@@ -103,6 +106,13 @@ def package_tgz(zeit):
     puffer = io.BytesIO()
     with tarfile.open(fileobj=puffer, mode="w:gz", format=tarfile.USTAR_FORMAT) as tar:
         tar_ordner(tar, "auswertung", zeit)
+        # DSM-Oberflaeche: Hauptmenue-Eintrag mit Icons (INFO dsmuidir="ui")
+        tar_ordner(tar, "ui", zeit)
+        tar_ordner(tar, "ui/images", zeit)
+        tar_add(tar, "ui/config", lf(open(os.path.join(UI_ORDNER, "config"), "rb").read()), 0o644, zeit)
+        for name in sorted(os.listdir(os.path.join(UI_ORDNER, "images"))):
+            tar_add(tar, "ui/images/" + name, open(os.path.join(UI_ORDNER, "images", name), "rb").read(),
+                    0o644, zeit)
         for quelle, ziel in DATEIEN:
             if not os.path.isfile(quelle):
                 sys.exit("Datei fehlt: " + quelle)
@@ -134,6 +144,8 @@ def info_text(version, tgz):
         ("adminprotocol", "http"),
         ("adminport", str(PORT)),
         ("adminurl", "/"),
+        ("dsmuidir", "ui"),
+        ("dsmappname", APP_ID),
         ("checksum", hashlib.md5(tgz).hexdigest()),
     ]
     return "".join('%s="%s"\n' % (k, v.replace('"', "'")) for k, v in zeilen).encode("utf-8")
@@ -163,7 +175,8 @@ def bauen(out, build):
 def main():
     ap = argparse.ArgumentParser(description="Synology-Paket (DSM 7) des Dashboard-Proxys bauen")
     ap.add_argument("--out", default=os.path.join(HIER, "dist"), help="Ausgabeordner")
-    ap.add_argument("--build", type=int, default=1, help="Build-Nummer hinter der Version (Vorgabe 1)")
+    ap.add_argument("--build", type=int, default=2,
+                    help="Build-Nummer hinter der Version (Vorgabe 2: ab hier mit Hauptmenue-Eintrag)")
     a = ap.parse_args()
     datei = bauen(a.out, a.build)
     print("Gebaut: %s (%d KB)" % (datei, (os.path.getsize(datei) + 1023) // 1024))

@@ -20,7 +20,7 @@ Sur un DiskStation avec DSM 7, le proxy tourne comme paquet à part : installati
 2. Ouvrir le **Centre de paquets** → **Installation manuelle** → choisir le fichier → **Suivant**.
 3. DSM signale que le paquet ne vient pas de Synology. Cliquer sur **Continuer** ou **J’accepte**. Si DSM refuse : Centre de paquets → **Paramètres** → **Général** → **Niveau de confiance** → **Tout éditeur**, puis refaire l’étape 2.
 4. **Trouver et démarrer le paquet :** si le paquet n’apparaît pas tout de suite sous **Installé**, recharger la page DSM dans le navigateur (F5). S’il est « Arrêté », cliquer sur **Exécuter** au niveau du paquet. Ensuite il démarre tout seul à chaque démarrage du NAS.
-5. **Configurer :** dans le Centre de paquets, cliquer sur **Ouvrir** au niveau du paquet, ou ouvrir `http://<IP-du-DiskStation>:8000/`. La première visite affiche la page de configuration : saisir l’**IP du Shelly** (du tableau de bord) et l’**ID du script**, puis **« Enregistrer & tester »**.
+5. **Configurer :** choisir **Zendure Dashboard** dans le menu principal de DSM, cliquer sur **Ouvrir** au niveau du paquet dans le Centre de paquets, ou ouvrir `http://<IP-du-DiskStation>:8000/`. L’entrée du menu principal et le bouton **Ouvrir** existent à partir du build 2 du paquet (`…-8.10.2-2-noarch.spk`). La première visite affiche la page de configuration : saisir l’**IP du Shelly** (du tableau de bord) et l’**ID du script**, puis **« Enregistrer & tester »**.
 
 **Pare-feu :** si le pare-feu du DiskStation est actif, créer une règle pour TCP **8000** (Panneau de configuration → Sécurité → Pare-feu).
 
