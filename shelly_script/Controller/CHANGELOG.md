@@ -1,5 +1,15 @@
 # Changelog Controller
 
+## v5.4.1
+
+**Ziel:** Der Controller läuft auf jeder Shelly-Firmware, auch auf älteren Ständen – wie zendash_watch seit 4.4.1.
+
+- **Möglichen Absturz verhindert:** Der Minifier gab bisher Variablen in verschiedenen Blöcken einer Funktion denselben Kurznamen, z. B. in `distributeDischarge`. Firmware, die `let` für die ganze Funktion wertet, überschreibt dann Werte. In der Simulation mit nachgebildeter Firmware-Wertung: Watchdog-Timeout im ersten Zyklus, danach `TypeError … reading 'maxOutput'`. Auf aktueller Firmware trat das nicht auf
+- **Minifier angepasst:** `let`/`const` werden vor dem Kürzen zu `var`, gleicher Minifier wie bei zendash_watch. Die Prüfung meldet einen Fehler, falls doch noch `let` im gekürzten Teil steht. `VERSION`, `SCRIPT_TYPE` und `CONFIG_SCHEMA` stehen jetzt mit `var` in der Mini, Configurator und Manifest lesen sie unverändert
+- Programmcode und Verhalten unverändert. Die Mini bleibt gleich groß (43 112 Bytes). Simulationsvergleich mit 5.4.0 (14 h, Seed 42): alle Stellbefehle identisch, eine Zeile Zeit-Zittern um 15:01 wie zwischen zwei Läufen desselben Scripts
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## v5.4.0
 
 **Neue Standardwerte im CONFIG-Block.** Der Programmcode ist unverändert.
