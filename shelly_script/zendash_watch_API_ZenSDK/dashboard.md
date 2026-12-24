@@ -39,7 +39,7 @@ Das Dashboard läuft unter `http://<Proxy-Adresse>:8000/`.
 | **Übersicht – Jetzt** | Netzbezug/Einspeisung und Solarflow-Leistung (Summe aller Speicher), je mit Verlaufskurve |
 | **Übersicht – Regelung** | Sollwert, Entlade-Sperre und Fix-Entladung für alle Speicher |
 | **Geräte / Energiefluss** | Umschalter zwischen [Gerätekarten](#gerätekarte) und [Energiefluss](#energiefluss), daneben der Knopf **Details** |
-| **Fußzeile** | Version, Update-Hinweis, Abfragefehler, **Hilfe**. **Mehr ▾** zeigt Einrichtung (IP/Script-ID, ThingSpeak, ThingsBoard, Log-Bericht), Verlauf und letzte Aktualisierung |
+| **Fußzeile** | Version, Update-Hinweis, Abfragefehler, **Hilfe**, **Diagnose** und **Bericht** (nur wenn ein Bericht da ist, ab 9.0.0). **Mehr ▾** zeigt Einrichtung (IP/Script-ID, ThingSpeak, ThingsBoard), Verlauf und letzte Aktualisierung |
 
 **Status-Punkt:** Grün = letzte Abfrage (alle 4 s) erfolgreich. Rot mit „Verbindungsproblem“ = mindestens zwei Abfragen in Folge gescheitert. Auf schmalen Bildschirmen wird nur der Punkt rot; Antippen zeigt die Erklärung.
 
@@ -224,7 +224,7 @@ Ab 8.10.0 erstellt der Proxy den [Bericht der Log-Auswertung](../stat/auswertung
 - **Ab Werk aus.** Einschalten im Menü „Ansicht“ unter **Berichtsstatistik** (Seite `/statistik`). Solange der Schalter aus ist, verbindet sich der Proxy nicht mit dem Controller und legt keine Dateien an.
 - **Mitschreiben:** Der Proxy liest das Log des Controller-Shellys mit, eine Datei pro Tag. Die Adresse des Controllers kennt er von zendash (ab 4.7.1). Seriennummern und Schlüssel werden vor dem Schreiben ersetzt.
 - **Voraussetzung:** Am Controller-Shelly muss „WebSocket debug“ an sein (Shelly-Webseite → Settings → Debug). Ist es aus, sagt die Seite das und schaltet es auf Knopfdruck ein. Ein Controller-Shelly mit Passwort wird noch nicht unterstützt.
-- **Auswertung jede Nacht um 00:20**, dazu der Knopf **Jetzt auswerten**. Der Bericht erscheint wie bisher unter **„Auswertung: Log-Bericht“** in der Fußzeile, Taste **B**.
+- **Auswertung jede Nacht um 00:20**, dazu der Knopf **Jetzt auswerten**. Der Bericht erscheint in der Fußzeile unter **Bericht**, Taste **B**. Auf der Seite stehen dazu **Bericht öffnen** und **Herunterladen** (speichert `bericht_<Datum>.html`, ab 9.0.0).
 - **Ablage:** Ordner `statistik` neben der Proxy-Konfiguration (Home Assistant: `/data/statistik`). Logs bleiben 60 Tage. Geschrieben wird alle 10 Minuten, gleich gepackt, gut 300 KB pro Tag (schont SD-Karten).
 - Einstellungen der Auswertung (Zeitraum, Geräte, Grenzwerte) gelten wie in der Vorlage `analyse_config.json`. Wer sie ändern will, legt `analyse_config_local.json` in den Ordner `statistik`.
 
@@ -275,7 +275,7 @@ Unter `http://<Proxy-Adresse>:8000/bericht_zendure` zeigt der Proxy den Bericht 
 1. am Ort aus `--bericht=PFAD` oder Umgebungsvariable `ZENDURE_BERICHT`,
 2. sonst neben `zendure-dashboard-neu.html`, der Konfiguration, dem Script bzw. Programm und in `stat/auswertung`.
 
-Home-Assistant-App: `/share/zendure/bericht.html`. Mit Bericht zeigt die Fußzeile den Link **„Auswertung: Log-Bericht“**.
+Home-Assistant-App: `/share/zendure/bericht.html`. Mit Bericht zeigt die Fußzeile den Link **Bericht**.
 Ist die [Berichtsstatistik](#berichtsstatistik) an und hat schon einen Bericht, zeigt der Proxy diesen zuerst.
 
 ### Adressen des Proxys

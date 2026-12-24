@@ -39,7 +39,7 @@ Le tableau de bord se trouve à l'adresse `http://<adresse-du-proxy>:8000/`.
 | **Vue d'ensemble – Maintenant** | soutirage/injection réseau et puissance Solarflow (somme de toutes les batteries), chacun avec une courbe |
 | **Vue d'ensemble – Régulation** | consigne, blocage de décharge et décharge fixe pour toutes les batteries |
 | **Appareils / Flux d'énergie** | bascule entre les [cartes d'appareil](#carte-dappareil) et le [flux d'énergie](#flux-dénergie), à côté le bouton **Détails** |
-| **Pied de page** | version, avis de mise à jour, erreurs de requête, **Aide**. **Plus ▾** affiche la configuration (IP/ID du script, ThingSpeak, ThingsBoard, rapport des journaux), l'historique et la dernière mise à jour |
+| **Pied de page** | version, avis de mise à jour, erreurs de requête, **Aide**, **Diagnostic** et **Rapport** (seulement si un rapport existe, à partir de 9.0.0). **Plus ▾** affiche la configuration (IP/ID du script, ThingSpeak, ThingsBoard), l'historique et la dernière mise à jour |
 
 **Point d'état :** vert = dernière requête (toutes les 4 s) réussie. Rouge avec « Problème de connexion » = au moins deux requêtes de suite ont échoué. Sur écran étroit, seul le point devient rouge ; un appui affiche l'explication.
 
@@ -224,7 +224,7 @@ Cadence des requêtes, interface et plages de valeurs : [description de l'API](A
 - **Désactivé par défaut.** À activer dans le menu « Affichage » sous **Statistiques du rapport** (page `/statistik`). Tant que c'est désactivé, le proxy ne se connecte pas au contrôleur et ne crée aucun fichier.
 - **Enregistrement :** le proxy enregistre le journal du Shelly contrôleur, un fichier par jour. Il connaît l'adresse du contrôleur grâce à zendash (4.7.1 ou plus récent). Les numéros de série et les clés sont remplacés avant l'écriture.
 - **Condition :** « WebSocket debug » doit être activé sur le Shelly contrôleur (page web du Shelly → Settings → Debug). S'il est désactivé, la page l'indique et l'active d'un clic. Un Shelly contrôleur avec mot de passe n'est pas encore pris en charge.
-- **Analyse chaque nuit à 00:20**, plus le bouton **Analyser maintenant**. Le rapport apparaît comme avant sous **« Analyse : rapport des journaux »** dans le pied de page, touche **B**.
+- **Analyse chaque nuit à 00:20**, plus le bouton **Analyser maintenant**. Le rapport apparaît dans le pied de page sous **Rapport**, touche **B**. La page propose aussi **Ouvrir le rapport** et **Télécharger** (enregistre `bericht_<date>.html`, à partir de 9.0.0).
 - **Stockage :** dossier `statistik` à côté de la configuration du proxy (Home Assistant : `/data/statistik`). Les journaux sont conservés 60 jours. L'écriture a lieu toutes les 10 minutes, déjà compressée, un peu plus de 300 Ko par jour (ménage les cartes SD).
 - Les réglages de l'analyse (période, appareils, seuils) sont ceux du modèle `analyse_config.json`. Pour les modifier, placer `analyse_config_local.json` dans le dossier `statistik`.
 
@@ -275,7 +275,7 @@ Le port (`PORT`, 8000 par défaut) et l'interface (`BIND_ADDRESS`) se règlent e
 1. à l'emplacement donné par `--bericht=CHEMIN` ou la variable d'environnement `ZENDURE_BERICHT`,
 2. sinon à côté de `zendure-dashboard-neu.html`, de la configuration, du script ou du programme, et dans `stat/auswertung`.
 
-App Home Assistant : `/share/zendure/bericht.html`. Avec un rapport, le pied de page affiche le lien **« Analyse : rapport des journaux »**.
+App Home Assistant : `/share/zendure/bericht.html`. Avec un rapport, le pied de page affiche le lien **Rapport**.
 Si les [statistiques du rapport](#statistiques-du-rapport) sont activées et ont déjà un rapport, le proxy affiche celui-ci en premier.
 
 ### Adresses du proxy

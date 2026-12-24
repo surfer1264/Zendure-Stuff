@@ -173,7 +173,7 @@ Der Dashboard-Proxy (`zendure_proxy.py`, auch als Home-Assistant-App) liefert `b
 bzw. die Umgebungsvariable `ZENDURE_BERICHT` nennt, sonst neben der `zendure-dashboard-neu.html`, neben seiner Konfiguration,
 neben sich selbst und im Repo-Ordner `stat/auswertung`. In der Home-Assistant-App: `/share/zendure/bericht.html`. Ein neu erzeugter
 Bericht erscheint beim nächsten Aufruf, ohne Neustart des Proxys. Findet der Proxy einen Bericht, zeigt das Dashboard
-im Fuß der Seite den Link „Auswertung: Log-Bericht“. Ist die Berichtsstatistik des Proxys an und hat schon einen Bericht,
+im Fuß der Seite den Link „Bericht“ (neben „Diagnose“). Ist die Berichtsstatistik des Proxys an und hat schon einen Bericht,
 zeigt er diesen zuerst.
 
 ## Einstellungen

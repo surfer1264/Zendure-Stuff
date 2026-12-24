@@ -39,7 +39,7 @@ The dashboard runs at `http://<proxy-address>:8000/`.
 | **Overview – Now** | grid import/export and Solarflow power (sum of all batteries), each with a history curve |
 | **Overview – Control** | setpoint, discharge lock and fixed discharge for all batteries |
 | **Devices / Energy flow** | switch between [device cards](#device-card) and [energy flow](#energy-flow), next to it the **Details** button |
-| **Footer** | version, update notice, request errors, **Help**. **More ▾** shows setup (IP/script ID, ThingSpeak, ThingsBoard, log report), history and last update |
+| **Footer** | version, update notice, request errors, **Help**, **Diagnostics** and **Report** (only if a report exists, from 9.0.0). **More ▾** shows setup (IP/script ID, ThingSpeak, ThingsBoard), history and last update |
 
 **Status dot:** green = last request (every 4 s) succeeded. Red with "Connection problem" = at least two requests in a row failed. On narrow screens only the dot turns red; tapping it shows the explanation.
 
@@ -224,7 +224,7 @@ From 8.10.0 the proxy builds the [log analysis report](../stat/auswertung/readme
 - **Off by default.** Turn it on in the "View" menu under **Report statistics** (page `/statistik`). While it is off, the proxy does not connect to the controller and creates no files.
 - **Recording:** the proxy records the log of the controller Shelly, one file per day. It knows the controller's address from zendash (4.7.1 or newer). Serial numbers and keys are replaced before writing.
 - **Requirement:** "WebSocket debug" must be on at the controller Shelly (Shelly web page → Settings → Debug). If it is off, the page says so and turns it on at the push of a button. A controller Shelly with a password is not supported yet.
-- **Analysis every night at 00:20**, plus the **Analyse now** button. The report appears as before under **"Analysis: log report"** in the footer, key **B**.
+- **Analysis every night at 00:20**, plus the **Analyse now** button. The report appears in the footer under **Report**, key **B**. The page also has **Open report** and **Download** (saves `bericht_<date>.html`, from 9.0.0).
 - **Storage:** folder `statistik` next to the proxy configuration (Home Assistant: `/data/statistik`). Logs are kept for 60 days. Writing happens every 10 minutes, already compressed, a little over 300 KB per day (easy on SD cards).
 - The analysis settings (period, devices, thresholds) are those of the template `analyse_config.json`. To change them, put `analyse_config_local.json` into the `statistik` folder.
 
@@ -275,7 +275,7 @@ At `http://<proxy-address>:8000/bericht_zendure` the proxy shows the report of t
 1. at the location from `--bericht=PATH` or the environment variable `ZENDURE_BERICHT`,
 2. otherwise next to `zendure-dashboard-neu.html`, the configuration, the script or program, and in `stat/auswertung`.
 
-Home Assistant app: `/share/zendure/bericht.html`. With a report, the footer shows the link **"Analysis: log report"**.
+Home Assistant app: `/share/zendure/bericht.html`. With a report, the footer shows the link **Report**.
 If the [report statistics](#report-statistics) are on and already have a report, the proxy shows that one first.
 
 ### Proxy addresses

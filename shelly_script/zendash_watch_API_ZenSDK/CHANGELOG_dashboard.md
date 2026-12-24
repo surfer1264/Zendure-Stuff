@@ -8,6 +8,25 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 9.0.0
+
+**Ziel:** Ein begonnenes Laden nach Preis läuft am Stück, und der Bericht der Log-Auswertung ist leichter erreichbar, auch in der Home-Assistant-App auf dem Handy.
+
+### Bericht
+
+- **„Bericht“ neben „Diagnose“:** Der Link zum Bericht steht jetzt in der ersten Zeile der Fußzeile, nicht mehr unter „Mehr“ als „Auswertung: Log-Bericht“. Er erscheint nur, wenn ein Bericht da ist. Taste **B** wie bisher.
+- **„Bericht öffnen“ in der Home-Assistant-App:** Der Knopf auf der Seite Berichtsstatistik öffnete einen neuen Tab. In der App auf dem Handy hat der keine Anmeldung, Home Assistant antwortete mit 401. Der Bericht öffnet jetzt im selben Fenster, wie der Link im Dashboard. Dasselbe gilt für `config_api` und `status_api` in der Fußzeile.
+- **Neu: „Herunterladen“** neben „Bericht öffnen“: speichert den Bericht als `bericht_<Datum>.html` (Datum der Auswertung, Adresse `bericht_zendure?download=1`). Die Datei bringt Schriften und Grafiken mit und lässt sich ohne Proxy öffnen und weitergeben.
+
+### Strompreis
+
+- **Ladefenster wird festgehalten:** Beginnt ein Ladefenster (z. B. 02:30–04:15), lädt der Proxy bis zu dessen Ende. Vorher rechnete er alle 30 s mit dem steigenden Ladestand neu: Die fehlende Menge schrumpfte, das Fenster wurde kürzer, und bei fast gleichen Nachtpreisen war dann oft ein späteres Fenster billiger. Mit „Schalten“ stoppte und startete das Laden dadurch mehrmals (Tester 24.12.: vier Starts in gut vier Stunden, jedes Mal ein Wechsel der Betriebsart).
+- Vorzeitig Schluss ist nur, wenn „Laden bis“ bzw. die Ladegrenze erreicht ist, Einstellungen sich ändern oder Preis bzw. Aufschlag fehlen. Fehlen nur kurz Ladestand oder Gerätedaten, lädt es weiter. Das Fenster steht in `zendure_preise_probelauf.json` und übersteht einen Neustart.
+- **„Ladeziel erreicht“ richtig erkannt:** Die Ausnahme von der Viertelstunden-Regel (8.7.2) galt bei jedem Wechsel weg von „laden“, jetzt nur, wenn der Akku wirklich am Ziel ist.
+- In der Gerätekarte zeigt „bis ca.“ beim Laden das Ende des Fensters. Tests 12f2 und 15a–15j. Home-Assistant-App 9.0.0.0, Synology-Paket `zendureproxy.spk` (9.0.0).
+
+Keine Änderung am Shelly-Script und am CONFIG-Block nötig.
+
 ## Changelog 8.11.1
 
 **Ziel:** Zwei missverständliche Texte im Strompreis richtigstellen und den HEMS-Status für den Support sichtbar machen.

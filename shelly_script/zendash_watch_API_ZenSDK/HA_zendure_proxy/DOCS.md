@@ -59,7 +59,7 @@ den Schalter einschalten. Dann:
 - wertet sie jede Nacht um 00:20 aus, dazu gibt es den Knopf „Jetzt auswerten“,
 - legt alles in `/data/statistik` ab und löscht Logs nach 60 Tagen.
 
-Der Bericht erscheint unter `/bericht_zendure` und im Fuß des Dashboards als „Auswertung: Log-Bericht“.
+Der Bericht erscheint unter `/bericht_zendure` und im Fuß des Dashboards als „Bericht“ neben „Diagnose“.
 
 Wer die Auswertung lieber auf einem Rechner laufen lässt, lässt den Schalter aus und legt die fertige
 `bericht.html` wie bisher nach `/share/zendure/bericht.html` (z. B. über die Samba-Freigabe „share“).

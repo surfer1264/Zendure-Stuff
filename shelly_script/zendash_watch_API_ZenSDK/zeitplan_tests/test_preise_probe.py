@@ -12,6 +12,8 @@
  11) 8.7.2: vor dem Laden nur entladen, wenn es teurer ist als das Nachladen
  12) 8.7.2: Entscheidung gilt fuer die ganze Viertelstunde
  13) 8.7.3: Laden von heute ueber Mitternacht, Log nur bei anderer Handlung
+ 14) 8.10.1: nachts kein "halb voll", mit Schalten kein Zeitplan-Vergleich
+ 15) 9.0.0: begonnenes Ladefenster laeuft bis zu seinem Ende
 Kein Netzwerk."""
 import sys, os, json, datetime
 sys.dont_write_bytecode = True
@@ -505,8 +507,13 @@ for w0 in ("top", "calc"):                          # ab 8.8.0: eine verlorene A
     r = p.probe_hold(dict(a, slot="2026-12-18T23:00+01:00", act="h", why="noSoc"), sig)
     check("12l neue Viertelstunde: warten (%s)" % w0, r["act"] == "h" and r["why"] == "noSoc", r)
 p.probe_hold(dict(a, act="c", why="calc"), sig)
-r = p.probe_hold(dict(a, act="h", why="hold0"), sig)
+r = p.probe_hold(dict(a, act="h", why="hold0", voll=True), sig)
 check("12f Laden am Ziel: sofort neu", r["act"] == "h" and not r.get("held"), r)
+p._probe["hold"] = None
+p.probe_hold(dict(a, act="c", why="calc"), sig)
+r = p.probe_hold(dict(a, act="h", why="hold0"), sig)
+check("12f2 ab 9.0.0: laden -> warten ohne Ziel erreicht wird gehalten", r["act"] == "c" and r.get("held"), r)
+p._probe["hold"] = None
 p.probe_hold(dict(a, act="h", why="hold"), sig)
 r = p.probe_hold(dict(a, act="c", why="calc"), sig)
 check("12g warten -> laden in derselben Viertelstunde wird gehalten", r["act"] == "h" and r.get("held"), r)
@@ -636,6 +643,60 @@ check("14h ohne Schalten (Probelauf): Fensterwechsel zaehlt weiter", k3 != k4)
 rs = dict(rr, zp={"special": "calib", "active": True, "window": True, "mode": "zero"})
 p._vorrang(rs)
 check("14i Kalibrierung wird mit Schalten weiter genannt", rs["wirkt"] == "special" and "Kalibrierung" in p.probe_text(rs), p.probe_text(rs))
+
+# 15) 9.0.0: ein begonnenes Ladefenster laeuft bis zu seinem Ende -----------------------------
+# Tester 24.12.: fast gleiche Nachtpreise, die Rechnung von jetzt schob das Fenster mit steigendem
+# Ladestand nach hinten - 4 Starts in 4 Stunden. Hier: 02:00-04:30 100 EUR/MWh, 04:30-05:00 101,
+# 05:00-07:00 99,9. Bei 50 % (10 Viertelstunden) ist 02:00-04:30 am billigsten, bei 58 %
+# (8 Viertelstunden) waere es 05:00-07:00.
+def nacht15(i):
+    return 100 if 8 <= i < 18 else 101 if i < 20 and i >= 18 else 99.9 if 20 <= i < 28 else 150 if i < 68 else 350
+p._cache["days"] = {heute.isoformat(): [(a0 + i * 900, nacht15(i)) for i in range(96)]}
+p._dev["list"] = [{"id": 0, "label": "x", "minSoc": 10, "maxSoc": 100, "maxInputPower": 800}]
+setze(netz_laden=True)
+for k in ("hold", "fenster", "cur", "key"):
+    p._probe[k] = None
+p._probe["log"] = []
+def tick15(h, m, s):
+    uhr["h"], uhr["m"] = h, m
+    soc(s)
+    p.probe_tick(p._now())
+    return p._probe["cur"]
+r = tick15(2, 0, 50)
+check("15a 02:00 laden, Fenster 02:00-04:30", r["act"] == "c" and r["x"]["t"].startswith("2026-12-18T04:30"), r.get("x"))
+roh = p.probe_decide(datetime.datetime(2026, 12, 18, 2, 30, tzinfo=p._tz()))
+check("15b ohne Festhalten waere 02:30 bei 58 % warten (Fenster wandert)", roh["act"] != "c", roh)
+acts = [tick15(h, m, s)["act"] for h, m, s in ((2, 30, 58), (2, 45, 62), (3, 15, 70), (3, 50, 78), (4, 20, 86))]
+check("15c bis 04:30 durchgehend laden", acts == ["c"] * 5, acts)
+check("15d bis = Ende des Fensters", p._probe["cur"]["bis"].startswith("2026-12-18T04:30"), p._probe["cur"].get("bis"))
+check("15e ein Eintrag im Log", [e["act"] for e in p._probe["log"]] == ["c"], [e["act"] for e in p._probe["log"]])
+r = tick15(4, 25, 90)
+check("15f Ziel erreicht: sofort Schluss, auch mitten in der Viertelstunde", r["act"] != "c" and p._probe["fenster"] is None, r)
+# Ladestand fehlt kurz: das Fenster laeuft weiter
+for k in ("hold", "fenster"):
+    p._probe[k] = None
+tick15(2, 0, 50)
+p._soc.update({"map": {}, "at": None})
+uhr["h"], uhr["m"] = 2, 40
+p.probe_tick(p._now())
+check("15g Ladestand fehlt: Fenster laeuft weiter", p._probe["cur"]["act"] == "c", p._probe["cur"])
+# Neustart: das Fenster steht in der Datei
+p._probe_load()
+check("15h nach Neustart noch da", p._probe["fenster"] is not None and p._probe["fenster"]["x"]["t"].startswith("2026-12-18T04:30"),
+      p._probe["fenster"])
+# Einstellungen geaendert: neu entschieden
+setze(netz_laden=True, ziel_soc=60)
+r = tick15(2, 45, 58)
+check("15i Einstellungen geaendert: Fenster neu", p._probe["fenster"] is None or not p._probe["fenster"]["x"]["t"].startswith("2026-12-18T04:30"),
+      p._probe["fenster"])
+# am Ende des Fensters neu entschieden
+setze(netz_laden=True)
+for k in ("hold", "fenster"):
+    p._probe[k] = None
+tick15(2, 0, 50)
+r = tick15(4, 30, 80)
+check("15j 04:30: Fenster vorbei, neu entschieden", p._probe["fenster"] is None or not p._probe["fenster"]["x"]["t"].startswith("2026-12-18T04:30"),
+      p._probe["fenster"])
 
 print("preise_probe: {} Fehler".format(fails))
 sys.exit(1 if fails else 0)

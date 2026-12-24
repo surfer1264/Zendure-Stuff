@@ -43,7 +43,7 @@ import urllib.request
 # EXE packt; dort laeuft die Auswertung ohne eigenes Python.
 import csv, glob, gzip, hashlib, html, math, shutil, unicodedata  # noqa: F401,E401
 
-VERSION = "8.11.1"
+VERSION = "9.0.0"
 
 DATEI = "zendure_statistik_config.json"
 ORDNER = "statistik"
@@ -700,7 +700,7 @@ _PAGE = r"""<!DOCTYPE html>
   <div class="card">
     <div class="row"><span><span class="lbl" id="swLbl"></span><span class="hint" id="swHint"></span></span>
       <button type="button" class="sw-btn" id="sw" role="switch" aria-checked="false" aria-labelledby="swLbl"></button></div>
-    <div class="btns" id="openRow" hidden><a class="btn sec" id="open" href="bericht_zendure" target="_blank" rel="noopener"></a></div>
+    <div class="btns" id="openRow" hidden><a class="btn sec" id="open" href="bericht_zendure"></a><a class="btn sec" id="dl" href="bericht_zendure?download=1" download></a></div>
     <div class="msg" id="msg"></div>
   </div>
   <div id="recCard" hidden>
@@ -728,7 +728,7 @@ _PAGE = r"""<!DOCTYPE html>
       hHost:'Der Proxy kennt die Adresse des Controller-Shellys nicht. Sie kommt von zendash (ab 4.7.1, Einstellung kvsHost).',
       hStill:'Der Controller schickt keine Zeilen. Läuft das Controller-Script?',
       evH:'Auswertung', next:'nächste', lastRun:'letzte', okTxt:'fertig in {s} s', errTxt:'fehlgeschlagen', running:'läuft seit {t} …', never:'noch nie',
-      run:'Jetzt auswerten', open:'Bericht öffnen', noTool:'Die Auswertung (analyse.py) liegt nicht neben dem Proxy.',
+      run:'Jetzt auswerten', open:'Bericht öffnen', dl:'Herunterladen', noTool:'Die Auswertung (analyse.py) liegt nicht neben dem Proxy.',
       saved:'Gespeichert.', started:'Auswertung gestartet …', wsDone:'Eingeschaltet. Verbindung wird neu aufgebaut.', err:'Fehler: {e}',
       foot:'Ablage: {o}', outH:'Ausgabe der letzten Auswertung', offTxt:'Aus: keine Verbindung zum Controller, keine Dateien.' },
     en: { ttl:'Report |statistics', sub:'Record the controller log · report every night', back:'Back to the dashboard (key S)', swLbl:'Report statistics', swHint:'Records the controller log and builds the report every night at {um}. Logs are kept for {tage} days.',
@@ -739,7 +739,7 @@ _PAGE = r"""<!DOCTYPE html>
       hHost:'The proxy does not know the address of the controller Shelly. It comes from zendash (4.7.1 or newer, setting kvsHost).',
       hStill:'The controller sends no lines. Is the controller script running?',
       evH:'Analysis', next:'next', lastRun:'last', okTxt:'done in {s} s', errTxt:'failed', running:'running since {t} …', never:'never',
-      run:'Analyse now', open:'Open report', noTool:'The analysis (analyse.py) is not next to the proxy.',
+      run:'Analyse now', open:'Open report', dl:'Download', noTool:'The analysis (analyse.py) is not next to the proxy.',
       saved:'Saved.', started:'Analysis started …', wsDone:'Turned on. Reconnecting.', err:'Error: {e}',
       foot:'Storage: {o}', outH:'Output of the last analysis', offTxt:'Off: no connection to the controller, no files.' },
     fr: { ttl:'Stats |rapport', sub:'Enregistrer le journal du contrôleur · rapport chaque nuit', back:'Retour au tableau de bord (touche S)', swLbl:'Statistiques du rapport', swHint:'Enregistre le journal du contrôleur et crée le rapport chaque nuit à {um}. Les journaux sont conservés {tage} jours.',
@@ -750,7 +750,7 @@ _PAGE = r"""<!DOCTYPE html>
       hHost:'Le proxy ne connaît pas l’adresse du Shelly contrôleur. Elle vient de zendash (4.7.1 ou plus récent, réglage kvsHost).',
       hStill:'Le contrôleur n’envoie aucune ligne. Le script du contrôleur tourne-t-il ?',
       evH:'Analyse', next:'prochaine', lastRun:'dernière', okTxt:'terminée en {s} s', errTxt:'échec', running:'en cours depuis {t} …', never:'jamais',
-      run:'Analyser maintenant', open:'Ouvrir le rapport', noTool:'L’analyse (analyse.py) ne se trouve pas à côté du proxy.',
+      run:'Analyser maintenant', open:'Ouvrir le rapport', dl:'Télécharger', noTool:'L’analyse (analyse.py) ne se trouve pas à côté du proxy.',
       saved:'Enregistré.', started:'Analyse lancée …', wsDone:'Activé. Reconnexion en cours.', err:'Erreur : {e}',
       foot:'Stockage : {o}', outH:'Sortie de la dernière analyse', offTxt:'Désactivé : aucune connexion au contrôleur, aucun fichier.' }
   };
@@ -768,7 +768,7 @@ _PAGE = r"""<!DOCTYPE html>
     return (lang === 'en' ? z : z.replace('.', ',')) + ' ' + t(mb ? 'mbE' : 'kb'); }
   function datum(s){ if (!s) return ''; var p = s.split('-'); return p[2] + '.' + p[1] + '.'; }
   function zeilen(rows){ return rows.map(function(r){ return '<dt>' + esc(r[0]) + '</dt><dd' + (r[2] ? ' class="' + r[2] + '"' : '') + '>' + r[1] + '</dd>'; }).join(''); }
-  ['sub','swLbl','recH','evH','run','open','wsOn','outH'].forEach(function(k){ $(k).textContent = t(k); });
+  ['sub','swLbl','recH','evH','run','open','dl','wsOn','outH'].forEach(function(k){ $(k).textContent = t(k); });
   // Ueberschrift wie Strompreis und Zeitplan: "|" trennt die Farben (ab 8.10.2)
   var ttl = t('ttl').split('|');
   $('ttl').innerHTML = esc(ttl[0]) + '<span>' + esc(ttl[1] || '') + '</span>'; document.title = 'Zendure Grid · ' + ttl.join('');

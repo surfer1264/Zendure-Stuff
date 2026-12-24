@@ -1189,11 +1189,12 @@
         <span id="fehlerLine" hidden></span>
         <a id="helpLink" href="https://surfer1264.github.io/Zendure-Stuff/zendash_watch_API_ZenSDK/dashboard/" target="_blank" rel="noopener" data-i18n="helpLink" data-i18n-href="helpUrl" data-i18n-title="helpTitle" title="Anleitung zum Dashboard">Hilfe</a>
         <a id="diagLink" href="diagnose" data-i18n="diagLink" data-i18n-title="diagTitle" title="Selbstcheck und Diagnose für den Support">Diagnose</a>
+        <a id="berichtLine" href="bericht_zendure" hidden data-i18n="berichtLink" data-i18n-title="berichtTitle" title="Bericht der Log-Auswertung">Bericht</a>
         <button type="button" class="foot-more" id="footMoreBtn" aria-expanded="false" aria-controls="footMore"><span data-i18n="footMore">Mehr</span> <span class="caret" aria-hidden="true">▾</span></button>
       </div>
       <div class="meta-line foot-api">
-        <a href="config_api" target="_blank" rel="noopener" data-i18n-title="apiRawTitle" title="Rohdaten (JSON) im neuen Tab">config_api</a>
-        <a href="status_api" target="_blank" rel="noopener" data-i18n-title="apiRawTitle" title="Rohdaten (JSON) im neuen Tab">status_api</a>
+        <a href="config_api" data-i18n-title="apiRawTitle" title="Rohdaten (JSON)">config_api</a>
+        <a href="status_api" data-i18n-title="apiRawTitle" title="Rohdaten (JSON)">status_api</a>
         <span>kvs_set_api</span>
       </div>
       <div id="footMore" hidden>
@@ -1206,7 +1207,6 @@
           <span data-i18n="cloudSetup">Cloud-Upload einrichten:</span>
           <a href="thingspeak">ThingSpeak</a>
           <a href="thingsboard">ThingsBoard</a>
-          <span id="berichtLine" hidden><span data-i18n="berichtLbl">Auswertung:</span> <a href="bericht_zendure" data-i18n="berichtLink">Log-Bericht</a></span>
         </div>
       </div>
     </footer>
@@ -1240,7 +1240,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "8.11.1";
+  const APP_VERSION = "9.0.0";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -1304,10 +1304,10 @@
       footMore: 'Mehr',
       helpLink: 'Hilfe', helpTitle: 'Anleitung zum Dashboard',
       helpUrl: 'https://surfer1264.github.io/Zendure-Stuff/zendash_watch_API_ZenSDK/dashboard/',
-      apiRawTitle: 'Rohdaten (JSON) im neuen Tab',
+      apiRawTitle: 'Rohdaten (JSON)',
       cloudSetup: 'Cloud-Upload einrichten:',
       shellySetup: 'Dashboard-Shelly:', shellySetupLink: 'IP / Script-ID ändern',
-      berichtLbl: 'Auswertung:', berichtLink: 'Log-Bericht',
+      berichtLink: 'Bericht', berichtTitle: 'Bericht der Log-Auswertung',
       chartBuilding: 'Verlauf wird aufgebaut',
       lastUpdateNone: 'zuletzt aktualisiert –',
       lastUpdate: 'zuletzt aktualisiert {time}',
@@ -1434,10 +1434,10 @@
       footMore: 'More',
       helpLink: 'Help', helpTitle: 'Dashboard guide',
       helpUrl: 'https://surfer1264.github.io/Zendure-Stuff/zendash_watch_API_ZenSDK/dashboard_EN/',
-      apiRawTitle: 'Raw data (JSON) in a new tab',
+      apiRawTitle: 'Raw data (JSON)',
       cloudSetup: 'Set up cloud upload:',
       shellySetup: 'Dashboard Shelly:', shellySetupLink: 'change IP / script ID',
-      berichtLbl: 'Analysis:', berichtLink: 'log report',
+      berichtLink: 'Report', berichtTitle: 'Log analysis report',
       chartBuilding: 'Building history',
       lastUpdateNone: 'last updated –',
       lastUpdate: 'last updated {time}',
@@ -1564,10 +1564,10 @@
       footMore: 'Plus',
       helpLink: 'Aide', helpTitle: 'Guide du tableau de bord',
       helpUrl: 'https://surfer1264.github.io/Zendure-Stuff/zendash_watch_API_ZenSDK/dashboard_FR/',
-      apiRawTitle: 'Données brutes (JSON) dans un nouvel onglet',
+      apiRawTitle: 'Données brutes (JSON)',
       cloudSetup: 'Configurer l’envoi cloud :',
       shellySetup: 'Shelly du tableau de bord :', shellySetupLink: 'modifier IP / ID du script',
-      berichtLbl: 'Analyse :', berichtLink: 'rapport des journaux',
+      berichtLink: 'Rapport', berichtTitle: 'Rapport de l’analyse des journaux',
       chartBuilding: 'Historique en cours de constitution',
       lastUpdateNone: 'mis à jour –',
       lastUpdate: 'mis à jour à {time}',

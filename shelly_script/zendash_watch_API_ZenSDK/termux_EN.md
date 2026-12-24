@@ -178,7 +178,7 @@ chmod +x ~/update-zendure.sh
 3. **WireGuard VPN:** Under Internet → Permit Access → VPN (WireGuard), create a single-device connection and scan the QR code with the WireGuard app on your own phone.
 4. **Open** – at home and via VPN:
     - **Dashboard:** `http://<IP-Handy>:8000/`. In the phone browser use "Add to home screen" to place it as an app icon.
-    - **Statistics report:** at the bottom of the dashboard via "Analysis: log report" or directly `http://<IP-Handy>:8000/bericht_zendure`.
+    - **Statistics report:** at the bottom of the dashboard via "Report" or directly `http://<IP-Handy>:8000/bericht_zendure`.
 
 > **Addition:** Do not expose port 8000 to the internet via port forwarding. The proxy has no login. From outside, only access it via the VPN.
 

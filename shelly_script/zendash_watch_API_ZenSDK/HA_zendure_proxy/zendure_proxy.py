@@ -113,7 +113,7 @@ except ImportError:
 # ts_bridge.py, zeitplan.py, preise.py und statistik.py tragen dieselbe Nummer als VERSION
 # (ab 6.2.2, preise.py ab 8.2.0, statistik.py ab 8.10.0) - bei jeder neuen Version alle mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "8.11.1"
+APP_VERSION = "9.0.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1111,7 +1111,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
 
         if path in ("/bericht_zendure", "/bericht_zendure/"):
-            self.serve_bericht()
+            # ?download=1: als Datei speichern statt anzeigen (Knopf auf /statistik, ab 9.0.0)
+            self.serve_bericht(download="download=1" in query.split("&"))
             return
 
         if path == "/standort":
@@ -1510,7 +1511,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def serve_bericht(self):
+    def serve_bericht(self, download=False):
         path = find_bericht()
         if path is None:
             self.send_error(404, BERICHT_FILENAME + " nicht gefunden. Gesucht in: " + " | ".join(bericht_candidates()))
@@ -1524,6 +1525,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        if download:
+            # Dateiname mit dem Datum der Auswertung, z. B. bericht_2026-12-24.html
+            try:
+                tag = time.strftime("%Y-%m-%d", time.localtime(os.path.getmtime(path)))
+            except OSError:
+                tag = time.strftime("%Y-%m-%d")
+            self.send_header("Content-Disposition", 'attachment; filename="bericht_{}.html"'.format(tag))
         # Bericht wird regelmaessig neu erzeugt - immer die aktuelle Fassung laden
         self.send_header("Cache-Control", "no-store, must-revalidate")
         self.end_headers()

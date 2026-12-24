@@ -45,7 +45,7 @@ try:
 except Exception:                      # ohne tzdata (z. B. Windows ohne Paket): Rechnerzeit
     TZ = None
 
-VERSION = "8.11.1"
+VERSION = "9.0.0"
 
 CONFIG_FILE = "zendure_preise_config.json"
 CACHE_FILE = "zendure_prices.json"
@@ -147,7 +147,8 @@ _stand = None               # zeitplan.preis_stand (ab 8.8.0): schaltet der Prei
 _wecken = None              # zeitplan.wecken (ab 8.8.0): nach geaenderten Einstellungen gleich pruefen
 _plock = threading.RLock()  # eine Entscheidung zur Zeit (eigener Thread und Zeitplan)
 _start = {"q": None, "ok": False}   # nach dem Einschalten bzw. Proxy-Start: schon mit Daten entschieden?
-_probe = {"cur": None, "key": None, "log": [], "hold": None}  # Probelauf (ab 8.6.0), hold ab 8.7.2
+_probe = {"cur": None, "key": None, "log": [], "hold": None,  # Probelauf (ab 8.6.0), hold ab 8.7.2
+          "fenster": None}                                   # festgehaltenes Ladefenster ab 9.0.0
 
 
 # ---------------------------------------------------------------
@@ -1171,6 +1172,8 @@ def probe_decide(now=None):
         T = R["today"]
         r["e"] = _r2(endpreis(r["b"], {"aufschlag_ct": auf, "mwst": mwst}))
         r["soc"] = _r2(T["soc"])
+        # ab 9.0.0: "Laden bis" (bzw. Ladegrenze) erreicht - beendet ein festgehaltenes Ladefenster
+        r["voll"] = T["eNeed"] <= plan["kap_kwh"] * VOLL_ANTEIL
         c = R["cls"][idx]
         # fuer "bis ca." (ab 8.8.0): Handlung je kommender Viertelstunde, '' = keine Preisregel = entladen
         _probe["folge"] = (lst[idx][0], [x or "d" for x in R["cls"][idx + 1:]])
@@ -1345,6 +1348,46 @@ def _probe_sig():
                            _cache.get("fetched_at"), _dev.get("list")], sort_keys=True, default=str)
 
 
+VOLL_ANTEIL = 0.005   # ab 9.0.0: fehlen weniger als 0,5 % der Kapazitaet, ist der Akku am Ziel
+
+
+def _fenster_sig():
+    """Einstellungen, die ein festgehaltenes Ladefenster beenden (nicht Preisabruf, nicht Geraetedaten)."""
+    with _lock:
+        return json.dumps([CFG.get("enabled"), CFG.get("plan"), CFG.get("aufschlag_ct"), CFG.get("mwst"),
+                           CFG.get("bzn")], sort_keys=True, default=str)
+
+
+def probe_fenster(r, sig, now):
+    """Ab 9.0.0: Ein begonnenes Ladefenster laeuft bis zu seinem geplanten Ende.
+    Ohne das rechnete die Vorschau alle 30 s mit dem steigenden Ladestand neu: Die
+    fehlende Menge schrumpft, das Fenster wird kuerzer, und bei fast gleichen
+    Nachtpreisen ist dann oft ein spaeteres Fenster billiger - das Laden stoppte
+    und begann mehrmals (Tester 24.12.: 4 Starts in 4 Stunden).
+    Beendet wird das Fenster an seinem Ende, wenn der Akku am Ziel ist, wenn sich
+    Einstellungen aendern oder wenn Preis bzw. Aufschlag fehlen. Fehlen nur kurz
+    Ladestand oder Geraetedaten, laeuft es weiter."""
+    F = _probe.get("fenster")
+    if F is not None:
+        try:
+            ende = datetime.datetime.fromisoformat(F["x"]["t"])
+        except (TypeError, ValueError, KeyError):
+            ende = None
+        if (ende is None or now >= ende or F.get("sig") != sig or r is None
+                or r.get("voll") or r.get("why") in ("noAuf", "noPrice")):
+            F = None
+    if F is None and r is not None and r["act"] == "c" and r.get("why") == "calc" and r.get("x", {}).get("t"):
+        F = {"sig": sig, "x": dict(r["x"])}
+    _probe["fenster"] = F
+    if F is not None and (r["act"] != "c" or r.get("why") != "calc" or r.get("x") != F["x"]):
+        fest = r["act"] != "c"             # die Rechnung von jetzt wuerde nicht (mehr) laden
+        r = dict(r, act="c", why="calc", x=dict(F["x"]))
+        if fest:
+            r["fest"] = True
+        _vorrang(r)
+    return r
+
+
 def probe_hold(r, sig):
     """Ab 8.7.2: Die Entscheidung gilt fuer die ganze Viertelstunde. Schwankt nur
     der Ladestand um ein Prozent, kippte eine knappe Rechnung sonst innerhalb von
@@ -1356,7 +1399,8 @@ def probe_hold(r, sig):
     if r is None or r.get("slot") is None:
         _probe["hold"] = None
         return r
-    voll = h is not None and h["act"] == "c" and r["act"] != "c" and r.get("why") not in ("calc", "gL", "noSoc")
+    # ab 9.0.0: nur wirklich am Ziel (Ladestand), nicht schon bei jedem Wechsel weg vom Laden
+    voll = h is not None and h["act"] == "c" and r["act"] != "c" and bool(r.get("voll"))
     if (h is not None and h["slot"] == r["slot"] and h["sig"] == sig and h["act"] != r["act"]
             and r.get("why") not in PROBE_SOFORT and not voll):
         r = dict(r, act=h["act"], why=h["why"], x=h["x"], held=True)
@@ -1414,9 +1458,10 @@ def _bis(act, folge):
 
 
 def _probe_tick(now):
-    r = probe_hold(probe_decide(now), _probe_sig())
+    r = probe_hold(probe_fenster(probe_decide(now), _fenster_sig(), now), _probe_sig())
     if r is not None:
-        r["bis"] = _bis(r["act"], _probe.get("folge"))
+        F = _probe.get("fenster")
+        r["bis"] = F["x"]["t"] if F is not None and r["act"] == "c" else _bis(r["act"], _probe.get("folge"))
     key = _probe_key(r)
     with _lock:
         _probe["cur"] = r
@@ -1430,7 +1475,7 @@ def _probe_tick(now):
         snap = list(_probe["log"])
     _say("[preise] {} {}".format("Schalten" if r and r.get("scharf") else "Probelauf", probe_text(r)))
     try:
-        _write_json(PROBE_FILE, {"version": 1, "log": snap})
+        _write_json(PROBE_FILE, {"version": 1, "log": snap, "fenster": _probe.get("fenster")})
     except OSError as ex:
         _say("[preise] Probelauf nicht speicherbar ({})".format(ex))
     return True
@@ -1440,6 +1485,9 @@ def _probe_load():
     raw = _read_json(PROBE_FILE)
     if isinstance(raw, dict) and isinstance(raw.get("log"), list):
         _probe["log"] = [x for x in raw["log"] if isinstance(x, dict) and isinstance(x.get("t"), str)][-PROBE_MAX:]
+        F = raw.get("fenster")             # ab 9.0.0: ein laufendes Ladefenster ueberlebt einen Neustart
+        if isinstance(F, dict) and isinstance(F.get("x"), dict) and isinstance(F.get("sig"), str):
+            _probe["fenster"] = F
 
 
 def probe_state(now=None):
