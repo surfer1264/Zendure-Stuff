@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-23T17:44:18Z",
+  "generated": "2026-12-24T08:57:07Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -454,13 +454,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "8.11.1",
+      "version": "9.0.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/9cbd0a5c4fd1e9e6ddf4001eef7a385c01328409/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/43fb1d96cfbf32e8f23e0de9463f546b911471fd/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Akku an der Reserve:** Log und Seite beginnen jetzt mit „Nulleinspeisung“ statt mit „entladen“ bzw. „würde entladen“. Vorher stand dort z. B. „entladen – Akku an der Reserve …, nichts zu entladen“. Die Entscheidung bleibt wie seit 8.10.1: nicht sperren, die Nulleinspeisung läuft weiter und das Gerät stoppt an der Reserve selbst.",
-        "**Kapazität:** Das Feld hieß „Nutzbare Kapazität“, gerechnet wird aber mit der ganzen Kapazität von 0 bis 100 %. Die Reserve (minSoc) zieht die Rechnung je Gerät selbst ab. Neue Beschriftung „Kapazität aller Akkus (gesamt, 0–100 %)“, der Hinweis nennt ein Beispiel. Wer nur den nutzbaren Teil eingetragen hat, bekam die Reserve doppelt abgezogen und zu kurze Lade- und Entladezeiten: Wert auf die ganze Kapazität ändern.",
-        "**HEMS in der Diagnose:** Das Diagnosepaket für den Support fragt jeden Speicher beim Erstellen frisch ab und hat einen eigenen Abschnitt „HEMS“: sysState mit Namen, „Firmware ohne lokale Konsole“ (HTTP 404/405/501 oder kein `sysState`), „nicht erreichbar“ oder „nicht abgefragt“ bei Adressen ohne einfache IP (Bridge). Nicht im Selbstcheck."
+        "**„Bericht“ neben „Diagnose“:** Der Link zum Bericht steht jetzt in der ersten Zeile der Fußzeile, nicht mehr unter „Mehr“ als „Auswertung: Log-Bericht“. Er erscheint nur, wenn ein Bericht da ist. Taste **B** wie bisher.",
+        "**„Bericht öffnen“ in der Home-Assistant-App:** Der Knopf auf der Seite Berichtsstatistik öffnete einen neuen Tab. In der App auf dem Handy hat der keine Anmeldung, Home Assistant antwortete mit 401. Der Bericht öffnet jetzt im selben Fenster, wie der Link im Dashboard. Dasselbe gilt für `config_api` und `status_api` in der Fußzeile.",
+        "**Neu: „Herunterladen“** neben „Bericht öffnen“: speichert den Bericht als `bericht_<Datum>.html` (Datum der Auswertung, Adresse `bericht_zendure?download=1`). Die Datei bringt Schriften und Grafiken mit und lässt sich ohne Proxy öffnen und weitergeben."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -469,6 +469,15 @@
       },
       "history": [
         {
+          "version": "8.11.1",
+          "changes": [
+            "**Akku an der Reserve:** Log und Seite beginnen jetzt mit „Nulleinspeisung“ statt mit „entladen“ bzw. „würde entladen“. Vorher stand dort z. B. „entladen – Akku an der Reserve …, nichts zu entladen“. Die Entscheidung bleibt wie seit 8.10.1: nicht sperren, die Nulleinspeisung läuft weiter und das Gerät stoppt an der Reserve selbst.",
+            "**Kapazität:** Das Feld hieß „Nutzbare Kapazität“, gerechnet wird aber mit der ganzen Kapazität von 0 bis 100 %. Die Reserve (minSoc) zieht die Rechnung je Gerät selbst ab. Neue Beschriftung „Kapazität aller Akkus (gesamt, 0–100 %)“, der Hinweis nennt ein Beispiel. Wer nur den nutzbaren Teil eingetragen hat, bekam die Reserve doppelt abgezogen und zu kurze Lade- und Entladezeiten: Wert auf die ganze Kapazität ändern.",
+            "**HEMS in der Diagnose:** Das Diagnosepaket für den Support fragt jeden Speicher beim Erstellen frisch ab und hat einen eigenen Abschnitt „HEMS“: sysState mit Namen, „Firmware ohne lokale Konsole“ (HTTP 404/405/501 oder kein `sysState`), „nicht erreichbar“ oder „nicht abgefragt“ bei Adressen ohne einfache IP (Bridge). Nicht im Selbstcheck."
+          ],
+          "notice": null
+        },
+        {
           "version": "8.11.0",
           "changes": [
             "**Hinweis „In HEMS eingebunden – Zendure regelt mit“** in der Gerätekarte. Grundlage ist `sysState` aus der lokalen Konsole des Geräts (`POST /rpc`, Methode `HEMS.GetLcnStatus`, neuere Firmware): 0 = nicht in HEMS, jeder andere Wert = in HEMS. Unter **Details** steht der Rohwert mit Namen und HEMS-ID.",
@@ -546,15 +555,6 @@
             "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel.",
             "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
             "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Die Ladung von jetzt gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.7.0",
-          "changes": [
-            "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel.",
-            "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
-            "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Billiger Strom am Abend zählt dann auch für den teuren Morgen. Die echte Ladung gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
           ],
           "notice": null
         }
@@ -562,18 +562,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "8.11.1",
+      "version": "9.0.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/9cbd0a5c4fd1e9e6ddf4001eef7a385c01328409/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/43fb1d96cfbf32e8f23e0de9463f546b911471fd/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Akku an der Reserve:** Log und Seite beginnen jetzt mit „Nulleinspeisung“ statt mit „entladen“ bzw. „würde entladen“. Vorher stand dort z. B. „entladen – Akku an der Reserve …, nichts zu entladen“. Die Entscheidung bleibt wie seit 8.10.1: nicht sperren, die Nulleinspeisung läuft weiter und das Gerät stoppt an der Reserve selbst.",
-        "**Kapazität:** Das Feld hieß „Nutzbare Kapazität“, gerechnet wird aber mit der ganzen Kapazität von 0 bis 100 %. Die Reserve (minSoc) zieht die Rechnung je Gerät selbst ab. Neue Beschriftung „Kapazität aller Akkus (gesamt, 0–100 %)“, der Hinweis nennt ein Beispiel. Wer nur den nutzbaren Teil eingetragen hat, bekam die Reserve doppelt abgezogen und zu kurze Lade- und Entladezeiten: Wert auf die ganze Kapazität ändern.",
-        "**HEMS in der Diagnose:** Das Diagnosepaket für den Support fragt jeden Speicher beim Erstellen frisch ab und hat einen eigenen Abschnitt „HEMS“: sysState mit Namen, „Firmware ohne lokale Konsole“ (HTTP 404/405/501 oder kein `sysState`), „nicht erreichbar“ oder „nicht abgefragt“ bei Adressen ohne einfache IP (Bridge). Nicht im Selbstcheck."
+        "**„Bericht“ neben „Diagnose“:** Der Link zum Bericht steht jetzt in der ersten Zeile der Fußzeile, nicht mehr unter „Mehr“ als „Auswertung: Log-Bericht“. Er erscheint nur, wenn ein Bericht da ist. Taste **B** wie bisher.",
+        "**„Bericht öffnen“ in der Home-Assistant-App:** Der Knopf auf der Seite Berichtsstatistik öffnete einen neuen Tab. In der App auf dem Handy hat der keine Anmeldung, Home Assistant antwortete mit 401. Der Bericht öffnet jetzt im selben Fenster, wie der Link im Dashboard. Dasselbe gilt für `config_api` und `status_api` in der Fußzeile.",
+        "**Neu: „Herunterladen“** neben „Bericht öffnen“: speichert den Bericht als `bericht_<Datum>.html` (Datum der Auswertung, Adresse `bericht_zendure?download=1`). Die Datei bringt Schriften und Grafiken mit und lässt sich ohne Proxy öffnen und weitergeben."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "8.11.1",
+          "changes": [
+            "**Akku an der Reserve:** Log und Seite beginnen jetzt mit „Nulleinspeisung“ statt mit „entladen“ bzw. „würde entladen“. Vorher stand dort z. B. „entladen – Akku an der Reserve …, nichts zu entladen“. Die Entscheidung bleibt wie seit 8.10.1: nicht sperren, die Nulleinspeisung läuft weiter und das Gerät stoppt an der Reserve selbst.",
+            "**Kapazität:** Das Feld hieß „Nutzbare Kapazität“, gerechnet wird aber mit der ganzen Kapazität von 0 bis 100 %. Die Reserve (minSoc) zieht die Rechnung je Gerät selbst ab. Neue Beschriftung „Kapazität aller Akkus (gesamt, 0–100 %)“, der Hinweis nennt ein Beispiel. Wer nur den nutzbaren Teil eingetragen hat, bekam die Reserve doppelt abgezogen und zu kurze Lade- und Entladezeiten: Wert auf die ganze Kapazität ändern.",
+            "**HEMS in der Diagnose:** Das Diagnosepaket für den Support fragt jeden Speicher beim Erstellen frisch ab und hat einen eigenen Abschnitt „HEMS“: sysState mit Namen, „Firmware ohne lokale Konsole“ (HTTP 404/405/501 oder kein `sysState`), „nicht erreichbar“ oder „nicht abgefragt“ bei Adressen ohne einfache IP (Bridge). Nicht im Selbstcheck."
+          ],
+          "notice": null
+        },
         {
           "version": "8.11.0",
           "changes": [
@@ -652,15 +661,6 @@
             "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel.",
             "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
             "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Die Ladung von jetzt gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.7.0",
-          "changes": [
-            "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel.",
-            "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
-            "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Billiger Strom am Abend zählt dann auch für den teuren Morgen. Die echte Ladung gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
           ],
           "notice": null
         }
