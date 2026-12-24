@@ -16,6 +16,8 @@ _Principle_: **Install** – **Run** – **Forget**
 
 🎉 HERE YOU ARE 🎉
 
+<img width="400" alt="Shelly Suite: features, platforms, Shellys and batteries at a glance" src="../img/shelly-suite_EN.svg" />
+
 ## Three functions on two Shellys – without the cloud
 
 The **Controller Shelly** runs the control, the **Dashboard Shelly** runs the zenDash API and watchdog – both functions there can be switched off individually. Which script goes where and how the parts interact: [How the parts work together](architektur_EN.md).

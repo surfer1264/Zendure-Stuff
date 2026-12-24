@@ -16,6 +16,8 @@ _Principe_ : **Installer** – **Lancer** – **Oublier**
 
 🎉 TU Y ES 🎉
 
+<img width="400" alt="Shelly Suite : fonctions, plateformes, Shelly et batteries en un coup d'œil" src="../img/shelly-suite_FR.svg" />
+
 ## Trois fonctions sur deux Shelly – sans cloud
 
 Le **Shelly Controller** assure la régulation, le **Shelly Dashboard** l'API zenDash et le watchdog – chaque fonction pouvant y être désactivée séparément. Quel script va où et comment les éléments interagissent : [Comment les éléments fonctionnent ensemble](architektur_FR.md).

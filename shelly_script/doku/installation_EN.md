@@ -8,6 +8,8 @@
 
 Two programs run on a device in your home network: the **helper with configurator** for setting up and updating the Shellys, and the **dashboard proxy** for the dashboard. Pick the row that matches your device.
 
+<img width="320" alt="Shelly Suite: the four installation options in the middle" src="../img/shelly-suite_EN.svg" />
+
 ## Which way fits?
 
 | Your device | Helper with configurator | Dashboard proxy | Guide |

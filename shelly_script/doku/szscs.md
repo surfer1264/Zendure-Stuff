@@ -14,6 +14,8 @@ _Prinzip_: **Install** – **Run** – **Forget**
 
 🎉 HERE YOU ARE 🎉
 
+<img width="400" alt="Shelly Suite: Funktionen, Plattformen, Shellys und Speicher im Überblick" src="../img/shelly-suite.svg" />
+
 ## Drei Funktionen auf zwei Shellys – ohne Cloud
 
 Auf dem **Controller-Shelly** läuft die Regelung, auf dem **Dashboard-Shelly** zenDash-API und Watchdog – beide Funktionen dort einzeln abschaltbar. Welches Script wohin gehört und wie die Teile zusammenspielen: [So arbeiten die Teile zusammen](architektur.md).

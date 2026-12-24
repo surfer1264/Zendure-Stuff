@@ -8,6 +8,8 @@
 
 Zwei Programme laufen auf einem Gerät in deinem Heimnetz: der **Helfer mit Configurator** zum Einrichten und Aktualisieren der Shellys und der **Dashboard-Proxy** für das Dashboard. Wähle die Zeile, die zu deinem Gerät passt.
 
+<img width="320" alt="Shelly Suite: die vier Installationswege in der Mitte" src="../img/shelly-suite.svg" />
+
 ## Welcher Weg passt?
 
 | Dein Gerät | Helfer mit Configurator | Dashboard-Proxy | Anleitung |

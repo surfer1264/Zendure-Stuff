@@ -8,6 +8,8 @@
 
 Deux programmes tournent sur un appareil de ton réseau local : l'**assistant local avec configurateur** pour installer et mettre à jour les Shelly, et le **proxy du tableau de bord** pour le tableau de bord. Choisis la ligne qui correspond à ton appareil.
 
+<img width="320" alt="Shelly Suite : les quatre voies d'installation au milieu" src="../img/shelly-suite_FR.svg" />
+
 ## Quelle voie choisir ?
 
 | Ton appareil | Assistant local avec configurateur | Proxy du tableau de bord | Guide |
