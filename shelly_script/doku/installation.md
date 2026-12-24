@@ -16,7 +16,7 @@ Zwei Programme laufen auf einem Gerät in deinem Heimnetz: der **Helfer mit Conf
 | --- | --- | --- | --- |
 | Windows-PC | Programm (EXE) | Programm (EXE) | [Windows](install_windows.md) |
 | Mac mit Apple Silicon (M1 oder neuer) | Programm | Programm | [Mac](../Multiconfigurator/local_helper/mcos_helper.md) |
-| Mac mit Intel, Linux, Raspberry Pi | Python | Python | [Python](install_python.md) |
+| Mac mit Intel, Linux, Raspberry Pi, Windows | Python | Python | [Python](install_python.md) |
 | Synology mit DSM 7 | Paket, nur bei Bedarf | Paket, Dauerbetrieb | [Synology](install_synology.md) |
 | Home Assistant OS | App | App, Dauerbetrieb | [Home Assistant](install_ha.md) |
 | altes Android-Handy | – | Termux, Dauerbetrieb | [Android](../zendash_watch_API_ZenSDK/termux.md) |
