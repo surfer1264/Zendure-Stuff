@@ -45,7 +45,7 @@ try:
 except Exception:                      # ohne tzdata (z. B. Windows ohne Paket): Rechnerzeit
     TZ = None
 
-VERSION = "9.0.0"
+VERSION = "9.0.2"
 
 CONFIG_FILE = "zendure_preise_config.json"
 CACHE_FILE = "zendure_prices.json"
@@ -1205,6 +1205,10 @@ def probe_decide(now=None):
             elif x.get("l") is not None and r["e"] < x["l"] - 1e-9:
                 # ab 8.7.2: vor einem Laden lohnt Entladen erst ab Ladepreis / Wirkungsgrad + Verschleiss
                 r["why"], r["x"] = "holdL", x
+            elif x["n"] and r["e"] >= x["p"] - VORTEIL_CT - 1e-9:
+                # ab 9.0.1: Aufheben braechte weniger als VORTEIL_CT - jetzt entladen (Nulleinspeisung)
+                r["act"] = "d"
+                r["why"], r["x"] = "knapp", dict(x, v=VORTEIL_CT)
             else:
                 # holdT: gleich teure Viertelstunden gibt es mehr, als die Ladung reicht (die frueheren gewinnen)
                 r["why"], r["x"] = (("holdT" if r["e"] >= x["p"] else "hold"), x) if x["n"] else ("hold0", {})
@@ -1286,6 +1290,8 @@ def probe_text(r):
                  "die guenstigste davon {}".format(_ct_de(r["e"]), x.get("bis"), x["n"], _ct_de(x.get("p")))
                  if x.get("n") else "Akku fuer teurere Viertelstunden aufgehoben ({})".format(_ct_de(r["e"]))),
         "hold0": "Akku fuer teurere Viertelstunden aufgehoben ({})".format(_ct_de(r["e"])),
+        "knapp": ("{} - Aufheben lohnt nicht: die {} teuersten Viertelstunden bis {} kosten ab {}, "
+                  "weniger als {} mehr".format(_ct_de(r["e"]), x.get("n"), x.get("bis"), _ct_de(x.get("p")), _ct_de(x.get("v")))),
         "holdL": ("{} lohnt vor dem Laden nicht: Nachladen kostet {} ({} / Wirkungsgrad + Verschleiss), "
                   "die Ladung bleibt fuer spaeter".format(_ct_de(r["e"]), _ct_de(x.get("l")), _ct_de(x.get("c")))),
         "holdT": "Akkuladung reicht bis {} nur fuer die {} teuersten Viertelstunden, es gibt mehr zu {}, "
@@ -1348,6 +1354,7 @@ def _probe_sig():
                            _cache.get("fetched_at"), _dev.get("list")], sort_keys=True, default=str)
 
 
+VORTEIL_CT = 1.0      # ab 9.0.1: fuer spaeter aufheben erst, wenn es mindestens so viel mehr bringt (Endpreis)
 VOLL_ANTEIL = 0.005   # ab 9.0.0: fehlen weniger als 0,5 % der Kapazitaet, ist der Akku am Ziel
 
 
@@ -1997,7 +2004,7 @@ _PAGE = r"""<!DOCTYPE html>
       wgL:'Endpreis {e} ct liegt bei höchstens {g} ct („{LM}“).', wcalc:'Billigster Zeitraum {f}–{t}, im Schnitt {c} ct, liegt unter dem höchsten sinnvollen Ladepreis von {m} ct.',
       wgE:'Endpreis {e} ct liegt bei mindestens {g} ct („{EM}“).', wtop:'Eine der {n} teuersten Viertelstunden bis {bis}, für die die Akkuladung reicht ({e} ct).',
       wneg:'Börsenpreis negativ ({b} ct), deshalb nicht entladen.', wholdG:'Endpreis {e} ct liegt unter {g} ct („{EM}“), der Akku wartet.',
-      whold:'{e} ct reicht nicht: Die Akkuladung reicht bis {bis} nur für die {n} teuersten Viertelstunden, die günstigste davon kostet {p} ct.', wholdL:'{e} ct lohnt vor dem Laden nicht: Was jetzt entladen wird, müsste danach für {l} ct nachgeladen werden (Ladepreis {c} ct ÷ Wirkungsgrad + Verschleiß). Die Ladung bleibt für später.', wfree:'Keine Preisregel für jetzt, der Akku versorgt das Haus wie gewohnt (Nulleinspeisung).',
+      wknapp:'{e} ct: Aufheben lohnt sich nicht. Die {n} teuersten Viertelstunden bis {bis} kosten ab {p} ct, das sind weniger als {v} ct mehr. Der Akku versorgt das Haus (Nulleinspeisung).', whold:'{e} ct reicht nicht: Die Akkuladung reicht bis {bis} nur für die {n} teuersten Viertelstunden, die günstigste davon kostet {p} ct.', wholdL:'{e} ct lohnt vor dem Laden nicht: Was jetzt entladen wird, müsste danach für {l} ct nachgeladen werden (Ladepreis {c} ct ÷ Wirkungsgrad + Verschleiß). Die Ladung bleibt für später.', wfree:'Keine Preisregel für jetzt, der Akku versorgt das Haus wie gewohnt (Nulleinspeisung).',
       zOff:'Kein Zeitplan aktiv. Mit „Schalten“ würde diese Preisentscheidung umgesetzt.', zOffN:'Kein Zeitplan aktiv.', zSp:'{s} läuft und hat Vorrang, die Preisentscheidung würde nicht umgesetzt.',
       zWin:'Zeitplan-Fenster „{m}“ ruht, der Preis hat Vorrang (Preis oder Zeitplan).', zWinA:'Zeitplan-Fenster „{m}“ läuft und hat Vorrang, die Preisentscheidung würde nicht umgesetzt.', zAbwA:'Der Preis hätte anders entschieden.', zAbw:'Das Fenster hätte anders entschieden.',
       zOutN:'Zeitplan: gerade kein Fenster, es gilt „{m}“.', zWinP:'Zeitplan-Fenster „{m}“ läuft und schaltet. Mit „Schalten“ würde es ruhen und die Preisentscheidung gelten.', zOut:'Zeitplan schaltet weiter: gerade kein Fenster, es gilt „{m}“. Mit „Schalten“ würde stattdessen die Preisentscheidung gelten.',
@@ -2082,7 +2089,7 @@ _PAGE = r"""<!DOCTYPE html>
       wgL:'Final price {e} ct is at most {g} ct (“{LM}”).', wcalc:'Cheapest period {f}–{t}, on average {c} ct, is below the highest sensible charging price of {m} ct.',
       wgE:'Final price {e} ct is at least {g} ct (“{EM}”).', wtop:'One of the {n} most expensive quarter hours until {bis} that the battery charge covers ({e} ct).',
       wneg:'Exchange price negative ({b} ct), so no discharging.', wholdG:'Final price {e} ct is below {g} ct (“{EM}”), the battery waits.',
-      whold:'{e} ct is not enough: until {bis} the battery charge only covers the {n} most expensive quarter hours, the cheapest of them costs {p} ct.', wholdL:'{e} ct does not pay before charging: what is discharged now would have to be recharged afterwards for {l} ct (charge price {c} ct ÷ efficiency + wear). The charge is kept for later.', wfree:'No price rule for now, the battery supplies the house as usual (zero feed-in).',
+      wknapp:'{e} ct: saving is not worth it. The {n} most expensive quarter hours until {bis} cost from {p} ct, less than {v} ct more. The battery supplies the house (zero feed-in).', whold:'{e} ct is not enough: until {bis} the battery charge only covers the {n} most expensive quarter hours, the cheapest of them costs {p} ct.', wholdL:'{e} ct does not pay before charging: what is discharged now would have to be recharged afterwards for {l} ct (charge price {c} ct ÷ efficiency + wear). The charge is kept for later.', wfree:'No price rule for now, the battery supplies the house as usual (zero feed-in).',
       zOff:'No schedule active. With “Switch” this price decision would be carried out.', zOffN:'No schedule active.', zSp:'{s} is running and takes priority, the price decision would not be carried out.',
       zWin:'Schedule window “{m}” is paused, the price takes priority (price or schedule).', zWinA:'Schedule window “{m}” is running and takes priority, the price decision would not be carried out.', zAbwA:'The price would have decided differently.', zAbw:'The window would have decided differently.',
       zOutN:'Schedule: no window right now, “{m}” applies.', zWinP:'Schedule window “{m}” is running and in control. With “Switch” it would be paused and the price decision would apply.', zOut:'The schedule stays in control: no window right now, “{m}” applies. With “Switch” the price decision would apply instead.',
@@ -2167,7 +2174,7 @@ _PAGE = r"""<!DOCTYPE html>
       wgL:'Le prix final {e} ct est au plus de {g} ct (« {LM} »).', wcalc:'La période la moins chère {f}–{t}, en moyenne {c} ct, est sous le prix de charge maximal utile de {m} ct.',
       wgE:'Le prix final {e} ct est d’au moins {g} ct (« {EM} »).', wtop:'Un des {n} quarts d’heure les plus chers jusqu’à {bis} que la charge de la batterie couvre ({e} ct).',
       wneg:'Prix de bourse négatif ({b} ct), donc pas de décharge.', wholdG:'Le prix final {e} ct est sous {g} ct (« {EM} »), la batterie attend.',
-      whold:'{e} ct ne suffit pas : jusqu’à {bis}, la charge de la batterie ne couvre que les {n} quarts d’heure les plus chers, le moins cher coûte {p} ct.', wholdL:'{e} ct n’est pas rentable avant la charge : ce qui est déchargé maintenant devrait être rechargé ensuite pour {l} ct (prix de charge {c} ct ÷ rendement + usure). La charge est gardée pour plus tard.', wfree:'Pas de règle de prix pour maintenant, la batterie alimente la maison comme d’habitude (injection zéro).',
+      wknapp:'{e} ct : garder ne vaut pas la peine. Les {n} quarts d’heure les plus chers jusqu’à {bis} coûtent à partir de {p} ct, moins de {v} ct de plus. La batterie alimente la maison (injection zéro).', whold:'{e} ct ne suffit pas : jusqu’à {bis}, la charge de la batterie ne couvre que les {n} quarts d’heure les plus chers, le moins cher coûte {p} ct.', wholdL:'{e} ct n’est pas rentable avant la charge : ce qui est déchargé maintenant devrait être rechargé ensuite pour {l} ct (prix de charge {c} ct ÷ rendement + usure). La charge est gardée pour plus tard.', wfree:'Pas de règle de prix pour maintenant, la batterie alimente la maison comme d’habitude (injection zéro).',
       zOff:'Aucun planning actif. Avec « Commuter », cette décision de prix serait appliquée.', zOffN:'Aucun planning actif.', zSp:'{s} en cours et prioritaire, la décision de prix ne serait pas appliquée.',
       zWin:'La fenêtre du planning « {m} » est suspendue, le prix est prioritaire (prix ou planning).', zWinA:'La fenêtre du planning « {m} » est en cours et prioritaire, la décision de prix ne serait pas appliquée.', zAbwA:'Le prix aurait décidé autrement.', zAbw:'La fenêtre aurait décidé autrement.',
       zOutN:'Planning : pas de fenêtre en ce moment, « {m} » s’applique.', zWinP:'La fenêtre du planning « {m} » est en cours et commande. Avec « Commuter », elle serait suspendue et la décision de prix s’appliquerait.', zOut:'Le planning continue de commander : pas de fenêtre en ce moment, « {m} » s’applique. Avec « Commuter », la décision de prix s’appliquerait à la place.',
@@ -2467,7 +2474,7 @@ _PAGE = r"""<!DOCTYPE html>
 
   // Probelauf (ab 8.6.0): Texte zu dem, was der Proxy jetzt tun wuerde (GET /prices -> probe)
   var PLBL = function(){ return { LM:t('ladeMax'), EM:t('entMin') }; };
-  var PW = { noAuf:'wnoAuf', noPrice:'wnoPrice', noDev:'wnoDev', noSoc:'wnoSoc', leer:'wleer', hold0:'whold0', holdT:'wholdT', gL:'wgL', calc:'wcalc', gE:'wgE', top:'wtop', neg:'wneg', holdG:'wholdG', hold:'whold', holdL:'wholdL', free:'wfree' };
+  var PW = { noAuf:'wnoAuf', noPrice:'wnoPrice', noDev:'wnoDev', noSoc:'wnoSoc', leer:'wleer', hold0:'whold0', holdT:'wholdT', gL:'wgL', calc:'wcalc', gE:'wgE', top:'wtop', neg:'wneg', holdG:'wholdG', hold:'whold', knapp:'wknapp', holdL:'wholdL', free:'wfree' };
   var PM = { zero:'mzero', fixed:'mfixed', charge:'mcharge', locked:'mlocked' }, PS = { calib:'spcalib', cold:'spcold' };
   // scharf (ab 8.8.0): "an" = wird geschaltet, "pause" = von Hand angehalten, fehlt = nur Probelauf
   function pbAct(r){ if (r && r.why === 'leer') return t('aL'); return r && r.act ? t((r.scharf === 'an' ? { c:'bC', d:'bD', h:'bH', n:'bD' } : { c:'aC', d:'aD', h:'aH', n:'aN' })[r.act]) : t('aOff'); }
@@ -2475,7 +2482,7 @@ _PAGE = r"""<!DOCTYPE html>
     if (!r || !r.act) return '';
     var x = r.x || {}, p = PLBL();
     p.e = ct(r.e); p.b = ct(r.b); p.g = ct(x.g); p.c = ct(x.c); p.m = ct(x.m); p.f = hm(x.f); p.t = hm(x.t);
-    p.n = x.n; p.bis = x.bisM ? t('mU', { u:x.bis }) : x.bis; p.p = ct(x.p); p.l = ct(x.l); p.s = nf0.format(x.s); p.r = nf0.format(x.r);
+    p.n = x.n; p.bis = x.bisM ? t('mU', { u:x.bis }) : x.bis; p.p = ct(x.p); p.l = ct(x.l); p.v = ct(x.v); p.s = nf0.format(x.s); p.r = nf0.format(x.r);
     var k = PW[r.why];
     if ((r.why === 'top' || r.why === 'hold') && !x.n) k = r.why === 'top' ? 'wtop0' : 'whold0';   // Eintraege von 8.6.0
     return k ? t(k, p) : String(r.why);

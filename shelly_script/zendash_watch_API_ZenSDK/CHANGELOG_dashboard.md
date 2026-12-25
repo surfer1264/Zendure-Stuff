@@ -8,6 +8,27 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 9.0.2
+
+**Ziel:** Das Controller-Log der Berichtsstatistik direkt von der Seite holen, z. B. für die Log-Analyse.
+
+- **Neu: „Log herunterladen“** auf der Seite Berichtsstatistik: Tage **von** bis **bis**, voreingestellt gestern und heute, Kurzwahl **Heute**, **Gestern**, **Gestern + heute**. Die Seite nennt Anzahl der Tage, ungefähre Größe und Tage ohne Log. Höchstens 7 Tage auf einmal. Der Block erscheint, sobald es ein Log gibt, auch bei ausgeschalteter Statistik.
+- **Eine saubere Datei:** `shelly_debug_<von>_<bis>.log.gz` (ein Tag: `shelly_debug_<Datum>.log.gz`). Der Proxy liest die Tagesdateien (viele kleine gzip-Stücke), lässt ein nach einem Stromausfall abgebrochenes Stück ab der letzten ganzen Zeile weg und packt alles neu. Zeilen, die noch im Speicher stehen (geschrieben wird alle 10 Minuten), kommen mit, ohne extra auf die Karte zu schreiben.
+- Neue Adresse `GET /statistik/log?von=JJJJ-MM-TT&bis=JJJJ-MM-TT`, `/statistik_status` liefert unter `logs.liste` die Tage mit Größe. Download im selben Fenster, wie der Bericht seit 9.0.0, damit er in der Home-Assistant-App auf dem Handy funktioniert.
+- Texte DE/EN/FR, neuer Test `test_statistik_log.py`. Home-Assistant-App 9.0.2.0, Synology-Paket `zendureproxy.spk` (9.0.2).
+
+Keine Änderung am Shelly-Script und am CONFIG-Block nötig.
+
+## Changelog 9.0.1
+
+**Ziel:** Den Akku nicht für einen Vorteil von Bruchteilen eines Cents sperren.
+
+- **Aufheben erst ab 1 ct Vorteil:** Der Preis sperrte das Entladen, sobald eine spätere Viertelstunde auch nur minimal teurer war (Tester 24.12. 18:30: jetzt 34,5 ct, aufgehoben für 34,7 ct – Gewinn etwa 0,03 ct, dafür eine Sperre über Nacht). Jetzt wird nur gesperrt, wenn die günstigste der teuren Viertelstunden mindestens 1 ct (Endpreis) mehr kostet. Sonst wird jetzt entladen (Nulleinspeisung). Fester Wert ohne Eingabefeld: Unter 1 ct ist die Rechnung (Verbrauch, Restladung, Wirkungsgrad) nicht genau genug.
+- Gilt nur für das Aufheben für teurere Viertelstunden. „Lohnt vor dem Laden nicht“ hat mit dem Verschleiß schon einen Puffer, eine feste Grenze „Entladen ab“ gilt wie eingestellt.
+- Neuer Grund „Aufheben lohnt nicht“ in Log und Seite (DE/EN/FR). Die Vorschau zeigt diese Viertelstunden weiter als „warten“. Tests 16a–16f. Home-Assistant-App 9.0.1.0, Synology-Paket `zendureproxy.spk` (9.0.1).
+
+Keine Änderung am Shelly-Script und am CONFIG-Block nötig.
+
 ## Changelog 9.0.0
 
 **Ziel:** Ein begonnenes Laden nach Preis läuft am Stück, und der Bericht der Log-Auswertung ist leichter erreichbar, auch in der Home-Assistant-App auf dem Handy.

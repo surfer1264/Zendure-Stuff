@@ -14,6 +14,7 @@
  13) 8.7.3: Laden von heute ueber Mitternacht, Log nur bei anderer Handlung
  14) 8.10.1: nachts kein "halb voll", mit Schalten kein Zeitplan-Vergleich
  15) 9.0.0: begonnenes Ladefenster laeuft bis zu seinem Ende
+ 16) 9.0.1: fuer spaeter aufheben erst ab 1 ct Vorteil
 Kein Netzwerk."""
 import sys, os, json, datetime
 sys.dont_write_bytecode = True
@@ -697,6 +698,30 @@ tick15(2, 0, 50)
 r = tick15(4, 30, 80)
 check("15j 04:30: Fenster vorbei, neu entschieden", p._probe["fenster"] is None or not p._probe["fenster"]["x"]["t"].startswith("2026-12-18T04:30"),
       p._probe["fenster"])
+
+# 16) 9.0.1: fuer spaeter aufheben erst ab 1 ct Vorteil ------------------------------------------
+# Tester 24.12. 18:30: jetzt 34,5 ct, aufgehoben fuer eine Viertelstunde mit 34,7 ct (0,2 ct Vorteil)
+def abend16(spaet):
+    return lambda i: 300 if i == 74 else spaet if i == 80 else 150
+p._dev["list"] = [{"id": 0, "label": "x", "minSoc": 10, "maxSoc": 100, "maxInputPower": 800}]
+setze(netz_laden=False, sparen=True)
+for k in ("hold", "fenster"):
+    p._probe[k] = None
+soc(13)                                    # 0,15 kWh ueber der Reserve = 1 Viertelstunde mit 600 W
+for spaet, act, why, txt in ((301.7, "d", "knapp", "16a 0,2 ct Vorteil: jetzt entladen"),
+                             (300, "d", "top", "16b gleich teuer: jetzt entladen (frueher gewinnt)"),
+                             (342, "h", "hold", "16c 5 ct Vorteil: aufheben wie bisher")):
+    p._cache["days"] = {heute.isoformat(): [(a0 + i * 900, abend16(spaet)(i)) for i in range(96)]}
+    r = bei(18, 30)
+    check(txt, r["act"] == act and r["why"] == why, (r["act"], r["why"], r.get("e"), r.get("x")))
+p._cache["days"] = {heute.isoformat(): [(a0 + i * 900, abend16(301.7)(i)) for i in range(96)]}
+r = bei(18, 30)
+t16 = p.probe_text(r)
+check("16d Logtext nennt Vorteil", "Aufheben lohnt nicht" in t16 and "1,0 ct" in t16, t16)
+check("16e Grenze 1 ct", p.VORTEIL_CT == 1.0)
+setze(netz_laden=False, sparen=True, entlade_min_ct=60)
+r = bei(18, 30)
+check("16f mit fester Entladegrenze gilt die Grenze", r["why"] == "holdG", r["why"])
 
 print("preise_probe: {} Fehler".format(fails))
 sys.exit(1 if fails else 0)

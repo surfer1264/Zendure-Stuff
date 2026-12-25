@@ -38,12 +38,13 @@ import sys
 import threading
 import time
 import urllib.request
+import zlib
 
 # Module der Auswertung (analyse.py, bericht.py), damit PyInstaller sie in die
 # EXE packt; dort laeuft die Auswertung ohne eigenes Python.
 import csv, glob, gzip, hashlib, html, math, shutil, unicodedata  # noqa: F401,E401
 
-VERSION = "9.0.0"
+VERSION = "9.0.2"
 
 DATEI = "zendure_statistik_config.json"
 ORDNER = "statistik"
@@ -57,6 +58,7 @@ STILLE_S = 600                 # so lange ohne Zeile: neu verbinden
 WARTE_S = (5, 15, 30, 60, 120, 300)   # Wartezeit nach Fehlern, steigend
 HOST_TTL_S = 600               # Controller-Adresse so lange merken
 AUSWERTUNG_MAX_S = 1800
+LOG_DL_TAGE = 7                # ab 9.0.2: so viele Tage hoechstens in einem Log-Download
 AUSGABE_ZEILEN = 25            # letzte Zeilen der Auswertung fuer die Seite
 LOG = True                     # vom Proxy gesetzt (aus bei -q / -s)
 
@@ -534,19 +536,88 @@ def beenden():
 
 
 def _logs_stand():
-    n, groesse, tage = 0, 0, []
+    n, groesse, tage, je = 0, 0, [], {}
     try:
         for e in os.scandir(log_ordner()):
             m = RE_LOGNAME.match(e.name)
             if m:
                 n += 1
-                groesse += e.stat().st_size
+                b = e.stat().st_size
+                groesse += b
                 tage.append(m.group(1))
+                je[m.group(1)] = je.get(m.group(1), 0) + b
     except OSError:
         pass
     tage.sort()
     fmt = lambda s: "20%s-%s-%s" % (s[:2], s[2:4], s[4:])
-    return {"anzahl": n, "bytes": groesse, "von": fmt(tage[0]) if tage else None, "bis": fmt(tage[-1]) if tage else None}
+    # ab 9.0.2: je Tag Datum und Groesse fuer "Log herunterladen"; heute auch ohne Datei,
+    # wenn Zeilen noch im Speicher stehen (geschrieben wird alle 10 Minuten)
+    liste = {fmt(k): v for k, v in je.items()}
+    heute = datetime.date.today().isoformat()
+    with _lock:
+        offen = any(name == datetime.date.today().strftime(LOG_MUSTER) for name, _z in _puffer)
+    if offen and heute not in liste:
+        liste[heute] = 0
+    return {"anzahl": n, "bytes": groesse, "von": fmt(tage[0]) if tage else None, "bis": fmt(tage[-1]) if tage else None,
+            "liste": sorted([k, v] for k, v in liste.items())}
+
+
+def _entpacken(daten):
+    """Tagesdatei aus vielen gzip-Stuecken lesen. Ein abgebrochenes letztes Stueck
+    (Stromausfall beim Schreiben) wird bis zur letzten ganzen Zeile uebernommen."""
+    teile = []
+    while daten:
+        if daten[:2] != b"\x1f\x8b":            # Rest ist kein gzip-Stueck (z. B. Nullen nach Stromausfall)
+            break
+        d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        try:
+            teile.append(d.decompress(daten))
+        except zlib.error:
+            break
+        if not d.eof:                            # abgebrochen
+            rest = b"".join(teile[-1:])
+            teile[-1:] = [rest[:rest.rfind(b"\n") + 1]] if b"\n" in rest else []
+            break
+        daten = d.unused_data
+    return b"".join(teile)
+
+
+def log_export(von, bis):
+    """ab 9.0.2: Controller-Log der Tage von..bis (ISO-Daten) als eine saubere .log.gz.
+    Zeilen, die noch im Speicher stehen, kommen mit, ohne extra auf die Karte zu
+    schreiben. Gibt (Dateiname, Bytes) zurueck; ValueError mit Grund bei Fehlern."""
+    try:
+        a = datetime.date.fromisoformat(str(von))
+        b = datetime.date.fromisoformat(str(bis))
+    except ValueError:
+        raise ValueError("Datum ungueltig")
+    if b < a:
+        raise ValueError("bis liegt vor von")
+    if (b - a).days + 1 > LOG_DL_TAGE:
+        raise ValueError("hoechstens %d Tage" % LOG_DL_TAGE)
+    with _lock:
+        offen = list(_puffer)
+    text, gefunden = [], False
+    tag = a
+    while tag <= b:
+        name = tag.strftime(LOG_MUSTER)
+        for pfad in (os.path.join(log_ordner(), name[:-3]), os.path.join(log_ordner(), name)):
+            try:
+                with open(pfad, "rb") as f:
+                    roh = f.read()
+            except OSError:
+                continue
+            gefunden = True
+            text.append(_entpacken(roh) if pfad.endswith(".gz") else roh)
+        z = [zeile for n, zeile in offen if n == name]
+        if z:
+            gefunden = True
+            text.append(("\n".join(z) + "\n").encode("utf-8"))
+        tag += datetime.timedelta(days=1)
+    if not gefunden:
+        raise ValueError("kein Log in diesem Zeitraum")
+    teil = a.isoformat() if a == b else "%s_%s" % (a.isoformat(), b.isoformat())
+    return "shelly_debug_%s.log.gz" % teil, gzip.compress(b"".join(text), compresslevel=6, mtime=0)
 
 
 def state():
@@ -686,6 +757,10 @@ _PAGE = r"""<!DOCTYPE html>
   .fold[open] > summary::after{ transform:rotate(90deg); }
   pre{ background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:.6rem .75rem; font-family:'IBM Plex Mono', ui-monospace, monospace;
     font-size:.72rem; overflow:auto; max-height:16rem; margin:.25rem 0 0; white-space:pre; }
+  .dates{ display:flex; flex-wrap:wrap; gap:.75rem; }
+  .dates label{ display:flex; flex-direction:column; gap:.25rem; font-size:.82rem; color:var(--text-muted); }
+  .dates input{ min-height:var(--tap); padding:0 .6rem; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--surface-2); color:var(--text); font:inherit; }
+  a.btn[aria-disabled="true"]{ opacity:.5; pointer-events:none; }
   .msg{ font-size:.84rem; margin-top:.75rem; } .msg:empty{ display:none; }
   .foot{ font-size:.78rem; color:var(--text-muted); margin:1.5rem .25rem 0; overflow-wrap:anywhere; }
   @media (prefers-reduced-motion:reduce){ .sw-btn::after, .fold > summary::after{ transition:none; } }
@@ -709,6 +784,14 @@ _PAGE = r"""<!DOCTYPE html>
       <div class="banner warn" id="recHint" hidden></div>
       <div class="btns" id="wsBtns" hidden><button type="button" class="btn sec" id="wsOn"></button></div></div>
   </div>
+  <div id="dlCard" hidden>
+    <div class="section-title" id="dlH"></div>
+    <div class="card">
+      <div class="dates"><label><span id="vonL"></span><input type="date" id="von"></label><label><span id="bisL"></span><input type="date" id="bis"></label></div>
+      <div class="btns"><button type="button" class="btn sec" id="qH"></button><button type="button" class="btn sec" id="qG"></button><button type="button" class="btn sec" id="qGH"></button></div>
+      <span class="hint" id="dlInfo"></span>
+      <div class="btns"><a class="btn" id="logDl" download></a></div></div>
+  </div>
   <div id="evCard" hidden>
     <div class="section-title" id="evH"></div>
     <div class="card"><dl id="ev"></dl>
@@ -720,7 +803,7 @@ _PAGE = r"""<!DOCTYPE html>
 <script>
 (function(){
   var T = {
-    de: { ttl:'Berichts|statistik', sub:'Controller-Log mitschreiben · Bericht jede Nacht', back:'Zurück zum Dashboard (Taste S)', swLbl:'Berichtsstatistik', swHint:'Schreibt das Log des Controllers mit und erstellt jede Nacht um {um} Uhr den Bericht. Logs bleiben {tage} Tage.',
+    de: { dlH:'Log herunterladen', vonL:'von', bisL:'bis', qH:'Heute', qG:'Gestern', qGH:'Gestern + heute', logDl:'Log herunterladen', dlInfo:'{n} {tg}, etwa {gr} gepackt (.log.gz).', dlMiss:'Ohne Log: {d}.', dlMax:'Höchstens {n} Tage auf einmal.', dlNone:'In diesem Zeitraum gibt es kein Log.', dlBad:'„bis“ liegt vor „von“.', ttl:'Berichts|statistik', sub:'Controller-Log mitschreiben · Bericht jede Nacht', back:'Zurück zum Dashboard (Taste S)', swLbl:'Berichtsstatistik', swHint:'Schreibt das Log des Controllers mit und erstellt jede Nacht um {um} Uhr den Bericht. Logs bleiben {tage} Tage.',
       recH:'Mitschreiben', ctrl:'Controller', state:'Verbindung', on:'verbunden seit {t}', off:'nicht verbunden', today:'Zeilen heute', last:'letzte Zeile', logs:'Logs',
       logsTxt:'{n} {tg} ({von} bis {bis}), {gr}', tag1:'Tag', tagN:'Tage', kb:'KB', mbE:'MB', none:'noch keine', unknown:'unbekannt',
       hDebug:'Am Controller-Shelly ist „WebSocket debug“ vermutlich aus. Einschalten unter Settings → Debug oder mit dem Knopf.', wsOn:'WebSocket debug am Controller einschalten',
@@ -731,7 +814,7 @@ _PAGE = r"""<!DOCTYPE html>
       run:'Jetzt auswerten', open:'Bericht öffnen', dl:'Herunterladen', noTool:'Die Auswertung (analyse.py) liegt nicht neben dem Proxy.',
       saved:'Gespeichert.', started:'Auswertung gestartet …', wsDone:'Eingeschaltet. Verbindung wird neu aufgebaut.', err:'Fehler: {e}',
       foot:'Ablage: {o}', outH:'Ausgabe der letzten Auswertung', offTxt:'Aus: keine Verbindung zum Controller, keine Dateien.' },
-    en: { ttl:'Report |statistics', sub:'Record the controller log · report every night', back:'Back to the dashboard (key S)', swLbl:'Report statistics', swHint:'Records the controller log and builds the report every night at {um}. Logs are kept for {tage} days.',
+    en: { dlH:'Download log', vonL:'from', bisL:'to', qH:'Today', qG:'Yesterday', qGH:'Yesterday + today', logDl:'Download log', dlInfo:'{n} {tg}, about {gr} compressed (.log.gz).', dlMiss:'No log: {d}.', dlMax:'At most {n} days at once.', dlNone:'There is no log in this period.', dlBad:'“to” is before “from”.', ttl:'Report |statistics', sub:'Record the controller log · report every night', back:'Back to the dashboard (key S)', swLbl:'Report statistics', swHint:'Records the controller log and builds the report every night at {um}. Logs are kept for {tage} days.',
       recH:'Recording', ctrl:'Controller', state:'Connection', on:'connected since {t}', off:'not connected', today:'Lines today', last:'last line', logs:'Logs',
       logsTxt:'{n} {tg} ({von} to {bis}), {gr}', tag1:'day', tagN:'days', kb:'KB', mbE:'MB', none:'none yet', unknown:'unknown',
       hDebug:'“WebSocket debug” is probably off on the controller Shelly. Turn it on under Settings → Debug or with the button.', wsOn:'Turn on WebSocket debug on the controller',
@@ -742,7 +825,7 @@ _PAGE = r"""<!DOCTYPE html>
       run:'Analyse now', open:'Open report', dl:'Download', noTool:'The analysis (analyse.py) is not next to the proxy.',
       saved:'Saved.', started:'Analysis started …', wsDone:'Turned on. Reconnecting.', err:'Error: {e}',
       foot:'Storage: {o}', outH:'Output of the last analysis', offTxt:'Off: no connection to the controller, no files.' },
-    fr: { ttl:'Stats |rapport', sub:'Enregistrer le journal du contrôleur · rapport chaque nuit', back:'Retour au tableau de bord (touche S)', swLbl:'Statistiques du rapport', swHint:'Enregistre le journal du contrôleur et crée le rapport chaque nuit à {um}. Les journaux sont conservés {tage} jours.',
+    fr: { dlH:'Télécharger le journal', vonL:'du', bisL:'au', qH:'Aujourd’hui', qG:'Hier', qGH:'Hier + aujourd’hui', logDl:'Télécharger le journal', dlInfo:'{n} {tg}, environ {gr} compressé (.log.gz).', dlMiss:'Sans journal : {d}.', dlMax:'Au plus {n} jours à la fois.', dlNone:'Aucun journal sur cette période.', dlBad:'« au » est avant « du ».', ttl:'Stats |rapport', sub:'Enregistrer le journal du contrôleur · rapport chaque nuit', back:'Retour au tableau de bord (touche S)', swLbl:'Statistiques du rapport', swHint:'Enregistre le journal du contrôleur et crée le rapport chaque nuit à {um}. Les journaux sont conservés {tage} jours.',
       recH:'Enregistrement', ctrl:'Contrôleur', state:'Connexion', on:'connecté depuis {t}', off:'non connecté', today:'Lignes aujourd’hui', last:'dernière ligne', logs:'Journaux',
       logsTxt:'{n} {tg} ({von} au {bis}), {gr}', tag1:'jour', tagN:'jours', kb:'ko', mbE:'Mo', none:'aucun pour l’instant', unknown:'inconnu',
       hDebug:'« WebSocket debug » est probablement désactivé sur le Shelly contrôleur. L’activer sous Settings → Debug ou avec le bouton.', wsOn:'Activer WebSocket debug sur le contrôleur',
@@ -768,7 +851,7 @@ _PAGE = r"""<!DOCTYPE html>
     return (lang === 'en' ? z : z.replace('.', ',')) + ' ' + t(mb ? 'mbE' : 'kb'); }
   function datum(s){ if (!s) return ''; var p = s.split('-'); return p[2] + '.' + p[1] + '.'; }
   function zeilen(rows){ return rows.map(function(r){ return '<dt>' + esc(r[0]) + '</dt><dd' + (r[2] ? ' class="' + r[2] + '"' : '') + '>' + r[1] + '</dd>'; }).join(''); }
-  ['sub','swLbl','recH','evH','run','open','dl','wsOn','outH'].forEach(function(k){ $(k).textContent = t(k); });
+  ['sub','swLbl','recH','evH','run','open','dl','wsOn','outH','dlH','vonL','bisL','qH','qG','qGH','logDl'].forEach(function(k){ $(k).textContent = t(k); });
   // Ueberschrift wie Strompreis und Zeitplan: "|" trennt die Farben (ab 8.10.2)
   var ttl = t('ttl').split('|');
   $('ttl').innerHTML = esc(ttl[0]) + '<span>' + esc(ttl[1] || '') + '</span>'; document.title = 'Zendure Grid · ' + ttl.join('');
@@ -781,6 +864,7 @@ _PAGE = r"""<!DOCTYPE html>
     $('recCard').hidden = $('evCard').hidden = !s.aktiv;
     $('foot').textContent = t('foot', { o: s.ordner });
     $('openRow').hidden = !s.bericht;              // auch bei ausgeschalteter Statistik, wenn ein Bericht da ist
+    logBlock();
     if (!s.aktiv) return;
     var lg = s.logs || {};
     $('rec').innerHTML = zeilen([
@@ -805,6 +889,46 @@ _PAGE = r"""<!DOCTYPE html>
     if (l && !l.ok && l.zeit !== offenFuer) { $('outBox').open = true; offenFuer = l.zeit; }
     if (l && l.ausgabe) $('out').textContent = l.ausgabe.join('\n');
   }
+  // Log herunterladen (ab 9.0.2): Tage von..bis, Standard gestern + heute, hoechstens MAXT Tage
+  var MAXT = 7, dlInit = false;
+  function iso(d){ return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function tagPlus(s, n){ var p = s.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2] + n); return iso(d); }
+  function setzeTage(v, b){ $('von').value = v; $('bis').value = b; logPruefen(); }
+  function logBlock(){
+    var li = ((S.logs || {}).liste) || [];
+    $('dlCard').hidden = !li.length;
+    if (!li.length) return;
+    var erst = li[0][0], letzt = li[li.length - 1][0], heute = iso(new Date());
+    ['von','bis'].forEach(function(k){ $(k).min = erst; $(k).max = letzt > heute ? letzt : heute; });
+    if (!dlInit) { dlInit = true; var b = letzt; setzeTage(tagPlus(b, -1) < erst ? erst : tagPlus(b, -1), b); } else logPruefen();
+  }
+  function logPruefen(){
+    var li = ((S && S.logs || {}).liste) || [], v = $('von').value, b = $('bis').value, f = '', ok = false;
+    var gr = {}; li.forEach(function(x){ gr[x[0]] = x[1]; });
+    if (!v || !b) f = '';
+    else if (b < v) f = t('dlBad');
+    else {
+      var tage = [], d = v; while (d <= b && tage.length <= MAXT) { tage.push(d); d = tagPlus(d, 1); }
+      if (tage.length > MAXT) f = t('dlMax', { n: MAXT });
+      else {
+        var da = tage.filter(function(x){ return x in gr; }), fehlt = tage.filter(function(x){ return !(x in gr); });
+        if (!da.length) f = t('dlNone');
+        else {
+          ok = true;
+          f = t('dlInfo', { n: da.length, tg: t(da.length === 1 ? 'tag1' : 'tagN'), gr: groesse(da.reduce(function(s, x){ return s + gr[x]; }, 0) || 1024) })
+            + (fehlt.length ? ' ' + t('dlMiss', { d: fehlt.map(datum).join(', ') }) : '');
+        }
+      }
+    }
+    $('dlInfo').textContent = f;
+    var a = $('logDl');
+    if (ok) { a.href = 'statistik/log?von=' + v + '&bis=' + b; a.removeAttribute('aria-disabled'); }
+    else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); }
+  }
+  $('von').addEventListener('change', logPruefen); $('bis').addEventListener('change', logPruefen);
+  $('qH').addEventListener('click', function(){ var h = iso(new Date()); setzeTage(h, h); });
+  $('qG').addEventListener('click', function(){ var g = tagPlus(iso(new Date()), -1); setzeTage(g, g); });
+  $('qGH').addEventListener('click', function(){ var h = iso(new Date()); setzeTage(tagPlus(h, -1), h); });
   function laden(){ return fetch('statistik_status', { cache:'no-store' }).then(function(r){ return r.json(); }).then(function(j){ S = j; zeigen(); }).catch(function(){}); }
   function senden(body, ok){
     return fetch('statistik', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) })

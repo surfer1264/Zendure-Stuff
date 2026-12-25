@@ -2,6 +2,14 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 9.0.2.0
+
+- Berichtsstatistik: „Log herunterladen“ für einen oder mehrere Tage, voreingestellt gestern und heute (siehe Changelog Dashboard und Proxy 9.0.2)
+
+## 9.0.1.0
+
+- Strompreis: der Akku wird für später nur aufgehoben, wenn es mindestens 1 ct bringt (siehe Changelog Dashboard und Proxy 9.0.1)
+
 ## 9.0.0.0
 
 - „Bericht öffnen“ auf der Seite Berichtsstatistik funktioniert jetzt auch in der App auf dem Handy (vorher 401, weil ein neuer Tab ohne Anmeldung aufging)

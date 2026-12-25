@@ -38,6 +38,7 @@ TESTS = [
     "test_preise_probe.py",  # Strompreis: Probelauf, Vorrang Zeitplan, Log bei Wechseln (ab 8.6.0)
     "test_preis_schalten.py",  # Strompreis schaltet: drei Geraete, Pause von Hand, Aufraeumen (ab 8.8.0)
     "test_protokoll.py",  # Proxy-Protokoll in einer Datei, uebersteht den Neustart (ab 8.9.0)
+    "test_statistik_log.py",  # Berichtsstatistik: Controller-Log herunterladen (ab 9.0.2)
 ]
 
 

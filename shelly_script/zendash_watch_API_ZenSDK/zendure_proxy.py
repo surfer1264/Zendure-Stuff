@@ -113,7 +113,7 @@ except ImportError:
 # ts_bridge.py, zeitplan.py, preise.py und statistik.py tragen dieselbe Nummer als VERSION
 # (ab 6.2.2, preise.py ab 8.2.0, statistik.py ab 8.10.0) - bei jeder neuen Version alle mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "9.0.0"
+APP_VERSION = "9.0.2"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1202,6 +1202,25 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._redirect("../statistik")
             else:
                 self._html(statistik.page_html())
+            return
+
+        if path == "/statistik/log":          # Controller-Log als Datei (ab 9.0.2)
+            if statistik is None:
+                self.send_error(404, "Statistik nicht verfuegbar: statistik.py fehlt neben dem Proxy")
+                return
+            q = urllib.parse.parse_qs(query)
+            try:
+                name, body = statistik.log_export(q.get("von", [""])[0], q.get("bis", [""])[0])
+            except ValueError as e:
+                self.send_error(404, "Log: {}".format(e))
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/gzip")
+            self.send_header("Content-Disposition", 'attachment; filename="{}"'.format(name))
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
             return
 
         if path == "/statistik_status":
