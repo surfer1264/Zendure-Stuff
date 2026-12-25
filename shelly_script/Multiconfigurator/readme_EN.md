@@ -133,7 +133,7 @@ Without a browser and on a schedule: [`auto_update.py`](#9-auto-update-auto_upda
 Gets the configurator, dashboard proxy, Script Poller and statistics analysis as Python version from the latest release into one folder, with start files for Windows, Mac and Linux. After that you no longer need the EXE. Only with the helper on this computer, as [EXE](#2-downloading-the-helper-exe) or [Python script](#7-python-without-the-exe); not in the web configurator and not in the Home Assistant app. The installed parts need Python, even if the helper runs as EXE – this is e.g. how to get from the EXE to the Script Poller.
 
 1. Start dialog → **"Install on this computer"**.
-2. Python is checked (3.7 or newer). If it is missing, the configurator shows a link to python.org; installing still works, starting needs Python.
+2. Python is checked (3.8 or newer needed). If it is missing, the configurator shows a link to python.org; installing still works, starting needs Python.
 3. Tick the parts: **Configurator with local helper**, **Dashboard proxy**, **Script Poller**, **Statistics analysis**.
 4. Enter the target folder. Suggestion: the folder of the last installation (from 3.4.4, the helper remembers it in your user folder); if the helper itself runs from an installation, that folder; otherwise `Zendure` in your user folder. Drives, system folders and other folders with content are rejected.
 5. **"Install"**.
@@ -173,7 +173,7 @@ Updates the scripts on the Shellys without a browser, e.g. weekly via Task Sched
 
 1. **Initial setup** ([3](#3-configure-from-scratch-initial-setup)): `auto_update.py` only updates; the first setup including the CONFIG block is done by the configurator.
 2. **Installation on this computer** ([5](#5-installing-on-this-computer)) with the configurator part: `auto_update.py` sits there in `Multiconfigurator/local_helper/` next to the helper.
-3. Python 3.7 or newer and internet (without internet only `--lokal`).
+3. Python 3.8 or newer and internet (without internet only `--lokal`).
 4. Shelly password, if set: environment variable `ZENDURE_SHELLY_PASSWORD`, otherwise it asks in the terminal.
 
 How it works:

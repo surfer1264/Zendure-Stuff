@@ -133,7 +133,7 @@ Ohne Browser und zeitgesteuert geht es mit [`auto_update.py`](#9-auto-update-aut
 Holt Configurator, Dashboard-Proxy, Script Poller und Statistik-Auswertung als Python-Fassung aus dem neuesten Release in einen Ordner, mit Start-Dateien für Windows, Mac und Linux. Danach brauchst du die EXE nicht mehr. Nur mit dem Helfer auf diesem Rechner, als [EXE](#2-helfer-herunterladen-exe) oder [Python-Script](#7-python-ohne-exe); nicht im Web-Configurator und nicht in der Home-Assistant-App. Die installierten Teile brauchen Python, auch wenn der Helfer als EXE läuft – so kommt man z. B. von der EXE zum Script Poller.
 
 1. Startdialog → **„Auf diesem Rechner installieren“**.
-2. Python wird geprüft (ab 3.7). Fehlt es, zeigt der Configurator einen Link zu python.org; installieren geht trotzdem, starten erst mit Python.
+2. Python wird geprüft (nötig ab 3.8). Fehlt es, zeigt der Configurator einen Link zu python.org; installieren geht trotzdem, starten erst mit Python.
 3. Teile ankreuzen: **Configurator mit lokalem Helfer**, **Dashboard-Proxy**, **Script Poller**, **Statistik-Auswertung**.
 4. Zielordner eintragen. Vorschlag: der Ordner der letzten Installation (ab 3.4.4, der Helfer merkt ihn sich im Benutzerordner), läuft der Helfer selbst aus einer Installation dieser Ordner, sonst `Zendure` im Benutzerordner. Laufwerke, Systemordner und fremde Ordner mit Inhalt werden abgelehnt.
 5. **„Installieren“**.
@@ -173,7 +173,7 @@ Aktualisiert die Scripte auf den Shellys ohne Browser, z. B. jede Woche über di
 
 1. **Erstkonfiguration** ([3](#3-neu-konfigurieren-erstkonfiguration)): `auto_update.py` aktualisiert nur, die erste Einrichtung samt CONFIG-Block macht der Configurator.
 2. **Installation auf diesem Rechner** ([5](#5-auf-diesem-rechner-installieren)) mit dem Teil Configurator: `auto_update.py` liegt dort in `Multiconfigurator/local_helper/` neben dem Helfer.
-3. Python ab 3.7 und Internet (ohne Internet nur `--lokal`).
+3. Python ab 3.8 und Internet (ohne Internet nur `--lokal`).
 4. Shelly-Passwort, falls gesetzt: Umgebungsvariable `ZENDURE_SHELLY_PASSWORD`, sonst Abfrage im Terminal.
 
 So arbeitet es:

@@ -19,7 +19,7 @@ Die Dateien stehen unter [Downloads](downloads.md#programme). Die DiskStation is
 
 Den Proxy über den Aufgabenplaner starten:
 
-1. **Python prüfen:** `which python3 && python3 --version` (ab 3.7). Fehlt es, im Paketzentrum **Python 3** installieren (Pfad `/var/packages/Python3*/target/bin/python3`).
+1. **Python prüfen:** `which python3 && python3 --version` (ab 3.8). Fehlt es, im Paketzentrum **Python 3** installieren (Pfad `/var/packages/Python3*/target/bin/python3`).
 2. **Dateien ablegen:** `zendure_proxy.py`, `zeitplan.py` und `zendure-dashboard-neu.html` in einen eigenen Ordner, z. B. `/volume1/homes/<benutzer>/zendure` – nicht in den `web`-Ordner.
 3. **Aufgabe anlegen:** Systemsteuerung → Aufgabenplaner → Erstellen → **Ausgelöste Aufgabe** → Benutzerdefiniertes Skript. Ereignis **Hochfahren**, Benutzer **root**:
 

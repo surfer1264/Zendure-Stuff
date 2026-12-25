@@ -133,7 +133,7 @@ Sans navigateur et de façon planifiée : [`auto_update.py`](#9-mise-à-jour-aut
 Récupère le configurateur, le proxy du tableau de bord, Script Poller et l’analyse statistique en version Python depuis la dernière version, dans un dossier, avec des fichiers de démarrage pour Windows, Mac et Linux. Ensuite, l'EXE n'est plus nécessaire. Uniquement avec l'assistant local sur cet ordinateur, en [EXE](#2-télécharger-lassistant-local-exe) ou en [script Python](#7-python-sans-lexe) ; pas dans le configurateur web ni dans l'application Home Assistant. Les parties installées ont besoin de Python, même si l'assistant tourne en EXE – c'est p. ex. le moyen de passer de l'EXE à Script Poller.
 
 1. Dialogue de démarrage → **« Installer sur cet ordinateur »**.
-2. Python est vérifié (3.7 ou plus récent). S'il manque, le configurateur affiche un lien vers python.org ; l'installation fonctionne quand même, le démarrage nécessite Python.
+2. Python est vérifié (3.8 ou plus récent nécessaire). S'il manque, le configurateur affiche un lien vers python.org ; l'installation fonctionne quand même, le démarrage nécessite Python.
 3. Cocher les parties : **Configurateur avec assistant local**, **Proxy du tableau de bord**, **Script Poller**, **Analyse statistique**.
 4. Saisir le dossier cible. Suggestion : le dossier de la dernière installation (à partir de 3.4.4, l'assistant local le retient dans le dossier utilisateur) ; si l'assistant tourne lui-même depuis une installation, ce dossier ; sinon `Zendure` dans le dossier utilisateur. Les lecteurs, dossiers système et dossiers étrangers non vides sont refusés.
 5. **« Installer »**.
@@ -173,7 +173,7 @@ Met à jour les scripts sur les Shelly sans navigateur, p. ex. chaque semaine vi
 
 1. **Première configuration** ([3](#3-nouvelle-configuration-première-configuration)) : `auto_update.py` ne fait que mettre à jour, la première configuration avec le bloc CONFIG se fait dans le configurateur.
 2. **Installation sur cet ordinateur** ([5](#5-installer-sur-cet-ordinateur)) avec la partie configurateur : `auto_update.py` s'y trouve dans `Multiconfigurator/local_helper/` à côté de l'assistant.
-3. Python 3.7 ou plus récent et internet (sans internet, seulement `--lokal`).
+3. Python 3.8 ou plus récent et internet (sans internet, seulement `--lokal`).
 4. Mot de passe du Shelly, s'il est défini : variable d'environnement `ZENDURE_SHELLY_PASSWORD`, sinon il est demandé dans le terminal.
 
 Fonctionnement :

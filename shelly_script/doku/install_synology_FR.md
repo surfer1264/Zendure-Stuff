@@ -19,7 +19,7 @@ Les fichiers se trouvent sous [Téléchargements](downloads_FR.md#programmes). L
 
 Lancer le proxy via le planificateur de tâches :
 
-1. **Vérifier Python :** `which python3 && python3 --version` (3.7 ou plus récent). S'il manque, installer **Python 3** dans le Centre de paquets (chemin `/var/packages/Python3*/target/bin/python3`).
+1. **Vérifier Python :** `which python3 && python3 --version` (3.8 ou plus récent). S'il manque, installer **Python 3** dans le Centre de paquets (chemin `/var/packages/Python3*/target/bin/python3`).
 2. **Placer les fichiers :** `zendure_proxy.py`, `zeitplan.py` et `zendure-dashboard-neu.html` dans un dossier à eux, p. ex. `/volume1/homes/<utilisateur>/zendure` – pas dans le dossier `web`.
 3. **Créer une tâche :** Panneau de configuration → Planificateur de tâches → Créer → **Tâche déclenchée** → Script défini par l'utilisateur. Événement **Démarrage**, utilisateur **root** :
 

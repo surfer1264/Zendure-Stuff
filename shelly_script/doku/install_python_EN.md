@@ -8,7 +8,7 @@
 
 Helper and dashboard proxy as Python scripts. For computers on which the ready-made programs do not run (Linux, Intel Macs, Raspberry Pi), and for everyone who wants automatic updates.
 
-**Requirement:** Python 3.7 or newer ([python.org](https://www.python.org/downloads/)), the statistics analysis 3.8 or newer. No further packages are needed. On Windows the command is often `python` or `py` instead of `python3`.
+**Requirement:** Python 3.8 or newer ([python.org](https://www.python.org/downloads/)). No further packages are needed. On Windows the command is often `python` or `py` instead of `python3`.
 
 ## Easiest: "Install on this computer"
 

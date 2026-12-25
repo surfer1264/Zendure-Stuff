@@ -19,7 +19,7 @@ The files are under [Downloads](downloads_EN.md#programs). The DiskStation is a 
 
 Start the proxy via Task Scheduler:
 
-1. **Check Python:** `which python3 && python3 --version` (3.7 or newer). If missing, install **Python 3** in Package Center (path `/var/packages/Python3*/target/bin/python3`).
+1. **Check Python:** `which python3 && python3 --version` (3.8 or newer). If missing, install **Python 3** in Package Center (path `/var/packages/Python3*/target/bin/python3`).
 2. **Place the files:** `zendure_proxy.py`, `zeitplan.py` and `zendure-dashboard-neu.html` in a folder of their own, e.g. `/volume1/homes/<user>/zendure` – not in the `web` folder.
 3. **Create a task:** Control Panel → Task Scheduler → Create → **Triggered Task** → User-defined script. Event **Boot-up**, user **root**:
 

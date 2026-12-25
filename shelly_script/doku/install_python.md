@@ -8,7 +8,7 @@
 
 Helfer und Dashboard-Proxy als Python-Scripte. Für Rechner, auf denen die fertigen Programme nicht laufen (Linux, Mac mit Intel, Raspberry Pi), und für alle, die automatische Updates wollen.
 
-**Voraussetzung:** Python 3.7 oder neuer ([python.org](https://www.python.org/downloads/)), die Statistik-Auswertung ab 3.8. Weitere Pakete sind nicht nötig. Unter Windows heißt der Befehl oft `python` oder `py` statt `python3`.
+**Voraussetzung:** Python 3.8 oder neuer ([python.org](https://www.python.org/downloads/)). Weitere Pakete sind nicht nötig. Unter Windows heißt der Befehl oft `python` oder `py` statt `python3`.
 
 ## Am einfachsten: „Auf diesem Rechner installieren“
 

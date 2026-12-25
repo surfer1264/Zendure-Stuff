@@ -8,7 +8,7 @@
 
 L'assistant local et le proxy du tableau de bord en scripts Python. Pour les ordinateurs sur lesquels les programmes prêts à l'emploi ne tournent pas (Linux, Mac Intel, Raspberry Pi), et pour tous ceux qui veulent des mises à jour automatiques.
 
-**Prérequis :** Python 3.7 ou plus récent ([python.org](https://www.python.org/downloads/)), l'analyse statistique à partir de 3.8. Aucun autre paquet n'est nécessaire. Sous Windows, la commande s'appelle souvent `python` ou `py` au lieu de `python3`.
+**Prérequis :** Python 3.8 ou plus récent ([python.org](https://www.python.org/downloads/)). Aucun autre paquet n'est nécessaire. Sous Windows, la commande s'appelle souvent `python` ou `py` au lieu de `python3`.
 
 ## Le plus simple : « Installer sur cet ordinateur »
 
