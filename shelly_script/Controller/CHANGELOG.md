@@ -1,5 +1,17 @@
 # Changelog Controller
 
+## v5.4.2
+
+**Ziel:** Speicher hinter einer Bridge (z. B. MQTT-Bridge für den Hyper) werden gelesen und geregelt, und ein nicht lesbares Gerät kann den Start nicht mehr zum Absturz bringen (Discussion #207).
+
+- **Report mit Leerzeichen lesbar:** Der Controller liest die Werte seit 5.3.0 direkt aus dem Text und erwartete kompaktes JSON (`"electricLevel":54`), wie Zendure es liefert. Bridges in Python antworten mit Leerzeichen (`"electricLevel": 54`). Dann fand der Controller weder SoC noch Seriennummer und schrieb nie etwas (Log: `Fehler beim Parsen der Antwort`). Leerraum nach dem Doppelpunkt wird jetzt übersprungen, wie im zendash-Script
+- **Kein Stack-Überlauf beim Start:** Ohne Seriennummer wurden SoC-Sync und KVS-Syncs übersprungen und riefen den nächsten Schritt sofort auf. Die ganze Startkette lief dann ohne Pause durch, und auf dem Shelly lief der Stack über (`Too much recursion` in `runKvsSyncs`, das Script stoppte). Diese Wege gehen jetzt über `Timer.set(0)`, wie der Dry-Run-Weg schon bisher
+- **Geprüft:** gegen die echte HTTP-Schnittstelle der MQTT-Bridge (lokal, dryRun): Lesen, SoC-Sync und Schreiben funktionieren. Ein Gerät, das nie antwortet, wird übersprungen, der Start läuft weiter. Simulationsvergleich mit 5.4.1 (14 h, Seed 42): alle Stellbefehle, Netzwerte und SoC identisch, ein Wechsel von `gridReverse` einen Zyklus später (Zeit-Zittern wie zwischen zwei Läufen desselben Scripts)
+- Für Zendure-Geräte ändert sich nichts. Die Mini ist 107 Bytes größer (43 219 Bytes)
+- Test-Shim: POST mit `Content-Length` wie auf dem Shelly (ohne sah eine Bridge in Python einen leeren Body)
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## v5.4.1
 
 **Ziel:** Der Controller läuft auf jeder Shelly-Firmware, auch auf älteren Ständen – wie zendash_watch seit 4.4.1.

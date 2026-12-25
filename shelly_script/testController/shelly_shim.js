@@ -17,7 +17,9 @@ function doHttp(method, urlStr, headers, body, timeoutSec, callback) {
     port: u.port || 80,
     path: u.pathname + u.search,
     method: method,
-    headers: headers || {},
+    // Content-Length wie der Shelly - ohne sendet Node "chunked", und Server,
+    // die nur Content-Length lesen (z. B. Python-Bridges), sehen einen leeren Body
+    headers: Object.assign({}, headers || {}, body ? { "Content-Length": Buffer.byteLength(body) } : {}),
     timeout: (timeoutSec || 5) * 1000,
     agent: keepAliveAgent, // wiederverwendete TCP-Verbindung statt Neuaufbau pro Request
   };

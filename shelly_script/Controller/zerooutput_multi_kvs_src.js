@@ -2,7 +2,7 @@
 // Shelly mJS: Balancing mehrerer Zendure-Geraete gegen Pro 3EM/JSON-Zaehler
 // Konfiguration erfolgt ausschliesslich im CONFIG-Block unten
 let SCRIPT_TYPE = "zdmc-controller";
-let VERSION = "5.4.1";
+let VERSION = "5.4.2";
 let CONFIG_SCHEMA = 1;
 let CONFIG = {
   devices: [
@@ -793,10 +793,13 @@ function runKvsSyncs(todo, k, callback) {
 // ~2,4 kB Heap je Report). Suche in [a, b), b < 0 = bis Textende. Zahl oder
 // null; mit q String oder null. Zendure liefert kompaktes JSON ("k":Wert) -
 // aendert sich das Format, gibt es null statt eines geratenen Werts.
+// v5.4.2: Leerraum nach dem Doppelpunkt wird uebersprungen ("k": Wert) -
+// so antworten Bridges in Python (json.dumps), z.B. fuer MQTT-Geraete.
 function jv(s, k, a, b, q) {
   let i = s.indexOf('"' + k + '":', a);
   if (i < 0 || (b >= 0 && i >= b)) return null;
   i = i + k.length + 3;
+  while (i < s.length && " \t\r\n".indexOf(s.charAt(i)) >= 0) i++;
   if (q) {
     let e = s.indexOf('"', i + 1);
     return (s.charAt(i) === '"' && e > 0) ? s.slice(i + 1, e) : null;
@@ -2209,7 +2212,9 @@ function syncPropDevice(index, prop, callback) {
     if (CONFIG.debug) {
       print("  " + cfg.label + ": " + prop + "-Sync skip");
     }
-    callback();
+    // v5.4.2: nicht synchron zurueckrufen - sonst laeuft die Startkette
+    // ohne Pause weiter und der Stack laeuft ueber ("Too much recursion")
+    Timer.set(0, false, callback);
     return;
   }
 
@@ -2263,7 +2268,7 @@ function syncInputLimitDevice(index, callback) {
     if (CONFIG.debug) {
       print("  " + cfg.label + ": inputLimit-Sync skip");
     }
-    callback();
+    Timer.set(0, false, callback);   // v5.4.2: nicht synchron (siehe syncPropDevice)
     return;
   }
 
@@ -2319,7 +2324,7 @@ function syncSocLimitsDevice(index, callback, again) {
           return;
         }
         print("  " + cfg.label + ": SoC-Sync uebersprungen - keine Seriennummer");
-        callback();
+        Timer.set(0, false, callback);   // v5.4.2: nicht synchron (siehe syncPropDevice)
         return;
       }
 
