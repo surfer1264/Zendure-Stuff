@@ -1,16 +1,16 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-24T08:57:07Z",
+  "generated": "2026-12-25T15:19:31Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
-      "version": "5.4.0",
+      "version": "5.4.2",
       "schema": 1,
       "file": "shelly_script/Controller/zerooutput_multi_kvs_mini.js",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/256ed021a8f574c4f32cfc438840eb1e996ea58b/shelly_script/Controller/zerooutput_multi_kvs_mini.js",
-      "size": 43112,
-      "codeHash": "sha256:835e58e05ee5991ad402b6a4077927d49c508d187ad7a771ca439514af3cb3fa",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/77eca8b98ba1dae98d282b62128f93547b006ee9/shelly_script/Controller/zerooutput_multi_kvs_mini.js",
+      "size": 43219,
+      "codeHash": "sha256:7094708d213aafacbdd7f5518320d8830d20c8c70aecbd59be2cbc69f1870e52",
       "configKeys": [
         "apiKey",
         "charge",
@@ -62,13 +62,24 @@
         "webhookUrl"
       ],
       "changes": [
-        "**Bestehende Installationen:** Beim Update mit dem Configurator bleiben deine bisherigen Werte erhalten. Die neuen Standardwerte gelten nur für neue Konfigurationen (im Configurator ab 3.1.1). Wer sie übernehmen will, trägt sie selbst im CONFIG-Block bzw. im Configurator ein.",
-        "**Grenzen eingehalten:** Startwerte liegen weiter über den Stoppwerten (40 > 30 W), `socMargin` liegt im erlaubten Bereich 5–25."
+        "**Report mit Leerzeichen lesbar:** Der Controller liest die Werte seit 5.3.0 direkt aus dem Text und erwartete kompaktes JSON (`\"electricLevel\":54`), wie Zendure es liefert. Bridges in Python antworten mit Leerzeichen (`\"electricLevel\": 54`). Dann fand der Controller weder SoC noch Seriennummer und schrieb nie etwas (Log: `Fehler beim Parsen der Antwort`). Leerraum nach dem Doppelpunkt wird jetzt übersprungen, wie im zendash-Script",
+        "**Kein Stack-Überlauf beim Start:** Ohne Seriennummer wurden SoC-Sync und KVS-Syncs übersprungen und riefen den nächsten Schritt sofort auf. Die ganze Startkette lief dann ohne Pause durch, und auf dem Shelly lief der Stack über (`Too much recursion` in `runKvsSyncs`, das Script stoppte). Diese Wege gehen jetzt über `Timer.set(0)`, wie der Dry-Run-Weg schon bisher",
+        "**Geprüft:** gegen die echte HTTP-Schnittstelle der MQTT-Bridge (lokal, dryRun): Lesen, SoC-Sync und Schreiben funktionieren. Ein Gerät, das nie antwortet, wird übersprungen, der Start läuft weiter. Simulationsvergleich mit 5.4.1 (14 h, Seed 42): alle Stellbefehle, Netzwerte und SoC identisch, ein Wechsel von `gridReverse` einen Zyklus später (Zeit-Zittern wie zwischen zwei Läufen desselben Scripts)"
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "5.4.0",
+          "schema": 1,
+          "codeHash": "sha256:835e58e05ee5991ad402b6a4077927d49c508d187ad7a771ca439514af3cb3fa",
+          "changes": [
+            "**Bestehende Installationen:** Beim Update mit dem Configurator bleiben deine bisherigen Werte erhalten. Die neuen Standardwerte gelten nur für neue Konfigurationen (im Configurator ab 3.1.1). Wer sie übernehmen will, trägt sie selbst im CONFIG-Block bzw. im Configurator ein.",
+            "**Grenzen eingehalten:** Startwerte liegen weiter über den Stoppwerten (40 > 30 W), `socMargin` liegt im erlaubten Bereich 5–25."
+          ],
+          "notice": null
+        },
         {
           "version": "5.3.12",
           "schema": 1,
@@ -162,17 +173,6 @@
             "**Sprungfaktor optional im CONFIG-Block:** Der Faktor der schnellen Flanke (`JUMP_FACTOR`, bisher fest 0,9) lässt sich jetzt mit `jumpFactor` im CONFIG-Block setzen. Der Eintrag ist optional: Fehlt er, gilt wie bisher 0,9.",
             "Ein gesetzter Wert hat Vorrang vor dem Standard und wird auf 0,4 bis 0,9 begrenzt (nie über 0,9).",
             "Ungültige Werte (keine Zahl) werden ignoriert, dann gilt 0,9."
-          ],
-          "notice": null
-        },
-        {
-          "version": "5.2.2",
-          "schema": 1,
-          "codeHash": "sha256:5f16fecdd06d2a836e668e8e7ad524ae13418fe5e997f8869dd74fe9ddf0c3cc",
-          "changes": [
-            "**Kein Laden mehr, solange noch entladen wird:** Fällt die Last kurz weg (z. B. Wasserkocher aus), entsteht beim Entladen ein kurzer Export. Bisher konnte im selben Zyklus schon ein anderes Gerät (mit `reverse: true`) mit dem Laden beginnen – ein Speicher entlud, der andere lud, und die Regelung wechselte unnötig die Richtung. Jetzt wird zuerst nur die Entladung zurückgenommen. Erst wenn kein Gerät mehr real entlädt (Ist-Leistung höchstens `dischargeStopPower`) und der Export weiter anliegt, startet das Laden regulär.",
-            "Laufendes Laden ist davon nicht betroffen.",
-            "Geräte mit vollem Akku (`socLimit` 1, PV-Bypass) zählen nicht als „entlädt“ – ihre Einspeisung darf ein anderes Gerät weiterhin laden."
           ],
           "notice": null
         }
@@ -454,13 +454,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "9.0.0",
+      "version": "9.0.2",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/43fb1d96cfbf32e8f23e0de9463f546b911471fd/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/77eca8b98ba1dae98d282b62128f93547b006ee9/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**„Bericht“ neben „Diagnose“:** Der Link zum Bericht steht jetzt in der ersten Zeile der Fußzeile, nicht mehr unter „Mehr“ als „Auswertung: Log-Bericht“. Er erscheint nur, wenn ein Bericht da ist. Taste **B** wie bisher.",
-        "**„Bericht öffnen“ in der Home-Assistant-App:** Der Knopf auf der Seite Berichtsstatistik öffnete einen neuen Tab. In der App auf dem Handy hat der keine Anmeldung, Home Assistant antwortete mit 401. Der Bericht öffnet jetzt im selben Fenster, wie der Link im Dashboard. Dasselbe gilt für `config_api` und `status_api` in der Fußzeile.",
-        "**Neu: „Herunterladen“** neben „Bericht öffnen“: speichert den Bericht als `bericht_<Datum>.html` (Datum der Auswertung, Adresse `bericht_zendure?download=1`). Die Datei bringt Schriften und Grafiken mit und lässt sich ohne Proxy öffnen und weitergeben."
+        "**Neu: „Log herunterladen“** auf der Seite Berichtsstatistik: Tage **von** bis **bis**, voreingestellt gestern und heute, Kurzwahl **Heute**, **Gestern**, **Gestern + heute**. Die Seite nennt Anzahl der Tage, ungefähre Größe und Tage ohne Log. Höchstens 7 Tage auf einmal. Der Block erscheint, sobald es ein Log gibt, auch bei ausgeschalteter Statistik.",
+        "**Eine saubere Datei:** `shelly_debug_<von>_<bis>.log.gz` (ein Tag: `shelly_debug_<Datum>.log.gz`). Der Proxy liest die Tagesdateien (viele kleine gzip-Stücke), lässt ein nach einem Stromausfall abgebrochenes Stück ab der letzten ganzen Zeile weg und packt alles neu. Zeilen, die noch im Speicher stehen (geschrieben wird alle 10 Minuten), kommen mit, ohne extra auf die Karte zu schreiben.",
+        "Neue Adresse `GET /statistik/log?von=JJJJ-MM-TT&bis=JJJJ-MM-TT`, `/statistik_status` liefert unter `logs.liste` die Tage mit Größe. Download im selben Fenster, wie der Bericht seit 9.0.0, damit er in der Home-Assistant-App auf dem Handy funktioniert."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -468,6 +468,15 @@
         "zdmc-zendash-watch": ">=4.1.0"
       },
       "history": [
+        {
+          "version": "9.0.0",
+          "changes": [
+            "**„Bericht“ neben „Diagnose“:** Der Link zum Bericht steht jetzt in der ersten Zeile der Fußzeile, nicht mehr unter „Mehr“ als „Auswertung: Log-Bericht“. Er erscheint nur, wenn ein Bericht da ist. Taste **B** wie bisher.",
+            "**„Bericht öffnen“ in der Home-Assistant-App:** Der Knopf auf der Seite Berichtsstatistik öffnete einen neuen Tab. In der App auf dem Handy hat der keine Anmeldung, Home Assistant antwortete mit 401. Der Bericht öffnet jetzt im selben Fenster, wie der Link im Dashboard. Dasselbe gilt für `config_api` und `status_api` in der Fußzeile.",
+            "**Neu: „Herunterladen“** neben „Bericht öffnen“: speichert den Bericht als `bericht_<Datum>.html` (Datum der Auswertung, Adresse `bericht_zendure?download=1`). Die Datei bringt Schriften und Grafiken mit und lässt sich ohne Proxy öffnen und weitergeben."
+          ],
+          "notice": null
+        },
         {
           "version": "8.11.1",
           "changes": [
@@ -544,15 +553,6 @@
           "version": "8.7.2",
           "changes": [
             "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel. Die Entscheidung gilt für die ganze Viertelstunde, kleine Schwankungen des Ladestands lassen sie nicht mehr hin- und herspringen.",
-            "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
-            "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Die Ladung von jetzt gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.7.1",
-          "changes": [
-            "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel.",
             "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
             "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Die Ladung von jetzt gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
           ],
@@ -562,18 +562,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "9.0.0",
+      "version": "9.0.2",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/43fb1d96cfbf32e8f23e0de9463f546b911471fd/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/77eca8b98ba1dae98d282b62128f93547b006ee9/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**„Bericht“ neben „Diagnose“:** Der Link zum Bericht steht jetzt in der ersten Zeile der Fußzeile, nicht mehr unter „Mehr“ als „Auswertung: Log-Bericht“. Er erscheint nur, wenn ein Bericht da ist. Taste **B** wie bisher.",
-        "**„Bericht öffnen“ in der Home-Assistant-App:** Der Knopf auf der Seite Berichtsstatistik öffnete einen neuen Tab. In der App auf dem Handy hat der keine Anmeldung, Home Assistant antwortete mit 401. Der Bericht öffnet jetzt im selben Fenster, wie der Link im Dashboard. Dasselbe gilt für `config_api` und `status_api` in der Fußzeile.",
-        "**Neu: „Herunterladen“** neben „Bericht öffnen“: speichert den Bericht als `bericht_<Datum>.html` (Datum der Auswertung, Adresse `bericht_zendure?download=1`). Die Datei bringt Schriften und Grafiken mit und lässt sich ohne Proxy öffnen und weitergeben."
+        "**Neu: „Log herunterladen“** auf der Seite Berichtsstatistik: Tage **von** bis **bis**, voreingestellt gestern und heute, Kurzwahl **Heute**, **Gestern**, **Gestern + heute**. Die Seite nennt Anzahl der Tage, ungefähre Größe und Tage ohne Log. Höchstens 7 Tage auf einmal. Der Block erscheint, sobald es ein Log gibt, auch bei ausgeschalteter Statistik.",
+        "**Eine saubere Datei:** `shelly_debug_<von>_<bis>.log.gz` (ein Tag: `shelly_debug_<Datum>.log.gz`). Der Proxy liest die Tagesdateien (viele kleine gzip-Stücke), lässt ein nach einem Stromausfall abgebrochenes Stück ab der letzten ganzen Zeile weg und packt alles neu. Zeilen, die noch im Speicher stehen (geschrieben wird alle 10 Minuten), kommen mit, ohne extra auf die Karte zu schreiben.",
+        "Neue Adresse `GET /statistik/log?von=JJJJ-MM-TT&bis=JJJJ-MM-TT`, `/statistik_status` liefert unter `logs.liste` die Tage mit Größe. Download im selben Fenster, wie der Bericht seit 9.0.0, damit er in der Home-Assistant-App auf dem Handy funktioniert."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "9.0.0",
+          "changes": [
+            "**„Bericht“ neben „Diagnose“:** Der Link zum Bericht steht jetzt in der ersten Zeile der Fußzeile, nicht mehr unter „Mehr“ als „Auswertung: Log-Bericht“. Er erscheint nur, wenn ein Bericht da ist. Taste **B** wie bisher.",
+            "**„Bericht öffnen“ in der Home-Assistant-App:** Der Knopf auf der Seite Berichtsstatistik öffnete einen neuen Tab. In der App auf dem Handy hat der keine Anmeldung, Home Assistant antwortete mit 401. Der Bericht öffnet jetzt im selben Fenster, wie der Link im Dashboard. Dasselbe gilt für `config_api` und `status_api` in der Fußzeile.",
+            "**Neu: „Herunterladen“** neben „Bericht öffnen“: speichert den Bericht als `bericht_<Datum>.html` (Datum der Auswertung, Adresse `bericht_zendure?download=1`). Die Datei bringt Schriften und Grafiken mit und lässt sich ohne Proxy öffnen und weitergeben."
+          ],
+          "notice": null
+        },
         {
           "version": "8.11.1",
           "changes": [
@@ -650,15 +659,6 @@
           "version": "8.7.2",
           "changes": [
             "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel. Die Entscheidung gilt für die ganze Viertelstunde, kleine Schwankungen des Ladestands lassen sie nicht mehr hin- und herspringen.",
-            "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
-            "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Die Ladung von jetzt gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.7.1",
-          "changes": [
-            "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel.",
             "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
             "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Die Ladung von jetzt gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
           ],
