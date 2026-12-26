@@ -38,6 +38,8 @@ Neuere Zendure-Speicher (Netzwerk-Firmware 3.x) beantworten neben dem Report `GE
 | 7 | Batteriepass eingeschaltet? | `Sys.GetZenconfig` |
 | 8 | eigener Befehl | – |
 
+![zen_konsole: Menü und Ergebnis von „Alle Befehle durchprobieren“ für zwei Speicher](../img/zen_konsole.png)
+
 **Kommandozeile** (Windows `python`, Linux/Mac `python3`):
 
 ```
