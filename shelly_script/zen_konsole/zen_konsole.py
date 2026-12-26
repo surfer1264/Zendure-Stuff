@@ -15,19 +15,27 @@ Seriennummern, MAC-Adressen, Schluessel, Passwoerter und aehnliches werden
 vor der Ausgabe durch *** ersetzt (abschaltbar mit --ohne-maske, nur fuer
 dich selbst - so nie teilen).
 
+Eigene Speicher: config.py als config_local.py kopieren und dort die IPs
+eintragen (config_local.py steht in .gitignore). Ohne IP auf der
+Kommandozeile fragt das Programm die Speicher aus config_local.py ab.
+
 Aufruf (nur Python-Standardbibliothek, ab Python 3.8):
 
     python3 zen_konsole.py liste                       bekannte Befehle anzeigen
-    python3 zen_konsole.py 192.168.178.150             alle Befehle durchprobieren
-    python3 zen_konsole.py 192.168.178.150 Sys.GetStatus
-    python3 zen_konsole.py 192.168.178.150 Device.GetPack --params '{"id":0}'
-    python3 zen_konsole.py 192.168.178.150 Sys.GetZenconfig --filter PASSPORT
-    python3 zen_konsole.py 192.168.178.143 192.168.178.150 Device.GetVer
+    python3 zen_konsole.py                             Speicher aus config_local.py durchprobieren
+    python3 zen_konsole.py Sys.GetStatus               ein Befehl an alle Speicher aus config_local.py
+    python3 zen_konsole.py 192.168.1.51                alle Befehle durchprobieren
+    python3 zen_konsole.py 192.168.1.51 Sys.GetStatus
+    python3 zen_konsole.py 192.168.1.51 Device.GetPack --params '{"id":0}'
+    python3 zen_konsole.py 192.168.1.51 Sys.GetZenconfig --filter PASSPORT
+    python3 zen_konsole.py 192.168.1.50 192.168.1.51 Device.GetVer
 
 Unter Windows statt python3 einfach python bzw. py.
 """
 import argparse
+import importlib.util
 import json
+import os
 import re
 import sys
 import urllib.error
@@ -60,6 +68,11 @@ BEFEHLE = [
     ("HA.Mqtt.GetConfig", "Home-Assistant-MQTT: Einstellungen (wird maskiert)"),
 ]
 GESPERRT = {"Energy.ExportJson"}
+NAMEN = {}   # ip -> Name aus config_local.py (nur fuer die Ausgabe)
+
+
+def kopf(ip):
+    return "%s (%s)" % (NAMEN[ip], ip) if ip in NAMEN else ip
 
 # Feldnamen, deren Werte nie ausgegeben werden
 RE_GEHEIM = re.compile(r"(sn$|serial|mac$|mac[A-Z_]|deviceid|devicekey|productkey|key$|secret|token|"
@@ -165,7 +178,7 @@ def zeige(ip, methode, params, ohne_maske, filt):
         print("%s: %s ist nicht als lesend erkannt oder gesperrt - wird nicht aufgerufen." % (ip, methode))
         return 2
     d, fehler = rpc(ip, methode, params)
-    print("== %s  %s" % (ip, methode))
+    print("== %s  %s" % (kopf(ip), methode))
     if fehler:
         print("Fehler: " + fehler)
         return 1
@@ -189,7 +202,7 @@ def zeige(ip, methode, params, ohne_maske, filt):
 
 def probe(ip):
     """Alle bekannten Befehle durchprobieren, nur Ergebnis und Feldzahl."""
-    print("== %s" % ip)
+    print("== %s" % kopf(ip))
     for m, info in BEFEHLE:
         d, fehler = rpc(ip, m)
         if fehler:
@@ -202,9 +215,28 @@ def probe(ip):
     return 0
 
 
+def lade_speicher():
+    """[(name, ip)] aus config_local.py (sonst config.py) neben diesem Programm.
+    Immer per Dateipfad geladen - nie eine gleichnamige Datei aus einem
+    anderen Ordner. Platzhalter (192.168.x.x) werden uebersprungen."""
+    ordner = os.path.dirname(os.path.abspath(__file__))
+    for name in ("config_local.py", "config.py"):
+        pfad = os.path.join(ordner, name)
+        if not os.path.isfile(pfad):
+            continue
+        spec = importlib.util.spec_from_file_location("zen_konsole_" + name[:-3], pfad)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        liste = [(str(s.get("name") or s.get("ip")), str(s.get("ip") or "").strip())
+                 for s in getattr(mod, "SPEICHER", []) if isinstance(s, dict)]
+        return name, [(n, ip) for n, ip in liste if ip and "x" not in ip.lower()]
+    return None, []
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Lesende Befehle der lokalen Zendure-Konsole (POST /rpc)")
-    ap.add_argument("ziele", nargs="+", help="'liste' oder IP-Adresse(n) des Speichers, danach optional ein Befehl")
+    ap.add_argument("ziele", nargs="*", help="'liste', IP-Adresse(n) und/oder ein Befehl; "
+                    "ohne IP gelten die Speicher aus config_local.py")
     ap.add_argument("--params", default="{}", help="Parameter als JSON, z. B. '{\"id\":0}'")
     ap.add_argument("--filter", default="", help="nur Zeilen mit diesem Text ausgeben")
     ap.add_argument("--ohne-maske", action="store_true", help="Seriennummern usw. NICHT maskieren (nicht teilen!)")
@@ -223,8 +255,18 @@ def main(argv=None):
 
     ips = [z for z in a.ziele if "." in z and not re.match(r"^[A-Z]", z)]
     befehle = [z for z in a.ziele if z not in ips]
-    if len(befehle) > 1 or not ips:
-        ap.error("erst IP-Adresse(n), dann hoechstens ein Befehl")
+    if len(befehle) > 1:
+        ap.error("hoechstens ein Befehl")
+    if not ips:
+        datei, speicher = lade_speicher()
+        if not speicher:
+            print("Keine IP angegeben und keine Speicher in %s.\n"
+                  "config.py als config_local.py kopieren und dort die IPs eintragen,\n"
+                  "oder die IP auf der Kommandozeile angeben." % (datei or "config_local.py"))
+            return 2
+        ips = [ip for _n, ip in speicher]
+        NAMEN.update((ip, n) for n, ip in speicher)
+        print("Speicher aus %s: %s" % (datei, ", ".join("%s (%s)" % (n, ip) for n, ip in speicher)))
     try:
         params = json.loads(a.params)
     except ValueError:

@@ -95,6 +95,7 @@ nav:
         - Reaktionszeit messen: reaktionszeit/readme.md
         - Ladekurve messen: ladekurve/readme.md
         - simplemon (Logger ohne Shelly): simplemon/readme.md
+        - zen_konsole (Speicher-Konsole abfragen): zen_konsole/readme.md
       - Vergleich mit anderen Lösungen: doku/Einordnung.md
       - Änderungen:
         - Configurator: Multiconfigurator/CHANGELOG.md

@@ -16,7 +16,7 @@ Was das Script tut:
      nicht zuverlaessig zu Marken wie :fehler), alles andere wie im Repo.
      So ergibt derselbe Commit unter Windows und Linux dasselbe Paket.
   2. Stellt je Teil (configurator, dashboard, script_poller, stat,
-     shelly_scripte) die Dateien aus TEILE zusammen. Keine .md-Dateien.
+     shelly_scripte, zen_konsole) die Dateien aus TEILE zusammen. Keine .md-Dateien.
      Teile mit "immer": True entpackt der Helfer (ab 3.4.2) bei jeder
      Installation mit, ohne Auswahl auf der Seite.
   3. Behaelt die Ordner wie im Repo unter shelly_script/ bei, damit die
@@ -107,6 +107,19 @@ TEILE = {
         "dateien": [
             "Controller/zerooutput_multi_kvs_mini.js",
             "zendash_watch_API_ZenSDK/zendash_watch_mini.js",
+        ],
+    },
+    "zen_konsole": {
+        # Nur lesende Abfrage der lokalen zenSDK-Konsole. Eigene IPs stehen in
+        # zen_konsole/config_local.py (nicht im Repo, nie im Paket);
+        # config.py ist nur die Vorlage mit Platzhaltern.
+        "titel": "zen_konsole (lokale Konsole der Speicher nur lesend abfragen)",
+        "python": True,
+        "immer": True,
+        "dateien": [
+            "zen_konsole/zen_konsole.py",
+            "zen_konsole/zen_konsole.cmd",
+            "zen_konsole/config.py",
         ],
     },
 }
