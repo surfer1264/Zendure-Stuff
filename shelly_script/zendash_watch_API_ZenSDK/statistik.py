@@ -44,7 +44,7 @@ import zlib
 # EXE packt; dort laeuft die Auswertung ohne eigenes Python.
 import csv, glob, gzip, hashlib, html, math, shutil, unicodedata  # noqa: F401,E401
 
-VERSION = "9.0.2"
+VERSION = "9.0.3"
 
 DATEI = "zendure_statistik_config.json"
 ORDNER = "statistik"
@@ -745,10 +745,15 @@ _PAGE = r"""<!DOCTYPE html>
   .sw-btn[aria-checked="true"]{ background:var(--teal-deep); border-color:transparent; }
   .sw-btn[aria-checked="true"]::after{ transform:translateX(1.375rem); background:#fff; }
   .btn{ appearance:none; border:0; min-height:var(--tap); padding:0 1.25rem; border-radius:var(--radius-md); font:inherit; font-weight:600; cursor:pointer;
-    background:var(--teal-deep); color:#fff; display:inline-flex; align-items:center; text-decoration:none; }
+    background:var(--teal-text); color:var(--surface); display:inline-flex; align-items:center; text-decoration:none; }
   .btn:disabled{ opacity:.5; cursor:default; }
   .btn.sec{ background:var(--surface); color:var(--teal-text); border:1px solid var(--border); box-shadow:var(--shadow); }
   .btns{ display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.875rem; }
+  /* ab 9.0.3: gefuellt = Aktion, Leiste = Auswahl. Fuellung teal-text mit surface-Schrift (WCAG AA hell und dunkel:
+     Schrift 5,97/8,91:1, Abstand zur Leiste 5,52/7,98:1); weiss auf teal-deep hatte nur 3,12:1 */
+  .seg{ display:inline-flex; flex-wrap:wrap; gap:.25rem; padding:.25rem; border-radius:var(--radius-md); background:var(--surface-2); border:1px solid var(--border); }
+  .seg button{ appearance:none; border:0; background:transparent; color:var(--text-muted); font:inherit; font-size:.82rem; font-weight:600; min-height:2.1rem; padding:0 .8rem; border-radius:var(--radius-sm); cursor:pointer; }
+  .seg button[aria-pressed="true"]{ background:var(--teal-text); color:var(--surface); }
   [hidden]{ display:none !important; }
   .fold{ margin-top:.875rem; }
   .fold > summary{ display:flex; align-items:center; justify-content:space-between; gap:.75rem; min-height:var(--tap); cursor:pointer; list-style:none; font-size:.88rem; color:var(--teal-text); }
@@ -775,7 +780,7 @@ _PAGE = r"""<!DOCTYPE html>
   <div class="card">
     <div class="row"><span><span class="lbl" id="swLbl"></span><span class="hint" id="swHint"></span></span>
       <button type="button" class="sw-btn" id="sw" role="switch" aria-checked="false" aria-labelledby="swLbl"></button></div>
-    <div class="btns" id="openRow" hidden><a class="btn sec" id="open" href="bericht_zendure"></a><a class="btn sec" id="dl" href="bericht_zendure?download=1" download></a></div>
+    <div class="btns" id="openRow" hidden><a class="btn" id="open" href="bericht_zendure"></a><a class="btn sec" id="dl" href="bericht_zendure?download=1" download></a></div>
     <div class="msg" id="msg"></div>
   </div>
   <div id="recCard" hidden>
@@ -788,7 +793,7 @@ _PAGE = r"""<!DOCTYPE html>
     <div class="section-title" id="dlH"></div>
     <div class="card">
       <div class="dates"><label><span id="vonL"></span><input type="date" id="von"></label><label><span id="bisL"></span><input type="date" id="bis"></label></div>
-      <div class="btns"><button type="button" class="btn sec" id="qH"></button><button type="button" class="btn sec" id="qG"></button><button type="button" class="btn sec" id="qGH"></button></div>
+      <div class="btns"><div class="seg" role="group" aria-labelledby="dlH"><button type="button" aria-pressed="false" id="qH"></button><button type="button" aria-pressed="false" id="qG"></button><button type="button" aria-pressed="false" id="qGH"></button></div></div>
       <span class="hint" id="dlInfo"></span>
       <div class="btns"><a class="btn" id="logDl" download></a></div></div>
   </div>
@@ -921,6 +926,9 @@ _PAGE = r"""<!DOCTYPE html>
       }
     }
     $('dlInfo').textContent = f;
+    // ab 9.0.3: Kurzwahl hervorheben, solange von/bis genau dazu passen
+    var h = iso(new Date()), g = tagPlus(h, -1);
+    [['qH', h, h], ['qG', g, g], ['qGH', g, h]].forEach(function(q){ $(q[0]).setAttribute('aria-pressed', String(v === q[1] && b === q[2])); });
     var a = $('logDl');
     if (ok) { a.href = 'statistik/log?von=' + v + '&bis=' + b; a.removeAttribute('aria-disabled'); }
     else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); }

@@ -8,6 +8,17 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 9.0.3
+
+**Ziel:** Auf der Seite Berichtsstatistik zeigt die Farbe, ob ein Knopf etwas auswählt oder etwas auslöst, gut lesbar im hellen und im dunklen Modus.
+
+- **Feste Rollen:** gefüllt = Hauptaktion (höchstens eine je Karte: **Bericht öffnen**, **Log herunterladen**, **Auswertung jetzt starten**), umrandet = Nebenaktion (**Bericht herunterladen**, **WebSocket-Debug einschalten**), Schalter bleibt Schalter. „Bericht öffnen“ war bisher nur umrandet.
+- **Kurzwahl als Auswahl:** **Heute**, **Gestern**, **Gestern + heute** stehen jetzt in einer Leiste wie auf der Preise-Seite. Die passende Wahl ist hervorgehoben, solange die Datumsfelder dazu passen. Nach einer Änderung von Hand ist keine mehr hervorgehoben. Für Screenreader als Umschaltknöpfe (`aria-pressed`).
+- **Kontrast nach WCAG AA:** Weiße Schrift auf dem festen Türkis erreichte nur 3,1:1. Gefüllte Knöpfe und die gewählte Kurzwahl nutzen jetzt die Textfarbe Türkis als Fläche mit heller bzw. dunkler Schrift: 6,0:1 (hell) und 8,9:1 (dunkel), die gewählte Kurzwahl hebt sich mit 5,5:1 bzw. 8,0:1 von der Leiste ab.
+- Home-Assistant-App 9.0.3.0, Synology-Paket `zendureproxy.spk` (9.0.3).
+
+Keine Änderung am Shelly-Script und am CONFIG-Block nötig.
+
 ## Changelog 9.0.2
 
 **Ziel:** Das Controller-Log der Berichtsstatistik direkt von der Seite holen, z. B. für die Log-Analyse.
