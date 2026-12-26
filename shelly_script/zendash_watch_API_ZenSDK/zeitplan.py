@@ -148,7 +148,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "9.0.3"
+VERSION = "9.0.4"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -3537,7 +3537,8 @@ _PAGE = r"""<!DOCTYPE html>
   input[type="time"]{ display:block; width:100%; min-width:0; max-width:100%; -webkit-appearance:none; appearance:none; text-align:left; min-height:var(--tap); padding:0 .625rem; font:inherit; font-size:1rem; color:var(--text); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); }
   .chips{ display:flex; flex-wrap:wrap; gap:.375rem; margin-top:.75rem; }
   .chip{ appearance:none; min-width:2.6rem; min-height:2.4rem; padding:0 .7rem; border-radius:999px; cursor:pointer; font:inherit; font-size:.85rem; font-weight:600; color:var(--text-muted); background:var(--surface-2); border:1px solid var(--border); }
-  .chip[aria-pressed="true"]{ background:var(--teal-deep); color:#06201D; border-color:transparent; }
+  /* ab 9.0.4: Flaeche teal-text, Schrift surface wie .wd (WCAG AA hell/dunkel) */
+  .chip[aria-pressed="true"]{ background:var(--teal-text); color:var(--surface); border-color:transparent; }
   .presets{ display:flex; gap:.375rem; margin-top:.5rem; flex-wrap:wrap; }
   .preset{ appearance:none; background:none; border:0; padding:.3rem .1rem; cursor:pointer; font:inherit; font-size:.8rem; color:var(--teal-text); text-decoration:underline; text-underline-offset:3px; }
   .note{ font-size:.78rem; color:var(--text-muted); margin-top:.5rem; }
@@ -3546,7 +3547,7 @@ _PAGE = r"""<!DOCTYPE html>
   .btns{ display:flex; gap:.5rem; margin-top:.875rem; }
   .btn{ font:inherit; font-size:.88rem; font-weight:600; color:var(--text); background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); min-height:var(--tap); padding:.5rem .875rem; cursor:pointer; flex:1; }
   .btn:active{ transform:scale(.98); }
-  .btn.ok{ background:var(--teal-deep); color:#06201D; border-color:transparent; }
+  .btn.ok{ background:var(--teal-text); color:var(--surface); border-color:transparent; }
   .btn.del{ flex:0 0 auto; color:var(--alert-text); }
   .btn.add{ width:100%; margin-top:.5rem; border-style:dashed; color:var(--teal-text); }
   .btn[hidden]{ display:none; }

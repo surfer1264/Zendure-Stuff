@@ -182,6 +182,27 @@ node compare_runs.js              # Stellbefehle zweier Läufe vergleichen
 - `HA_zendure_proxy/auswertung/` ist eine Kopie aus `stat/auswertung/` (`analyse.py`, `bericht.py`, `analyse_config.json`, `zendure_fonts.css`), ebenso gleich halten. Dieselben Dateien stehen im EXE-Bau (`build-and-release-dashboard.yml`) und im Teil „dashboard“ von `.github/scripts/build_suite.py`.
 - Windows ist Zielplattform der `.cmd`-Skripte: Pfade mit `%~dp0`, `npx` über `find_npx()` auflösen.
 
+## Design der Proxy-Seiten (Knöpfe, Farben)
+
+Gilt für alle Seiten des Proxys (`statistik.py`, `preise.py`, `zeitplan.py`, Dashboard). Umgesetzt in 9.0.3 (Berichtsstatistik) und 9.0.4 (Dashboard, Strompreis, Zeitplan).
+
+- **Jeder Knopf hat genau eine Rolle, die Rolle bestimmt das Aussehen:**
+
+  | Rolle | Aussehen | CSS |
+  |---|---|---|
+  | Hauptaktion (höchstens eine je Karte) | gefüllt: Fläche `--teal-text`, Schrift `--surface` | `.btn` (Zeitplan: `.btn.ok`) |
+  | Nebenaktion | umrandet: Fläche `--surface`, Schrift `--teal-text` | `.btn.sec` (Zeitplan: `.btn`, Schrift `--text`) |
+  | Auswahl aus mehreren (auch Kurzwahl) | Leiste `--surface-2`; gewählt wie Hauptaktion | `.seg` mit `aria-pressed`; Wochentage `.wd`, `.chip`; Dashboard `.in-chip`, `.og-opt` |
+  | Reiter (Bereiche umschalten) | gewählt: Fläche `--surface-2`, Rand `--text-muted`, Schrift `--text` | Dashboard `.set-tab` mit `role="tab"` |
+  | Zustand an/aus | Schalter, an = `--teal-deep` | `.sw-btn` mit `role="switch"`, `aria-checked` |
+  | Löschen / Hinzufügen | roter Text / gestrichelter Rand | `.btn.del` / `.btn.add` |
+
+- **Gefüllt heißt „hier passiert etwas“, Leiste heißt „hier wählst du“.** Auswahl nie wie eine Aktion aussehen lassen; die gewählte Möglichkeit sichtbar hervorheben und bei Änderung von Hand zurücknehmen.
+- **Keine Schrift auf `--teal-deep`** (#1FA394, in hell und dunkel gleich): weiß erreicht nur 3,1:1. `--teal-deep` nur für Grafik ohne Text (Schalter, Checkbox-`accent-color`).
+- Bedeutungsfarben bleiben: Modus-Leiste im Zeitplan (`--win`/`--fix`/`--chg`, wie Zeitleiste), Preisfarben, Warnungen.
+- **WCAG AA in beiden Modi** (`data-theme="light"`/`"dark"`): Schrift 4,5:1, gewählter Zustand und Bedienelemente gegen ihren Hintergrund 3:1. Neue Farbpaare vorher nachrechnen und die Seite in beiden Modi ansehen (Edge headless `--screenshot`).
+- Auszeichnung: Umschalt-/Auswahlknöpfe mit `aria-pressed`, nicht `role="radio"` (verlangt Pfeiltasten-Bedienung). Gruppen mit `role="group"` und Beschriftung.
+
 ## Doku
 
 - Jede Nutzer-Doku gibt es dreifach: `readme.md` (DE), `readme_EN.md`, `readme_FR.md`. Inhaltliche Änderungen in alle drei übernehmen oder ausdrücklich als offen markieren.

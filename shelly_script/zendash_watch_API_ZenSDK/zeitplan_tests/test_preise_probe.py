@@ -15,6 +15,7 @@
  14) 8.10.1: nachts kein "halb voll", mit Schalten kein Zeitplan-Vergleich
  15) 9.0.0: begonnenes Ladefenster laeuft bis zu seinem Ende
  16) 9.0.1: fuer spaeter aufheben erst ab 1 ct Vorteil
+ 17) 9.0.4: Aenderungen der Einstellungen stehen im Log
 Kein Netzwerk."""
 import sys, os, json, datetime
 sys.dont_write_bytecode = True
@@ -722,6 +723,36 @@ check("16e Grenze 1 ct", p.VORTEIL_CT == 1.0)
 setze(netz_laden=False, sparen=True, entlade_min_ct=60)
 r = bei(18, 30)
 check("16f mit fester Entladegrenze gilt die Grenze", r["why"] == "holdG", r["why"])
+
+# 17) 9.0.4: beim Speichern geaenderte Einstellungen stehen im Log ------------------------------
+setze(netz_laden=True, sparen=True)
+p._probe.update({"cur": None, "key": None, "log": [], "hold": None, "fenster": None})
+uhr["h"], uhr["m"] = 10, 0
+basis = json.loads(json.dumps(p.CFG))
+log.clear()
+ok, err = p.handle_config(json.loads(json.dumps(basis)))
+check("17a Speichern ohne Aenderung: kein Eintrag", ok and not p._probe["log"], (err, p._probe["log"]))
+z0 = basis["plan"]["ziel_soc"]
+neu = json.loads(json.dumps(basis))
+neu["aufschlag_ct"] = 17.0
+neu["plan"]["ziel_soc"] = 100
+ok, err = p.handle_config(neu)
+e17 = p._probe["log"]
+check("17b Speichern mit Aenderung: ein Eintrag mit alt und neu", ok and len(e17) == 1 and e17[0]["why"] == "set"
+      and e17[0]["act"] is None and e17[0]["set"] == {"aufschlag_ct": [basis["aufschlag_ct"], 17.0], "ziel_soc": [z0, 100]}, e17)
+check("17c Logzeile nennt die Aenderung, ohne Umlaute", any(x.startswith("[preise] Einstellung geaendert: ") and "Laden bis 90 -> 100" in x for x in log)
+      and all(x == x.encode("ascii", "ignore").decode() for x in log), log)
+f = json.load(open(os.path.join(DATA, p.PROBE_FILE), encoding="utf-8"))
+check("17d sofort in der Datei", f["log"] == json.loads(json.dumps(e17)), f["log"])
+n17 = p.probe_tick()
+check("17e danach normale Entscheidung, Eintrag bleibt", n17 is True and p._probe["log"][0]["why"] == "set" and p._probe["log"][-1]["act"] is not None,
+      p._probe["log"])
+name, body = p.probe_export()
+ts = [x["text"] for x in json.loads(body.decode("utf-8"))["log"] if x.get("why") == "set"]
+check("17f Export mit lesbarem Text", ts == ["geaendert: Aufschlag 12 -> 17, Laden bis 90 -> 100"], ts)
+check("17h Dezimalzahl mit Komma", p._einst_wert(81.5) == "81,5" and p._einst_wert(None) == "leer" and p._einst_wert(True) == "an")
+wz = [z_ for z_ in p.describe() if z_.startswith("Wechsel in den letzten 24 h")]
+check("17g Diagnose zaehlt Aenderungen nicht als Wechsel", wz == ["Wechsel in den letzten 24 h: 1"], wz)
 
 print("preise_probe: {} Fehler".format(fails))
 sys.exit(1 if fails else 0)

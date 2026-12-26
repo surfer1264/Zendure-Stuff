@@ -248,7 +248,7 @@
   .feed-form input:focus-visible{ outline:2px solid var(--teal-text); outline-offset:1px; }
   .feed-form .feed-act{ display:flex; align-items:center; gap:.5rem; }
   .feed-form .feed-act button{ min-height:2.25rem; padding:0 .875rem; cursor:pointer; border-radius:var(--radius-sm);
-    background:var(--teal-deep); color:#06201D; border:0; font-family:inherit; font-size:.85rem; font-weight:600; }
+    background:var(--teal-text); color:var(--surface); border:0; font-family:inherit; font-size:.85rem; font-weight:600; }
   .feed-form .feed-msg{ font-size:.75rem; color:var(--text-muted); }
   .feed-form .feed-msg.err{ color:var(--alert-text); }
   #fehlerLine[hidden]{ display:none; }
@@ -627,7 +627,8 @@
     min-height:2.5rem; padding:0 1rem; border-radius:999px;
   }
   .seg button:hover{ color:var(--text); }
-  .seg button[aria-pressed="true"]{ background:var(--teal-deep); color:#06201D; }
+  /* ab 9.0.4: gefuellt/gewaehlt = Flaeche teal-text, Schrift surface (wie Statistik, Preise, Zeitplan; CLAUDE.md "Design") */
+  .seg button[aria-pressed="true"]{ background:var(--teal-text); color:var(--surface); }
   .seg button:focus-visible{ outline:2px solid var(--teal-text); outline-offset:2px; }
 
   /* Karte: senkrechter Aufbau, Einstellungen in allen Karten auf gleicher Hoehe */
@@ -714,7 +715,7 @@
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .set-tab[hidden]{ display:none; }
   .set-tab[aria-selected="true"]{ background:var(--surface-2); color:var(--text); font-weight:600;
-    box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--text-muted) 45%, transparent); }
+    box-shadow:inset 0 0 0 1px var(--text-muted); } /* ab 9.0.4: Rand in hell und dunkel (dunkel vorher kaum sichtbar) */
   .set-tab:hover{ color:var(--text); }
   .set-tab:focus-visible{ outline:2px solid var(--teal-text); outline-offset:2px; }
   /* Alle Reiter liegen in derselben Rasterzelle - der Block ist so hoch wie
@@ -741,7 +742,7 @@
   .soc-draft p{ margin:0 0 .375rem; font-size:.8rem; line-height:1.4; color:var(--amber-text); text-align:right; }
   .draft-btns{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:.5rem; }
   .draft-btns .btn{ padding:.5rem .375rem; }
-  .btn.btn-ok{ background:var(--teal-deep); color:#06201D; border-color:transparent; }
+  .btn.btn-ok{ background:var(--teal-text); color:var(--surface); border-color:transparent; }
   /* Offgrid-Modus (zdmc_devN_gridOffMode) */
   .og-list + .key{ display:block; margin-top:.5rem; font-size:.68rem; color:var(--text-muted); }
   .og-list{ display:flex; flex-direction:column; gap:.5rem; }
@@ -750,11 +751,11 @@
     font-family:'IBM Plex Sans', sans-serif; cursor:pointer; }
   .og-opt:disabled{ opacity:.5; cursor:not-allowed; }
   .og-opt:focus-visible{ outline:2px solid var(--teal-text); outline-offset:2px; }
-  .og-opt[aria-pressed="true"]{ border:2px solid var(--teal-deep); padding:.625rem .6875rem; }
+  .og-opt[aria-pressed="true"]{ border:2px solid var(--teal-text); padding:.625rem .6875rem; }
   .og-opt .ic{ width:2.125rem; height:2.125rem; border-radius:50%; display:flex; align-items:center; justify-content:center;
     background:var(--surface-2); color:var(--text-muted); flex-shrink:0; }
   .og-opt .ic svg{ width:1.125rem; height:1.125rem; }
-  .og-opt[aria-pressed="true"] .ic{ background:var(--teal-deep); color:#06201D; }
+  .og-opt[aria-pressed="true"] .ic{ background:var(--teal-text); color:var(--surface); }
   .og-opt b{ display:block; font-size:.92rem; font-weight:600; }
   .og-opt small{ display:block; font-size:.8rem; color:var(--text-muted); margin-top:.125rem; line-height:1.35; }
   /* Unsichtbarer Platzhalter mit dem laengsten Text in derselben Rasterzelle:
@@ -768,7 +769,7 @@
   .in-chips{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:.375rem; margin-top:.5rem; }
   .in-chip{ appearance:none; min-height:2.5rem; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--surface);
     color:var(--text); cursor:pointer; font-family:'IBM Plex Mono', monospace; font-feature-settings:'ss04' 1; font-size:.85rem; font-weight:500; }
-  .in-chip[aria-pressed="true"]{ background:var(--teal-deep); color:#06201D; border-color:transparent; font-weight:600; }
+  .in-chip[aria-pressed="true"]{ background:var(--teal-text); color:var(--surface); border-color:transparent; font-weight:600; }
   .in-chip:disabled{ opacity:.5; cursor:not-allowed; }
   .in-chip:focus-visible{ outline:2px solid var(--teal-text); outline-offset:2px; }
 
@@ -955,7 +956,6 @@
   html[data-theme="light"] .switch.teal input:checked ~ .track{ background:#168577; }
   html[data-theme="light"] input[type="range"]::-webkit-slider-runnable-track{ border-color:var(--text-muted); }
   html[data-theme="light"] input[type="range"]::-moz-range-track{ border-color:var(--text-muted); }
-  html[data-theme="light"] .set-tab[aria-selected="true"]{ box-shadow:inset 0 0 0 1px var(--text-muted); }
 
   /* Rueckmeldung nach dem Speichern: am unteren Bildrand statt in der
      Fusszeile - dort war sie auf dem Handy meist ausserhalb des Bildes. */
@@ -1240,7 +1240,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "9.0.3";
+  const APP_VERSION = "9.0.4";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";

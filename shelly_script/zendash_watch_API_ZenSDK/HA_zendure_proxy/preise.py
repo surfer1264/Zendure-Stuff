@@ -45,7 +45,7 @@ try:
 except Exception:                      # ohne tzdata (z. B. Windows ohne Paket): Rechnerzeit
     TZ = None
 
-VERSION = "9.0.3"
+VERSION = "9.0.4"
 
 CONFIG_FILE = "zendure_preise_config.json"
 CACHE_FILE = "zendure_prices.json"
@@ -696,6 +696,9 @@ def handle_config(data):
             _rt["next_try"] = 0.0          # sofort abrufen
         _rt["error"] = None
         _rt["error_logged"] = False
+    diff = _einst_diff(old, cfg)
+    if diff:
+        _probe_set(diff, _now())
     _say("[preise] Einstellungen gespeichert: {}, Zone {}{}{}".format(
         "an" if cfg["enabled"] else "aus", cfg["bzn"],
         "" if cfg["aufschlag_ct"] is None else ", Aufschlag {} ct, MwSt {} %".format(cfg["aufschlag_ct"], cfg["mwst"]),
@@ -1263,8 +1266,18 @@ def _pct(v):
     return "-" if v is None else "%d" % math.floor(v + 0.5)
 
 
+def _einst_wert(v):
+    if isinstance(v, float):
+        return str(int(v)) if v.is_integer() else str(v).replace(".", ",")
+    return "an" if v is True else "aus" if v is False else "leer" if v is None else str(v)
+
+
 def probe_text(r):
     """Eine Zeile fuers Log (Deutsch, ohne Umlaute wie die anderen Proxy-Meldungen)."""
+    if r is not None and r.get("why") == "set":     # ab 9.0.4: Einstellung geaendert
+        d = r.get("set") or {}
+        return "geaendert: " + ", ".join("{} {} -> {}".format(l, _einst_wert(d[k][0]), _einst_wert(d[k][1]))
+                                         for k, l in EINST_LBL if k in d)
     if r is None or r.get("act") is None:
         return "aus"
     x = dict(r.get("x") or {})
@@ -1464,6 +1477,36 @@ def _bis(act, folge):
     return None if k is None else _iso(folge[0] + (k + 1) * SLOT_S)
 
 
+# ab 9.0.4: Einstellungen, deren Aenderung beim Speichern ins Log kommt (Reihenfolge = im Text)
+EINST_LBL = [("enabled", "Strompreis"), ("bzn", "Zone"), ("aufschlag_ct", "Aufschlag"), ("mwst", "MwSt"),
+             ("aktiv", "Nach Preis steuern"), ("kap_kwh", "Kapazitaet"), ("netz_laden", "Aus dem Netz laden"),
+             ("ziel_soc", "Laden bis"), ("lade_w", "Ladeleistung"), ("lade_max_ct", "Laden bei hoechstens"),
+             ("wirkungsgrad", "Wirkungsgrad"), ("verschleiss_ct", "Verschleiss"), ("sparen", "Akku aufheben"),
+             ("entlade_min_ct", "Entladen ab"), ("entlade_w", "Entladeleistung"), ("schalten", "Schalten")]
+
+
+def _einst_diff(alt, neu):
+    """Geaenderte Einstellungen als {Schluessel: [alt, neu]} (ab 9.0.4)."""
+    a = dict(alt, **(alt.get("plan") or {}))
+    n = dict(neu, **(neu.get("plan") or {}))
+    return {k: [a.get(k), n.get(k)] for k, _l in EINST_LBL if a.get(k) != n.get(k)}
+
+
+def _probe_set(diff, now):
+    """ab 9.0.4: Beim Speichern geaenderte Einstellungen als eigener Eintrag ins Log, damit sich
+    aeltere Eintraege nachrechnen lassen (der Export nennt nur den Stand von jetzt)."""
+    e = {"t": now.isoformat(timespec="seconds"), "act": None, "why": "set", "set": diff}
+    with _plock:
+        with _lock:
+            _probe["log"] = (_probe["log"] + [e])[-PROBE_MAX:]
+            snap = list(_probe["log"])
+        try:
+            _write_json(PROBE_FILE, {"version": 1, "log": snap, "fenster": _probe.get("fenster")})
+        except OSError as ex:
+            _say("[preise] Probelauf nicht speicherbar ({})".format(ex))
+    _say("[preise] Einstellung " + probe_text(e))
+
+
 def _probe_tick(now):
     r = probe_hold(probe_fenster(probe_decide(now), _fenster_sig(), now), _probe_sig())
     if r is not None:
@@ -1534,8 +1577,8 @@ def describe():
         cfg = dict(CFG)
         plan = dict(CFG["plan"])
         cur = _probe["cur"]
-        n = len([x for x in _probe["log"]
-                 if x["t"] >= (_now() - datetime.timedelta(hours=24)).isoformat(timespec="seconds")])
+        n = len([x for x in _probe["log"] if x.get("why") != "set"
+                 and x["t"] >= (_now() - datetime.timedelta(hours=24)).isoformat(timespec="seconds")])
     if not cfg["enabled"]:
         return ["Strompreis: aus"]
     z = ["Strompreis: an, Zone {}, Aufschlag {}, MwSt {} %".format(
@@ -1681,7 +1724,8 @@ _PAGE = r"""<!DOCTYPE html>
   /* Umschalter */
   .seg{ display:inline-grid; grid-auto-flow:column; gap:.25rem; padding:.25rem; border-radius:var(--radius-md); background:var(--surface-2); border:1px solid var(--border); }
   .seg button{ appearance:none; border:0; background:transparent; color:var(--text-muted); font:inherit; font-size:.82rem; font-weight:600; min-height:2.1rem; padding:0 .8rem; border-radius:var(--radius-sm); cursor:pointer; }
-  .seg button[aria-checked="true"]{ background:var(--teal-deep); color:#fff; }
+  /* ab 9.0.4: Flaeche teal-text, Schrift surface (WCAG AA hell/dunkel, wie Berichtsstatistik 9.0.3) */
+  .seg button[aria-pressed="true"]{ background:var(--teal-text); color:var(--surface); }
   .seg button:disabled{ opacity:.45; cursor:not-allowed; }
   /* Preisleiste */
   .day-head{ display:flex; align-items:baseline; justify-content:space-between; gap:.5rem; }
@@ -1724,7 +1768,7 @@ _PAGE = r"""<!DOCTYPE html>
   .formula{ font-size:.78rem; color:var(--text-muted); margin-top:.5rem; line-height:1.4; }
   .actions{ display:flex; gap:.75rem; margin-top:1.25rem; align-items:center; }
   .btn{ appearance:none; border:0; min-height:var(--tap); padding:0 1.25rem; border-radius:var(--radius-md); font:inherit; font-weight:600; cursor:pointer;
-    background:var(--teal-deep); color:#fff; }
+    background:var(--teal-text); color:var(--surface); }
   .btn:disabled{ opacity:.5; cursor:default; }
   .btn.sec{ background:var(--surface); color:var(--teal-text); border:1px solid var(--border); box-shadow:var(--shadow); }
   /* Probelauf (ab 8.6.0) */
@@ -1820,9 +1864,9 @@ _PAGE = r"""<!DOCTYPE html>
     </div>
 
     <div class="section-title row"><span data-t="secDays"></span>
-      <span class="seg" role="radiogroup" id="modeSeg">
-        <button type="button" role="radio" data-m="b" aria-checked="false" data-t="segB"></button>
-        <button type="button" role="radio" data-m="e" aria-checked="true" data-t="segE"></button>
+      <span class="seg" role="group" id="modeSeg">
+        <button type="button" data-m="b" aria-pressed="false" data-t="segB"></button>
+        <button type="button" data-m="e" aria-pressed="true" data-t="segE"></button>
       </span></div>
     <div class="card" id="dayToday"></div>
     <div class="card" id="dayTomorrow" style="margin-top:.875rem"></div>
@@ -2011,7 +2055,7 @@ _PAGE = r"""<!DOCTYPE html>
       mzero:'Nulleinspeisung', mfixed:'Entladen fix', mcharge:'Laden', mlocked:'Gesperrt', spcalib:'Auto-Kalibrierung', spcold:'Kälte-Weckruf',
       swLbl:'Schalten', swHint:'Testmodus (experimentell), bitte beobachten. Der Proxy setzt die Entscheidungen um: Er lädt, gibt das Entladen frei oder sperrt es, bei allen Geräten, die der Watchdog überwacht. Die Zeitplan-Fenster ruhen. Aus: nur Probelauf.',
       pbSwOn:'„Schalten“ ist an, es gilt: {m}.', pbSwOff:'„Schalten“ ist aus.',
-      pbLogT:'Wechsel der letzten 24 h ({n})', pbLogNone:'Noch keine Wechsel.', pbDl:'Entscheidungslog herunterladen (14 Tage) ↓',
+      pbLogT:'Wechsel der letzten 24 h ({n})', pbSet:'Einstellung geändert: {l}', pbLogNone:'Noch keine Wechsel.', pbDl:'Entscheidungslog herunterladen (14 Tage) ↓',
       pbHint:'Der Proxy prüft alle 30 s, was er nach Preis jetzt tun würde, und schreibt jeden Wechsel mit Grund ins Log. Geschaltet wird nichts.',
       xPbH:'Probelauf (gespeicherte Einstellungen)', xPbN:'Noch keine Entscheidung, der Proxy prüft alle 30 s.',
       vOk:'Laden lohnt: Bei Ø {d} beim Entladen lohnt Laden bis höchstens {x}. Der günstigste Zeitraum kostet Ø {c}.', vNo:'Laden lohnt nicht: Bei Ø {d} beim Entladen lohnt Laden bis höchstens {x}. Der günstigste Zeitraum kostet Ø {c}.',
@@ -2096,7 +2140,7 @@ _PAGE = r"""<!DOCTYPE html>
       mzero:'Zero feed-in', mfixed:'Fixed discharge', mcharge:'Charge', mlocked:'Blocked', spcalib:'Auto calibration', spcold:'Cold wake-up',
       swLbl:'Switch', swHint:'Test mode (experimental), please keep an eye on it. The proxy carries out the decisions: it charges, allows or blocks discharging, on all devices monitored by the watchdog. The schedule windows rest. Off: trial run only.',
       pbSwOn:'“Switch” is on, now applies: {m}.', pbSwOff:'“Switch” is off.',
-      pbLogT:'Changes in the last 24 h ({n})', pbLogNone:'No changes yet.', pbDl:'Download decision log (14 days) ↓',
+      pbLogT:'Changes in the last 24 h ({n})', pbSet:'Setting changed: {l}', pbLogNone:'No changes yet.', pbDl:'Download decision log (14 days) ↓',
       pbHint:'Every 30 s the proxy checks what it would do now based on the price and logs each change with its reason. Nothing is switched.',
       xPbH:'Trial run (saved settings)', xPbN:'No decision yet, the proxy checks every 30 s.',
       vOk:'Charging pays: at avg {d} when discharging, charging pays up to at most {x}. The cheapest period costs avg {c}.', vNo:'Charging does not pay: at avg {d} when discharging, charging pays up to at most {x}. The cheapest period costs avg {c}.',
@@ -2181,7 +2225,7 @@ _PAGE = r"""<!DOCTYPE html>
       mzero:'Injection zéro', mfixed:'Décharge fixe', mcharge:'Charge', mlocked:'Bloqué', spcalib:'Calibrage automatique', spcold:'Réveil par grand froid',
       swLbl:'Commuter', swHint:'Mode test (expérimental), à surveiller. Le proxy applique les décisions : il charge, autorise ou bloque la décharge, pour tous les appareils surveillés par le watchdog. Les fenêtres du planning sont suspendues. Désactivé : essai à blanc seulement.',
       pbSwOn:'« Commuter » est activé, en vigueur : {m}.', pbSwOff:'« Commuter » est désactivé.',
-      pbLogT:'Changements des dernières 24 h ({n})', pbLogNone:'Pas encore de changement.', pbDl:'Télécharger le journal des décisions (14 jours) ↓',
+      pbLogT:'Changements des dernières 24 h ({n})', pbSet:'Réglage modifié : {l}', pbLogNone:'Pas encore de changement.', pbDl:'Télécharger le journal des décisions (14 jours) ↓',
       pbHint:'Toutes les 30 s, le proxy vérifie ce qu’il ferait maintenant selon le prix et note chaque changement avec sa raison. Rien n’est commuté.',
       xPbH:'Essai à blanc (réglages enregistrés)', xPbN:'Pas encore de décision, le proxy vérifie toutes les 30 s.',
       vOk:'Charger est rentable : à {d} en moyenne à la décharge, charger est rentable jusqu’à {x} au plus. La période la moins chère coûte {c} en moyenne.', vNo:'Charger n’est pas rentable : à {d} en moyenne à la décharge, charger est rentable jusqu’à {x} au plus. La période la moins chère coûte {c} en moyenne.',
@@ -2528,7 +2572,14 @@ _PAGE = r"""<!DOCTYPE html>
     if (p) $('pauseWer').textContent = t('pauseWer', { w:t({ da:'ppDa', laden:'ppLaden', ladeende:'ppEnde', fix:'ppFix' }[p.art] || 'ppDa'),
       d:p.label ? p.label + ': ' : '', s:new Date(p.t).toLocaleString(lang, { day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit' }) });
   }
-  function pbLine(r){ var z = r.act ? pbZp(r) : ''; return pbAct(r) + (r.act ? ' – ' + pbWhy(r) + (z ? ' ' + z : '') : ''); }
+  // ab 9.0.4: Aenderung der Einstellungen (why "set", set = {Schluessel: [alt, neu]})
+  var EL = [['enabled','enLbl'],['bzn','zone'],['aufschlag_ct','auf'],['mwst','mwst'],['aktiv','paLbl'],['kap_kwh','kap'],
+    ['netz_laden','nlLbl'],['ziel_soc','ziel'],['lade_w','ladeW'],['lade_max_ct','ladeMax'],['wirkungsgrad','eff'],
+    ['verschleiss_ct','wear'],['sparen','spLbl'],['entlade_min_ct','entMin'],['entlade_w','entW'],['schalten','swLbl']];
+  function pbWert(v){ return v === true ? t('xOn') : v === false ? t('xOff') : v == null ? '–' : typeof v === 'number' ? v.toLocaleString(lang) : String(v); }
+  function pbSet(r){ var d = r.set || {};
+    return t('pbSet', { l:EL.filter(function(e){ return d[e[0]]; }).map(function(e){ return t(e[1]) + ' ' + pbWert(d[e[0]][0]) + ' → ' + pbWert(d[e[0]][1]); }).join(', ') }); }
+  function pbLine(r){ if (r.why === 'set') return pbSet(r); var z = r.act ? pbZp(r) : ''; return pbAct(r) + (r.act ? ' – ' + pbWhy(r) + (z ? ' ' + z : '') : ''); }
   function renderProbe(){
     var pb = S.probe, P = S.plan || {};
     $('pbWrap').hidden = !(S.enabled && pb && (P.aktiv || (pb.log || []).length));
@@ -2695,7 +2746,7 @@ _PAGE = r"""<!DOCTYPE html>
     var eb = document.querySelector('#modeSeg [data-m="e"]');
     eb.disabled = !hasE;
     mode = hasE ? wahl : 'b';
-    document.querySelectorAll('#modeSeg button').forEach(function(b){ b.setAttribute('aria-checked', String(b.getAttribute('data-m') === mode)); });
+    document.querySelectorAll('#modeSeg button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-m') === mode)); });
     if (!dirty) {
       $('en').setAttribute('aria-checked', String(!!S.enabled));
       var sb = $('bzn');

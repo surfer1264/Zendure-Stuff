@@ -8,6 +8,20 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 9.0.4
+
+**Ziel:** Dashboard, Strompreis- und Zeitplan-Seite bekommen dieselben Knopffarben wie die Berichtsstatistik (9.0.3), gut lesbar im hellen und im dunklen Modus; das Entscheidungslog nennt geänderte Einstellungen.
+
+- **Dashboard:** Gewählte Ansicht (Übersicht/Speicher/Netz), Ladestufen, gewählter Offgrid-Modus, **Übernehmen** bei der Reserve und **Speichern** beim Feed in derselben Farbe wie auf den anderen Seiten. Im hellen Modus heben sie sich jetzt mit 6,0:1 statt 3,1:1 ab.
+- **Dashboard, Reiter in den Einstellungen:** Der gewählte Reiter hat jetzt auch im dunklen Modus einen deutlichen Rand. Bisher unterschied er sich dort fast nur durch die Schrift (Fläche 1,1:1).
+- **Strompreis:** **Speichern**, **Preisplan fortsetzen** und **Kopieren** sowie die gewählte Ansicht **Börse**/**Endpreis** hatten weiße Schrift auf festem Türkis (3,1:1). Jetzt Türkis-Textfarbe als Fläche: 6,0:1 (hell), 8,9:1 (dunkel). Börse/Endpreis sind für Screenreader Umschaltknöpfe (`aria-pressed`) statt Optionsfelder ohne Pfeiltasten.
+- **Zeitplan:** **Plan speichern**, **OK** und **Bestätigen** sowie die gewählten Wochentage im Fenster-Formular in derselben Farbe wie die Wochentage oben auf der Seite. Ein gewählter Tag hob sich im hellen Modus nur mit 2,9:1 ab, jetzt 5,5:1.
+- Unverändert: Schalter, Modus-Leiste im Zeitplan (Farbe je Modus wie in der Zeitleiste), **Löschen** (rot), **+ Fenster hinzufügen**.
+- **Strompreis, Entscheidungslog:** Beim Speichern kommt jede geänderte Einstellung mit altem und neuem Wert ins Log, auf der Seite („Einstellung geändert: Laden bis 100 → 90“), in `zendure_preise_probelauf.json` und im Proxy-Log (`[preise] Einstellung geaendert: …`). Bisher nannte der heruntergeladene Log nur die Einstellungen beim Herunterladen; Einträge von vor einer Änderung (z. B. Aufschlag 17 → 15 ct) ließen sich damit nicht nachrechnen. Die Diagnose zählt diese Einträge nicht als Wechsel. Test 17a–17h.
+- Home-Assistant-App 9.0.4.0, Synology-Paket `zendureproxy.spk` (9.0.4).
+
+Keine Änderung am Shelly-Script und am CONFIG-Block nötig.
+
 ## Changelog 9.0.3
 
 **Ziel:** Auf der Seite Berichtsstatistik zeigt die Farbe, ob ein Knopf etwas auswählt oder etwas auslöst, gut lesbar im hellen und im dunklen Modus.
