@@ -73,3 +73,7 @@ Nicht jedes Gerät kennt jeden Befehl, unbekannte meldet das Script als „unbek
 - **Firmware-Nummern** wie `12309` sind kodiert: Hauptversion × 4096 + Unterversion × 256 + Patch, also 3.0.21. `65535` heißt „Baugruppe nicht vorhanden“.
 - Ab wann die Energiezähler zählen, ist nicht bekannt.
 - Quelle der Befehlsliste: eigene Tests und das Projekt [zendure-local-pilot](https://github.com/zarzak12/zendure-local-pilot).
+
+## Download
+
+Im Suite-Paket immer dabei oder einzeln aus dem Ordner auf GitHub: [Downloads → Python-Fassung](../doku/downloads.md#python-fassung).
