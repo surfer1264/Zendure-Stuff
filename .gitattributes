@@ -2,6 +2,8 @@ archiv export-ignore
 shelly_script/testController export-ignore
 shelly_script/ladekurve export-ignore
 shelly_script/reaktionszeit export-ignore
+shelly_script/videos export-ignore
+shelly_script/thingsboard export-ignore
 *.sh text eol=lf
 *.py text eol=lf
 shelly_script/zendash_watch_API_ZenSDK/Synology_zendure_proxy/start-stop-status text eol=lf
