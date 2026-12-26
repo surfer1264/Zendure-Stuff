@@ -7,7 +7,7 @@ Neuere Zendure-Speicher (Netzwerk-Firmware 3.x) beantworten neben dem Report `GE
 ## Voraussetzungen
 
 - Python ab 3.8, keine Zusatzpakete.
-- Speicher mit Netzwerk-Firmware 3.x und eingeschalteter lokaler Schnittstelle (zenSDK). Geprüft an SolarFlow 800 und SolarFlow 2400 Pro mit Firmware 3.0.21.
+- Speicher mit Netzwerk-Firmware 3.x und eingeschalteter lokaler Schnittstelle (zenSDK). Geprüft an SolarFlow 800 und SolarFlow 2400 Pro.
 
 ## Einrichten
 
