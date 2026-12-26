@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-25T15:19:31Z",
+  "generated": "2026-12-26T09:52:27Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -454,13 +454,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "9.0.2",
+      "version": "9.0.4",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/77eca8b98ba1dae98d282b62128f93547b006ee9/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fee3c5465c968e0bce5e363471fb0a66f85664a0/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Neu: „Log herunterladen“** auf der Seite Berichtsstatistik: Tage **von** bis **bis**, voreingestellt gestern und heute, Kurzwahl **Heute**, **Gestern**, **Gestern + heute**. Die Seite nennt Anzahl der Tage, ungefähre Größe und Tage ohne Log. Höchstens 7 Tage auf einmal. Der Block erscheint, sobald es ein Log gibt, auch bei ausgeschalteter Statistik.",
-        "**Eine saubere Datei:** `shelly_debug_<von>_<bis>.log.gz` (ein Tag: `shelly_debug_<Datum>.log.gz`). Der Proxy liest die Tagesdateien (viele kleine gzip-Stücke), lässt ein nach einem Stromausfall abgebrochenes Stück ab der letzten ganzen Zeile weg und packt alles neu. Zeilen, die noch im Speicher stehen (geschrieben wird alle 10 Minuten), kommen mit, ohne extra auf die Karte zu schreiben.",
-        "Neue Adresse `GET /statistik/log?von=JJJJ-MM-TT&bis=JJJJ-MM-TT`, `/statistik_status` liefert unter `logs.liste` die Tage mit Größe. Download im selben Fenster, wie der Bericht seit 9.0.0, damit er in der Home-Assistant-App auf dem Handy funktioniert."
+        "**Dashboard:** Gewählte Ansicht (Übersicht/Speicher/Netz), Ladestufen, gewählter Offgrid-Modus, **Übernehmen** bei der Reserve und **Speichern** beim Feed in derselben Farbe wie auf den anderen Seiten. Im hellen Modus heben sie sich jetzt mit 6,0:1 statt 3,1:1 ab.",
+        "**Dashboard, Reiter in den Einstellungen:** Der gewählte Reiter hat jetzt auch im dunklen Modus einen deutlichen Rand. Bisher unterschied er sich dort fast nur durch die Schrift (Fläche 1,1:1).",
+        "**Strompreis:** **Speichern**, **Preisplan fortsetzen** und **Kopieren** sowie die gewählte Ansicht **Börse**/**Endpreis** hatten weiße Schrift auf festem Türkis (3,1:1). Jetzt Türkis-Textfarbe als Fläche: 6,0:1 (hell), 8,9:1 (dunkel). Börse/Endpreis sind für Screenreader Umschaltknöpfe (`aria-pressed`) statt Optionsfelder ohne Pfeiltasten."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -469,6 +469,15 @@
       },
       "history": [
         {
+          "version": "9.0.2",
+          "changes": [
+            "**Neu: „Log herunterladen“** auf der Seite Berichtsstatistik: Tage **von** bis **bis**, voreingestellt gestern und heute, Kurzwahl **Heute**, **Gestern**, **Gestern + heute**. Die Seite nennt Anzahl der Tage, ungefähre Größe und Tage ohne Log. Höchstens 7 Tage auf einmal. Der Block erscheint, sobald es ein Log gibt, auch bei ausgeschalteter Statistik.",
+            "**Eine saubere Datei:** `shelly_debug_<von>_<bis>.log.gz` (ein Tag: `shelly_debug_<Datum>.log.gz`). Der Proxy liest die Tagesdateien (viele kleine gzip-Stücke), lässt ein nach einem Stromausfall abgebrochenes Stück ab der letzten ganzen Zeile weg und packt alles neu. Zeilen, die noch im Speicher stehen (geschrieben wird alle 10 Minuten), kommen mit, ohne extra auf die Karte zu schreiben.",
+            "Neue Adresse `GET /statistik/log?von=JJJJ-MM-TT&bis=JJJJ-MM-TT`, `/statistik_status` liefert unter `logs.liste` die Tage mit Größe. Download im selben Fenster, wie der Bericht seit 9.0.0, damit er in der Home-Assistant-App auf dem Handy funktioniert."
+          ],
+          "notice": null
+        },
+        {
           "version": "9.0.0",
           "changes": [
             "**„Bericht“ neben „Diagnose“:** Der Link zum Bericht steht jetzt in der ersten Zeile der Fußzeile, nicht mehr unter „Mehr“ als „Auswertung: Log-Bericht“. Er erscheint nur, wenn ein Bericht da ist. Taste **B** wie bisher.",
@@ -546,15 +555,6 @@
             "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten; im Preismodus gibt es nur diese drei). Die Strompreis-Seite zeigt das mit Grund. Ins Log und in `zendure_preise_probelauf.json` (14 Tage) kommt nur ein Wechsel der Handlung, nicht schon ein anderer Grund. Die Entscheidung gilt für die ganze Viertelstunde.",
             "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
             "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Das Laden von heute darf bis in den nächsten Tag laufen („bis morgen 00:45“), höchstens bis zum Laden von morgen. Beginnt das Laden morgen um 00:00, rückt der Block in den heutigen Abend vor, solange die Viertelstunde davor billiger ist als seine letzte (gleiche Menge). Die Ladung gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.7.2",
-          "changes": [
-            "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel. Die Entscheidung gilt für die ganze Viertelstunde, kleine Schwankungen des Ladestands lassen sie nicht mehr hin- und herspringen.",
-            "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
-            "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Die Ladung von jetzt gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
           ],
           "notice": null
         }
@@ -562,18 +562,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "9.0.2",
+      "version": "9.0.4",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/77eca8b98ba1dae98d282b62128f93547b006ee9/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fee3c5465c968e0bce5e363471fb0a66f85664a0/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Neu: „Log herunterladen“** auf der Seite Berichtsstatistik: Tage **von** bis **bis**, voreingestellt gestern und heute, Kurzwahl **Heute**, **Gestern**, **Gestern + heute**. Die Seite nennt Anzahl der Tage, ungefähre Größe und Tage ohne Log. Höchstens 7 Tage auf einmal. Der Block erscheint, sobald es ein Log gibt, auch bei ausgeschalteter Statistik.",
-        "**Eine saubere Datei:** `shelly_debug_<von>_<bis>.log.gz` (ein Tag: `shelly_debug_<Datum>.log.gz`). Der Proxy liest die Tagesdateien (viele kleine gzip-Stücke), lässt ein nach einem Stromausfall abgebrochenes Stück ab der letzten ganzen Zeile weg und packt alles neu. Zeilen, die noch im Speicher stehen (geschrieben wird alle 10 Minuten), kommen mit, ohne extra auf die Karte zu schreiben.",
-        "Neue Adresse `GET /statistik/log?von=JJJJ-MM-TT&bis=JJJJ-MM-TT`, `/statistik_status` liefert unter `logs.liste` die Tage mit Größe. Download im selben Fenster, wie der Bericht seit 9.0.0, damit er in der Home-Assistant-App auf dem Handy funktioniert."
+        "**Dashboard:** Gewählte Ansicht (Übersicht/Speicher/Netz), Ladestufen, gewählter Offgrid-Modus, **Übernehmen** bei der Reserve und **Speichern** beim Feed in derselben Farbe wie auf den anderen Seiten. Im hellen Modus heben sie sich jetzt mit 6,0:1 statt 3,1:1 ab.",
+        "**Dashboard, Reiter in den Einstellungen:** Der gewählte Reiter hat jetzt auch im dunklen Modus einen deutlichen Rand. Bisher unterschied er sich dort fast nur durch die Schrift (Fläche 1,1:1).",
+        "**Strompreis:** **Speichern**, **Preisplan fortsetzen** und **Kopieren** sowie die gewählte Ansicht **Börse**/**Endpreis** hatten weiße Schrift auf festem Türkis (3,1:1). Jetzt Türkis-Textfarbe als Fläche: 6,0:1 (hell), 8,9:1 (dunkel). Börse/Endpreis sind für Screenreader Umschaltknöpfe (`aria-pressed`) statt Optionsfelder ohne Pfeiltasten."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "9.0.2",
+          "changes": [
+            "**Neu: „Log herunterladen“** auf der Seite Berichtsstatistik: Tage **von** bis **bis**, voreingestellt gestern und heute, Kurzwahl **Heute**, **Gestern**, **Gestern + heute**. Die Seite nennt Anzahl der Tage, ungefähre Größe und Tage ohne Log. Höchstens 7 Tage auf einmal. Der Block erscheint, sobald es ein Log gibt, auch bei ausgeschalteter Statistik.",
+            "**Eine saubere Datei:** `shelly_debug_<von>_<bis>.log.gz` (ein Tag: `shelly_debug_<Datum>.log.gz`). Der Proxy liest die Tagesdateien (viele kleine gzip-Stücke), lässt ein nach einem Stromausfall abgebrochenes Stück ab der letzten ganzen Zeile weg und packt alles neu. Zeilen, die noch im Speicher stehen (geschrieben wird alle 10 Minuten), kommen mit, ohne extra auf die Karte zu schreiben.",
+            "Neue Adresse `GET /statistik/log?von=JJJJ-MM-TT&bis=JJJJ-MM-TT`, `/statistik_status` liefert unter `logs.liste` die Tage mit Größe. Download im selben Fenster, wie der Bericht seit 9.0.0, damit er in der Home-Assistant-App auf dem Handy funktioniert."
+          ],
+          "notice": null
+        },
         {
           "version": "9.0.0",
           "changes": [
@@ -652,15 +661,6 @@
             "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten; im Preismodus gibt es nur diese drei). Die Strompreis-Seite zeigt das mit Grund. Ins Log und in `zendure_preise_probelauf.json` (14 Tage) kommt nur ein Wechsel der Handlung, nicht schon ein anderer Grund. Die Entscheidung gilt für die ganze Viertelstunde.",
             "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
             "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Das Laden von heute darf bis in den nächsten Tag laufen („bis morgen 00:45“), höchstens bis zum Laden von morgen. Beginnt das Laden morgen um 00:00, rückt der Block in den heutigen Abend vor, solange die Viertelstunde davor billiger ist als seine letzte (gleiche Menge). Die Ladung gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.7.2",
-          "changes": [
-            "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten, normal). Die Strompreis-Seite zeigt das mit Grund, das Log und `zendure_preise_probelauf.json` (14 Tage) jeden Wechsel. Die Entscheidung gilt für die ganze Viertelstunde, kleine Schwankungen des Ladestands lassen sie nicht mehr hin- und herspringen.",
-            "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
-            "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Die Ladung von jetzt gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
           ],
           "notice": null
         }
