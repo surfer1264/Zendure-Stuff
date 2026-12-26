@@ -1,5 +1,15 @@
 # Changelog Multi-Configurator und lokaler Helfer
 
+## 3.6.1
+
+**Ziel:** Der Configurator liefert nur noch Shelly-Scripte aus einem veröffentlichten Release, nie einen Zwischenstand.
+
+- **Scripte immer aus dem letzten Release.** Bisher holte der Configurator Controller und zendash beim Erzeugen, Herunterladen und Hochladen vom aktuellen Entwicklungsstand (`main`) – nur der Update-Dialog nahm den Release-Stand. Eine Änderung, die nach GitHub hochgeladen, aber noch nicht veröffentlicht war, landete so schon auf den Shellys. Jetzt nimmt der Configurator in allen Fällen die an das Release gebundene Adresse aus `versions.json`. Ist `versions.json` nach 6 Sekunden nicht erreichbar, nimmt er wie bisher `main`.
+- Angezeigte Version, heruntergeladene Datei und hochgeladenes Script stammen damit immer aus demselben Release.
+- Home-Assistant-App 3.6.1.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## 3.6.0
 
 **Ziel:** Nach dem Entfernen oder Umsortieren von Speichern die Live-Einstellungen mit einem Knopf wieder den richtigen Speichern zuordnen.

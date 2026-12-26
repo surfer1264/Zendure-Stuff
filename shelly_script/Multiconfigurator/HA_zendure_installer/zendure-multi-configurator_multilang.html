@@ -292,7 +292,7 @@
 // shelly_script/Multiconfigurator/CHANGELOG.md eintragen - der
 // Manifest-Workflow uebernimmt beides (APP_TYPE = fester Bezeichner).
 const APP_TYPE = "zdmc-configurator";
-const APP_VERSION = "3.6.0";
+const APP_VERSION = "3.6.1";
 
 const I18N = {
 de: {
@@ -3994,14 +3994,32 @@ function mergeConfigIntoScript(scriptText, newConfigText){
 // Versionsanzeige, Datei-Download und Direkt-Upload gemeinsam genutzt.
 const SOURCE_CACHE = {};
 function sourceUrl(key){
-  // Update-Weg: genau die im Startdialog angezeigte Version (an den Commit
-  // gebundene URL aus dem Manifest), sonst wie bisher main.
-  const m = state.updateReady && manifestData && manifestData.scripts && manifestData.scripts[KEY_TYPES[key]];
+  // ab 3.6.1: immer der Stand des letzten Release (an den Release-Commit
+  // gebundene URL aus dem Manifest), nicht mehr main - sonst landen
+  // unveroeffentlichte Aenderungen auf den Shellys. main nur, wenn das
+  // Manifest nicht erreichbar ist.
+  const m = manifestData && manifestData.scripts && manifestData.scripts[KEY_TYPES[key]];
   return (m && m.url) ? m.url : SOURCE_URLS[key];
+}
+// Wartet auf das Manifest, hoechstens MANIFEST_WAIT_MS - danach main.
+// Gleichzeitige Abrufe (Controller + zendash) warten gemeinsam.
+const MANIFEST_WAIT_MS = 6000;
+let manifestWait = null;
+function manifestReady(){
+  if(!manifestWait){
+    manifestWait = Promise.race([
+      loadManifest().catch(function(){ return null; }),
+      new Promise(function(resolve){ setTimeout(resolve, MANIFEST_WAIT_MS); })
+    ]);
+    manifestWait.then(function(){ manifestWait = null; });
+  }
+  return manifestWait;
 }
 function fetchSource(key){
   if(!SOURCE_CACHE[key]){
-    SOURCE_CACHE[key] = fetch(sourceUrl(key)).then(function(res){
+    SOURCE_CACHE[key] = manifestReady().then(function(){
+      return fetch(sourceUrl(key));
+    }).then(function(res){
       if(!res.ok) throw new Error('HTTP ' + res.status);
       return res.text();
     });

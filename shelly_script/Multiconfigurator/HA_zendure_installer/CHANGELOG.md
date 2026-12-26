@@ -3,6 +3,10 @@
 Ausführliche Historie inklusive EXE:
 https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md
 
+## 3.6.1.0
+
+- Multi-Configurator 3.6.1: Shelly-Scripte kommen immer aus dem letzten Release, nicht mehr vom Entwicklungsstand (siehe Changelog Multi-Configurator 3.6.1)
+
 ## 3.6.0.0
 
 - Multi-Configurator 3.6.0: neue Wahl „Geräte entfernt oder umsortiert?“ im Startdialog. Die App stoppt beide Scripte, löscht die gespeicherten Einstellungen (`zdmc_*`) und startet beide wieder (siehe Changelog Multi-Configurator 3.6.0)
