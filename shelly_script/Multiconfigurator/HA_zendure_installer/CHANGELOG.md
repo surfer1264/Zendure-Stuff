@@ -3,6 +3,10 @@
 Ausführliche Historie inklusive EXE:
 https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md
 
+## 3.6.0.0
+
+- Multi-Configurator 3.6.0: neue Wahl „Geräte entfernt oder umsortiert?“ im Startdialog. Die App stoppt beide Scripte, löscht die gespeicherten Einstellungen (`zdmc_*`) und startet beide wieder (siehe Changelog Multi-Configurator 3.6.0)
+
 ## 3.5.2.0
 
 - Multi-Configurator 3.5.2: neues Synology-Paket, der Helfer kann zusätzlich eigene Gerätenamen zulassen. Für die App ändert sich nichts (siehe Changelog Multi-Configurator 3.5.2)

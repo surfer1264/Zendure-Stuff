@@ -2847,7 +2847,9 @@ Die Live-Einstellungen eines Speichers hängen an seiner **Position** in `CONFIG
 
 **Nicht nötig:** Script-Update, neue IP eines Speichers an gleicher Position, Namensänderung, geänderte Werte im CONFIG-Block (dafür `kvsForceReseed: true` einmal setzen), ungültige Werte in der KVS (werden ignoriert, siehe 13.4).
 
-**Ablauf:**
+**Am einfachsten:** Configurator ab 3.6.0, Startdialog → „Geräte entfernt oder umsortiert?“ ([Configurator → Geräte entfernt oder umsortiert?](../Multiconfigurator/readme.md#geräte-entfernt-oder-umsortiert)). Der Helfer stoppt zendash_watch und Controller, löscht **alle** `zdmc_*`-Keys auf dem Controller-Shelly (auch `gridOffMode` und `lastFull`) und startet beide wieder. Für den Fall „Controller verlegt“ (Keys auf dem **alten** Shelly) gilt weiter der Ablauf von Hand.
+
+**Ablauf von Hand:**
 
 1. **Controller-Script stoppen.** Sonst schreiben Dashboard, zendash_watch oder der Zeitplan des Proxys zwischendurch wieder Keys.
 2. In der Weboberfläche des Controller-Shellys unter KVS (Bild in 13.7) die betroffenen `zdmc_*`-Keys löschen, oder per RPC je Key:

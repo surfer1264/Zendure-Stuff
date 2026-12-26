@@ -23,6 +23,7 @@ Erst die allgemeinen Schritte und häufigsten Ursachen, danach der Weg zur Fehle
 | Ein Script startet nicht oder stürzt ab | Auf jedem Shelly darf nur **ein** Script liegen, auch gestoppte stören. Freien Speicher mit [Speicher prüfen](../Multiconfigurator/readme.md#speicher-eines-shelly-prüfen) ansehen. |
 | Einstellungen aus dem Dashboard wirken nicht | Im Controller `kvsEnabled: true`, kein Passwortschutz am Controller-Shelly. |
 | Einstellungen nach Neustart des Controllers weg | Im Controller `kvsForceReseed: false`. |
+| Ein Speicher zeigt Reserve oder Sperren eines anderen | Speicher entfernt oder umsortiert? Im Configurator [Geräte entfernt oder umsortiert?](../Multiconfigurator/readme.md#geräte-entfernt-oder-umsortiert) |
 | Dashboard vom Handy nicht erreichbar | `http://` statt `https://`, Adresse aus „Im Netz“ der Proxy-Startübersicht, Firewall-Freigabe am Proxy-Rechner. |
 | Versionshinweis im Dashboard gelb | Script und Proxy passen nicht zusammen: [Update](update.md#passen-die-versionen-zusammen). |
 

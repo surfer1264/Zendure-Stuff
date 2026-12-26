@@ -9,6 +9,7 @@ direkt aus Home Assistant heraus, ohne EXE auf dem PC.
 - **Direkt hochladen** auf den Shelly, **Update** mit Übernahme der bisherigen Einstellungen
 - **Alten Stand sichern:** vor dem Update das bisher installierte Script als Datei speichern
 - **Speicher prüfen** und **Log aufzeichnen** (bis 15 Minuten)
+- **Geräte entfernt oder umsortiert?** Einstellungen wieder den richtigen Speichern zuordnen
 - Die IPs der Shellys merkt sich die App über Updates hinweg
 
 Nach der Installation starten und **„Web-UI öffnen“** wählen.

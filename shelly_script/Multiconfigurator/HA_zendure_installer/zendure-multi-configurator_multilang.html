@@ -292,7 +292,7 @@
 // shelly_script/Multiconfigurator/CHANGELOG.md eintragen - der
 // Manifest-Workflow uebernimmt beides (APP_TYPE = fester Bezeichner).
 const APP_TYPE = "zdmc-configurator";
-const APP_VERSION = "3.5.2";
+const APP_VERSION = "3.6.0";
 
 const I18N = {
 de: {
@@ -634,6 +634,43 @@ de: {
   log_save_btn: "💾 Log erneut speichern",
   log_preview: "Letzte Zeilen",
   log_err_ip: "Bitte eine gültige IP-Adresse eintragen.",
+  kvs_start_title: "Geräte entfernt oder umsortiert?",
+  kvs_start_desc: "Ordnet die gespeicherten Einstellungen wieder den richtigen Speichern zu. Nötig, wenn du einen Speicher aus der Liste genommen oder die Reihenfolge geändert hast.",
+  kvs_h2: "Einstellungen neu zuordnen",
+  kvs_intro: "Dashboard, Zeitplan und Home Assistant speichern Einstellungen wie Reserve oder „Entladen erlaubt“ im Controller-Shelly – und zwar nach der <b>Position</b> in der Geräteliste, nicht nach dem Namen. Ändert sich die Liste, landen diese Werte beim falschen Speicher.",
+  kvs_need_h: "Nötig, wenn du",
+  kvs_need_1: "einen Speicher entfernt hast, der nicht der letzte in der Liste war,",
+  kvs_need_2: "die Reihenfolge der Speicher geändert hast,",
+  kvs_need_3: "an einer Stelle einen Speicher durch einen anderen ersetzt hast,",
+  kvs_need_4: "im Dashboard bei einem Speicher Werte siehst, die zu einem anderen gehören.",
+  kvs_not_needed: "<b>Nicht nötig</b>, wenn du nur einen Speicher hinten angefügt oder den letzten entfernt hast.",
+  kvs_lost_h: "Das geht dabei verloren",
+  kvs_lost_1: "Werte, die du im Dashboard, im Zeitplan oder über Home Assistant eingestellt hast. Danach gelten wieder die Werte aus der Konfiguration.",
+  kvs_lost_2: "Das Datum der letzten Vollladung je Speicher.",
+  kvs_lost_3: "Ein laufendes manuelles Laden wird beendet.",
+  kvs_tech: "Technisch: Alle Schlüssel <code>zdmc_*</code> im KVS des Controller-Shellys werden gelöscht. Der Controller legt sie beim Start aus seiner Konfiguration neu an.",
+  kvs_dash_hint: "Ohne Dashboard-Shelly das zweite Feld leer lassen.",
+  kvs_confirm: "Ich habe beide Scripte mit der neuen Geräteliste hochgeladen.",
+  kvs_start_btn: "Einstellungen neu zuordnen",
+  kvs_running: "Läuft – bitte die Seite offen lassen.",
+  kvs_step_check: "Scripte und Konfiguration prüfen",
+  kvs_step_stop_zdw: "zendash stoppen",
+  kvs_step_stop_ctrl: "Controller stoppen",
+  kvs_step_delete: "Gespeicherte Einstellungen löschen",
+  kvs_step_start_ctrl: "Controller starten",
+  kvs_step_wait: "Warten, bis der Controller die Einstellungen neu angelegt hat",
+  kvs_step_start_zdw: "zendash starten",
+  kvs_skip: "übersprungen",
+  kvs_done_h2: "Fertig. Bitte jetzt prüfen:",
+  kvs_done_counts: "{d} Einstellungen gelöscht, {c} neu angelegt.",
+  kvs_check_1: "<b>Zeitplan:</b> Ob ein Speicher dem Plan folgt („folgt Plan“), Auto-Kalibrierung und Kälte-Weckruf sind je Speicher gewählt. Nach einer geänderten Reihenfolge gelten sie für andere Speicher. Zeitplan öffnen, die Auswahl prüfen und speichern.",
+  kvs_check_2: "<b>Dashboard:</b> Je Speicher Reserve, „Entladen erlaubt“ und „Laden aus dem Netz“ ansehen. Sie stehen jetzt auf den Werten aus der Konfiguration. Abweichende Werte bitte neu einstellen.",
+  kvs_check_3: "<b>Home Assistant</b> (falls genutzt): Automationen, die Werte je Speicher schreiben (<code>zdmc_dev0_…</code>, <code>zdmc_dev1_…</code>), auf die neue Reihenfolge anpassen.",
+  kvs_check_4: "<b>ThingSpeak/ThingsBoard</b> (falls genutzt): Kanäle und Tokens sind je Position eingetragen (Hub 0, Hub 1 …). Auf der Seite des Dashboards neu zuordnen, sonst schreibt ein Speicher in den Kanal eines anderen.",
+  kvs_ctrl_off: "Der Controller lief vorher nicht und wurde nicht gestartet. Er legt die Einstellungen bei seinem nächsten Start an.",
+  kvs_incomplete: "Der Controller hat nach 2 Minuten noch nicht alle Einstellungen angelegt. Bitte sein Log ansehen (Startseite → Log aufzeichnen).",
+  kvs_nothing: "Im Controller ist die KVS ausgeschaltet (<code>kvsEnabled: false</code>). Es gibt nichts zurückzusetzen.",
+  kvs_err: "Neu zuordnen fehlgeschlagen: {msg}",
   log_err: "Aufzeichnung fehlgeschlagen: {msg}",
   start_update_desc: "Installierte Versionen mit GitHub vergleichen und die Scripte mit deinen bisherigen Einstellungen aktualisieren.",
   start_update_needs_helper: "Nur mit dem lokalen Helfer möglich: Helfer starten – er öffnet den Configurator automatisch.",
@@ -1156,6 +1193,43 @@ en: {
   log_save_btn: "💾 Save log again",
   log_preview: "Last lines",
   log_err_ip: "Please enter a valid IP address.",
+  kvs_start_title: "Devices removed or reordered?",
+  kvs_start_desc: "Assigns the stored settings to the right batteries again. Needed if you removed a battery from the list or changed the order.",
+  kvs_h2: "Reassign settings",
+  kvs_intro: "Dashboard, schedule and Home Assistant store settings such as reserve or “discharge allowed” on the Controller Shelly – by the <b>position</b> in the device list, not by name. If the list changes, these values end up with the wrong battery.",
+  kvs_need_h: "Needed if you",
+  kvs_need_1: "removed a battery that was not the last one in the list,",
+  kvs_need_2: "changed the order of the batteries,",
+  kvs_need_3: "replaced a battery with another one at the same position,",
+  kvs_need_4: "see values on a battery in the dashboard that belong to another one.",
+  kvs_not_needed: "<b>Not needed</b> if you only added a battery at the end or removed the last one.",
+  kvs_lost_h: "What gets lost",
+  kvs_lost_1: "Values you set in the dashboard, in the schedule or via Home Assistant. Afterwards the values from the configuration apply again.",
+  kvs_lost_2: "The date of the last full charge per battery.",
+  kvs_lost_3: "A running manual charge is ended.",
+  kvs_tech: "Technically: all keys <code>zdmc_*</code> in the KVS of the Controller Shelly are deleted. The Controller recreates them from its configuration when it starts.",
+  kvs_dash_hint: "Without a Dashboard Shelly, leave the second field empty.",
+  kvs_confirm: "I have uploaded both scripts with the new device list.",
+  kvs_start_btn: "Reassign settings",
+  kvs_running: "Running – please keep this page open.",
+  kvs_step_check: "Check scripts and configuration",
+  kvs_step_stop_zdw: "Stop zendash",
+  kvs_step_stop_ctrl: "Stop Controller",
+  kvs_step_delete: "Delete stored settings",
+  kvs_step_start_ctrl: "Start Controller",
+  kvs_step_wait: "Wait until the Controller has recreated the settings",
+  kvs_step_start_zdw: "Start zendash",
+  kvs_skip: "skipped",
+  kvs_done_h2: "Done. Please check now:",
+  kvs_done_counts: "{d} settings deleted, {c} recreated.",
+  kvs_check_1: "<b>Schedule:</b> whether a battery follows the schedule (“follows plan”), auto calibration and cold wake-up are chosen per battery. After a change of order they apply to other batteries. Open the schedule, check the selection and save.",
+  kvs_check_2: "<b>Dashboard:</b> check reserve, “discharge allowed” and “grid charging” for each battery. They are now set to the values from the configuration. Please set different values again.",
+  kvs_check_3: "<b>Home Assistant</b> (if used): adapt automations that write values per battery (<code>zdmc_dev0_…</code>, <code>zdmc_dev1_…</code>) to the new order.",
+  kvs_check_4: "<b>ThingSpeak/ThingsBoard</b> (if used): channels and tokens are entered per position (Hub 0, Hub 1 …). Reassign them on the dashboard page, otherwise one battery writes into another one's channel.",
+  kvs_ctrl_off: "The Controller was not running before and was not started. It creates the settings at its next start.",
+  kvs_incomplete: "After 2 minutes the Controller has not yet created all settings. Please check its log (start page → Record log).",
+  kvs_nothing: "The KVS is switched off in the Controller (<code>kvsEnabled: false</code>). There is nothing to reset.",
+  kvs_err: "Reassigning failed: {msg}",
   log_err: "Recording failed: {msg}",
   start_update_desc: "Compare installed versions with GitHub and update the scripts with your existing settings.",
   start_update_needs_helper: "Only possible with the local helper: start the helper – it opens the configurator automatically.",
@@ -1678,6 +1752,43 @@ fr: {
   log_save_btn: "💾 Enregistrer à nouveau le journal",
   log_preview: "Dernières lignes",
   log_err_ip: "Saisis une adresse IP valide.",
+  kvs_start_title: "Appareils retirés ou réordonnés ?",
+  kvs_start_desc: "Réattribue les réglages enregistrés aux bonnes batteries. Nécessaire si tu as retiré une batterie de la liste ou modifié l'ordre.",
+  kvs_h2: "Réattribuer les réglages",
+  kvs_intro: "Le tableau de bord, le planning et Home Assistant enregistrent des réglages comme la réserve ou «\u00a0décharge autorisée\u00a0» sur le Shelly Controller – selon la <b>position</b> dans la liste des appareils, pas selon le nom. Si la liste change, ces valeurs se retrouvent sur la mauvaise batterie.",
+  kvs_need_h: "Nécessaire si tu",
+  kvs_need_1: "as retiré une batterie qui n'était pas la dernière de la liste,",
+  kvs_need_2: "as modifié l'ordre des batteries,",
+  kvs_need_3: "as remplacé une batterie par une autre à la même position,",
+  kvs_need_4: "vois dans le tableau de bord, sur une batterie, des valeurs qui appartiennent à une autre.",
+  kvs_not_needed: "<b>Pas nécessaire</b> si tu as seulement ajouté une batterie à la fin ou retiré la dernière.",
+  kvs_lost_h: "Ce qui est perdu",
+  kvs_lost_1: "Les valeurs réglées dans le tableau de bord, le planning ou via Home Assistant. Ensuite, les valeurs de la configuration s'appliquent à nouveau.",
+  kvs_lost_2: "La date de la dernière charge complète de chaque batterie.",
+  kvs_lost_3: "Une charge manuelle en cours est arrêtée.",
+  kvs_tech: "Techniquement\u00a0: toutes les clés <code>zdmc_*</code> du KVS du Shelly Controller sont supprimées. Le Controller les recrée à partir de sa configuration au démarrage.",
+  kvs_dash_hint: "Sans Shelly Dashboard, laisse le deuxième champ vide.",
+  kvs_confirm: "J'ai téléversé les deux scripts avec la nouvelle liste d'appareils.",
+  kvs_start_btn: "Réattribuer les réglages",
+  kvs_running: "En cours – garde cette page ouverte.",
+  kvs_step_check: "Vérifier les scripts et la configuration",
+  kvs_step_stop_zdw: "Arrêter zendash",
+  kvs_step_stop_ctrl: "Arrêter le Controller",
+  kvs_step_delete: "Supprimer les réglages enregistrés",
+  kvs_step_start_ctrl: "Démarrer le Controller",
+  kvs_step_wait: "Attendre que le Controller ait recréé les réglages",
+  kvs_step_start_zdw: "Démarrer zendash",
+  kvs_skip: "ignoré",
+  kvs_done_h2: "Terminé. À vérifier maintenant\u00a0:",
+  kvs_done_counts: "{d} réglages supprimés, {c} recréés.",
+  kvs_check_1: "<b>Planning\u00a0:</b> le suivi du planning («\u00a0suit le planning\u00a0»), le calibrage automatique et le réveil par grand froid sont choisis par batterie. Après un changement d'ordre, ils s'appliquent à d'autres batteries. Ouvre le planning, vérifie la sélection et enregistre.",
+  kvs_check_2: "<b>Tableau de bord\u00a0:</b> vérifie pour chaque batterie la réserve, «\u00a0décharge autorisée\u00a0» et «\u00a0charge depuis le réseau\u00a0». Elles ont maintenant les valeurs de la configuration. Règle à nouveau les valeurs différentes.",
+  kvs_check_3: "<b>Home Assistant</b> (si utilisé)\u00a0: adapte au nouvel ordre les automatisations qui écrivent des valeurs par batterie (<code>zdmc_dev0_…</code>, <code>zdmc_dev1_…</code>).",
+  kvs_check_4: "<b>ThingSpeak/ThingsBoard</b> (si utilisé)\u00a0: les canaux et tokens sont saisis par position (Hub 0, Hub 1 …). Réattribue-les sur la page du tableau de bord, sinon une batterie écrit dans le canal d'une autre.",
+  kvs_ctrl_off: "Le Controller ne tournait pas avant et n'a pas été démarré. Il créera les réglages à son prochain démarrage.",
+  kvs_incomplete: "Après 2 minutes, le Controller n'a pas encore créé tous les réglages. Consulte son journal (page d'accueil → Enregistrer le journal).",
+  kvs_nothing: "Le KVS est désactivé dans le Controller (<code>kvsEnabled: false</code>). Il n'y a rien à réinitialiser.",
+  kvs_err: "Échec de la réattribution\u00a0: {msg}",
   log_err: "Échec de l'enregistrement : {msg}",
   start_update_desc: "Comparer les versions installées avec GitHub et mettre à jour les scripts en gardant tes réglages.",
   start_update_needs_helper: "Possible uniquement avec l'assistant local : lance l'assistant – il ouvre le configurateur automatiquement.",
@@ -1932,6 +2043,7 @@ const state = {
   mode: null,
   log: { ip: '', scripts: null, sid: null, onlyScript: true, seconds: 140, busy: false, listing: false,
          error: '', result: null, endsAt: 0, lines: 0 },
+  kvs: { busy: false, confirmed: false, steps: null, result: null, error: '' },
   upd: { checked: false, busy: false, checking: false, updating: false, steps: [], error: '', rows: {}, selected: {}, app: null, showIpFields: false },
   updateReady: false,
 
@@ -1974,6 +2086,7 @@ function needsDashIp(){ return state.products.api || state.products.watchdog; }
 function computeStepList(){
   if(state.mode === 'update') return state.updateReady ? ['start', 'result'] : ['start'];
   if(state.mode === 'log') return ['start'];
+  if(state.mode === 'kvsreset') return ['start'];
   if(state.mode === 'download') return ['start'];
   if(state.mode === 'install') return ['start'];
   if(state.mode !== 'new') return ['start'];
@@ -4164,8 +4277,9 @@ function askShellyPassword(ip, wrong){
 function setMode(mode){
   if(mode === 'update' && !(helperAvailable && helperHas('read_config'))) return;
   if(mode === 'log' && !(helperAvailable && helperHas('log_capture'))) return;
+  if(mode === 'kvsreset' && !(helperAvailable && helperHas('kvs_reset'))) return;
   if(mode === 'install' && !canInstall()) return;
-  if(state.log.busy) return;   // laufende Aufzeichnung nicht verlassen
+  if(state.log.busy || state.kvs.busy) return;   // laufenden Vorgang nicht verlassen
   if(mode !== 'update') state.updateReady = false;
   state.mode = mode;
   state.navError = '';
@@ -4289,6 +4403,10 @@ function coffeeHtml(){
 function renderStart(){
   const canUpdate = helperAvailable && helperHas('read_config');
   const canLog = helperAvailable && helperHas('log_capture');
+  const canKvs = helperAvailable && helperHas('kvs_reset');
+  const noHelperKvs = !helperAvailable
+    ? `<div class="cd" style="margin-top:6px; color:var(--warn);">${t('start_update_needs_helper')}</div>`
+    : (!canKvs ? `<div class="cd" style="margin-top:6px; color:var(--warn);">${t('helper_outdated')}</div>` : '');
   const noHelperLog = !helperAvailable
     ? `<div class="cd" style="margin-top:6px; color:var(--warn);">${t('start_update_needs_helper')}</div>`
     : (!canLog ? `<div class="cd" style="margin-top:6px; color:var(--warn);">${t('helper_outdated')}</div>` : '');
@@ -4301,11 +4419,13 @@ function renderStart(){
     ${modeChoice('new', 'start_new_title', 'start_new_desc', false)}
     ${modeChoice('update', 'start_update_title', 'start_update_desc', !canUpdate, noHelper)}
     ${modeChoice('log', 'start_log_title', 'start_log_desc', !canLog, noHelperLog)}
+    ${modeChoice('kvsreset', 'kvs_start_title', 'kvs_start_desc', !canKvs, noHelperKvs)}
     ${modeChoice('download', 'start_dl_title', 'start_dl_desc', false)}
     ${canInstall() ? modeChoice('install', 'start_inst_title', 'start_inst_desc', false) : ''}
   </div>`;
   if(state.mode === 'update' && canUpdate) html += renderUpdatePanel();
   if(state.mode === 'log' && canLog) html += renderLogPanel();
+  if(state.mode === 'kvsreset' && canKvs) html += renderKvsPanel();
   if(state.mode === 'download') html += renderDownloadPanel();
   if(state.mode === 'install' && canInstall()) html += renderInstallPanel();
   return html;
@@ -4776,6 +4896,109 @@ function logSave(){
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+// ---------- Startdialog: Einstellungen neu zuordnen (KVS zuruecksetzen, ab 3.6.0) ----------
+// Die Live-Werte zdmc_dev{i}_... haengen an der Position im Geraeteblock.
+// Nach Entfernen/Umsortieren: Helfer stoppt zendash und Controller, loescht
+// alle zdmc_*-Schluessel, startet beide wieder (Controller legt sie neu an).
+const KVS_STEP_KEYS = ['check', 'stop_zdw', 'stop_ctrl', 'delete', 'start_ctrl', 'wait', 'start_zdw'];
+
+function renderKvsSteps(){
+  const K = state.kvs;
+  if(!K.steps) return '';
+  const icon = { wait: '<span style="opacity:.45;">○</span>', run: '<span class="spinner"></span>',
+                 ok: '<span style="color:var(--accent-text);">✓</span>', err: '<span style="color:var(--danger);">✗</span>',
+                 skip: '<span style="opacity:.45;">–</span>' };
+  return `<ul style="list-style:none; padding:0; margin:12px 0 0; font-size:.88rem;">` +
+    K.steps.map(function(st){
+      const dim = st[1] === 'wait' || st[1] === 'skip';
+      return `<li style="display:flex; gap:8px; align-items:center; padding:3px 0; ${dim ? 'color:var(--muted);' : ''}">
+        <span style="width:18px; display:inline-flex; justify-content:center;">${icon[st[1]] || icon.wait}</span>${escapeHtml(t('kvs_step_' + st[0]))}${st[1] === 'skip' ? ' (' + t('kvs_skip') + ')' : ''}</li>`;
+    }).join('') + '</ul>';
+}
+
+function renderKvsPanel(){
+  const K = state.kvs;
+  const li = function(keys){ return '<ul style="margin:4px 0 0; padding-left:20px;">' + keys.map(function(k){ return `<li>${t(k)}</li>`; }).join('') + '</ul>'; };
+  let html = `<div class="panel"><h2>${t('kvs_h2')}</h2>
+    <p class="hint">${t('kvs_intro')}</p>
+    <p class="hint" style="margin-bottom:0;"><b>${t('kvs_need_h')}</b></p>
+    <div class="hint" style="margin-top:0;">${li(['kvs_need_1', 'kvs_need_2', 'kvs_need_3', 'kvs_need_4'])}</div>
+    <p class="hint">${t('kvs_not_needed')}</p>
+    <div class="row">
+      ${ipField('ctr_kvs', 'ip_ctr_field', true)}
+      ${ipField('apidash_watch', 'ip_dash_field', true)}
+    </div>
+    <p class="hint" style="margin-top:4px;">${t('kvs_dash_hint')}</p>
+    <div class="note" style="margin-top:12px;"><b>${t('kvs_lost_h')}</b>${li(['kvs_lost_1', 'kvs_lost_2', 'kvs_lost_3'])}
+      <div style="margin-top:6px; font-size:.8rem; opacity:.85;">${t('kvs_tech')}</div></div>
+    <label style="display:flex; gap:8px; align-items:flex-start; margin-top:12px; font-weight:normal;">
+      <input type="checkbox" ${K.confirmed ? 'checked' : ''} ${K.busy ? 'disabled' : ''} onchange="state.kvs.confirmed=this.checked; render();">
+      <span>${t('kvs_confirm')}</span>
+    </label>
+    <div class="copy-row" style="justify-content:flex-start; margin-top:8px;">
+      <button class="btn btn-primary" onclick="kvsResetStart()" ${!K.confirmed || K.busy ? 'disabled' : ''}>${t('kvs_start_btn')}</button>
+      <span class="hint" style="margin:0;">${K.busy ? t('kvs_running') : ''}</span>
+    </div>
+    <div id="kvsSteps">${renderKvsSteps()}</div>`;
+  if(K.error) html += `<p class="error" style="font-size:.88rem;">${escapeHtml(K.error)}</p>`;
+  const r = K.result;
+  if(r && r.nothing){
+    html += `<p class="note" style="margin-top:12px;">${t('kvs_nothing')}</p>`;
+  } else if(r && !K.error){
+    html += `<h2 style="margin-top:20px;">${t('kvs_done_h2')}</h2>
+      <p class="hint">${escapeHtml(t('kvs_done_counts', {d: r.deleted || 0, c: r.created || 0}))}</p>
+      ${r.ctrl_was === false ? `<p class="note">${t('kvs_ctrl_off')}</p>` : ''}
+      ${r.ctrl_was && r.complete === false ? `<p class="error" style="font-size:.88rem;">${t('kvs_incomplete')}</p>` : ''}
+      <ol style="margin:8px 0 0; padding-left:22px; font-size:.9rem; line-height:1.45;">
+        <li>${t('kvs_check_1')}</li><li>${t('kvs_check_2')}</li><li>${t('kvs_check_3')}</li><li>${t('kvs_check_4')}</li>
+      </ol>`;
+  }
+  return html + '</div>';
+}
+
+async function kvsResetStart(){
+  const K = state.kvs;
+  if(K.busy || !K.confirmed) return;
+  const ctrlIp = (state.runtime.ctr_kvs || '').trim(), dashIp = (state.runtime.apidash_watch || '').trim();
+  K.error = ''; K.result = null;
+  if(!isValidIp(ctrlIp) || (dashIp && !isValidIp(dashIp))){ K.error = t('log_err_ip'); render(); return; }
+  K.busy = true;
+  K.steps = KVS_STEP_KEYS.map(function(k){ return [k, 'wait']; });
+  render();
+  try{
+    const { res, data: started } = await helperFetch('/api/kvs_reset', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ctrl_ip: ctrlIp, dash_ip: dashIp })
+    });
+    if(!started.ok) throw new Error(started.error || ('HTTP ' + res.status));
+    let data = null, misses = 0;
+    while(true){
+      await logSleep(1500);
+      try{
+        const pr = await fetch(HELPER_URL + '/api/kvs_reset?job=' + encodeURIComponent(started.job));
+        data = await pr.json();
+        misses = 0;
+      } catch(e){
+        // kurze Verbindungsaussetzer tolerieren
+        if(++misses > 5) throw e;
+        continue;
+      }
+      if(data.steps) K.steps = data.steps;
+      const el = document.getElementById('kvsSteps');
+      if(el) el.innerHTML = renderKvsSteps();
+      if(data.state === 'error'){ K.result = data; throw new Error(data.error || 'error'); }
+      if(data.state === 'done') break;
+    }
+    K.result = data;
+    K.confirmed = false;
+  } catch(e){
+    K.error = t('kvs_err', {msg: e.message});
+  } finally {
+    K.busy = false;
+    render();
+  }
 }
 
 function renderUpdatePanel(){
@@ -5339,7 +5562,7 @@ function renderNav(steps){
   ${ state.navError ? `<div class="error" style="text-align:right; font-size:.85rem; margin-top:14px;">${t(state.navError)}</div>` : '' }
   <div class="nav">
     <button class="btn" onclick="back()" ${stepIndex===0?'style="visibility:hidden;"':''}>${t('navBack')}</button>
-    ${ isLast || (steps[stepIndex] === 'start' && (state.mode === 'update' || state.mode === 'log' || state.mode === 'download' || state.mode === 'install')) ? "" : `<button class="btn btn-primary" onclick="next()">${t('navNext')}</button>` }
+    ${ isLast || (steps[stepIndex] === 'start' && (state.mode === 'update' || state.mode === 'log' || state.mode === 'kvsreset' || state.mode === 'download' || state.mode === 'install')) ? "" : `<button class="btn btn-primary" onclick="next()">${t('navNext')}</button>` }
   </div>`;
 }
 

@@ -23,6 +23,7 @@ First the general steps and most common causes, then the way to the troubleshoot
 | A script does not start or crashes | Only **one** script may be on each Shelly, stopped ones interfere too. Check free memory with [Checking a Shelly's memory](../Multiconfigurator/readme_EN.md#checking-a-shellys-memory). |
 | Settings from the dashboard have no effect | In the Controller `kvsEnabled: true`, no password protection on the controller Shelly. |
 | Settings gone after a Controller restart | In the Controller `kvsForceReseed: false`. |
+| A battery shows the reserve or locks of another one | Batteries removed or reordered? In the configurator [Devices removed or reordered?](../Multiconfigurator/readme_EN.md#devices-removed-or-reordered) |
 | Dashboard not reachable from the phone | `http://` instead of `https://`, address from "Im Netz" in the proxy start overview, firewall permission on the proxy computer. |
 | Version note in the dashboard is yellow | Script and proxy do not match: [Update](update_EN.md#do-the-versions-match). |
 

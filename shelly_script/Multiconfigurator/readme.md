@@ -308,7 +308,22 @@ Zusätzlich beachten:
 |---|
 | **Controller auf einen anderen Shelly verlegt:** Die Live-Einstellungen bleiben auf dem alten Shelly. Auf dem neuen gelten zunächst die Werte aus dem CONFIG-Block. Die `zdmc_*`-Keys auf dem alten Shelly löschen. |
 | **Speicher umsortiert, gegen ein anderes Gerät getauscht oder entfernt:** Die Live-Einstellungen hängen an der **Position in der Geräteliste, nicht am Gerät**. Die Keys dieser Positionen löschen, **sonst gelten Reserve, Sperren und „zuletzt voll“ für den falschen Speicher**. |
-| Wie das geht: [Wann KVS-Keys gelöscht werden müssen](../Controller/gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen) |
+| Wie das geht: mit dem Configurator unter [Geräte entfernt oder umsortiert?](#geräte-entfernt-oder-umsortiert) oder von Hand: [Wann KVS-Keys gelöscht werden müssen](../Controller/gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen) |
+
+### Geräte entfernt oder umsortiert?
+
+Ab Configurator 3.6.0 ordnet der Configurator die Live-Einstellungen auf Knopfdruck wieder den richtigen Speichern zu. Nur mit Helfer.
+
+1. Beide Scripte mit der neuen Geräteliste hochladen (z. B. „Neu konfigurieren oder manuell updaten“, im Schritt „Geräte“ Speicher entfernen oder umsortieren).
+2. Startdialog → **„Geräte entfernt oder umsortiert?“**. Die Seite erklärt, wann das nötig ist und was verloren geht.
+3. IPs von Controller- und Dashboard-Shelly prüfen. Ohne Dashboard-Shelly das zweite Feld leer lassen.
+4. Häkchen „Ich habe beide Scripte mit der neuen Geräteliste hochgeladen“ setzen → **„Einstellungen neu zuordnen“**.
+
+Der Helfer stoppt zuerst zendash, dann den Controller, löscht alle `zdmc_*`-Keys auf dem Controller-Shelly und startet beide wieder. Der Controller legt die Keys beim Start aus seinem CONFIG-Block neu an. Gestartet wird nur, was vorher lief. Geht unterwegs etwas schief, startet der Helfer trotzdem beide Scripte wieder.
+
+- **Verloren gehen** Werte aus Dashboard, Zeitplan und Home Assistant (danach gilt der CONFIG-Block), das Datum der letzten Vollladung und ein laufendes manuelles Laden.
+- **Danach prüfen** zeigt die Seite als Liste: im Zeitplan „folgt Plan“, Auto-Kalibrierung und Kälte-Weckruf je Speicher, im Dashboard Reserve und Sperren, Home-Assistant-Automationen mit `zdmc_devN_…`, ThingSpeak-Kanäle und ThingsBoard-Tokens je Hub.
+- Mit `kvsEnabled: false` im Controller gibt es nichts zurückzusetzen; die Seite sagt das.
 
 ## 12. Fehlermeldungen
 

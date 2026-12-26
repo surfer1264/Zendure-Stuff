@@ -308,7 +308,22 @@ Pour un nouveau Shelly ou une nouvelle adresse IP :
 |---|
 | **Controller déplacé sur un autre Shelly :** les réglages en direct restent sur l'ancien Shelly. Sur le nouveau, les valeurs du bloc CONFIG s'appliquent d'abord. Supprimer les clés `zdmc_*` sur l'ancien Shelly. |
 | **Batteries réordonnées, remplacées par un autre appareil ou retirées :** les réglages en direct dépendent de la **position dans la liste des appareils, pas de l'appareil**. Supprimer les clés de ces positions, **sinon la réserve, les blocages et « dernière charge complète » s'appliquent à la mauvaise batterie**. |
-| Comment faire : [Quand supprimer les clés KVS](../Controller/gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen) (en allemand) |
+| Comment faire : avec le configurateur sous [Appareils retirés ou réordonnés ?](#appareils-retirés-ou-réordonnés) ou à la main : [Quand supprimer les clés KVS](../Controller/gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen) (en allemand) |
+
+### Appareils retirés ou réordonnés
+
+À partir du configurateur 3.6.0, le configurateur réattribue les réglages en direct aux bonnes batteries d'un clic. Uniquement avec l'assistant local.
+
+1. Téléverser les deux scripts avec la nouvelle liste d'appareils (p. ex. « Configurer ou mettre à jour manuellement », retirer ou réordonner les batteries à l'étape « Appareils »).
+2. Dialogue de démarrage → **« Appareils retirés ou réordonnés ? »**. La page explique quand c'est nécessaire et ce qui est perdu.
+3. Vérifier les IP du Shelly Controller et du Shelly Dashboard. Sans Shelly Dashboard, laisser le deuxième champ vide.
+4. Cocher « J'ai téléversé les deux scripts avec la nouvelle liste d'appareils » → **« Réattribuer les réglages »**.
+
+L'assistant arrête d'abord zendash, puis le Controller, supprime toutes les clés `zdmc_*` du Shelly Controller et redémarre les deux. Le Controller recrée les clés à partir de son bloc CONFIG au démarrage. Seul ce qui tournait avant est redémarré. En cas d'erreur en cours de route, l'assistant redémarre quand même les deux scripts.
+
+- **Perdu :** les valeurs du tableau de bord, du planning et de Home Assistant (ensuite le bloc CONFIG s'applique), la date de la dernière charge complète et une charge manuelle en cours.
+- **À vérifier ensuite** – la page affiche une liste : dans le planning « suit le planning », calibrage automatique et réveil par grand froid par batterie, dans le tableau de bord la réserve et les blocages, les automatisations Home Assistant avec `zdmc_devN_…`, les canaux ThingSpeak et tokens ThingsBoard par hub.
+- Avec `kvsEnabled: false` dans le Controller, il n'y a rien à réinitialiser ; la page l'indique.
 
 ## 12. Messages d'erreur
 

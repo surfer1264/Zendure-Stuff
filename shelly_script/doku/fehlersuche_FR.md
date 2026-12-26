@@ -23,6 +23,7 @@ D'abord les étapes générales et les causes les plus fréquentes, ensuite le c
 | Un script ne démarre pas ou plante | Un **seul** script par Shelly, même les scripts arrêtés gênent. Vérifier la mémoire libre avec [Vérifier la mémoire d'un Shelly](../Multiconfigurator/readme_FR.md#vérifier-la-mémoire-dun-shelly). |
 | Les réglages du tableau de bord n'ont pas d'effet | Dans le Controller `kvsEnabled: true`, pas de protection par mot de passe sur le Shelly contrôleur. |
 | Réglages perdus après redémarrage du Controller | Dans le Controller `kvsForceReseed: false`. |
+| Une batterie affiche la réserve ou les blocages d'une autre | Batteries retirées ou réordonnées ? Dans le configurateur [Appareils retirés ou réordonnés ?](../Multiconfigurator/readme_FR.md#appareils-retirés-ou-réordonnés) |
 | Tableau de bord inaccessible depuis le téléphone | `http://` au lieu de `https://`, adresse de la ligne « Im Netz » de l'aperçu de démarrage du proxy, autorisation du pare-feu sur l'ordinateur du proxy. |
 | Mention de version jaune dans le tableau de bord | Le script et le proxy ne vont pas ensemble : [Mise à jour](update_FR.md#les-versions-vont-elles-ensemble-). |
 

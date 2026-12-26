@@ -64,7 +64,7 @@ Hast du Speicher hinzugefügt oder ihre Leistung geändert: Die Regelparameter p
 
 | ⚠️ **Achtung: Speicher entfernt, getauscht oder umsortiert?** |
 |---|
-| Die Live-Einstellungen (Reserve, Entladen und Laden erlaubt) hängen an der **Position in der Geräteliste, nicht am Speicher**. Lösche sie für die betroffenen Positionen, **sonst gelten sie für den falschen Speicher**. Wie das geht: [Wann KVS-Keys gelöscht werden müssen](gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen). |
+| Die Live-Einstellungen (Reserve, Entladen und Laden erlaubt) hängen an der **Position in der Geräteliste, nicht am Speicher**. Lösche sie für die betroffenen Positionen, **sonst gelten sie für den falschen Speicher**. Am einfachsten im Configurator: [Geräte entfernt oder umsortiert?](../Multiconfigurator/readme.md#geräte-entfernt-oder-umsortiert). Von Hand: [Wann KVS-Keys gelöscht werden müssen](gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen). |
 
 ### Sofort, ohne Neustart – im Dashboard
 

@@ -15,7 +15,7 @@ die Scripte per RPC auf die Shellys im Heimnetz.
    Shellys weiter.
 
 Alle Funktionen des Helfers stehen zur Verfügung: Direkt hochladen, Update,
-Speicher prüfen, Log aufzeichnen.
+Speicher prüfen, Log aufzeichnen, Einstellungen nach entfernten oder umsortierten Geräten neu zuordnen.
 
 ## Was die App sich merkt
 

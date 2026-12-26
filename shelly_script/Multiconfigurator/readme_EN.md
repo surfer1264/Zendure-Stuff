@@ -308,7 +308,22 @@ Also note:
 |---|
 | **Controller moved to another Shelly:** the live settings stay on the old Shelly. On the new one, the values from the CONFIG block apply at first. Delete the `zdmc_*` keys on the old Shelly. |
 | **Batteries reordered, replaced by another device or removed:** the live settings belong to the **position in the device list, not to the device**. Delete the keys of these positions, **otherwise reserve, locks and "last full" apply to the wrong battery**. |
-| How to: [When KVS keys must be deleted](../Controller/gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen) (German) |
+| How to: with the configurator under [Devices removed or reordered?](#devices-removed-or-reordered) or by hand: [When KVS keys must be deleted](../Controller/gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen) (German) |
+
+### Devices removed or reordered?
+
+From Configurator 3.6.0 on, the configurator assigns the live settings to the right batteries again at the push of a button. Helper only.
+
+1. Upload both scripts with the new device list (e.g. "Configure or update manually", remove or reorder batteries in the "Devices" step).
+2. Start dialog → **"Devices removed or reordered?"**. The page explains when this is needed and what gets lost.
+3. Check the IPs of the Controller and Dashboard Shelly. Without a Dashboard Shelly, leave the second field empty.
+4. Tick "I have uploaded both scripts with the new device list" → **"Reassign settings"**.
+
+The helper first stops zendash, then the Controller, deletes all `zdmc_*` keys on the Controller Shelly and starts both again. The Controller recreates the keys from its CONFIG block when it starts. Only what was running before is started. If something goes wrong on the way, the helper still starts both scripts again.
+
+- **Lost:** values from dashboard, schedule and Home Assistant (afterwards the CONFIG block applies), the date of the last full charge and a running manual charge.
+- **Check afterwards** – the page shows a list: in the schedule "follows plan", auto calibration and cold wake-up per battery, in the dashboard reserve and locks, Home Assistant automations with `zdmc_devN_…`, ThingSpeak channels and ThingsBoard tokens per hub.
+- With `kvsEnabled: false` in the Controller there is nothing to reset; the page says so.
 
 ## 12. Error messages
 

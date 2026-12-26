@@ -114,7 +114,7 @@ HTML_FILENAME = "zendure-multi-configurator_multilang.html"
 # Configurator per githack), kennt er neue Optionen nicht. Der Configurator
 # bietet eine Funktion nur an, wenn sie hier aufgefuehrt ist.
 HELPER_FEATURES = ["script_check", "keep_others", "read_config", "settings", "log_capture", "shelly_auth",
-                   "upload_progress", "backup_code", "script_control", "device_scan"]
+                   "upload_progress", "backup_code", "script_control", "device_scan", "kvs_reset"]
 RE_APP_VERSION = re.compile(r"""\bAPP_VERSION\s*=\s*["']([^"']+)["']""")
 
 # Herkunftspruefung: nur diese Seiten duerfen den Helfer aus dem Browser
@@ -1309,6 +1309,216 @@ def log_job_status(jid):
 
 
 # ---------------------------------------------------------------
+# Einstellungen neu zuordnen (KVS zuruecksetzen, ab 3.6.0)
+#
+# Die Live-Werte (zdmc_dev{i}_...) haengen an der POSITION eines Geraets im
+# Geraeteblock. Wird ein Geraet entfernt oder umsortiert, gehoeren sie zum
+# falschen Speicher. Ablauf: zendash stoppen (schreibt selbst in die KVS),
+# Controller stoppen, alle zdmc_*-Schluessel auf dem Controller-Shelly
+# loeschen, Controller starten (legt fehlende Schluessel aus seiner CONFIG
+# neu an), warten, zendash starten. Gestartet wird nur, was vorher lief.
+# Scheitert ein Schritt, werden beide Scripte trotzdem wieder gestartet.
+# ---------------------------------------------------------------
+KVS_RESET_MATCH = "zdmc_*"
+KVS_RESET_WAIT_S = 120       # hoechstens so lange auf das Neuanlegen warten
+KVS_RESET_STEPS = ["check", "stop_zdw", "stop_ctrl", "delete", "start_ctrl", "wait", "start_zdw"]
+RE_CFG_DEV_IP = re.compile(r"(?<![\w$])ip\s*:")
+RE_CFG_KVS_ENABLED = re.compile(r"\bkvsEnabled\s*:\s*(true|false)\b")
+
+
+def kvs_list_keys(ip):
+    """Alle Schluessel zdmc_* im KVS des Shellys. KVS.List liefert je nach
+    Firmware ein Objekt {key: {etag}} oder eine Liste; neuere Firmware
+    blaettert (offset/total)."""
+    keys, offset = [], 0
+    for _ in range(50):
+        params = {"match": KVS_RESET_MATCH}
+        if offset:
+            params["offset"] = offset
+        res = rpc(ip, "KVS.List", params)
+        raw = res.get("keys") or {}
+        if isinstance(raw, dict):
+            page = list(raw.keys())
+        else:
+            page = [x.get("key") if isinstance(x, dict) else x for x in raw]
+        keys.extend(k for k in page if isinstance(k, str) and k.startswith("zdmc_"))
+        offset += len(page)
+        total = res.get("total")
+        if not page or not isinstance(total, int) or offset >= total:
+            break
+    return sorted(set(keys))
+
+
+def _ctrl_facts(config_text):
+    """(Anzahl Geraete, kvsEnabled) aus dem CONFIG-Block des Controllers."""
+    m = RE_CFG_KVS_ENABLED.search(config_text)
+    return len(RE_CFG_DEV_IP.findall(config_text)), (m.group(1) == "true") if m else False
+
+
+def _script_run(ip, sid, run):
+    """Script starten/stoppen, OHNE den Autostart zu aendern; liefert running."""
+    rpc(ip, "Script.Start" if run else "Script.Stop", {"id": sid})
+    for _ in range(6):
+        running = bool(rpc(ip, "Script.GetStatus", {"id": sid}).get("running"))
+        if running == run:
+            return running
+        time.sleep(0.5)
+    return running
+
+
+def kvs_reset(ctrl_ip, dash_ip, step):
+    """Ablauf oben. step(name, state, **info) meldet den Fortschritt."""
+    step("check", "run")
+    ctrl = read_config(ctrl_ip, "ctrl")
+    devices, kvs_on = _ctrl_facts(ctrl.get("config") or "")
+    if not kvs_on:
+        step("check", "ok")
+        return {"nothing": True, "reason": "kvs_off"}
+    zdw = _own_script(dash_ip, "zdw") if dash_ip else None
+    if dash_ip and zdw is None:
+        raise RpcError("Auf %s liegt nicht genau ein Script zendash_watch." % dash_ip)
+    step("check", "ok", devices=devices)
+
+    ctrl_was, zdw_was = bool(ctrl.get("running")), bool(zdw and zdw["running"])
+    out = {"devices": devices, "deleted": 0, "created": 0,
+           "ctrl_running": None, "zdw_running": None, "ctrl_was": ctrl_was, "zdw_was": zdw_was}
+    error = None
+    try:
+        if zdw_was:
+            step("stop_zdw", "run")
+            _script_run(dash_ip, zdw["id"], False)
+        step("stop_zdw", "ok" if zdw_was else "skip")
+        if ctrl_was:
+            step("stop_ctrl", "run")
+            _script_run(ctrl_ip, ctrl["id"], False)
+        step("stop_ctrl", "ok" if ctrl_was else "skip")
+
+        step("delete", "run")
+        for key in kvs_list_keys(ctrl_ip):
+            rpc(ctrl_ip, "KVS.Delete", {"key": key})
+            out["deleted"] += 1
+        left = kvs_list_keys(ctrl_ip)
+        if left:
+            raise RpcError("%d Einstellung(en) liessen sich nicht loeschen." % len(left))
+        step("delete", "ok", deleted=out["deleted"])
+    except Exception as err:   # weiter mit dem Wiederanlauf, Fehler danach melden
+        error = err
+
+    # Wiederanlauf: immer, auch nach einem Fehler - nur was vorher lief
+    if ctrl_was:
+        step("start_ctrl", "run")
+        try:
+            out["ctrl_running"] = _script_run(ctrl_ip, ctrl["id"], True)
+            step("start_ctrl", "ok" if out["ctrl_running"] else "err")
+        except RpcError as err:
+            step("start_ctrl", "err")
+            error = error or err
+    else:
+        step("start_ctrl", "skip")
+
+    if error is None and out["ctrl_running"]:
+        # Der Controller legt beim Start 3 globale Schluessel und je Geraet 4
+        # an (gridOffMode nicht). Fertig, wenn der letzte davon da ist.
+        step("wait", "run")
+        last = "zdmc_dev%d_inputLimit" % (devices - 1) if devices > 0 else "zdmc_setpoint"
+        until = time.time() + KVS_RESET_WAIT_S
+        keys = []
+        while time.time() < until:
+            time.sleep(3)
+            try:
+                keys = kvs_list_keys(ctrl_ip)
+            except RpcError:
+                continue
+            if "zdmc_setpoint" in keys and last in keys:
+                break
+        out["created"] = len(keys)
+        out["complete"] = "zdmc_setpoint" in keys and last in keys
+        step("wait", "ok" if out["complete"] else "err", created=out["created"])
+    else:
+        step("wait", "skip")
+
+    if zdw_was:
+        step("start_zdw", "run")
+        try:
+            out["zdw_running"] = _script_run(dash_ip, zdw["id"], True)
+            step("start_zdw", "ok" if out["zdw_running"] else "err")
+        except RpcError as err:
+            step("start_zdw", "err")
+            error = error or err
+    else:
+        step("start_zdw", "skip")
+
+    if error is not None:
+        err = RpcError("%s (Scripte laufen: Controller %s, zendash %s)" % (
+            error, _yn(out["ctrl_running"], ctrl_was), _yn(out["zdw_running"], zdw_was)))
+        err.result = out
+        raise err
+    return out
+
+
+def _yn(running, was):
+    if not was:
+        return "war aus"
+    return "ja" if running else "NEIN"
+
+
+KVS_JOBS = {}
+KVS_JOBS_LOCK = threading.Lock()
+
+
+def start_kvs_job(ctrl_ip, dash_ip):
+    now = time.time()
+    with KVS_JOBS_LOCK:
+        for jid in [j for j, v in KVS_JOBS.items()
+                    if v["state"] != "running" and now - v["created"] > LOG_JOB_KEEP]:
+            del KVS_JOBS[jid]
+        if any(v["state"] == "running" for v in KVS_JOBS.values()):
+            raise RpcError("Es laeuft bereits ein Zuruecksetzen.")
+        jid = base64.urlsafe_b64encode(os.urandom(9)).decode("ascii")
+        job = {"ip": ctrl_ip, "state": "running", "created": now,
+               "steps": {s: "wait" for s in KVS_RESET_STEPS}, "result": None, "error": None}
+        KVS_JOBS[jid] = job
+
+    def step(name, st, **_info):
+        job["steps"][name] = st
+        print("Einstellungen zuruecksetzen: %s -> %s" % (name, st))
+
+    def run():
+        try:
+            job["result"] = kvs_reset(ctrl_ip, dash_ip, step)
+            job["state"] = "done"
+            print("Einstellungen zuruecksetzen fertig: %s" % job["result"])
+        except Exception as err:
+            job["error"] = str(err)
+            job["result"] = getattr(err, "result", None)
+            job["auth_required"] = isinstance(err, AuthRequired)
+            if isinstance(err, AuthRequired):
+                job["ip"] = err.ip
+            job["state"] = "error"
+            for s, v in job["steps"].items():
+                if v == "run":
+                    job["steps"][s] = "err"
+            print("Einstellungen zuruecksetzen fehlgeschlagen: %s" % err)
+
+    threading.Thread(target=run, daemon=True).start()
+    return jid
+
+
+def kvs_job_status(jid):
+    job = KVS_JOBS.get(jid)
+    if not job:
+        raise RpcError("Vorgang nicht gefunden (Helfer neu gestartet?)")
+    out = {"state": job["state"], "steps": [[s, job["steps"][s]] for s in KVS_RESET_STEPS]}
+    if job["result"]:
+        out.update(job["result"])
+    if job["state"] == "error":
+        out["error"] = job["error"]
+        if job.get("auth_required"):
+            out.update(auth_required=True, ip=job["ip"])
+    return out
+
+
+# ---------------------------------------------------------------
 # Installation auf diesem Rechner (ab 3.4.0)
 # ---------------------------------------------------------------
 # Laedt zendure_suite.zip aus dem neuesten Release (gebaut von
@@ -1803,6 +2013,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     self._json(200, dict({"ok": True}, **st))
             except RpcError as err:
                 self._err(err)
+        elif parsed.path == "/api/kvs_reset":
+            params = urllib.parse.parse_qs(parsed.query)
+            try:
+                st = kvs_job_status((params.get("job") or [""])[0])
+                self._json(200, dict(st, ok=st["state"] != "error"))
+            except RpcError as err:
+                self._err(err)
         elif parsed.path == "/api/upload_status":
             params = urllib.parse.parse_qs(parsed.query)
             st = upload_progress((params.get("id") or [""])[0])
@@ -1940,6 +2157,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path == "/api/install":
             self._handle_install()
             return
+        if self.path == "/api/kvs_reset":
+            self._handle_kvs_reset()
+            return
         if self.path != "/api/upload":
             self._json(404, {"ok": False, "error": "not found"})
             return
@@ -2019,6 +2239,34 @@ class Handler(http.server.BaseHTTPRequestHandler):
             result = script_switch(ip, key, run)
             print("  -> laeuft: %s, Autostart: %s" % (result["running"], result["enable"]))
             self._json(200, dict({"ok": True}, **result))
+        except RpcError as err:
+            self._err(err)
+        except Exception as err:
+            self._json(500, {"ok": False, "error": str(err)})
+
+    def _handle_kvs_reset(self):
+        ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        if ctype != "application/json":
+            self._json(415, {"ok": False, "error": "Content-Type application/json erwartet"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            data = json.loads(self.rfile.read(length).decode("utf-8"))
+            ctrl_ip = (data.get("ctrl_ip") or "").strip()
+            dash_ip = (data.get("dash_ip") or "").strip()
+            if not RE_IP.match(ctrl_ip):
+                raise RpcError("ungueltige oder fehlende IP des Controller-Shellys")
+            if dash_ip and not RE_IP.match(dash_ip):
+                raise RpcError("ungueltige IP des Dashboard-Shellys")
+            if dash_ip == ctrl_ip:
+                raise RpcError("Controller- und Dashboard-Shelly haben dieselbe IP")
+            # Erreichbarkeit/Passwort vorab, damit der Browser nach dem
+            # Passwort fragen kann - im Hintergrund-Job ginge das nicht mehr.
+            rpc(ctrl_ip, "Script.List")
+            if dash_ip:
+                rpc(dash_ip, "Script.List")
+            print("Einstellungen zuruecksetzen: Controller %s, Dashboard %s" % (ctrl_ip, dash_ip or "-"))
+            self._json(200, {"ok": True, "job": start_kvs_job(ctrl_ip, dash_ip)})
         except RpcError as err:
             self._err(err)
         except Exception as err:

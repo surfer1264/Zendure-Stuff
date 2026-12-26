@@ -1,5 +1,20 @@
 # Changelog Multi-Configurator und lokaler Helfer
 
+## 3.6.0
+
+**Ziel:** Nach dem Entfernen oder Umsortieren von Speichern die Live-Einstellungen mit einem Knopf wieder den richtigen Speichern zuordnen.
+
+- **Neu im Startdialog: „Geräte entfernt oder umsortiert?“** (nur mit Helfer). Die Live-Einstellungen (`zdmc_dev{i}_…`) hängen an der Position in der Geräteliste. Nach dem Entfernen oder Umsortieren gelten Reserve, Sperren und „zuletzt voll“ sonst für den falschen Speicher. Bisher mussten die Keys von Hand gelöscht werden.
+  - Die Seite erklärt, wann das nötig ist (Speicher entfernt, der nicht der letzte war, Reihenfolge geändert, Speicher an einer Stelle ersetzt, falsche Werte im Dashboard) und wann nicht (hinten angefügt, letzter entfernt).
+  - Vorher steht, was verloren geht: Werte aus Dashboard, Zeitplan und Home Assistant, das Datum der letzten Vollladung, ein laufendes manuelles Laden. Der Knopf „Einstellungen neu zuordnen“ geht erst nach dem Häkchen „beide Scripte mit der neuen Geräteliste hochgeladen“.
+  - Danach eine Liste, was zu prüfen ist: Zeitplan („folgt Plan“, Auto-Kalibrierung, Kälte-Weckruf je Speicher), Dashboard, Home-Assistant-Automationen, ThingSpeak-Kanäle und ThingsBoard-Tokens je Hub.
+- **Ablauf im Helfer:** zendash stoppen → Controller stoppen → alle `zdmc_*`-Keys auf dem Controller-Shelly löschen (andere Keys bleiben) → Controller starten → warten, bis er die Keys aus seinem CONFIG-Block neu angelegt hat (höchstens 2 Minuten) → zendash starten. Gestartet wird nur, was vorher lief; der Autostart bleibt unverändert. Scheitert ein Schritt, startet der Helfer trotzdem beide Scripte wieder und meldet, welches läuft. Mit `kvsEnabled: false` im Controller ändert er nichts.
+- Neuer Helfer-Endpunkt `/api/kvs_reset` (Hintergrund-Job wie bei der Log-Aufzeichnung), Fähigkeit `kvs_reset`. Mit älterem Helfer zeigt die Seite einen Hinweis zum Aktualisieren.
+- Getestet: 19 Prüfungen gegen nachgebildete Shellys (Reihenfolge, nur `zdmc_*` gelöscht, Fehler beim Löschen und beim Start, Controller vorher aus, ohne Dashboard-Shelly, KVS aus, Job-Ablauf). Seite in hell und dunkel angesehen.
+- Texte und Doku DE/EN/FR. Home-Assistant-App 3.6.0.0.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## 3.5.2
 
 **Ziel:** Den Configurator als Paket auf der Synology DiskStation betreiben.
