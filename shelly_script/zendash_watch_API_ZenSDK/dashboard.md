@@ -91,14 +91,14 @@ Der Umschalter **Geräte | Energiefluss** wechselt die Ansicht. Der runde Knopf 
 
 | Bereich | Inhalt |
 | --- | --- |
-| **Kopf** | Name, Online-Punkt, Flamme bei eingeschalteter Heizung (`heatState` = 1), Schneeflocke, solange das Gerät im Kälteschutz ist, weil ein Akku unter 0 °C war (`is_error` = 1 und kühlstes Akkupack unter 10 °C, ab zendash 4.8.0). Zustand am AC-Anschluss: „speist ein“, „bezieht vom Netz“, „Offgrid“ (nur Offgrid-Ausgang ≥ 5 W), „Bereitschaft“ (PV kann dabei laden). Bei Störung „nicht erreichbar“ bzw. „veraltet“ |
+| **Kopf** | Name, Online-Punkt, Flamme bei eingeschalteter Heizung (`heatState` = 1), Schneeflocke, solange das Gerät im Kälteschutz ist, weil ein Akku unter 0 °C war (`is_error` = 1 und kühlstes Akkupack unter 10 °C, ab zendash 4.8.0). Zustand am AC-Anschluss: „speist ein“, „bezieht vom Netz“, „Offgrid“ (nur Offgrid-Ausgang ≥ 5 W), „Bereitschaft“ (PV kann dabei laden). Bei Störung „nicht erreichbar“ bzw. „veraltet“. Rechts daneben das Symbol für [Alle Werte](#alle-werte) (nur mit Proxy, ab 9.1.0) |
 | **Leistung** | Leistung am AC-Anschluss |
 | **Ladebalken** | Ladestand (SOC). Schraffiert: unter der Reserve (`minSoc`) und über der Ladegrenze. Darunter Arbeitsfenster, z. B. `Bereich 15–100 %`, und nutzbarer Anteil. Rechts „100 %: vor N Tagen“, Antippen zeigt das Datum ([Letzte Vollladung](readme.md#letzte-vollladung)) |
 | **Werte** | PV, Akku (+ lädt, − entlädt) und Offgrid. Darunter Temperatur und schwächste Zelle |
 | **Hinweise** | nur Abweichungen: voll oder leer gesperrt, `socSet`/`minSoc` abweichend, Export verboten, Entladen gesperrt, manuelles Laden aktiv, in HEMS eingebunden (ab 8.11.0, siehe [HEMS](#hems)). Sonst „Keine Hinweise“. Ab 6.8.0 mit zendash 4.7.0 steht der Grund dabei: „Entladen gesperrt · Spannungssperre / Zeitplan / von Hand / extern (z. B. Home Assistant)“. Liegt die schwächste Zelle unter der Warnschwelle des Watchdogs (`minVoltWarn`), erscheint rot „Zelle unter Warnschwelle“, auch wenn Entladen erlaubt ist |
 | **Zeitplan** | nur bei aktivem [Zeitplan](#zeitplan): Zustand und nächster Wechsel, z. B. „Plan · gesperrt bis 17:00“, darunter eine Leiste für heute (türkis = Nulleinspeisung, orange = Entladen fix, blau = Laden, roter Strich = jetzt). Antippen öffnet den Zeitplan |
 | **Einstellungen** | Reiter **Regelung · Offgrid · Laden**, nur im entsperrten Zustand. „Offgrid“ nur bei Geräten mit Offgrid-Ausgang. Beim Laden der Seite und beim Entsperren steht jede Karte auf „Regelung“; nicht übernommene Entwürfe werden verworfen |
-| **Technische Details** | Rohwerte, nur mit **Details**. Ab zendash_watch 4.9.0 auch je Akkupack „Akku 1“, „Akku 2“ …: wärmster Messwert und schwächste Zelle. `outputHomePower` ist die vom Gerät gemeldete Abgabe ans Haus (ab 8.0.3). Die Leistung in der Karte wird dagegen aus PV, Akku und Offgrid berechnet. Ab 8.2.0 steht dieser Wert als „gerechnet“ darunter: Weichen beide dauerhaft ab, hängt der Wert im Gerät |
+| **Technische Details** | Rohwerte, nur mit **Details**. Ab zendash_watch 4.9.0 auch je Akkupack „Akku 1“, „Akku 2“ …: wärmster Messwert und schwächste Zelle. `outputHomePower` ist die vom Gerät gemeldete Abgabe ans Haus (ab 8.0.3). Die Leistung in der Karte wird dagegen aus PV, Akku und Offgrid berechnet. Ab 8.2.0 steht dieser Wert als „gerechnet“ darunter: Weichen beide dauerhaft ab, hängt der Wert im Gerät. Ab 9.1.0 stehen Einstellungen und Technische Details in allen Karten direkt unter dem übrigen Inhalt, gleiche Zeilen nebeneinander; eine zu lange Bezeichnung wird mit „…“ gekürzt (ganz beim Darüberfahren). |
 
 ### HEMS
 
@@ -109,6 +109,15 @@ Ab 8.11.0 zeigt die Gerätekarte den Hinweis **„In HEMS eingebunden – Zendur
 - Antwortet ein Speicher nicht oder kennt seine Firmware die Konsole noch nicht, gibt es keinen Hinweis.
 - Unter **Details** steht die Zeile HEMS immer (ab 8.11.1): der Rohwert, z. B. `3 · HEMS_MASTER_LCN_METER_CTRL_SURPLUS · ID …`, „nicht abfragbar (Firmware ohne lokale Konsole)“ oder `–`, solange keine Daten vorliegen.
 - Die **Diagnose** für den Support fragt jeden Speicher beim Erstellen frisch ab und schreibt das Ergebnis in den Abschnitt „HEMS“: in HEMS oder nicht, Firmware ohne Konsole, nicht erreichbar (ab 8.11.1). Im Selbstcheck erscheint HEMS nicht.
+
+### Alle Werte
+
+Ab 9.1.0 zeigt das Symbol rechts im Kopf der Gerätekarte alle Werte eines Speichers in einem eigenen Fenster: oben das Gerät, darunter je Akkupack ein Modul mit Ladestand, Leistung (▲ entlädt, ▼ lädt), Zellspannung min.–max., Spreizung und Temperatur. Antippen von Gerät oder Pack zeigt rechts (auf dem Handy darunter) alle Werte dazu.
+
+- Nur mit Proxy. Ohne Proxy fehlt das Symbol. Es geht auch bei gesperrter Bedienung, denn es ändert nichts.
+- Der Proxy fragt den Speicher (`GET http://<IP-Speicher>/properties/report`) nur, solange das Fenster offen ist: beim Öffnen und dann alle 32 s. Der Wechsel zwischen Gerät und Packs fragt nicht neu. Die Shellys sind nicht beteiligt.
+- Angezeigt werden nur Werte mit bekannter Bedeutung, umgerechnet und mit Einheit, der Rohwert beim Darüberfahren. Seriennummern nur mit den letzten 4 Zeichen.
+- Antwortet der Speicher nicht, bleibt der letzte Stand mit Hinweis und Alter stehen.
 
 ### Energiefluss
 
@@ -304,6 +313,7 @@ Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an di
 | `/einspeisung` | [Einspeisung](#einspeisung-im-energiefluss) lesen (GET, `?mess=1` mit aktueller Leistung) und speichern (POST) |
 | `/versions` | Versionen und Versions-Manifest |
 | `/hems` | [HEMS-Status](#hems) je Speicher als JSON (ab 8.11.0) |
+| `/report?dev=<id>` | [Alle Werte](#alle-werte): Report eines Speichers als JSON, nur Geräte aus `config_api` (ab 9.1.0) |
 | `/standort` | Standort des Dashboard-Shellys für die Sonnenzeiten |
 
 ## Gut zu wissen

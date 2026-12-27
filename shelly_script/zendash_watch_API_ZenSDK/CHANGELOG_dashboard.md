@@ -8,6 +8,21 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 9.1.0
+
+**Ziel:** Alle Werte eines Speichers und seiner Akkupacks im Dashboard ansehen, ohne die Shellys zu belasten und ohne den Speicher häufiger zu fragen als nötig.
+
+- **Neues Fenster „Alle Werte“:** Symbol rechts im Kopf jeder Gerätekarte, neben dem Zustand. Das Fenster zeigt das Gerät als Gehäuse (Ladestand, ins Haus, PV, Temperatur) und darunter je Akkupack ein Modul mit Ladestand, Leistung (▲ entlädt, ▼ lädt), 10 Segmenten, Zellspannung min.–max., Spreizung und Temperatur. Antippen von Gerät oder Pack zeigt rechts alle Werte dazu, auf dem Handy darunter. Beim Gerät gruppiert nach Leistung (auch je PV-Eingang und Offgrid), Akku und Grenzen sowie Zustand.
+- **Nur bekannte Werte:** Angezeigt wird nur, was eine belegte Bedeutung hat, umgerechnet und mit Einheit; der Rohwert steht im Tooltip. Seriennummern nur mit den letzten 4 Zeichen. Keine Warnfarben.
+- **Abfrage nur bei offenem Fenster:** beim Öffnen sofort, danach alle 32 s im bestehenden `config_api`-Abgleich. Wechsel zwischen Gerät und Packs fragt nicht neu, Fenster zu oder Tab verborgen fragt gar nicht.
+- **Proxy, neue Adresse `/report?dev=<id>`:** holt `GET /properties/report` vom Speicher, nur für Geräte aus `config_api` (keine freie Adresse). Zwischenspeicher 25 s je Gerät (mehrere Browser teilen ihn), höchstens eine Abfrage je Gerät gleichzeitig, Antwort höchstens 16 kB. Antwortet der Speicher nicht, kommt der letzte Stand mit Alter und Hinweis. Nichts wird gespeichert oder protokolliert.
+- **Auch bei „Gesperrt“ nutzbar:** Das Symbol ist von der Sperre der Bedienelemente ausgenommen, denn Ansehen ändert nichts. Ohne Proxy (kein `/hems`) erscheint es nicht. `/hems` wird dafür einmal gleich nach dem Laden gefragt, nicht erst nach 32 s.
+- **Gerätekarte, Aufbau:** Einstellungen und Technische Details stehen jetzt in allen Karten direkt unter dem übrigen Inhalt (bisher unten bündig). Gleiche Zeilen stehen in allen Karten einer Reihe nebeneinander, auch wenn nur ein Teil der Karten eine Zeitplan-Zeile hat (CSS-Subgrid; ältere Browser zeigen die Karten wie bisher). In Technische Details bleibt jeder Wert ganz, eine zu lange Bezeichnung wird mit „…“ gekürzt (ganz im Tooltip). Bisher brachen bei schmalen Karten die Bezeichnungen um, und die Blöcke der Nachbarkarten rutschten nach unten.
+- Getestet gegen einen Mock mit drei Beispielreports (SolarFlow 800 Pro mit 3 Packs, SolarFlow 800 und SolarFlow 2400 Pro mit Report-Version 4): hell und dunkel, PC und Handy, gesperrt, mit und ohne Zeitplan, ohne Proxy, Speicher antwortet nicht. In 70 s ohne Fenster 0 Abfragen, mit offenem Fenster und Packwechsel 3. Proxy-Endpunkt mit Zwischenspeicher, gleichzeitigen Anfragen, defekter und zu großer Antwort geprüft.
+- Home-Assistant-App 9.1.0.0, Synology-Paket `zendureproxy.spk` (9.1.0).
+
+Keine Änderung am Shelly-Script und am CONFIG-Block nötig.
+
 ## Changelog 9.0.4
 
 **Ziel:** Dashboard, Strompreis- und Zeitplan-Seite bekommen dieselben Knopffarben wie die Berichtsstatistik (9.0.3), gut lesbar im hellen und im dunklen Modus; das Entscheidungslog nennt geänderte Einstellungen.

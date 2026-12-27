@@ -1,7 +1,7 @@
 # Konzept: Alle Daten der Speicher und Akkupacks anzeigen
 
 Stand 27.12.2026. Entschieden: Variante A (Proxy holt den Report auf Abruf), nur Momentansicht, keine Warnungen, kein Home Assistant,
-Takt 32 s. Noch nicht gebaut. Anlass: Wunsch aus der Nutzergruppe, alle Werte der SolarFlows sichtbar zu machen, vor allem die der
+Takt 32 s. Gebaut in Dashboard/Proxy 9.1.0 (noch nicht veröffentlicht). Anlass: Wunsch aus der Nutzergruppe, alle Werte der SolarFlows sichtbar zu machen, vor allem die der
 Akkupacks. Arbeitspapier, nicht Teil der Nutzer-Doku (auf der Doku-Seite ausgeschlossen über `konzept_*.md`).
 
 ## Ziel
@@ -240,7 +240,8 @@ am PC und in Handybreite (390 px), hell und dunkel.
 
 ### Wörterbuch der Felder
 
-- Statische JSON-Datei, vom Proxy ausgeliefert, vom Dashboard beim ersten Öffnen einmal geladen. Je Feld: Gruppe, Name (DE/EN/FR), Einheit,
+- Steht im Dashboard selbst, Texte über die bestehende Übersetzung (`t()`). Keine eigene Datei, damit nichts in Proxy, HA-App,
+  Synology-Paket, EXE und Suite-Paket zusätzlich verpackt werden muss (Entscheidung 27.12.2026). Je Feld: Gruppe, Name, Einheit,
   Umrechnung (`faktor`, `kelvin10`), Texte für belegte Zustandswerte.
 - Inhalt nur aus der Tabelle in `CLAUDE.md`. Angezeigt werden nur Felder mit Eintrag, nichts wird geraten. Ein neues Feld erscheint erst,
   wenn es ins Wörterbuch aufgenommen ist.
@@ -258,7 +259,6 @@ am PC und in Handybreite (390 px), hell und dunkel.
 - **Bewusst weggelassen** (Entscheidung 27.12.2026): `remainOutTime`, `gridState`, `pass`, `reverseState`, `Fanmode`, `Fanspeed`,
   `lampSwitch`, `phaseSwitch`, `batCalTime`, `faultLevel`, `batcur` und die neuen Felder aus Report-`version` 4 (`acReverse`,
   `chargeAvailPower`, `dischargeAvailPower`, `derateFlag`, `reset`, `offGridSurplus`), dazu alle übrigen nicht genannten.
-- Wörterbuch fehlt (älterer Proxy, Ladefehler): Hinweis im Fenster statt Werten.
 
 ## Was nicht gemacht wird
 
@@ -271,13 +271,13 @@ am PC und in Handybreite (390 px), hell und dunkel.
 ## Schritte
 
 1. Design als Muster (statische HTML-Seite mit den Beispielreports aus `CLAUDE.md`), in hell und dunkel ansehen, abstimmen. Optik A gewählt.
-2. Proxy: `/report?dev=<id>` mit Zwischenspeicher (25 s) und Größenbegrenzung, IPs aus `config_api` (Muster HEMS). Gleich in
+2. Erledigt: Proxy `/report?dev=<id>` mit Zwischenspeicher (25 s) und Größenbegrenzung, IPs aus `config_api` (Muster HEMS). Gleich in
    `HA_zendure_proxy/` und Synology-Paket.
-3. Wörterbuch der Felder (DE/EN/FR) aus der Tabelle in `CLAUDE.md`.
-4. Dashboard, Karte: Symbol im Kopf (in `controlElements()` ausgenommen), Bereiche oben bündig (`margin-top:auto` weg), Subgrid mit
+3. Erledigt: Wörterbuch der Felder (DE/EN/FR) aus der Tabelle in `CLAUDE.md`, im Dashboard (mit Schritt 5).
+4. Erledigt: Dashboard, Karte: Symbol im Kopf (in `controlElements()` ausgenommen), Bereiche oben bündig (`margin-top:auto` weg), Subgrid mit
    eigenem Behälter für den übrigen Inhalt (inkl. Plan-Zeile), „Technische Details“ zeilenweise. Eigener Changelog-Eintrag.
-5. Dashboard, Fenster: Optik A „Stapel“, Abfrage `/report` beim Öffnen und im 32-s-Abgleich, Texte DE/EN/FR.
-6. Test gegen den Mock (`testController`, Reports aus `report_sf800_referenz.json` und den Beispielen), mit und ohne Zeitplan, gesperrt
+5. Erledigt: Dashboard, Fenster: Optik A „Stapel“, Abfrage `/report` beim Öffnen und im 32-s-Abgleich, Texte DE/EN/FR.
+6. Test gegen den Mock erledigt (9.1.0) (`testController`, Reports aus `report_sf800_referenz.json` und den Beispielen), mit und ohne Zeitplan, gesperrt
    und entsperrt, hell und dunkel, PC und Handy; danach am echten Gerät.
 
 Prototyp (nur lokal im Scratchpad, nicht im Repo): heutiges Dashboard unverändert, Ergänzung per Script, Mock-Server mit drei

@@ -91,14 +91,14 @@ The **Devices | Energy flow** switch changes the view. The round **Details** but
 
 | Area | Content |
 | --- | --- |
-| **Head** | name, online dot, flame while the heater is on (`heatState` = 1), snowflake while the device is in cold protection because a battery was below 0 °C (`is_error` = 1 and coolest battery pack below 10 °C, from zendash 4.8.0). State at the AC connection: "feeding in", "charging from grid", "off-grid" (only off-grid output ≥ 5 W), "standby" (PV may charge meanwhile). On a fault "unreachable" or "stale" |
+| **Head** | name, online dot, flame while the heater is on (`heatState` = 1), snowflake while the device is in cold protection because a battery was below 0 °C (`is_error` = 1 and coolest battery pack below 10 °C, from zendash 4.8.0). State at the AC connection: "feeding in", "charging from grid", "off-grid" (only off-grid output ≥ 5 W), "standby" (PV may charge meanwhile). On a fault "unreachable" or "stale". To the right the icon for [All values](#all-values) (only with the proxy, from 9.1.0) |
 | **Power** | power at the AC connection |
 | **Charge bar** | state of charge (SOC). Hatched: below the reserve (`minSoc`) and above the charge limit. Below it the working range, e.g. `Range 15–100 %`, and the usable share. On the right "100 %: N days ago", tap shows the date ([Last full charge](readme_EN.md#last-full-charge)) |
 | **Values** | PV, battery (+ charging, − discharging) and off-grid. Below them temperature and weakest cell |
 | **Notices** | deviations only: full or empty blocked, `socSet`/`minSoc` differing, export blocked, discharge disabled (from 6.8.0 with zendash 4.7.0 with the reason: voltage lock / schedule / by hand / external, e.g. Home Assistant; a weakest cell below the watchdog warning threshold `minVoltWarn` shows in red as "cell below warning threshold", even if discharging is allowed), manual charging active, part of HEMS (from 8.11.0, see [HEMS](#hems)). Otherwise "No notices" |
 | **Schedule** | only with an active [schedule](#schedule): state and next change, e.g. "Schedule · blocked until 17:00", below it a bar for today (teal = zero feed-in, orange = fixed discharge, blue = charge, red line = now). Tap opens the schedule |
 | **Settings** | tabs **Control · Off-grid · Charge**, only when unlocked. "Off-grid" only for devices with an off-grid output. After loading the page and after unlocking each card shows "Control"; drafts not applied are discarded |
-| **Technical details** | raw values, only with **Details**. From zendash_watch 4.9.0 also per battery pack "Battery 1", "Battery 2" …: warmest reading and weakest cell. `outputHomePower` is the output to the home as reported by the device (from 8.0.3). The power shown on the card is calculated from PV, battery and off-grid instead. From 8.2.0 that value is shown below it as "calculated": if the two differ permanently, the value is stuck in the device |
+| **Technical details** | raw values, only with **Details**. From zendash_watch 4.9.0 also per battery pack "Battery 1", "Battery 2" …: warmest reading and weakest cell. `outputHomePower` is the output to the home as reported by the device (from 8.0.3). The power shown on the card is calculated from PV, battery and off-grid instead. From 8.2.0 that value is shown below it as "calculated": if the two differ permanently, the value is stuck in the device. From 9.1.0 settings and technical details sit directly below the rest of the card in all cards, with matching rows side by side; a label that is too long is shortened with "…" (in full on hover). |
 
 ### HEMS
 
@@ -109,6 +109,15 @@ From 8.11.0 the device card shows the notice **"In HEMS – Zendure also regulat
 - If a storage does not answer or its firmware has no console yet, there is no notice.
 - **Details** always shows the HEMS row (from 8.11.1): the raw value, e.g. `3 · HEMS_MASTER_LCN_METER_CTRL_SURPLUS · ID …`, "not available (firmware without local console)" or `–` as long as there is no data.
 - The **diagnosis** for support queries each storage freshly when it is created and writes the result to the "HEMS" section: in HEMS or not, firmware without console, not reachable (from 8.11.1). HEMS does not appear in the self-check.
+
+### All values
+
+From 9.1.0 the icon on the right of the device card head shows all values of a battery in a window of its own: the device at the top, below it one module per battery pack with state of charge, power (▲ discharging, ▼ charging), cell voltage min.–max., spread and temperature. Tapping the device or a pack shows all its values on the right (below on a phone).
+
+- Only with the proxy. Without the proxy the icon is missing. It also works while the controls are locked, because it changes nothing.
+- The proxy asks the battery (`GET http://<IP-battery>/properties/report`) only while the window is open: when opening and then every 32 s. Switching between device and packs does not ask again. The Shellys are not involved.
+- Only values with a known meaning are shown, converted and with unit, the raw value on hover. Serial numbers only with their last 4 characters.
+- If the battery does not answer, the last known values stay with a note and their age.
 
 ### Energy flow
 
@@ -304,6 +313,7 @@ All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant 
 | `/einspeisung` | read (GET, `?mess=1` with current power) and save (POST) the [feed-in](#feed-in-in-the-energy-flow) |
 | `/versions` | versions and version manifest |
 | `/hems` | [HEMS status](#hems) per storage as JSON (from 8.11.0) |
+| `/report?dev=<id>` | [All values](#all-values): report of one battery as JSON, only devices from `config_api` (from 9.1.0) |
 | `/standort` | location of the dashboard Shelly for the sun times |
 
 ## Good to know

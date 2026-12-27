@@ -695,13 +695,32 @@
 
   .hub-settings{
     background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-md);
-    padding:.25rem .875rem .75rem; margin-top:auto;
+    padding:.25rem .875rem .75rem;
   }
   #app.hide-hub-controls .hub-settings{ display:none; }
-  /* Ohne Einstellungen (Bedienung gesperrt) uebernehmen die technischen
-     Details das margin-top:auto - sonst stehen sie bei unterschiedlich
-     hohen Karten (z. B. Zeitplan-Zeile nur in einer Karte) versetzt. */
-  #app.hide-hub-controls .tech-block{ margin-top:auto; }
+  /* ab 9.1.0: Einstellungen und Technische Details stehen oben buendig direkt
+     unter dem uebrigen Inhalt (vorher unten buendig mit margin-top:auto).
+     Gleiche Zeilen stehen in allen Karten einer Reihe nebeneinander: Die Karte
+     hat drei Bereiche (uebriger Inhalt inkl. Plan-Zeile, Einstellungen,
+     Technische Details), per Subgrid in allen Karten einer Reihe gleich hoch.
+     Ohne Subgrid (aeltere Browser) bleibt der senkrechte Aufbau. */
+  .hub-main{ display:flex; flex-direction:column; gap:.875rem; min-width:0; }
+  @supports (grid-template-rows: subgrid){
+    .hubs-grid > .hub{ display:grid; grid-row:span 3; grid-template-rows:subgrid; row-gap:0; min-width:0; }
+    .hubs-grid > .hub > *{ min-width:0; }
+    .hubs-grid > .hub > .hub-main{ grid-row:1; }
+    .hubs-grid > .hub > .hub-settings{ grid-row:2; margin-top:.875rem; align-self:start; }
+    .hubs-grid > .hub > .tech-block{ grid-row:3; margin-top:.875rem; align-self:start; }
+  }
+  /* Kopf rechts: Status-Pille und Symbol "Alle Werte" bleiben zusammen */
+  .hub-right{ display:inline-flex; align-items:center; gap:.375rem; margin-left:auto; }
+  .aw-ibtn{ width:2rem; height:2rem; flex:none; display:inline-grid; place-items:center; border:1px solid var(--border);
+    background:var(--surface-2); color:var(--teal-text); border-radius:.5rem; cursor:pointer; padding:0; position:relative; }
+  .aw-ibtn[hidden]{ display:none; }
+  .aw-ibtn::after{ content:""; position:absolute; inset:-.375rem; }  /* Trefferflaeche 44 px */
+  .aw-ibtn:hover{ border-color:var(--teal-text); }
+  .aw-ibtn:focus-visible{ outline:2px solid var(--teal-text); outline-offset:2px; }
+  .aw-ibtn svg{ width:1.1rem; height:1.1rem; }
   .settings-head{
     display:flex; align-items:center; gap:.5rem; min-height:var(--tap);
     color:var(--text); font-size:.92rem; font-weight:600;
@@ -776,9 +795,81 @@
   .tech-block{ display:none; border:1px dashed var(--border); border-radius:var(--radius-md); padding:.75rem .875rem; }
   #app.expert .tech-block{ display:block; }
   .tech-title{ font-size:.74rem; font-weight:600; color:var(--text-muted); letter-spacing:.06em; text-transform:uppercase; margin-bottom:.5rem; }
-  .kv{ display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:.25rem 1rem; font-family:'IBM Plex Mono', monospace; font-feature-settings:'ss04' 1; font-size:.74rem; }
-  .kv .k{ color:var(--text-muted); }
-  .kv .v{ color:var(--text); text-align:right; word-break:break-all; }
+  /* ab 9.1.0 zeilenweise: jede Zeile einzeilig, der Wert bleibt ganz, eine zu
+     lange Bezeichnung kuerzt sich mit "…" (ganz im Tooltip). So stehen gleiche
+     Zeilen in allen Karten nebeneinander. */
+  .kv{ font-family:'IBM Plex Mono', monospace; font-feature-settings:'ss04' 1; font-size:.74rem; }
+  .kv-row{ display:flex; justify-content:space-between; gap:1rem; }
+  .kv-row + .kv-row{ margin-top:.25rem; }
+  .kv .k{ color:var(--text-muted); min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .kv .v{ color:var(--text); text-align:right; flex:none; white-space:nowrap; }
+
+  /* Fenster "Alle Werte" (ab 9.1.0): Geraet als Gehaeuse, Akkupacks als Module */
+  html[data-theme="dark"]{ --aw-seg-on:#4FD1C5; --aw-seg-off:rgba(255,255,255,0.07); --aw-edge:#0A111F; --aw-metal:#22304D; }
+  html[data-theme="light"]{ --aw-seg-on:#1B6F68; --aw-seg-off:rgba(15,23,32,0.08); --aw-edge:#CBD6D2; --aw-metal:#E4ECE9; }
+  dialog.aw{ border:1px solid var(--border); background:var(--surface); color:var(--text); padding:0; box-shadow:var(--shadow);
+    width:min(940px, 96vw); max-height:92vh; border-radius:1.25rem; }
+  dialog.aw::backdrop{ background:rgba(5,10,20,.55); backdrop-filter:blur(2px); }
+  .aw-pane{ padding:1.1rem 1.3rem 1.4rem; display:flex; flex-direction:column; gap:1.1rem; }
+  .aw-ph{ display:flex; justify-content:space-between; gap:1rem; align-items:flex-start; }
+  .aw-ph > div{ min-width:0; flex:1 1 auto; }
+  .aw-ph h2{ margin:0; font-size:1.15rem; font-weight:600; }
+  .aw-sub{ margin:.2rem 0 0; color:var(--text-muted); font-size:.82rem; }
+  .aw-x{ border:1px solid var(--border); background:var(--surface-2); color:var(--text); border-radius:999px; width:2.75rem; height:2.75rem; cursor:pointer; flex:none; font-size:1rem; }
+  .aw-x:focus-visible, .aw-hubbox:focus-visible, .aw-slab:focus-visible{ outline:2px solid var(--teal-text); outline-offset:2px; }
+  .aw-banner{ border:1px solid var(--border); border-left:4px solid var(--amber-deep); background:var(--surface-2); border-radius:.625rem; padding:.55rem .8rem; font-size:.85rem; }
+  .aw-wrap{ display:grid; grid-template-columns:minmax(260px, 360px) minmax(0, 1fr); gap:1.6rem; align-items:start; }
+  .aw-stack{ display:flex; flex-direction:column; gap:10px; }
+  .aw-hubbox, .aw-slab{ width:100%; text-align:left; cursor:pointer; border:1px solid var(--border); position:relative; color:var(--text); font:inherit; }
+  .aw-hubbox{ border-radius:1rem 1rem .7rem .7rem; padding:.75rem .9rem .8rem; background:linear-gradient(180deg, var(--aw-metal), var(--surface-2));
+    box-shadow:0 6px 0 -1px var(--aw-edge), var(--shadow); }
+  .aw-vents{ height:6px; border-radius:3px; margin-bottom:.6rem; background:repeating-linear-gradient(90deg, var(--text-muted) 0 2px, transparent 2px 7px); opacity:.35; }
+  .aw-row{ display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
+  .aw-name{ font-weight:600; font-size:.9rem; }
+  .aw-led{ width:.55rem; height:.55rem; border-radius:50%; background:var(--teal-text); display:inline-block; margin-right:.4rem; }
+  .aw-stale .aw-led{ background:var(--text-muted); }
+  .aw-vals3{ display:grid; grid-template-columns:repeat(3, 1fr); gap:.4rem; margin-top:.55rem; }
+  .aw-vals3 span{ display:block; font-size:.66rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.05em; }
+  .aw-vals3 b, .aw-mono{ font-family:'IBM Plex Mono', monospace; font-feature-settings:'ss04' 1; font-weight:500; }
+  .aw-vals3 b{ font-size:.95rem; }
+  .aw-bus{ height:22px; position:relative; margin:0 auto; width:60%; }
+  .aw-bus::before, .aw-bus::after{ content:""; position:absolute; top:0; bottom:0; width:4px; border-radius:2px; background:var(--aw-seg-off); }
+  .aw-bus::before{ left:18%; } .aw-bus::after{ right:18%; }
+  .aw-dot{ position:absolute; width:4px; height:6px; border-radius:2px; left:18%; background:currentColor; }
+  .aw-dot.r{ left:auto; right:18%; }
+  .aw-bus.up .aw-dot{ animation:awup 1.1s linear infinite; } .aw-bus.down .aw-dot{ animation:awdown 1.1s linear infinite; }
+  .aw-dot:nth-child(2), .aw-dot:nth-child(4){ animation-delay:-.55s; }
+  .aw-bus.idle .aw-dot{ display:none; }
+  @keyframes awup{ from{ top:100%; opacity:0; } 20%{ opacity:1; } to{ top:-6px; opacity:0; } }
+  @keyframes awdown{ from{ top:-6px; opacity:0; } 20%{ opacity:1; } to{ top:100%; opacity:0; } }
+  @media (prefers-reduced-motion: reduce){ .aw-dot{ animation:none !important; top:8px; } }
+  .aw-slab{ border-radius:.8rem; padding:.6rem .8rem .65rem; display:grid; gap:.42rem;
+    background:linear-gradient(180deg, var(--surface-2), var(--surface)); box-shadow:0 6px 0 -1px var(--aw-edge), 0 2px 6px rgba(0,0,0,.12); }
+  .aw-slab[aria-pressed="true"], .aw-hubbox[aria-pressed="true"]{ outline:2px solid var(--teal-text); outline-offset:3px; }
+  .aw-top{ display:flex; align-items:baseline; gap:.6rem; }
+  .aw-pn{ font-weight:600; font-size:.85rem; }
+  .aw-soc{ font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:1.05rem; }
+  .aw-pw{ margin-left:auto; font-family:'IBM Plex Mono', monospace; font-size:.82rem; }
+  .aw-chev{ color:var(--text-muted); font-size:1.1rem; line-height:1; margin-left:.35rem; }
+  .aw-cells{ display:grid; grid-template-columns:repeat(10, 1fr); gap:3px; height:13px; }
+  .aw-cells i{ border-radius:3px; background:var(--aw-seg-off); }
+  .aw-cells i.on{ background:var(--aw-seg-on); }
+  .aw-meta{ font-family:'IBM Plex Mono', monospace; font-size:.74rem; color:var(--text-muted); display:flex; gap:.9rem; flex-wrap:wrap; }
+  .aw-hint{ margin:.3rem 0 0; font-size:.75rem; color:var(--text-muted); text-align:center; }
+  .aw-detail{ background:var(--surface-2); border-radius:.875rem; padding:1rem 1.1rem; display:flex; flex-direction:column; gap:.8rem; scroll-margin-top:.5rem; }
+  .aw-dh{ display:flex; justify-content:space-between; align-items:baseline; gap:.6rem; }
+  .aw-big{ font-size:2.2rem; font-weight:600; font-family:'IBM Plex Mono', monospace; line-height:1; }
+  .aw-h4{ font-size:.7rem; font-weight:600; color:var(--text-muted); letter-spacing:.08em; text-transform:uppercase; margin:0 0 .45rem; }
+  .aw-kv{ display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:.35rem 1rem; margin:0; font-size:.84rem; }
+  .aw-kv dt{ color:var(--text-muted); } .aw-kv dd{ margin:0; text-align:right; font-family:'IBM Plex Mono', monospace; font-feature-settings:'ss04' 1; }
+  .aw-stale .aw-kv dd, .aw-stale .aw-big, .aw-stale .aw-soc, .aw-stale .aw-vals3 b{ color:var(--text-muted); }
+  .aw-dis{ color:var(--amber-text); } .aw-chg{ color:var(--teal-text); } .aw-idle{ color:var(--text-muted); }
+  .aw-empty{ color:var(--text-muted); font-size:.9rem; margin:0; }
+  @media (max-width:700px){
+    dialog.aw{ width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; margin:0; border-radius:0; border:0; }
+    .aw-wrap{ grid-template-columns:minmax(0, 1fr); gap:1rem; }
+    .aw-pane{ padding:.9rem .9rem 1.4rem; }
+  }
 
   /* Energiefluss */
   .flow-wrap{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow);
@@ -1240,7 +1331,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "9.0.4";
+  const APP_VERSION = "9.1.0";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -1828,6 +1919,49 @@
     helpDaBy: 'Qui a désactivé la décharge (zendash 4.7.0 ou plus récent)\u00a0: blocage tension = watchdog pour tension de cellule trop basse, planning = proxy selon le planning, à la main = interrupteur du tableau de bord, externe = un autre programme via l’API, p. ex. Home Assistant. Après un redémarrage de zendash, la raison est inconnue jusqu’à la prochaine écriture.', flagChargeOff: 'charge réseau désactivée', flagManualOn: 'charge manuelle active · régulation en pause',
     techMinSoc: 'minSoc KVS / appareil', techLock: 'Décharge / charge réseau', techKvs: 'Clés KVS', techIp: 'IP', techHems: 'HEMS (sysState)', techHemsNo: 'non interrogeable (firmware sans console locale)',
     techCellLock: 'Seuil de blocage cellule', yes: 'oui', no: 'non'
+  });
+  // Fenster "Alle Werte" (ab 9.1.0)
+  Object.assign(STRINGS.de, {
+    awOpen: 'Alle Werte', awOpenAria: 'Alle Werte von {n}', awTitle: 'Alle Werte · {n}', awVersion: 'Report-Version {v}',
+    awLoading: 'wird geladen …', awAge: 'Stand vor {t}', awNoAnswer: 'keine Antwort vom Speicher',
+    awStale: 'Der Speicher antwortet nicht. Angezeigt wird der letzte Stand.', awNoData: 'Keine Antwort vom Speicher.',
+    awNoPacks: 'Gerät liefert keine Packdaten', awHint: 'Gerät oder Pack antippen für alle Werte', awClose: 'Schließen',
+    awDevice: 'Gerät', awPack: 'Pack {n}', awGrpPower: 'Leistung', awGrpBatt: 'Akku und Grenzen', awGrpState: 'Zustand',
+    awTempShort: 'Temp.', awSn: 'Seriennummer', awState: 'Zustand', awPower: 'Leistung', awCellLbl: 'Zelle min. / max.',
+    awSpread: 'Spreizung', awTempLbl: 'Temperatur', awVolt: 'Spannung', awTypeFw: 'Typ / Firmware',
+    awSt0: 'Ruhe', awSt1: 'lädt', awSt2: 'entlädt', awCal: 'Kalibrierung läuft', awErr0: 'kein Fehler', awErr1: 'Fehlerzustand',
+    awFHome: 'Ins Haus', awFGrid: 'Vom Netz', awFPv: 'PV gesamt', awFPvN: 'PV {n}', awFPackIn: 'Aus dem Akku', awFPackOut: 'In den Akku',
+    awFOff: 'Offgrid', awFSoc: 'Ladestand', awFMinSoc: 'Reserve (minSoc)', awFSocSet: 'Ladegrenze (socSet)', awFBatVolt: 'Akkuspannung',
+    awFInLim: 'Ladelimit', awFOutLim: 'Entladelimit', awFChgMax: 'Laden max.', awFDisMax: 'Entladen max.', awFTemp: 'Gerätetemperatur',
+    awFOgMode: 'Offgrid-Modus', awFRssi: 'WLAN', awFPackNum: 'Anzahl Packs'
+  });
+  Object.assign(STRINGS.en, {
+    awOpen: 'All values', awOpenAria: 'All values of {n}', awTitle: 'All values · {n}', awVersion: 'report version {v}',
+    awLoading: 'loading …', awAge: 'as of {t} ago', awNoAnswer: 'no answer from the battery',
+    awStale: 'The battery does not answer. Showing the last known values.', awNoData: 'No answer from the battery.',
+    awNoPacks: 'Device delivers no pack data', awHint: 'Tap the device or a pack for all values', awClose: 'Close',
+    awDevice: 'Device', awPack: 'Pack {n}', awGrpPower: 'Power', awGrpBatt: 'Battery and limits', awGrpState: 'State',
+    awTempShort: 'Temp.', awSn: 'Serial number', awState: 'State', awPower: 'Power', awCellLbl: 'Cell min. / max.',
+    awSpread: 'Spread', awTempLbl: 'Temperature', awVolt: 'Voltage', awTypeFw: 'Type / firmware',
+    awSt0: 'idle', awSt1: 'charging', awSt2: 'discharging', awCal: 'calibration running', awErr0: 'no error', awErr1: 'error state',
+    awFHome: 'To the house', awFGrid: 'From the grid', awFPv: 'PV total', awFPvN: 'PV {n}', awFPackIn: 'From the battery', awFPackOut: 'Into the battery',
+    awFOff: 'Off-grid', awFSoc: 'State of charge', awFMinSoc: 'Reserve (minSoc)', awFSocSet: 'Charge limit (socSet)', awFBatVolt: 'Battery voltage',
+    awFInLim: 'Charge limit', awFOutLim: 'Discharge limit', awFChgMax: 'Charging max.', awFDisMax: 'Discharging max.', awFTemp: 'Device temperature',
+    awFOgMode: 'Off-grid mode', awFRssi: 'Wi-Fi', awFPackNum: 'Number of packs'
+  });
+  Object.assign(STRINGS.fr, {
+    awOpen: 'Toutes les valeurs', awOpenAria: 'Toutes les valeurs de {n}', awTitle: 'Toutes les valeurs · {n}', awVersion: 'version du rapport {v}',
+    awLoading: 'chargement …', awAge: 'état il y a {t}', awNoAnswer: 'pas de réponse de la batterie',
+    awStale: 'La batterie ne répond pas. Les dernières valeurs connues sont affichées.', awNoData: 'Pas de réponse de la batterie.',
+    awNoPacks: 'L’appareil ne fournit pas de données de pack', awHint: 'Touchez l’appareil ou un pack pour toutes les valeurs', awClose: 'Fermer',
+    awDevice: 'Appareil', awPack: 'Pack {n}', awGrpPower: 'Puissance', awGrpBatt: 'Batterie et limites', awGrpState: 'État',
+    awTempShort: 'Temp.', awSn: 'Numéro de série', awState: 'État', awPower: 'Puissance', awCellLbl: 'Cellule min. / max.',
+    awSpread: 'Écart', awTempLbl: 'Température', awVolt: 'Tension', awTypeFw: 'Type / firmware',
+    awSt0: 'repos', awSt1: 'charge', awSt2: 'décharge', awCal: 'calibrage en cours', awErr0: 'pas d’erreur', awErr1: 'état d’erreur',
+    awFHome: 'Vers la maison', awFGrid: 'Du réseau', awFPv: 'PV total', awFPvN: 'PV {n}', awFPackIn: 'De la batterie', awFPackOut: 'Vers la batterie',
+    awFOff: 'Hors réseau', awFSoc: 'Niveau de charge', awFMinSoc: 'Réserve (minSoc)', awFSocSet: 'Limite de charge (socSet)', awFBatVolt: 'Tension batterie',
+    awFInLim: 'Limite de charge', awFOutLim: 'Limite de décharge', awFChgMax: 'Charge max.', awFDisMax: 'Décharge max.', awFTemp: 'Température de l’appareil',
+    awFOgMode: 'Mode hors réseau', awFRssi: 'Wi-Fi', awFPackNum: 'Nombre de packs'
   });
 
   // Gespeicherte Wahl hat Vorrang, sonst die erste passende Browsersprache.
@@ -2561,7 +2695,8 @@
   // Alle Bedienelemente einsammeln - die Hub-Karten entstehen erst spaeter,
   // deshalb bei jedem Aufruf frisch abfragen.
   function controlElements(){
-    return document.querySelectorAll('.setpoint-card input, .hub input, .hub button');
+    // ab 9.1.0: Symbol "Alle Werte" ausgenommen - Ansehen ist keine Bedienung
+    return document.querySelectorAll('.setpoint-card input, .hub input, .hub button:not(.aw-ibtn)');
   }
 
   // true = Fenster fuer die Entlade-Hysterese zu klein, Regler gesperrt
@@ -3014,6 +3149,227 @@
   const socDraft = {}, manualSel = {};
   const hubsGrid = document.getElementById('hubsGrid');
 
+  /* ---------------- Fenster "Alle Werte" (ab 9.1.0) ----------------
+     Zeigt den vollstaendigen Report eines Speichers: Geraet als Gehaeuse,
+     Akkupacks als Module, rechts die Werte des gewaehlten Teils. Daten vom
+     Proxy (GET report?dev=<id>), nur solange das Fenster offen ist: beim
+     Oeffnen sofort, danach im config_api-Abgleich (CONFIG_SEC). Wechsel
+     zwischen Geraet und Packs holt nichts neu. Ohne Proxy (404 auf /hems)
+     erscheint das Symbol nicht. Konzept: doku/konzept_akkudetails.md.
+     Woerterbuch: nur Felder mit belegter Bedeutung (Tabelle in CLAUDE.md). */
+  const AW_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">' +
+    '<rect x="4" y="2.5" width="16" height="6" rx="1.6"/><path d="M7.5 5.5h.01M10.5 5.5h.01" stroke-linecap="round" stroke-width="2.4"/>' +
+    '<rect x="4" y="10.5" width="16" height="4.5" rx="1.4"/><rect x="4" y="17" width="16" height="4.5" rx="1.4"/>' +
+    '<path d="M7 12.75h6M7 19.25h4" stroke-linecap="round"/></svg>';
+  // l = Uebersetzungsschluessel oder Feldname, u = Einheit, f = Umrechnung, s = Texte je Wert
+  const AW_ZST = function(v){ return v === 0 ? t('awSt0') : v === 1 ? t('awSt1') : v === 2 ? t('awSt2') : ''; };
+  const AW_DICT = {
+    outputHomePower: { l: 'awFHome', u: 'W' }, gridInputPower: { l: 'awFGrid', u: 'W' }, solarInputPower: { l: 'awFPv', u: 'W' },
+    solarPower1: { l: 'awFPvN', n: 1, u: 'W' }, solarPower2: { l: 'awFPvN', n: 2, u: 'W' },
+    solarPower3: { l: 'awFPvN', n: 3, u: 'W' }, solarPower4: { l: 'awFPvN', n: 4, u: 'W' },
+    packInputPower: { l: 'awFPackIn', u: 'W' }, outputPackPower: { l: 'awFPackOut', u: 'W' }, gridOffPower: { l: 'awFOff', u: 'W' },
+    electricLevel: { l: 'awFSoc', u: '%' }, minSoc: { l: 'awFMinSoc', f: 'p10' }, socSet: { l: 'awFSocSet', f: 'p10' },
+    BatVolt: { l: 'awFBatVolt', f: 'v100' }, inputLimit: { l: 'awFInLim', u: 'W' }, outputLimit: { l: 'awFOutLim', u: 'W' },
+    chargeMaxLimit: { l: 'awFChgMax', u: 'W' }, inverseMaxPower: { l: 'awFDisMax', u: 'W' },
+    acMode: { l: 'acMode', s: function(v){ return v === 1 ? t('flagCharging') : v === 2 ? t('flagFeeding') : ''; } },
+    packState: { l: 'packState', s: AW_ZST },
+    socLimit: { l: 'socLimit', s: function(v){ return v === 0 ? t('flagFree') : v === 1 ? t('flagFull') : v === 2 ? t('flagEmpty') : ''; } },
+    socStatus: { l: 'socStatus', s: function(v){ return v === 1 ? t('awCal') : ''; } },
+    gridReverse: { l: 'gridReverse', s: function(v){ return v === 1 ? t('flagExportAllowed') : v === 2 ? t('flagExportBlocked') : ''; } },
+    smartMode: { l: 'smartMode', s: function(v){ return v === 1 ? 'RAM' : v === 0 ? 'Flash' : ''; } },
+    is_error: { l: 'is_error', s: function(v){ return v === 0 ? t('awErr0') : v === 1 ? t('awErr1') : ''; } },
+    hyperTmp: { l: 'awFTemp', f: 'k10' },
+    heatState: { l: 'heatState', s: function(v){ return v === 1 ? t('heatOn') : v === 0 ? t('heatOff') : ''; } },
+    gridOffMode: { l: 'awFOgMode', s: function(v){ return (v === 0 || v === 1 || v === 2) ? ogName(v) : ''; } },
+    rssi: { l: 'awFRssi', u: 'dBm' }, packNum: { l: 'awFPackNum' }
+  };
+  const AW_GROUPS = [
+    ['awGrpPower', ['outputHomePower', 'gridInputPower', 'solarInputPower', 'solarPower1', 'solarPower2', 'solarPower3', 'solarPower4', 'packInputPower', 'outputPackPower', 'gridOffPower']],
+    ['awGrpBatt', ['electricLevel', 'minSoc', 'socSet', 'BatVolt', 'inputLimit', 'outputLimit', 'chargeMaxLimit', 'inverseMaxPower']],
+    ['awGrpState', ['acMode', 'packState', 'socLimit', 'socStatus', 'gridReverse', 'smartMode', 'is_error', 'hyperTmp', 'heatState', 'gridOffMode', 'rssi', 'packNum']]
+  ];
+  const AW_MOBILE = '(max-width: 700px)';
+  let awProxy = false;
+  // dev: Geraet im offenen Fenster, sel: 'hub' oder 'p<i>', data: letzte Antwort, at: Zeitpunkt der Antwort
+  const aw = { dev: null, name: '', sel: 'p0', data: null, at: 0, opener: null, ageTimer: null, busy: false };
+  let awDlg = null;
+
+  function awEsc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function awName(d){ return String(d.label || '').replace(/<[^>]*>/g, '').trim() || ('Speicher ' + d.id); }
+  function awNum(v, dig){ return Number(v).toLocaleString(locale(), { minimumFractionDigits: dig, maximumFractionDigits: dig }); }
+  function awIsNum(v){ return typeof v === 'number' && isFinite(v); }
+  function awDeg(x){ return awIsNum(x) ? awNum((x - 2731) / 10, 1) + ' °C' : '–'; }
+  function awFmt(def, v){
+    if (!awIsNum(v)) return '–';
+    if (def.s) { const s = def.s(v); return v + (s ? ' · ' + s : ''); }
+    if (def.f === 'k10') return awDeg(v);
+    if (def.f === 'v100') return awNum(v / 100, 2) + ' V';
+    if (def.f === 'p10') return awNum(v / 10, 0) + ' %';
+    return awNum(v, 0) + (def.u ? ' ' + def.u : '');
+  }
+  function awLabel(def){ return def.l.indexOf('aw') === 0 ? t(def.l, { n: def.n }) : def.l; }
+  function awSn(s){ s = String(s || ''); return s ? '…' + s.slice(-4) : '–'; }
+  function awCell(p){ return !awIsNum(p.minVol) ? '–' : (p.minVol > 0 ? awNum(p.minVol / 100, 2) + ' – ' + awNum(p.maxVol / 100, 2) + ' V' : t('techPackSleep')); }
+  function awSpread(p){ return !awIsNum(p.minVol) || !awIsNum(p.maxVol) ? '–' : (p.minVol > 0 ? awNum((p.maxVol - p.minVol) * 10, 0) + ' mV' : t('techPackSleep')); }
+  function awDir(s){ return s === 1 ? 'chg' : s === 2 ? 'dis' : 'idle'; }
+  function awArrow(s){ return s === 1 ? '▼ ' : s === 2 ? '▲ ' : ''; }
+  function awW(v){ return awIsNum(v) ? awNum(v, 0) + ' W' : '–'; }
+
+  // Proxy da (Antwort auf /hems)? Dann Symbol auf jeder Karte zeigen.
+  function awSetProxy(ok){
+    ok = !!ok;
+    if (ok === awProxy) return;
+    awProxy = ok;
+    document.querySelectorAll('.aw-ibtn').forEach(function(b){ b.hidden = !ok; });
+    if (!ok) awClose();
+  }
+
+  function awRows(keys, p){
+    return keys.filter(function(k){ return p[k] !== undefined && p[k] !== null; }).map(function(k){
+      const def = AW_DICT[k];
+      return '<dt title="' + k + '">' + awEsc(awLabel(def)) + '</dt><dd title="' + awEsc(p[k]) + '">' + awEsc(awFmt(def, p[k])) + '</dd>';
+    }).join('');
+  }
+  function awPackDetail(k, i){
+    const dd = function(lbl, v, raw, cls){ return '<dt>' + lbl + '</dt><dd' + (cls ? ' class="' + cls + '"' : '') + (raw !== undefined ? ' title="' + awEsc(raw) + '"' : '') + '>' + v + '</dd>'; };
+    return '<div class="aw-dh"><b>' + t('awPack', { n: i + 1 }) + '</b><span class="aw-big">' + (awIsNum(k.socLevel) ? k.socLevel + ' %' : '–') + '</span></div><dl class="aw-kv">' +
+      dd(t('awSn'), awEsc(awSn(k.sn))) +
+      dd(t('awState'), awEsc(awFmt({ s: AW_ZST }, k.state)), undefined, 'aw-' + awDir(k.state)) +
+      dd(t('awPower'), awArrow(k.state) + awW(k.power), k.power) +
+      dd(t('awCellLbl'), awCell(k), awIsNum(k.minVol) ? k.minVol + ' / ' + k.maxVol : undefined) +
+      dd(t('awSpread'), awSpread(k)) +
+      dd(t('awTempLbl'), awDeg(k.maxTemp), k.maxTemp) +
+      dd(t('awVolt'), awIsNum(k.totalVol) ? awNum(k.totalVol / 100, 2) + ' V' : '–', k.totalVol) +
+      dd(t('awTypeFw'), awEsc((awIsNum(k.packType) ? k.packType : '–') + ' / ' + (awIsNum(k.softVersion) ? k.softVersion : '–'))) +
+      (k.heatState !== undefined ? dd('heatState', awEsc(awFmt(AW_DICT.heatState, k.heatState))) : '') +
+      '</dl>';
+  }
+  function awHubDetail(r){
+    const p = r.properties;
+    return '<div class="aw-dh"><b>' + t('awDevice') + '</b><span class="aw-mono">' + awEsc(awSn(r.sn)) + '</span></div>' +
+      AW_GROUPS.map(function(g){
+        const rows = awRows(g[1], p);
+        return rows ? '<div><p class="aw-h4">' + t(g[0]) + '</p><dl class="aw-kv">' + rows + '</dl></div>' : '';
+      }).join('');
+  }
+  function awAgeText(){
+    const j = aw.data;
+    if (!j) return t('awLoading');
+    if (typeof j.alter !== 'number') return t('awNoAnswer');
+    const a = j.alter + Math.round((Date.now() - aw.at) / 1000);
+    const txt = t('awAge', { t: a < 120 ? a + ' s' : Math.round(a / 60) + ' min' });
+    return j.fehler ? t('awNoAnswer') + ' · ' + txt : txt;
+  }
+
+  function awRender(){
+    if (!awDlg || !awDlg.open) return;
+    const j = aw.data, r = j && j.report;
+    let body = '';
+    if (r && r.properties) {
+      const p = r.properties, packs = Array.isArray(r.packData) ? r.packData : [];
+      if (aw.sel !== 'hub' && !packs[Number(aw.sel.slice(1))]) aw.sel = packs.length ? 'p0' : 'hub';
+      const ps = p.packState, bus = ps === 2 ? 'up' : ps === 1 ? 'down' : 'idle';
+      const slabs = packs.map(function(k, i){
+        const on = awIsNum(k.socLevel) ? Math.round(k.socLevel / 10) : 0;
+        let cells = '';
+        for (let c = 0; c < 10; c++) cells += '<i' + (c < on ? ' class="on"' : '') + '></i>';
+        return '<button type="button" class="aw-slab" data-sel="p' + i + '" aria-pressed="' + (aw.sel === 'p' + i) + '">' +
+          '<span class="aw-top"><span class="aw-pn">' + t('awPack', { n: i + 1 }) + '</span><span class="aw-soc">' + (awIsNum(k.socLevel) ? k.socLevel + ' %' : '–') + '</span>' +
+          '<span class="aw-pw aw-' + awDir(k.state) + '">' + awArrow(k.state) + awW(k.power) + '</span><span class="aw-chev" aria-hidden="true">›</span></span>' +
+          '<span class="aw-cells" aria-hidden="true">' + cells + '</span>' +
+          '<span class="aw-meta"><span>' + awCell(k) + '</span><span>Δ ' + awSpread(k) + '</span><span>' + awDeg(k.maxTemp) + '</span></span></button>';
+      }).join('');
+      const i = Number(aw.sel.slice(1));
+      const det = (aw.sel === 'hub' || !packs.length) ? awHubDetail(r) : awPackDetail(packs[i], i);
+      body = (j.fehler ? '<div class="aw-banner">' + t('awStale') + '</div>' : '') +
+        '<div class="aw-wrap"><div class="aw-stack">' +
+          '<button type="button" class="aw-hubbox" data-sel="hub" aria-pressed="' + (aw.sel === 'hub' || !packs.length) + '">' +
+            '<div class="aw-vents"></div>' +
+            '<div class="aw-row"><span class="aw-name"><span class="aw-led"></span>' + awEsc(r.product || t('awDevice')) + '</span>' +
+              '<span class="aw-mono">' + (awIsNum(p.electricLevel) ? p.electricLevel + ' %' : '–') + ' <span class="aw-chev" aria-hidden="true">›</span></span></div>' +
+            '<div class="aw-vals3"><div><span>' + t('awFHome') + '</span><b>' + awW(p.outputHomePower) + '</b></div>' +
+              '<div><span>' + t('valPv') + '</span><b>' + awW(p.solarInputPower) + '</b></div>' +
+              '<div><span>' + t('awTempShort') + '</span><b>' + awDeg(p.hyperTmp) + '</b></div></div></button>' +
+          '<div class="aw-bus ' + bus + ' aw-' + awDir(ps) + '" aria-hidden="true"><i class="aw-dot"></i><i class="aw-dot"></i><i class="aw-dot r"></i><i class="aw-dot r"></i></div>' +
+          (slabs || '<p class="aw-hint">' + t('awNoPacks') + '</p>') +
+          (slabs ? '<p class="aw-hint">' + t('awHint') + '</p>' : '') +
+        '</div><div class="aw-detail">' + det + '</div></div>';
+    } else if (j) {
+      body = '<p class="aw-empty">' + t('awNoData') + '</p>';
+    }
+    const fokus = document.activeElement && awDlg.contains(document.activeElement) ? document.activeElement.getAttribute('data-sel') || document.activeElement.getAttribute('data-act') : null;
+    awDlg.innerHTML = '<div class="aw-pane' + (j && j.fehler ? ' aw-stale' : '') + '">' +
+      '<div class="aw-ph"><div><h2 id="awTitle">' + awEsc(t('awTitle', { n: aw.name })) + '</h2>' +
+        '<p class="aw-sub">' + (r ? '<span class="aw-mono">' + awEsc(r.product || '') + '</span> · ' + t('awVersion', { v: awEsc(r.version === undefined ? '–' : r.version) }) + ' · ' : '') +
+        '<span id="awAge">' + awAgeText() + '</span></p></div>' +
+        '<button type="button" class="aw-x" data-act="close" aria-label="' + t('awClose') + '">✕</button></div>' + body + '</div>';
+    // Fokus nach dem Neuaufbau an derselben Stelle halten (Tastatur, Screenreader)
+    if (fokus) {
+      const f = awDlg.querySelector('[data-sel="' + fokus + '"], [data-act="' + fokus + '"]');
+      if (f) f.focus();
+    }
+  }
+
+  function awFetch(){
+    if (aw.dev === null || !awDlg || !awDlg.open || aw.busy || document.hidden) return;
+    const dev = aw.dev;
+    aw.busy = true;
+    fetch('report?dev=' + encodeURIComponent(dev), { cache: 'no-store' }).then(function(r){
+      return r.ok ? r.json() : null;
+    }).then(function(j){
+      if (aw.dev !== dev || !j) return;
+      aw.data = j; aw.at = Date.now();
+      awRender();
+    }).catch(function(){}).then(function(){ aw.busy = false; });
+  }
+
+  function awEnsureDialog(){
+    if (awDlg) return;
+    awDlg = document.createElement('dialog');
+    awDlg.className = 'aw';
+    awDlg.setAttribute('aria-labelledby', 'awTitle');
+    document.body.appendChild(awDlg);
+    awDlg.addEventListener('click', function(e){
+      if (e.target === awDlg) { awClose(); return; }   // Klick neben das Fenster
+      const s = e.target.closest('[data-sel]');
+      if (s) {
+        aw.sel = s.getAttribute('data-sel');
+        awRender();
+        if (window.matchMedia && window.matchMedia(AW_MOBILE).matches) {
+          const det = awDlg.querySelector('.aw-detail');
+          if (det) det.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        return;
+      }
+      if (e.target.closest('[data-act="close"]')) awClose();
+    });
+    awDlg.addEventListener('cancel', function(e){ e.preventDefault(); awClose(); });
+  }
+
+  function awOpen(d, btn){
+    if (!awProxy) return;
+    awEnsureDialog();
+    aw.dev = d.id; aw.name = awName(d); aw.sel = 'p0'; aw.data = null; aw.at = 0; aw.opener = btn; aw.busy = false;
+    if (!awDlg.open) awDlg.showModal();
+    awRender();
+    const x = awDlg.querySelector('[data-act="close"]');
+    if (x) x.focus();
+    awFetch();
+    clearInterval(aw.ageTimer);
+    aw.ageTimer = setInterval(function(){
+      const a = document.getElementById('awAge');
+      if (a && awDlg.open) a.textContent = awAgeText();
+    }, 1000);
+  }
+
+  function awClose(){
+    clearInterval(aw.ageTimer); aw.ageTimer = null;
+    aw.dev = null; aw.data = null;
+    if (awDlg && awDlg.open) awDlg.close();
+    if (aw.opener && document.body.contains(aw.opener)) aw.opener.focus();
+    aw.opener = null;
+  }
+
   // Obergrenze fuer die Reserve. Sie muss mindestens 5 Punkte UNTER maxSoc
   // bleiben. Ab Regel-Script 5.2.1 prueft auch der Live-Override ueber die
   // KVS das; aeltere Scripts normalisieren nur beim Start. Kaeme minSoc ueber maxSoc, duerfte
@@ -3192,9 +3548,12 @@
         // Neues Design: Kopf mit Status-Pille, Leistung, Ladebalken mit Reserve,
         // Werte, Hinweise, Einstellungen (nur bei freigegebener Bedienung),
         // Technische Details als eigener Block. IDs wie im klassischen Design.
+        '<div class="hub-main">' +
         '<div class="hub-head">' +
           '<h3 class="hub-name"><span class="hub-status-dot offline" id="hubDot-' + d.id + '" aria-hidden="true"></span>' + d.label + '<span class="heat-icon" id="heat-' + d.id + '" role="img" data-help="helpHeat" tabindex="0" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.6 5.5 6 5.5 11.5a5.5 5.5 0 0 1-11 0c0-2.3 1-3.9 2.3-5.1.2 1.4.8 2.3 1.7 2.7C10.2 8.3 10.5 5 12 2z"/></svg></span><span class="snow-icon" id="frost-' + d.id + '" role="img" data-help="helpFrost" tabindex="0" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10M9 3.5l3 2 3-2M9 20.5l3-2 3 2M3.2 10.5l3.3-1.5-.3-3.6M20.8 13.5l-3.3 1.5.3 3.6M3.2 13.5l3.3 1.5-.3 3.6M20.8 10.5l-3.3-1.5.3-3.6"/></svg></span></h3>' +
-          '<span class="state-pill" id="statePill-' + d.id + '"></span>' +
+          '<span class="hub-right"><span class="state-pill" id="statePill-' + d.id + '"></span>' +
+            // ab 9.1.0: Fenster "Alle Werte", nur mit Proxy (awProxy)
+            '<button type="button" class="aw-ibtn" id="awBtn-' + d.id + '" data-i18n-title="awOpen" title="' + t('awOpen') + '"' + (awProxy ? '' : ' hidden') + '>' + AW_ICON + '</button></span>' +
           '<div class="hub-tag">[dev' + d.id + '] ' + d.ip + '</div>' +
         '</div>' +
         '<div class="power-big"><span class="power-value" id="powerValue-' + d.id + '" data-help="helpPower" tabindex="0">-- W</span></div>' +
@@ -3218,6 +3577,7 @@
         '<div class="hub-flags" id="flags-' + d.id + '"></div>' +
         '<div class="plan-line" id="planLine-' + d.id + '" role="link" tabindex="0" data-i18n-title="planTitle" title="' + t('planTitle') + '" hidden></div>' +
         '<div class="lock-status" id="lockStatus-' + d.id + '">' + lockStatusText(d.dischargeAllowed, d.reverse) + '</div>' +
+        '</div>' +
         '<div class="hub-settings" id="settings-' + d.id + '">' +
         '<div class="settings-head"><span class="ttl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span data-i18n="settingsTitle">' + t('settingsTitle') + '</span></span></div>' +
         '<div class="set-tabs" role="tablist" data-i18n-aria="settingsTitle" aria-label="' + t('settingsTitle') + '">' +
@@ -3275,6 +3635,11 @@
         '</div>' +
         '<div class="tech-block"><div class="tech-title" data-i18n="setExpert">' + t('setExpert') + '</div><div class="kv" id="tech-' + d.id + '"></div></div>';
       hubsGrid.appendChild(el);
+
+      // Fenster "Alle Werte" (ab 9.1.0). Name per setAttribute (kein HTML).
+      const awBtn = document.getElementById('awBtn-' + d.id);
+      awBtn.setAttribute('aria-label', t('awOpenAria', { n: awName(d) }));
+      awBtn.addEventListener('click', function(){ awOpen(d, awBtn); });
 
       // Reiter Regelung / Offgrid / Laden. Bewusst nicht gespeichert:
       // nach dem Laden der Seite steht jede Karte auf "Regelung".
@@ -3708,6 +4073,9 @@
     buildHubCards();
     showResetMargin();
     renderPlanLines();
+    // ab 9.1.0 gleich beim Start: zeigt, ob ein Proxy da ist (Symbol "Alle
+    // Werte"), statt erst nach dem ersten config_api-Abgleich (32 s)
+    updateHems();
   }
 
   /* ---------------- Zeitplan (ab 5.5.0) ----------------
@@ -3930,6 +4298,7 @@
   // aelterem Proxy: 404, dann bleibt hemsInfo leer und es gibt keinen Hinweis.
   function updateHems(){
     fetch('hems', { cache: 'no-store' }).then(function(r){
+      awSetProxy(r.ok);
       return r.ok ? r.json() : null;
     }).then(function(j){
       hemsInfo = (j && j.devices && typeof j.devices === 'object') ? j.devices : {};
@@ -3965,6 +4334,7 @@
         const cfg = await fetchJ('config_api');
         updateFehler();
         updateHems();
+        awFetch();   // ab 9.1.0: nur bei offenem Fenster "Alle Werte"
         loadSchedule();
         readWdVolt(cfg);
         lastConfigAt = Date.now();
@@ -4356,9 +4726,12 @@
     }
     box.textContent = '';
     rows.forEach(function(r){
-      const k = document.createElement('span'); k.className = 'k'; k.textContent = r[0];
+      // ab 9.1.0 je Zeile ein Behaelter; gekuerzte Bezeichnung ganz im Tooltip
+      const row = document.createElement('div'); row.className = 'kv-row';
+      const k = document.createElement('span'); k.className = 'k'; k.textContent = r[0]; k.title = r[0];
       const val = document.createElement('span'); val.className = 'v'; val.textContent = String(r[1]);
-      box.appendChild(k); box.appendChild(val);
+      row.appendChild(k); row.appendChild(val);
+      box.appendChild(row);
     });
   }
 
@@ -4934,7 +5307,10 @@
       showChips(d);
       showOg(d);
       showSoc(d);
+      const awB = document.getElementById('awBtn-' + d.id);
+      if (awB) awB.setAttribute('aria-label', t('awOpenAria', { n: awName(d) }));
     });
+    awRender();
     // render() erst, wenn schon eine Abfrage gelaufen ist - sonst zeigt die
     // Seite beim Start kurz "Netzzaehler nicht erreichbar".
     if (lastStatusErrors !== null) render();

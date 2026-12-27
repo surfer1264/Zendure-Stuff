@@ -91,14 +91,14 @@ La bascule **Appareils | Flux d'énergie** change de vue. Le bouton rond **Déta
 
 | Zone | Contenu |
 | --- | --- |
-| **En-tête** | nom, point en ligne, flamme quand le chauffage est actif (`heatState` = 1), flocon de neige tant que l'appareil est en protection contre le froid parce qu'une batterie est passée sous 0 °C (`is_error` = 1 et pack le plus froid sous 10 °C, à partir de zendash 4.8.0). État au raccordement AC : « injecte », « charge depuis le réseau », « hors réseau » (seulement sortie hors réseau ≥ 5 W), « veille » (le PV peut charger pendant ce temps). En cas de panne « injoignable » ou « obsolète » |
+| **En-tête** | nom, point en ligne, flamme quand le chauffage est actif (`heatState` = 1), flocon de neige tant que l'appareil est en protection contre le froid parce qu'une batterie est passée sous 0 °C (`is_error` = 1 et pack le plus froid sous 10 °C, à partir de zendash 4.8.0). État au raccordement AC : « injecte », « charge depuis le réseau », « hors réseau » (seulement sortie hors réseau ≥ 5 W), « veille » (le PV peut charger pendant ce temps). En cas de panne « injoignable » ou « obsolète ». À droite, l’icône [Toutes les valeurs](#toutes-les-valeurs) (seulement avec le proxy, dès 9.1.0) |
 | **Puissance** | puissance au raccordement AC |
 | **Barre de charge** | état de charge (SOC). Hachuré : sous la réserve (`minSoc`) et au-dessus de la limite de charge. En dessous la plage de travail, p. ex. `Plage 15–100 %`, et la part utilisable. À droite « 100 % : il y a N jours », un appui affiche la date ([Dernière charge complète](readme_FR.md#dernière-charge-complète)) |
 | **Valeurs** | PV, batterie (+ charge, − décharge) et hors réseau. En dessous température et cellule la plus faible |
 | **Remarques** | seulement les écarts : pleine ou vide bloquée, `socSet`/`minSoc` différents, export interdit, décharge bloquée, charge manuelle active, intégré à HEMS (dès 8.11.0, voir [HEMS](#hems)). Sinon « Aucune remarque ». À partir de 6.8.0 avec zendash 4.7.0, la raison s'affiche : « décharge désactivée · blocage tension / planning / à la main / externe (p. ex. Home Assistant) ». Si la cellule la plus faible passe sous le seuil d'alerte du watchdog (`minVoltWarn`), « cellule sous le seuil d'alerte » s'affiche en rouge, même si la décharge est autorisée |
 | **Planning** | seulement avec un [planning](#planning) actif : état et prochain changement, p. ex. « Planning · bloqué jusqu'à 17:00 », en dessous une barre pour aujourd'hui (turquoise = injection zéro, orange = décharge fixe, bleu = charge, trait rouge = maintenant). Un appui ouvre le planning |
 | **Réglages** | onglets **Régulation · Hors réseau · Charge**, seulement déverrouillé. « Hors réseau » seulement pour les appareils avec sortie hors réseau. Après le chargement de la page et après le déverrouillage, chaque carte est sur « Régulation » ; les brouillons non appliqués sont abandonnés |
-| **Détails techniques** | valeurs brutes, seulement avec **Détails**. À partir de zendash_watch 4.9.0, aussi par pack « Batterie 1 », « Batterie 2 » … : valeur la plus chaude et cellule la plus faible. `outputHomePower` est la puissance vers la maison indiquée par l’appareil (à partir de 8.0.3). La puissance affichée sur la carte est en revanche calculée à partir du PV, de la batterie et du hors réseau. À partir de 8.2.0, cette valeur figure en dessous (« calculé ») : si les deux diffèrent durablement, la valeur est bloquée dans l’appareil |
+| **Détails techniques** | valeurs brutes, seulement avec **Détails**. À partir de zendash_watch 4.9.0, aussi par pack « Batterie 1 », « Batterie 2 » … : valeur la plus chaude et cellule la plus faible. `outputHomePower` est la puissance vers la maison indiquée par l’appareil (à partir de 8.0.3). La puissance affichée sur la carte est en revanche calculée à partir du PV, de la batterie et du hors réseau. À partir de 8.2.0, cette valeur figure en dessous (« calculé ») : si les deux diffèrent durablement, la valeur est bloquée dans l’appareil. Dès 9.1.0, les réglages et les détails techniques se trouvent dans toutes les cartes juste sous le reste du contenu, les mêmes lignes côte à côte ; un libellé trop long est raccourci par « … » (en entier au survol). |
 
 ### HEMS
 
@@ -109,6 +109,15 @@ La bascule **Appareils | Flux d'énergie** change de vue. Le bouton rond **Déta
 - Si une batterie ne répond pas ou si son firmware n'a pas encore de console, aucune remarque ne s'affiche.
 - **Détails** montre toujours la ligne HEMS (à partir de 8.11.1) : la valeur brute, p. ex. `3 · HEMS_MASTER_LCN_METER_CTRL_SURPLUS · ID …`, « non interrogeable (firmware sans console locale) » ou `–` tant qu'il n'y a pas de données.
 - Le **diagnostic** pour le support interroge chaque batterie à nouveau lors de sa création et écrit le résultat dans la section « HEMS » : dans HEMS ou non, firmware sans console, injoignable (à partir de 8.11.1). HEMS n'apparaît pas dans l'autocontrôle.
+
+### Toutes les valeurs
+
+Dès 9.1.0, l’icône à droite dans l’en-tête de la carte d’appareil affiche toutes les valeurs d’une batterie dans une fenêtre à part : l’appareil en haut, en dessous un module par pack avec niveau de charge, puissance (▲ décharge, ▼ charge), tension de cellule min.–max., écart et température. Toucher l’appareil ou un pack affiche toutes ses valeurs à droite (en dessous sur un téléphone).
+
+- Seulement avec le proxy. Sans proxy, l’icône n’apparaît pas. Elle fonctionne aussi quand la commande est verrouillée, car elle ne modifie rien.
+- Le proxy interroge la batterie (`GET http://<IP-batterie>/properties/report`) seulement tant que la fenêtre est ouverte : à l’ouverture, puis toutes les 32 s. Passer de l’appareil aux packs ne déclenche pas de nouvelle requête. Les Shelly ne sont pas concernés.
+- Seules les valeurs de signification connue sont affichées, converties et avec unité, la valeur brute au survol. Numéros de série seulement avec les 4 derniers caractères.
+- Si la batterie ne répond pas, les dernières valeurs restent affichées avec un avis et leur âge.
 
 ### Flux d'énergie
 
@@ -304,6 +313,7 @@ Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Ho
 | `/einspeisung` | lire (GET, `?mess=1` avec la puissance actuelle) et enregistrer (POST) l'[injection](#injection-dans-le-flux-dénergie) |
 | `/versions` | versions et manifeste des versions |
 | `/hems` | [état HEMS](#hems) par batterie en JSON (dès 8.11.0) |
+| `/report?dev=<id>` | [Toutes les valeurs](#toutes-les-valeurs) : rapport d’une batterie en JSON, seulement les appareils de `config_api` (dès 9.1.0) |
 | `/standort` | position du Shelly tableau de bord pour les heures du soleil |
 
 ## Bon à savoir

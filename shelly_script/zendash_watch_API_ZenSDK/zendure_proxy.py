@@ -113,7 +113,7 @@ except ImportError:
 # ts_bridge.py, zeitplan.py, preise.py und statistik.py tragen dieselbe Nummer als VERSION
 # (ab 6.2.2, preise.py ab 8.2.0, statistik.py ab 8.10.0) - bei jeder neuen Version alle mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "9.0.4"
+APP_VERSION = "9.1.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -321,6 +321,73 @@ def hems_stand():
         threading.Thread(target=hems_holen, name="hems", daemon=True).start()
     return {"devices": geraete,
             "fetched": (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(geholt)) if geholt else None)}
+
+
+# ---------------------------------------------------------------------------
+# Alle Werte eines Speichers (ab 9.1.0)
+#
+# Das Dashboard holt /report?dev=<id> nur, solange sein Fenster "Alle Werte"
+# offen ist: beim Oeffnen und dann alle 32 s. Der Proxy fragt den Speicher
+# (GET /properties/report) nur auf diese Anfrage, nie von sich aus. Nur Geraete-
+# IDs aus config_api, keine freie Adresse. Zwischenspeicher je Geraet REPORT_TTL
+# Sekunden (mehrere Browser teilen ihn), hoechstens eine Abfrage je Geraet
+# gleichzeitig. Antwortet der Speicher nicht, kommt der letzte Stand mit Alter
+# und Fehler. Nichts wird dauerhaft gespeichert, nichts ins Protokoll.
+# ---------------------------------------------------------------------------
+REPORT_TTL = 25
+REPORT_TIMEOUT = 4
+REPORT_MAX_BYTES = 16384
+REPORT_LOCK = threading.Lock()
+REPORT = {}  # id -> {"report": dict|None, "geholt": float, "fehler": str|None, "lock": Lock}
+
+
+def _report_abfrage(ip):
+    """Report eines Speichers als Dict, sonst (None, Fehlertext)."""
+    try:
+        with urllib.request.urlopen("http://{}/properties/report".format(ip), timeout=REPORT_TIMEOUT) as resp:
+            roh = resp.read(REPORT_MAX_BYTES + 1)
+    except urllib.error.HTTPError as e:
+        return None, "HTTP {}".format(e.code)
+    except Exception:
+        return None, "keine Antwort"
+    if len(roh) > REPORT_MAX_BYTES:
+        return None, "Antwort zu gross"
+    try:
+        d = json.loads(roh.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return None, "Antwort kein JSON"
+    if not isinstance(d, dict) or not isinstance(d.get("properties"), dict):
+        return None, "kein Report"
+    return d, None
+
+
+def report_stand(gid):
+    """Antwort fuer /report?dev=<id>; None, wenn die ID nicht bekannt ist."""
+    with HEMS_LOCK:
+        ips = dict(HEMS["ips"])
+    ip = ips.get(gid)
+    if ip is None:
+        return None
+    with REPORT_LOCK:
+        e = REPORT.get(gid)
+        if e is None or e.get("ip") != ip:
+            e = REPORT[gid] = {"report": None, "geholt": 0.0, "fehler": None, "lock": threading.Lock(), "ip": ip}
+        # Eintraege von Geraeten, die nicht mehr in config_api stehen, verwerfen
+        for alt in [k for k in REPORT if k not in ips]:
+            del REPORT[alt]
+    with e["lock"]:
+        # Wer auf eine laufende Abfrage gewartet hat, bekommt deren Ergebnis
+        if time.time() - e["geholt"] >= REPORT_TTL:
+            d, fehler = _report_abfrage(ip)
+            e["fehler"] = fehler
+            e["geholt"] = time.time()
+            if d is not None:
+                e["report"] = d
+                e["stand"] = e["geholt"]
+        stand = e.get("stand")
+        return {"report": e["report"],
+                "alter": int(time.time() - stand) if stand else None,
+                "fehler": e["fehler"]}
 
 
 def _zahl(v):
@@ -1133,6 +1200,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path == "/hems":
             # HEMS-Status je Speicher fuer die Hinweise im Dashboard (ab 8.11.0)
             self._json(200, hems_stand())
+            return
+
+        if path == "/report":
+            # Alle Werte eines Speichers fuer das Fenster im Dashboard (ab 9.1.0)
+            dev = urllib.parse.parse_qs(query).get("dev", [""])[0]
+            if not re.match(r"^\d{1,3}$", dev):
+                self._json(400, {"fehler": "dev fehlt"})
+                return
+            stand = report_stand(int(dev))
+            if stand is None:
+                self._json(404, {"fehler": "Geraet unbekannt"})
+                return
+            self._json(200, stand)
             return
 
         if path == "/proxy_fehler":
