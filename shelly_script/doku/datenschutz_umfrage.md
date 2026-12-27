@@ -4,7 +4,7 @@ Diese Erklärung gilt für die „Umfrage zur Shelly Zendure Multi Device Suite�
 
 ## Verantwortlich
 
-Jörg Ihlefeld
+Jörg
 https://github.com/surfer1264
 
 ## Welche Daten werden erfasst?
