@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-27T17:46:56Z",
+  "generated": "2026-12-27T19:44:52Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -455,13 +455,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "9.1.0",
+      "version": "9.1.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/60d9456c34902577fffdbe9ed504890ee8adc9e7/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/33df354e95254bde6cdb8c7aa173abd64b7e2482/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Neues Fenster „Alle Werte“:** Symbol rechts im Kopf jeder Gerätekarte, neben dem Zustand. Das Fenster zeigt das Gerät als Gehäuse (Ladestand, ins Haus, PV, Temperatur) und darunter je Akkupack ein Modul mit Ladestand, Leistung (▲ entlädt, ▼ lädt), 10 Segmenten, Zellspannung min.–max., Spreizung und Temperatur. Antippen von Gerät oder Pack zeigt rechts alle Werte dazu, auf dem Handy darunter. Beim Gerät gruppiert nach Leistung (auch je PV-Eingang und Offgrid), Akku und Grenzen sowie Zustand.",
-        "**Nur bekannte Werte:** Angezeigt wird nur, was eine belegte Bedeutung hat, umgerechnet und mit Einheit; der Rohwert steht im Tooltip. Seriennummern nur mit den letzten 4 Zeichen. Keine Warnfarben.",
-        "**Abfrage nur bei offenem Fenster:** beim Öffnen sofort, danach alle 32 s im bestehenden `config_api`-Abgleich. Wechsel zwischen Gerät und Packs fragt nicht neu, Fenster zu oder Tab verborgen fragt gar nicht."
+        "**Strompreis, Ladeberechnung mit fester Entladegrenze (Discussion #210):** Mit „Akku für teure Stunden aufheben“ und festem „Entladen ab“ entlädt der Akku nur ab dieser Grenze. Die Rechnung „Laden lohnt bis …“ nahm bisher trotzdem auch billigere Viertelstunden in den Schnitt, in denen nie entladen wird. Bei kleiner Entladeleistung, die viele Viertelstunden braucht, sank der Schnitt dadurch so weit, dass nur eine Teilladung „lohnte“. Die Ladung von heute wurde sogar nur mit den Nachtpreisen bis zum Laden morgen früh bewertet. Jetzt zählen nur Viertelstunden ab der Grenze. Reicht die Ladung länger, gilt für den Rest der Schnitt dieser Viertelstunden. Mit den echten Preisen aus #210 (27./28.12.2026, Entladen ab 22,8 ct, 100 W): bisher morgen 1 von 8 Viertelstunden (0,8 kWh), jetzt volle Ladung; heute weiter kein Laden, jetzt mit dem richtigen Grund („keine Viertelstunde zum Entladen“ bis morgen früh statt „lohnt nur bis 12,5 ct“). Die Erklärung nennt die Grenze in einer eigenen Zeile. Ohne feste Grenze oder ohne „Akku aufheben“ bleibt alles wie bisher. Hintergrund: `doku/konzept_preise_rechnung.md`.",
+        "**Diagnose, Proxy-Protokoll ohne die laufenden Abrufe:** Ohne `-q` (EXE per Doppelklick, Python von Hand) stand bisher jede Anfrage des Dashboards im Protokoll der Diagnose, bei offenem Dashboard rund 17 Zeilen je Minute. Die 300 Zeilen reichten so nur etwa 18 Minuten zurück, Meldungen wie `[preise] Einstellung geaendert …` wurden verdrängt (Discussion #210: rund 250 von 300 Zeilen). Gemeint sind Zeilen wie `[proxy] \"GET /status_api HTTP/1.1\" 200 -`. Jetzt filtert die Diagnose sie heraus wie die Protokolldatei, ein Satz unter der Überschrift sagt das. Die Konsole zeigt weiter alles.",
+        "**Protokoll, Meldungen des Proxys bleiben:** Die Protokolldatei (ab 8.9.0) verwarf bisher jede Zeile mit `[proxy] `, also auch `[proxy] Fehler bei …`, `[proxy] Standort nicht lesbar` und `[proxy] Neuere Version …`. Jetzt fallen nur die Abrufe weg, die geklappt haben (Status unter 400); Abrufe mit Fehler bleiben stehen, in Datei und Diagnose."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -470,6 +470,15 @@
       },
       "history": [
         {
+          "version": "9.1.0",
+          "changes": [
+            "**Neues Fenster „Alle Werte“:** Symbol rechts im Kopf jeder Gerätekarte, neben dem Zustand. Das Fenster zeigt das Gerät als Gehäuse (Ladestand, ins Haus, PV, Temperatur) und darunter je Akkupack ein Modul mit Ladestand, Leistung (▲ entlädt, ▼ lädt), 10 Segmenten, Zellspannung min.–max., Spreizung und Temperatur. Antippen von Gerät oder Pack zeigt rechts alle Werte dazu, auf dem Handy darunter. Beim Gerät gruppiert nach Leistung (auch je PV-Eingang und Offgrid), Akku und Grenzen sowie Zustand.",
+            "**Nur bekannte Werte:** Angezeigt wird nur, was eine belegte Bedeutung hat, umgerechnet und mit Einheit; der Rohwert steht im Tooltip. Seriennummern nur mit den letzten 4 Zeichen. Keine Warnfarben.",
+            "**Abfrage nur bei offenem Fenster:** beim Öffnen sofort, danach alle 32 s im bestehenden `config_api`-Abgleich. Wechsel zwischen Gerät und Packs fragt nicht neu, Fenster zu oder Tab verborgen fragt gar nicht."
+          ],
+          "notice": null
+        },
+        {
           "version": "9.0.4",
           "changes": [
             "**Dashboard:** Gewählte Ansicht (Übersicht/Speicher/Netz), Ladestufen, gewählter Offgrid-Modus, **Übernehmen** bei der Reserve und **Speichern** beim Feed in derselben Farbe wie auf den anderen Seiten. Im hellen Modus heben sie sich jetzt mit 6,0:1 statt 3,1:1 ab.",
@@ -547,15 +556,6 @@
             "**„Schalten“ wirkt jetzt:** Der Proxy lädt aus dem Netz, gibt das Entladen frei (Nulleinspeisung) oder sperrt es (warten). Es gilt für alle Geräte, die der Watchdog überwacht, nacheinander und mit einer Minute Standby zwischen Laden und Entladen. Die Zeitplan-Fenster ruhen, die Liste „folgt Plan“ gilt hier nicht.",
             "**Ladeleistung aufgeteilt:** Der eingestellte Wert gilt für alle Geräte zusammen und wird im Verhältnis ihrer Höchstleistung verteilt. Leer = jedes mit seinem Maximum.",
             "**Eingriff von Hand pausiert den Preis für alle Geräte**, im Dashboard wie in Home Assistant. Das geänderte Gerät bleibt, wie es ist, bei den anderen endet das Laden und das Entladen ist frei. Beim nächsten Wechsel des Preisplans geht es von selbst weiter, früher mit dem Knopf „Preisplan fortsetzen“ auf der Strompreis-Seite. Die Pause steht auch auf der Zeitplan-Seite und in jeder Gerätekarte und übersteht einen Neustart."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.7.4",
-          "changes": [
-            "**Endpreis vorausgewählt:** Der Umschalter „Börse | Endpreis“ steht beim ersten Aufruf auf Endpreis. Danach gilt die letzte Auswahl, je Browser gemerkt.",
-            "**Ohne Aufschlag** zeigt die Seite wie bisher den Börsenpreis. Die gemerkte Auswahl bleibt erhalten.",
-            "Home-Assistant-App 8.7.4.0."
           ],
           "notice": null
         }
@@ -563,18 +563,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "9.1.0",
+      "version": "9.1.1",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/60d9456c34902577fffdbe9ed504890ee8adc9e7/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/33df354e95254bde6cdb8c7aa173abd64b7e2482/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Neues Fenster „Alle Werte“:** Symbol rechts im Kopf jeder Gerätekarte, neben dem Zustand. Das Fenster zeigt das Gerät als Gehäuse (Ladestand, ins Haus, PV, Temperatur) und darunter je Akkupack ein Modul mit Ladestand, Leistung (▲ entlädt, ▼ lädt), 10 Segmenten, Zellspannung min.–max., Spreizung und Temperatur. Antippen von Gerät oder Pack zeigt rechts alle Werte dazu, auf dem Handy darunter. Beim Gerät gruppiert nach Leistung (auch je PV-Eingang und Offgrid), Akku und Grenzen sowie Zustand.",
-        "**Nur bekannte Werte:** Angezeigt wird nur, was eine belegte Bedeutung hat, umgerechnet und mit Einheit; der Rohwert steht im Tooltip. Seriennummern nur mit den letzten 4 Zeichen. Keine Warnfarben.",
-        "**Abfrage nur bei offenem Fenster:** beim Öffnen sofort, danach alle 32 s im bestehenden `config_api`-Abgleich. Wechsel zwischen Gerät und Packs fragt nicht neu, Fenster zu oder Tab verborgen fragt gar nicht."
+        "**Strompreis, Ladeberechnung mit fester Entladegrenze (Discussion #210):** Mit „Akku für teure Stunden aufheben“ und festem „Entladen ab“ entlädt der Akku nur ab dieser Grenze. Die Rechnung „Laden lohnt bis …“ nahm bisher trotzdem auch billigere Viertelstunden in den Schnitt, in denen nie entladen wird. Bei kleiner Entladeleistung, die viele Viertelstunden braucht, sank der Schnitt dadurch so weit, dass nur eine Teilladung „lohnte“. Die Ladung von heute wurde sogar nur mit den Nachtpreisen bis zum Laden morgen früh bewertet. Jetzt zählen nur Viertelstunden ab der Grenze. Reicht die Ladung länger, gilt für den Rest der Schnitt dieser Viertelstunden. Mit den echten Preisen aus #210 (27./28.12.2026, Entladen ab 22,8 ct, 100 W): bisher morgen 1 von 8 Viertelstunden (0,8 kWh), jetzt volle Ladung; heute weiter kein Laden, jetzt mit dem richtigen Grund („keine Viertelstunde zum Entladen“ bis morgen früh statt „lohnt nur bis 12,5 ct“). Die Erklärung nennt die Grenze in einer eigenen Zeile. Ohne feste Grenze oder ohne „Akku aufheben“ bleibt alles wie bisher. Hintergrund: `doku/konzept_preise_rechnung.md`.",
+        "**Diagnose, Proxy-Protokoll ohne die laufenden Abrufe:** Ohne `-q` (EXE per Doppelklick, Python von Hand) stand bisher jede Anfrage des Dashboards im Protokoll der Diagnose, bei offenem Dashboard rund 17 Zeilen je Minute. Die 300 Zeilen reichten so nur etwa 18 Minuten zurück, Meldungen wie `[preise] Einstellung geaendert …` wurden verdrängt (Discussion #210: rund 250 von 300 Zeilen). Gemeint sind Zeilen wie `[proxy] \"GET /status_api HTTP/1.1\" 200 -`. Jetzt filtert die Diagnose sie heraus wie die Protokolldatei, ein Satz unter der Überschrift sagt das. Die Konsole zeigt weiter alles.",
+        "**Protokoll, Meldungen des Proxys bleiben:** Die Protokolldatei (ab 8.9.0) verwarf bisher jede Zeile mit `[proxy] `, also auch `[proxy] Fehler bei …`, `[proxy] Standort nicht lesbar` und `[proxy] Neuere Version …`. Jetzt fallen nur die Abrufe weg, die geklappt haben (Status unter 400); Abrufe mit Fehler bleiben stehen, in Datei und Diagnose."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "9.1.0",
+          "changes": [
+            "**Neues Fenster „Alle Werte“:** Symbol rechts im Kopf jeder Gerätekarte, neben dem Zustand. Das Fenster zeigt das Gerät als Gehäuse (Ladestand, ins Haus, PV, Temperatur) und darunter je Akkupack ein Modul mit Ladestand, Leistung (▲ entlädt, ▼ lädt), 10 Segmenten, Zellspannung min.–max., Spreizung und Temperatur. Antippen von Gerät oder Pack zeigt rechts alle Werte dazu, auf dem Handy darunter. Beim Gerät gruppiert nach Leistung (auch je PV-Eingang und Offgrid), Akku und Grenzen sowie Zustand.",
+            "**Nur bekannte Werte:** Angezeigt wird nur, was eine belegte Bedeutung hat, umgerechnet und mit Einheit; der Rohwert steht im Tooltip. Seriennummern nur mit den letzten 4 Zeichen. Keine Warnfarben.",
+            "**Abfrage nur bei offenem Fenster:** beim Öffnen sofort, danach alle 32 s im bestehenden `config_api`-Abgleich. Wechsel zwischen Gerät und Packs fragt nicht neu, Fenster zu oder Tab verborgen fragt gar nicht."
+          ],
+          "notice": null
+        },
         {
           "version": "9.0.4",
           "changes": [
@@ -653,15 +662,6 @@
             "**„Schalten“ wirkt jetzt:** Der Proxy lädt aus dem Netz, gibt das Entladen frei (Nulleinspeisung) oder sperrt es (warten). Es gilt für alle Geräte, die der Watchdog überwacht, nacheinander und mit einer Minute Standby zwischen Laden und Entladen. Die Zeitplan-Fenster ruhen, die Liste „folgt Plan“ gilt hier nicht.",
             "**Ladeleistung aufgeteilt:** Der eingestellte Wert gilt für alle Geräte zusammen und wird im Verhältnis ihrer Höchstleistung verteilt. Leer = jedes mit seinem Maximum.",
             "**Eingriff von Hand pausiert den Preis für alle Geräte**, im Dashboard wie in Home Assistant. Das geänderte Gerät bleibt, wie es ist, bei den anderen endet das Laden und das Entladen ist frei. Beim nächsten Wechsel des Preisplans geht es von selbst weiter, früher mit dem Knopf „Preisplan fortsetzen“ auf der Strompreis-Seite. Die Pause steht auch auf der Zeitplan-Seite und in jeder Gerätekarte und übersteht einen Neustart."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.7.4",
-          "changes": [
-            "**Endpreis vorausgewählt:** Der Umschalter „Börse | Endpreis“ steht beim ersten Aufruf auf Endpreis. Danach gilt die letzte Auswahl, je Browser gemerkt.",
-            "**Ohne Aufschlag** zeigt die Seite wie bisher den Börsenpreis. Die gemerkte Auswahl bleibt erhalten.",
-            "Home-Assistant-App 8.7.4.0."
           ],
           "notice": null
         }
