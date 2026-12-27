@@ -2,6 +2,11 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 9.1.1.0
+
+- Strompreis: Mit „Akku aufheben“ und festem „Entladen ab“ bewertet die Ladeberechnung nur noch Viertelstunden ab der Grenze, keine Teilladung mehr ohne Grund (Discussion #210, siehe Changelog Dashboard und Proxy 9.1.1)
+- Diagnose: Proxy-Protokoll ohne die laufenden Abrufe des Dashboards, mit allen Einstellungen der Preissteuerung; Meldungen des Proxys bleiben im Protokoll (siehe Changelog Dashboard und Proxy 9.1.1)
+
 ## 9.1.0.0
 
 - Dashboard: neues Fenster „Alle Werte“ je Speicher mit allen Akkupacks, Abfrage nur bei offenem Fenster; Einstellungen und Technische Details in allen Karten oben bündig, gleiche Zeilen nebeneinander (siehe Changelog Dashboard und Proxy 9.1.0)

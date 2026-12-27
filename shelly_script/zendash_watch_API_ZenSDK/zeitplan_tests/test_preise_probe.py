@@ -235,6 +235,10 @@ check("5b nur die letzten 24 h", all(x["t"] >= "2026-12-17T01" for x in st["prob
 json.dumps(st)
 d = p.describe()
 check("5c Diagnose nennt Schalten und Probelauf", any("Schalten" in x for x in d) and any(x.startswith("Probelauf jetzt: ") for x in d), d)
+_e = [x for x in d if x.startswith("Einstellungen: ")]
+check("5c2 Diagnose nennt alle Einstellungen der Rechnung (ab 9.1.1)", len(_e) == 1 and all(
+    w in _e[0] for w in ("Kapazitaet ", "Laden bis ", "Ladeleistung ", "Laden bei hoechstens ", "Wirkungsgrad ",
+                         "Verschleiss ", "Akku aufheben ", "Entladen ab ", "Entladeleistung ")), _e)
 p.CFG = dict(p.CFG, enabled=False)
 check("5d Diagnose Strompreis aus", p.describe() == ["Strompreis: aus"])
 p.CFG = dict(p.CFG, enabled=True)

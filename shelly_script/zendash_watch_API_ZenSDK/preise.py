@@ -45,7 +45,7 @@ try:
 except Exception:                      # ohne tzdata (z. B. Windows ohne Paket): Rechnerzeit
     TZ = None
 
-VERSION = "9.1.0"
+VERSION = "9.1.1"
 
 CONFIG_FILE = "zendure_preise_config.json"
 CACHE_FILE = "zendure_prices.json"
@@ -307,7 +307,11 @@ def plan_day(boerse, plan, aufschlag_ct, mwst, devices):
         if a < best_avg:
             best_avg, best = a, i
     nD = max(1, math.ceil(e_in * eta / (plan["entlade_w"] / 1000) * 4))
-    after = sorted((j for j in range(best + nC, n) if not neg[j]), key=lambda k: -e[k])
+    # Ab 9.1.1: Mit "Akku aufheben" und fester Grenze "Entladen ab" zaehlen nur Viertelstunden ab
+    # der Grenze, darunter wird nicht entladen (vorher zogen sie den Schnitt nach unten, #210)
+    fest = bool(plan.get("sparen")) and plan.get("entlade_min_ct") is not None
+    after = sorted((j for j in range(best + nC, n) if not neg[j] and not (fest and e[j] < plan["entlade_min_ct"])),
+                   key=lambda k: -e[k])
     d_avg = _avg([e[k] for k in after[:nD]])
     # Der Abendpreis ist gegeben, entschieden wird uebers Laden:
     # hoechster sinnvoller Ladepreis = Entladepreis x Wirkungsgrad - Verschleiss
@@ -424,6 +428,7 @@ def plan_now(today, tomorrow, start, plan, aufschlag_ct, mwst, devices, socs, ts
     n_real = max(0, math.ceil(S["have"] * eta / ew * 4 - 1e-9))   # 0 = leer bis zur Reserve
     gL, gE = plan.get("lade_max_ct"), plan.get("entlade_min_ct")
     rechnen = plan.get("netz_laden") and e_in and gL is None
+    fest = bool(plan.get("sparen")) and gE is not None     # ab 9.1.1, wie plan_day
 
     pre = [0.0]
     for x in e:
@@ -445,7 +450,9 @@ def plan_now(today, tomorrow, start, plan, aufschlag_ct, mwst, devices, socs, ts
         return max(1, math.ceil(kwh * eta / ew * 4 - 1e-9))
 
     def danach(a, z, cnt):                 # die cnt teuersten nach dem Laden, ohne negative
-        after = sorted((j for j in range(a, z) if not neg[j]), key=lambda k: -e[k])
+        """Ab 9.1.1 mit fester Grenze und "Akku aufheben" nur Viertelstunden ab der Grenze.
+        Reicht die Ladung laenger, zaehlt der Rest mit dem Schnitt dieser Viertelstunden."""
+        after = sorted((j for j in range(a, z) if not neg[j] and not (fest and e[j] < gE)), key=lambda k: -e[k])
         d_avg = _avg([e[k] for k in after[:cnt]])
         ml = None if d_avg is None else d_avg * eta - plan["verschleiss_ct"]
         return d_avg, min(cnt, len(after)), ml, z
@@ -1483,6 +1490,27 @@ EINST_LBL = [("enabled", "Strompreis"), ("bzn", "Zone"), ("aufschlag_ct", "Aufsc
              ("ziel_soc", "Laden bis"), ("lade_w", "Ladeleistung"), ("lade_max_ct", "Laden bei hoechstens"),
              ("wirkungsgrad", "Wirkungsgrad"), ("verschleiss_ct", "Verschleiss"), ("sparen", "Akku aufheben"),
              ("entlade_min_ct", "Entladen ab"), ("entlade_w", "Entladeleistung"), ("schalten", "Schalten")]
+# ab 9.1.1: Einheiten fuer die Zeile "Einstellungen" der Diagnose
+EINST_EINHEIT = {"kap_kwh": "kWh", "ziel_soc": "%", "lade_w": "W", "lade_max_ct": "ct", "wirkungsgrad": "%",
+                 "verschleiss_ct": "ct/kWh", "entlade_min_ct": "ct", "entlade_w": "W"}
+EINST_LEER = {"lade_w": "leer (Summe der Geraete)", "lade_max_ct": "leer (Rechnung)",
+              "wirkungsgrad": "leer ({} %)".format(ETA_DEFAULT), "entlade_min_ct": "leer (Rechnung)"}
+
+
+def einst_zeile(plan):
+    """ab 9.1.1: Einstellungen der Rechnung als eine Zeile fuer die Diagnose (ohne "Nach Preis
+    steuern" und "Schalten", die stehen in der Zeile davor)."""
+    teile = []
+    for k, l in EINST_LBL:
+        if k not in PLAN_DEFAULT or k in ("aktiv", "schalten"):
+            continue
+        v = plan.get(k)
+        if v is None:
+            w = EINST_LEER.get(k, "leer")
+        else:
+            w = _einst_wert(v) + (" " + EINST_EINHEIT[k] if k in EINST_EINHEIT else "")
+        teile.append("{} {}".format(l, w))
+    return ", ".join(teile)
 
 
 def _einst_diff(alt, neu):
@@ -1584,7 +1612,9 @@ def describe():
     z = ["Strompreis: an, Zone {}, Aufschlag {}, MwSt {} %".format(
         cfg["bzn"], "-" if cfg["aufschlag_ct"] is None else "%s ct" % cfg["aufschlag_ct"], cfg["mwst"]),
          "Nach Preis steuern: {}, Schalten: {}".format(
-             "an" if plan.get("aktiv") else "aus", "an" if plan.get("schalten") else "aus")]
+             "an" if plan.get("aktiv") else "aus", "an" if plan.get("schalten") else "aus"),
+         # ab 9.1.1: alle Einstellungen der Rechnung, damit sie sich nachvollziehen laesst
+         "Einstellungen: " + einst_zeile(plan)]
     st = _schaltstand() if plan.get("aktiv") and plan.get("schalten") else None
     if st and st["pause"]:
         z.append("Preisplan pausiert seit {} (von Hand geaendert: {}), bis ca. {}".format(
@@ -2007,7 +2037,7 @@ _PAGE = r"""<!DOCTYPE html>
       xAkt:'„{PA}“ ist aus. Deshalb gibt es keine Lade- und Entladefenster.', xNoAuf:'Der Aufschlag fehlt. Ohne Endpreis lässt sich nicht rechnen, ob sich Laden lohnt.',
       xPr:'Endpreise: {a} bis {b} ct, Mittel {m} ct. Negative Viertelstunden (Börse): {n}',
       xL1:'Menge: {k} kWh × {h} % = {e} kWh (von der Reserve bis „{LB}“, Mittel der Geräte)', xL2:'Dauer: {e} kWh mit {w} W = {n} Viertelstunden',
-      xL3:'Billigster zusammenhängender Zeitraum dieser Länge: {f}–{t}, im Schnitt {c} ct', xL7:'Feste Grenze „{LM}“ {x} ct: geladen wird in jeder Viertelstunde, die höchstens so viel kostet ({n} Viertelstunden), solange der Akku Platz hat. Die Rechnung oben entscheidet nicht mit', xRg:'Ergebnis: Laden {r}', xGg:'Keine Viertelstunde kostet höchstens {x} ct', xL4:'Danach kosten die {n} teuersten Viertelstunden im Schnitt {d} ct', xL4n:'Danach kommen an diesem Tag keine nutzbaren Viertelstunden mehr',
+      xL3:'Billigster zusammenhängender Zeitraum dieser Länge: {f}–{t}, im Schnitt {c} ct', xL7:'Feste Grenze „{LM}“ {x} ct: geladen wird in jeder Viertelstunde, die höchstens so viel kostet ({n} Viertelstunden), solange der Akku Platz hat. Die Rechnung oben entscheidet nicht mit', xRg:'Ergebnis: Laden {r}', xGg:'Keine Viertelstunde kostet höchstens {x} ct', xL4:'Danach kosten die {n} teuersten Viertelstunden im Schnitt {d} ct', xL4n:'Danach kommen an diesem Tag keine nutzbaren Viertelstunden mehr', xL4g:'Gezählt werden nur Viertelstunden ab „{EM}“ {g} ct, darunter entlädt der Akku nicht („{SP}“ ist an)',
       xL5j:'Laden lohnt also bis höchstens {r} ct ({d} × {e} % − {w}). Der Zeitraum kostet {c} ct: Laden lohnt sich', xL5n:'Laden lohnt also bis höchstens {r} ct ({d} × {e} % − {w}). Der Zeitraum kostet {c} ct: Laden lohnt sich nicht',
       
       xRj:'Ergebnis: Laden von {f} bis {t}', xRn:'Ergebnis: kein Laden aus dem Netz. Grund: {g}', xGl:'„{LB}“ liegt nicht über der Reserve', xGn:'Es lohnt sich nicht, Laden lohnt nur bis höchstens {m} ct', xGo:'„{NL}“ ist aus',
@@ -2092,7 +2122,7 @@ _PAGE = r"""<!DOCTYPE html>
       xAkt:'“{PA}” is off. That is why there are no charging and discharging windows.', xNoAuf:'The surcharge is missing. Without the final price it cannot be calculated whether charging pays off.',
       xPr:'Final prices: {a} to {b} ct, average {m} ct. Negative quarter hours (exchange): {n}',
       xL1:'Amount: {k} kWh × {h} % = {e} kWh (from the reserve to “{LB}”, average of the devices)', xL2:'Duration: {e} kWh at {w} W = {n} quarter hours',
-      xL3:'Cheapest continuous period of this length: {f}–{t}, {c} ct on average', xL7:'Fixed limit “{LM}” {x} ct: charging in every quarter hour that costs at most this much ({n} quarter hours), as long as the battery has room. The calculation above does not decide', xRg:'Result: charging {r}', xGg:'No quarter hour costs at most {x} ct', xL4:'After that, the {n} most expensive quarter hours cost {d} ct on average', xL4n:'After that, there are no usable quarter hours left on this day',
+      xL3:'Cheapest continuous period of this length: {f}–{t}, {c} ct on average', xL7:'Fixed limit “{LM}” {x} ct: charging in every quarter hour that costs at most this much ({n} quarter hours), as long as the battery has room. The calculation above does not decide', xRg:'Result: charging {r}', xGg:'No quarter hour costs at most {x} ct', xL4:'After that, the {n} most expensive quarter hours cost {d} ct on average', xL4n:'After that, there are no usable quarter hours left on this day', xL4g:'Only quarter hours from “{EM}” {g} ct count, below that the battery does not discharge (“{SP}” is on)',
       xL5j:'So charging pays up to at most {r} ct ({d} × {e} % − {w}). The period costs {c} ct: charging pays off', xL5n:'So charging pays up to at most {r} ct ({d} × {e} % − {w}). The period costs {c} ct: charging does not pay off',
       
       xRj:'Result: charging from {f} to {t}', xRn:'Result: no charging from the grid. Reason: {g}', xGl:'“{LB}” is not above the reserve', xGn:'It does not pay off, charging only pays up to at most {m} ct', xGo:'“{NL}” is off',
@@ -2177,7 +2207,7 @@ _PAGE = r"""<!DOCTYPE html>
       xAkt:'« {PA} » est désactivé. Il n’y a donc pas de fenêtres de charge ni de décharge.', xNoAuf:'Le supplément manque. Sans prix final, impossible de calculer si la charge est rentable.',
       xPr:'Prix finaux : {a} à {b} ct, moyenne {m} ct. Quarts d’heure négatifs (bourse) : {n}',
       xL1:'Quantité : {k} kWh × {h} % = {e} kWh (de la réserve à « {LB} », moyenne des appareils)', xL2:'Durée : {e} kWh à {w} W = {n} quarts d’heure',
-      xL3:'Période continue la moins chère de cette durée : {f}–{t}, {c} ct en moyenne', xL7:'Limite fixe « {LM} » {x} ct : charge à chaque quart d’heure qui coûte au plus ce prix ({n} quarts d’heure), tant que la batterie a de la place. Le calcul ci-dessus ne décide pas', xRg:'Résultat : charge {r}', xGg:'Aucun quart d’heure ne coûte au plus {x} ct', xL4:'Ensuite, les {n} quarts d’heure les plus chers coûtent {d} ct en moyenne', xL4n:'Ensuite, il ne reste aucun quart d’heure utilisable ce jour-là',
+      xL3:'Période continue la moins chère de cette durée : {f}–{t}, {c} ct en moyenne', xL7:'Limite fixe « {LM} » {x} ct : charge à chaque quart d’heure qui coûte au plus ce prix ({n} quarts d’heure), tant que la batterie a de la place. Le calcul ci-dessus ne décide pas', xRg:'Résultat : charge {r}', xGg:'Aucun quart d’heure ne coûte au plus {x} ct', xL4:'Ensuite, les {n} quarts d’heure les plus chers coûtent {d} ct en moyenne', xL4n:'Ensuite, il ne reste aucun quart d’heure utilisable ce jour-là', xL4g:'Seuls comptent les quarts d’heure à partir de « {EM} » {g} ct, en dessous la batterie ne décharge pas (« {SP} » activé)',
       xL5j:'Charger est donc rentable jusqu’à {r} ct au plus ({d} × {e} % − {w}). La période coûte {c} ct : la charge est rentable', xL5n:'Charger est donc rentable jusqu’à {r} ct au plus ({d} × {e} % − {w}). La période coûte {c} ct : la charge n’est pas rentable',
       
       xRj:'Résultat : charge de {f} à {t}', xRn:'Résultat : pas de charge depuis le réseau. Raison : {g}', xGl:'« {LB} » n’est pas au-dessus de la réserve', xGn:'Ce n’est pas rentable, charger n’est rentable que jusqu’à {m} ct au plus', xGo:'« {NL} » est désactivé',
@@ -2657,6 +2687,7 @@ _PAGE = r"""<!DOCTYPE html>
         if (x.dAvg == null) L('xL4n');
         else { if (md) L('xL4r', { n:x.nAfter, d:ct(x.dAvg), b:R.dBisM ? t('mU', { u:R.dBis }) : R.dBis }); else L('xL4', { n:x.nAfter, d:ct(x.dAvg) });
           L(x.worth ? 'xL5j' : 'xL5n', { r:ct(x.maxLade), d:ct(x.dAvg), e:nf0.format(wg(P)), w:nf0.format(P.verschleiss_ct), c:ct(x.bestAvg) }); }
+        if (P.sparen && x.gE != null) L('xL4g', { g:ct(x.gE) });
         if (x.gL != null) L('xL7', { x:ct(x.gL), n:x.nG });
       }
       if (P.netz_laden && x.eIn && x.gL != null && x.gE != null && x.gE * x.eta - P.verschleiss_ct < x.gL)

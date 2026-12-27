@@ -64,6 +64,26 @@ d = datei()
 check("2b Fehler der Uploads schon", "[bridge] Shelly nicht erreichbar" in d[1], d[1])
 check("2c Schluessel und Mail nie in der Datei", "ABCD1234" not in d[2] and "example" not in d[2] and "<SCHLUESSEL>" in d[2], d[2])
 check("2d ueberlange Zeile gekuerzt", len(d[3]) == len(ST) + z.LOG_ZEILE_MAX, len(d[3]))
+# ab 9.1.1: nur Abrufe, die geklappt haben, fallen weg, Meldungen des Proxys und Fehler bleiben
+z.LOGDATEI["neu"].clear()
+for m in ('[proxy] "GET /hems HTTP/1.1" 304 -', '[proxy] "POST /kvs_set_api HTTP/1.1" 200 -',
+          '[proxy] "GET /schedule HTTP/1.1" 200 -[proxy] "GET /hems HTTP/1.1" 200 -'):
+    z.logdatei_merken(ST, m)
+check("2e laufende Abrufe (auch zusammengeklebt) nicht", not z.LOGDATEI["neu"], z.LOGDATEI["neu"])
+for m in ('[proxy] "GET /report?dev=7 HTTP/1.1" 404 -', "[proxy] code 404, message Geraet unbekannt",
+          "[proxy] Fehler bei status_api: Zeitueberschreitung (timeout)", "[proxy] Neuere Version 9.2.0 verfuegbar"):
+    z.logdatei_merken(ST, m)
+check("2f Fehler und Meldungen des Proxys schon", len(z.LOGDATEI["neu"]) == 4, z.LOGDATEI["neu"])
+# Diagnose (LOGBUF) filtert wie die Datei, die Konsole bekommt alles
+import io as _io
+_kons = _io.StringIO()
+_m = z.LogMitschnitt(_kons)
+z.LOGBUF.clear()
+_m.write('[proxy] "GET /status_api HTTP/1.1" 200 -\n[preise] Einstellung geaendert: Entladeleistung 600 -> 100\n'
+         '[proxy] "GET /report?dev=9 HTTP/1.1" 404 -\n')
+check("2g Diagnose ohne laufende Abrufe", [x[20:] for x in z.LOGBUF] ==
+      ["[preise] Einstellung geaendert: Entladeleistung 600 -> 100", '[proxy] "GET /report?dev=9 HTTP/1.1" 404 -'], list(z.LOGBUF))
+check("2h Konsole unveraendert", _kons.getvalue().count("\n") == 3)
 
 # 3 Begrenzung
 neu()

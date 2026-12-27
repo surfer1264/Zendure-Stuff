@@ -8,6 +8,20 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 9.1.1
+
+**Ziel:** Die Preissteuerung bewertet eine Ladung nur noch mit den Preisen, zu denen der Akku wirklich entlädt, und die Diagnose zeigt, was für die Fehlersuche zählt.
+
+- **Strompreis, Ladeberechnung mit fester Entladegrenze (Discussion #210):** Mit „Akku für teure Stunden aufheben“ und festem „Entladen ab“ entlädt der Akku nur ab dieser Grenze. Die Rechnung „Laden lohnt bis …“ nahm bisher trotzdem auch billigere Viertelstunden in den Schnitt, in denen nie entladen wird. Bei kleiner Entladeleistung, die viele Viertelstunden braucht, sank der Schnitt dadurch so weit, dass nur eine Teilladung „lohnte“. Die Ladung von heute wurde sogar nur mit den Nachtpreisen bis zum Laden morgen früh bewertet. Jetzt zählen nur Viertelstunden ab der Grenze. Reicht die Ladung länger, gilt für den Rest der Schnitt dieser Viertelstunden. Mit den echten Preisen aus #210 (27./28.12.2026, Entladen ab 22,8 ct, 100 W): bisher morgen 1 von 8 Viertelstunden (0,8 kWh), jetzt volle Ladung; heute weiter kein Laden, jetzt mit dem richtigen Grund („keine Viertelstunde zum Entladen“ bis morgen früh statt „lohnt nur bis 12,5 ct“). Die Erklärung nennt die Grenze in einer eigenen Zeile. Ohne feste Grenze oder ohne „Akku aufheben“ bleibt alles wie bisher. Hintergrund: `doku/konzept_preise_rechnung.md`.
+
+- **Diagnose, Proxy-Protokoll ohne die laufenden Abrufe:** Ohne `-q` (EXE per Doppelklick, Python von Hand) stand bisher jede Anfrage des Dashboards im Protokoll der Diagnose, bei offenem Dashboard rund 17 Zeilen je Minute. Die 300 Zeilen reichten so nur etwa 18 Minuten zurück, Meldungen wie `[preise] Einstellung geaendert …` wurden verdrängt (Discussion #210: rund 250 von 300 Zeilen). Gemeint sind Zeilen wie `[proxy] "GET /status_api HTTP/1.1" 200 -`. Jetzt filtert die Diagnose sie heraus wie die Protokolldatei, ein Satz unter der Überschrift sagt das. Die Konsole zeigt weiter alles.
+- **Protokoll, Meldungen des Proxys bleiben:** Die Protokolldatei (ab 8.9.0) verwarf bisher jede Zeile mit `[proxy] `, also auch `[proxy] Fehler bei …`, `[proxy] Standort nicht lesbar` und `[proxy] Neuere Version …`. Jetzt fallen nur die Abrufe weg, die geklappt haben (Status unter 400); Abrufe mit Fehler bleiben stehen, in Datei und Diagnose.
+- **Diagnose, Strompreis:** neue Zeile „Einstellungen“ mit allen Werten der Rechnung: Kapazität, Aus dem Netz laden, Laden bis, Ladeleistung, Laden bei höchstens, Wirkungsgrad, Verschleiß, Akku aufheben, Entladen ab, Entladeleistung. Leere Felder mit ihrer Bedeutung, z. B. „Wirkungsgrad leer (81 %)“. Bisher standen sie nur im Entscheidungslog, das extra heruntergeladen werden musste; in #210 ließ sich die Entladeleistung nur aus der Zahl der Viertelstunden zurückrechnen.
+- Tests: `test_protokoll.py` 2e–2h, `test_preise_probe.py` 5c2, `test_preise_plan.py` 1e–1h (feste Grenze, Fall #210 mit echten Preisen; die Referenzfälle mit fester Grenze prüfen nur noch die Werte, die nicht davon abhängen). Alle 23 Tests bestehen.
+- Home-Assistant-App 9.1.1.0, Synology-Paket `zendureproxy.spk` (9.1.1).
+
+Keine Änderung am Shelly-Script und am CONFIG-Block nötig.
+
 ## Changelog 9.1.0
 
 **Ziel:** Alle Werte eines Speichers und seiner Akkupacks im Dashboard ansehen, ohne die Shellys zu belasten und ohne den Speicher häufiger zu fragen als nötig.

@@ -113,7 +113,7 @@ except ImportError:
 # ts_bridge.py, zeitplan.py, preise.py und statistik.py tragen dieselbe Nummer als VERSION
 # (ab 6.2.2, preise.py ab 8.2.0, statistik.py ab 8.10.0) - bei jeder neuen Version alle mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "9.1.0"
+APP_VERSION = "9.1.1"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1864,8 +1864,12 @@ LOG_LUFT = 200                  # erst mit so vielen Zeilen zu viel neu schreibe
 LOG_TAKT_S = 600                # gesammelt alle 10 Minuten schreiben (SD-Karten schonen)
 LOG_ZEILE_MAX = 500             # laengere Zeilen kuerzen
 RE_LOG_ZEIT = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} ")
-# Zeilen, die es nur ohne -q gibt (jede Anfrage, jeder Upload) - sie wuerden alles andere verdraengen
-RE_LOG_OHNE = re.compile(r"^\[proxy\] |^\[(?:bridge|thingspeak|thingsboard)\] .*(?:gesendet|eigene Abfrage|: keine Daten)")
+# Zeilen, die es nur ohne -q gibt (jede Anfrage, jeder Upload) - sie wuerden alles andere verdraengen.
+# Ab 9.1.1 nur noch Abrufe, die geklappt haben (Status unter 400): Abrufe mit Fehler und Meldungen
+# wie "[proxy] Fehler bei ..." oder "[proxy] Neuere Version ..." bleiben stehen (vorher fiel jede
+# Zeile mit "[proxy] " weg). Gilt auch fuer die Diagnose (LOGBUF), nicht fuer die Konsole.
+RE_LOG_OHNE = re.compile(r'^\[proxy\] "[A-Z]+ [^"]*" [123]\d\d |'
+                         r"^\[(?:bridge|thingspeak|thingsboard)\] .*(?:gesendet|eigene Abfrage|: keine Daten)")
 LOGDATEI = {"zeilen": collections.deque(maxlen=LOG_MAX), "neu": [], "n": 0, "fehler": None}
 LOG_LOCK = threading.Lock()         # Zeilen im Speicher (kurz gehalten)
 LOG_DATEI_LOCK = threading.Lock()   # Schreiben der Datei
@@ -1896,7 +1900,9 @@ class LogMitschnitt:
                 self._teil = zeilen.pop()
                 stempel = time.strftime("%Y-%m-%d %H:%M:%S ")
                 for z in zeilen:
-                    if z.strip():
+                    # ab 9.1.1 ohne die laufenden Abrufe (GET ... 200): sonst reichen die 300 Zeilen
+                    # bei offenem Dashboard nur rund 18 Minuten zurueck
+                    if z.strip() and not RE_LOG_OHNE.search(z):
                         LOGBUF.append(stempel + z)
                         logdatei_merken(stempel, z)
         return len(text) if text else 0
@@ -2570,6 +2576,8 @@ def diag_sammeln(namen_behalten=False):
     L.append("")
     buf = list(LOGBUF)
     L.append("== Proxy-Protokoll (letzte {} Zeilen) ==".format(len(buf)))
+    L.append("Ohne die laufenden Abrufe von Dashboard und Browser (z. B. \"GET /status_api ... 200\"). "
+             "Abrufe mit Fehler (Status ab 400) stehen drin.")
     if LOGDATEI["fehler"]:
         L.append("Protokolldatei nicht beschreibbar: {}".format(LOGDATEI["fehler"]))
     L.extend(buf)
