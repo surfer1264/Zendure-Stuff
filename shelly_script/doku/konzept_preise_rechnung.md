@@ -13,7 +13,8 @@ Arbeitspapier, nicht Teil der Nutzer-Doku (auf der Doku-Seite ausgeschlossen üb
 | V0 06:00-Grenze | mit fester Grenze durch L2 entschärft (nachts zählt keine Viertelstunde mehr), Grenze selbst offen (L6) |
 | L3, L6 Menge morgen aus dem erwarteten Ladestand | offen |
 | L4 gemessene Entladeleistung | offen |
-| Erklärtext „mehr passt nicht hinein“ | offen |
+| Erklärtext „Menge morgen vorläufig“ | **gebaut in 9.1.2** (Tageskarte `vVorl`, Erklärung `xL1m`); nachts rechnet der Proxy mit dem echten Ladestand (in #210 am 27.12.: Vorschau 6,1 kWh, nachts 0,65 kWh um 06:00) |
+| Erklärtext „mehr passt nicht hinein“ | offen (kommt mit L3/L6) |
 | L5 Einkaufspreis | zurückgestellt |
 
 ## Ziel

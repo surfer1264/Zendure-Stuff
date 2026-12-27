@@ -8,6 +8,15 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 9.1.2
+
+**Ziel:** Die Strompreis-Seite sagt dazu, dass die Lademenge für morgen nur eine vorläufige Schätzung ist.
+
+- **Strompreis, Menge für morgen vorläufig (Discussion #210):** Für morgen rechnet die Vorschau die Lademenge ab der Reserve (`minSoc`), weil der Ladestand von morgen früh noch nicht bekannt ist. Mit „Akku aufheben“ und kleiner Entladeleistung steht der Akku morgen früh aber oft noch fast voll. Am Abend des 27.12. zeigte die Vorschau in #210 deshalb 6,1 kWh, nachts wurden mit dem echten Ladestand 0,65 kWh um 06:00 geladen, bis „Laden bis“. Die Tageskarte von morgen sagt jetzt bei „Laden lohnt“ und „Teilweise laden lohnt“ dazu: „Vorläufig ab der Reserve gerechnet: Nach Mitternacht rechnet der Proxy mit dem echten Ladestand neu und lädt nur, was bis … fehlt.“ „Entscheidung erklären“ hat eine eigene Zeile dazu. Die Rechnung selbst ist unverändert.
+- Home-Assistant-App 9.1.2.0, Synology-Paket `zendureproxy.spk` (9.1.2).
+
+Keine Änderung am Shelly-Script und am CONFIG-Block nötig.
+
 ## Changelog 9.1.1
 
 **Ziel:** Die Preissteuerung bewertet eine Ladung nur noch mit den Preisen, zu denen der Akku wirklich entlädt, und die Diagnose zeigt, was für die Fehlersuche zählt.
