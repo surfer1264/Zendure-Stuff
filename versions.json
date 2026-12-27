@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-26T09:52:27Z",
+  "generated": "2026-12-27T17:46:56Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -349,18 +349,27 @@
     },
     "zdmc-configurator": {
       "kind": "app",
-      "version": "3.5.2",
+      "version": "3.6.1",
       "file": "shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/d560c84dc05c050f6f9fcfdf399497e72cdec080/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/60d9456c34902577fffdbe9ed504890ee8adc9e7/shelly_script/Multiconfigurator/zendure-multi-configurator_multilang.html",
       "changes": [
-        "**Neu: Synology-Paket** für DSM 7 (`zendureconfigurator-3.5.2-1-noarch.spk`, auf der Releases-Seite). Installation im Paket-Zentrum über „Manuelle Installation“, Configurator unter `http://<IP-der-DiskStation>:8787/`, Eintrag im DSM-Hauptmenü und Knopf „Öffnen“. Reines Python, läuft mit dem Python 3.8 von DSM auf ARM und Intel.",
-        "**Nur bei Bedarf:** Der Helfer lauscht im Heimnetz ohne Anmeldung. Deshalb im Paket-Zentrum starten, nach dem Einrichten stoppen. Er stoppt nach 2 Stunden von selbst, auch nach einem Neustart der DiskStation.",
-        "Aufruf über die IP-Adresse oder den Namen der DiskStation (`http://diskstation:8787`, auch `diskstation.local`). Andere Namen und QuickConnect lehnt die Herkunftsprüfung ab. „Auf diesem Rechner installieren“ ist gesperrt. Gemerkte Shelly-Adressen bleiben bei Updates erhalten."
+        "**Scripte immer aus dem letzten Release.** Bisher holte der Configurator Controller und zendash beim Erzeugen, Herunterladen und Hochladen vom aktuellen Entwicklungsstand (`main`) – nur der Update-Dialog nahm den Release-Stand. Eine Änderung, die nach GitHub hochgeladen, aber noch nicht veröffentlicht war, landete so schon auf den Shellys. Jetzt nimmt der Configurator in allen Fällen die an das Release gebundene Adresse aus `versions.json`. Ist `versions.json` nach 6 Sekunden nicht erreichbar, nimmt er wie bisher `main`.",
+        "Angezeigte Version, heruntergeladene Datei und hochgeladenes Script stammen damit immer aus demselben Release.",
+        "Home-Assistant-App 3.6.1.0."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Multiconfigurator/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "3.5.2",
+          "changes": [
+            "**Neu: Synology-Paket** für DSM 7 (`zendureconfigurator-3.5.2-1-noarch.spk`, auf der Releases-Seite). Installation im Paket-Zentrum über „Manuelle Installation“, Configurator unter `http://<IP-der-DiskStation>:8787/`, Eintrag im DSM-Hauptmenü und Knopf „Öffnen“. Reines Python, läuft mit dem Python 3.8 von DSM auf ARM und Intel.",
+            "**Nur bei Bedarf:** Der Helfer lauscht im Heimnetz ohne Anmeldung. Deshalb im Paket-Zentrum starten, nach dem Einrichten stoppen. Er stoppt nach 2 Stunden von selbst, auch nach einem Neustart der DiskStation.",
+            "Aufruf über die IP-Adresse oder den Namen der DiskStation (`http://diskstation:8787`, auch `diskstation.local`). Andere Namen und QuickConnect lehnt die Herkunftsprüfung ab. „Auf diesem Rechner installieren“ ist gesperrt. Gemerkte Shelly-Adressen bleiben bei Updates erhalten."
+          ],
+          "notice": null
+        },
         {
           "version": "3.5.1",
           "changes": [
@@ -441,26 +450,18 @@
             "**Seite fängt sich von selbst:** Fehlt der Helfer oder gab es einen Aussetzer, fragt die Seite auf Startseite, Produktauswahl und Ergebnisseite nach 1 s (Aussetzer) bzw. 5 s (Helfer weg) erneut nach. Ein später gestarteter Helfer wird so ohne Neuladen erkannt."
           ],
           "notice": null
-        },
-        {
-          "version": "3.3.1",
-          "changes": [
-            "**Label höchstens 12 Zeichen:** Das Eingabefeld „Label“ nimmt nicht mehr als 12 Zeichen an, die Beschriftung nennt die Grenze (DE/EN/FR). zendash_watch zeigt ab 4.7.2 im Update die ersten 12 Zeichen.",
-            "Längere Namen aus einer bestehenden Konfiguration bleiben erhalten, bis sie im Feld geändert werden."
-          ],
-          "notice": null
         }
       ]
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "9.0.4",
+      "version": "9.1.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fee3c5465c968e0bce5e363471fb0a66f85664a0/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/60d9456c34902577fffdbe9ed504890ee8adc9e7/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Dashboard:** Gewählte Ansicht (Übersicht/Speicher/Netz), Ladestufen, gewählter Offgrid-Modus, **Übernehmen** bei der Reserve und **Speichern** beim Feed in derselben Farbe wie auf den anderen Seiten. Im hellen Modus heben sie sich jetzt mit 6,0:1 statt 3,1:1 ab.",
-        "**Dashboard, Reiter in den Einstellungen:** Der gewählte Reiter hat jetzt auch im dunklen Modus einen deutlichen Rand. Bisher unterschied er sich dort fast nur durch die Schrift (Fläche 1,1:1).",
-        "**Strompreis:** **Speichern**, **Preisplan fortsetzen** und **Kopieren** sowie die gewählte Ansicht **Börse**/**Endpreis** hatten weiße Schrift auf festem Türkis (3,1:1). Jetzt Türkis-Textfarbe als Fläche: 6,0:1 (hell), 8,9:1 (dunkel). Börse/Endpreis sind für Screenreader Umschaltknöpfe (`aria-pressed`) statt Optionsfelder ohne Pfeiltasten."
+        "**Neues Fenster „Alle Werte“:** Symbol rechts im Kopf jeder Gerätekarte, neben dem Zustand. Das Fenster zeigt das Gerät als Gehäuse (Ladestand, ins Haus, PV, Temperatur) und darunter je Akkupack ein Modul mit Ladestand, Leistung (▲ entlädt, ▼ lädt), 10 Segmenten, Zellspannung min.–max., Spreizung und Temperatur. Antippen von Gerät oder Pack zeigt rechts alle Werte dazu, auf dem Handy darunter. Beim Gerät gruppiert nach Leistung (auch je PV-Eingang und Offgrid), Akku und Grenzen sowie Zustand.",
+        "**Nur bekannte Werte:** Angezeigt wird nur, was eine belegte Bedeutung hat, umgerechnet und mit Einheit; der Rohwert steht im Tooltip. Seriennummern nur mit den letzten 4 Zeichen. Keine Warnfarben.",
+        "**Abfrage nur bei offenem Fenster:** beim Öffnen sofort, danach alle 32 s im bestehenden `config_api`-Abgleich. Wechsel zwischen Gerät und Packs fragt nicht neu, Fenster zu oder Tab verborgen fragt gar nicht."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -469,6 +470,15 @@
       },
       "history": [
         {
+          "version": "9.0.4",
+          "changes": [
+            "**Dashboard:** Gewählte Ansicht (Übersicht/Speicher/Netz), Ladestufen, gewählter Offgrid-Modus, **Übernehmen** bei der Reserve und **Speichern** beim Feed in derselben Farbe wie auf den anderen Seiten. Im hellen Modus heben sie sich jetzt mit 6,0:1 statt 3,1:1 ab.",
+            "**Dashboard, Reiter in den Einstellungen:** Der gewählte Reiter hat jetzt auch im dunklen Modus einen deutlichen Rand. Bisher unterschied er sich dort fast nur durch die Schrift (Fläche 1,1:1).",
+            "**Strompreis:** **Speichern**, **Preisplan fortsetzen** und **Kopieren** sowie die gewählte Ansicht **Börse**/**Endpreis** hatten weiße Schrift auf festem Türkis (3,1:1). Jetzt Türkis-Textfarbe als Fläche: 6,0:1 (hell), 8,9:1 (dunkel). Börse/Endpreis sind für Screenreader Umschaltknöpfe (`aria-pressed`) statt Optionsfelder ohne Pfeiltasten."
+          ],
+          "notice": null
+        },
+        {
           "version": "9.0.2",
           "changes": [
             "**Neu: „Log herunterladen“** auf der Seite Berichtsstatistik: Tage **von** bis **bis**, voreingestellt gestern und heute, Kurzwahl **Heute**, **Gestern**, **Gestern + heute**. Die Seite nennt Anzahl der Tage, ungefähre Größe und Tage ohne Log. Höchstens 7 Tage auf einmal. Der Block erscheint, sobald es ein Log gibt, auch bei ausgeschalteter Statistik.",
@@ -546,15 +556,6 @@
             "**Endpreis vorausgewählt:** Der Umschalter „Börse | Endpreis“ steht beim ersten Aufruf auf Endpreis. Danach gilt die letzte Auswahl, je Browser gemerkt.",
             "**Ohne Aufschlag** zeigt die Seite wie bisher den Börsenpreis. Die gemerkte Auswahl bleibt erhalten.",
             "Home-Assistant-App 8.7.4.0."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.7.3",
-          "changes": [
-            "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten; im Preismodus gibt es nur diese drei). Die Strompreis-Seite zeigt das mit Grund. Ins Log und in `zendure_preise_probelauf.json` (14 Tage) kommt nur ein Wechsel der Handlung, nicht schon ein anderer Grund. Die Entscheidung gilt für die ganze Viertelstunde.",
-            "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
-            "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Das Laden von heute darf bis in den nächsten Tag laufen („bis morgen 00:45“), höchstens bis zum Laden von morgen. Beginnt das Laden morgen um 00:00, rückt der Block in den heutigen Abend vor, solange die Viertelstunde davor billiger ist als seine letzte (gleiche Menge). Die Ladung gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
           ],
           "notice": null
         }
@@ -562,18 +563,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "9.0.4",
+      "version": "9.1.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fee3c5465c968e0bce5e363471fb0a66f85664a0/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/60d9456c34902577fffdbe9ed504890ee8adc9e7/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Dashboard:** Gewählte Ansicht (Übersicht/Speicher/Netz), Ladestufen, gewählter Offgrid-Modus, **Übernehmen** bei der Reserve und **Speichern** beim Feed in derselben Farbe wie auf den anderen Seiten. Im hellen Modus heben sie sich jetzt mit 6,0:1 statt 3,1:1 ab.",
-        "**Dashboard, Reiter in den Einstellungen:** Der gewählte Reiter hat jetzt auch im dunklen Modus einen deutlichen Rand. Bisher unterschied er sich dort fast nur durch die Schrift (Fläche 1,1:1).",
-        "**Strompreis:** **Speichern**, **Preisplan fortsetzen** und **Kopieren** sowie die gewählte Ansicht **Börse**/**Endpreis** hatten weiße Schrift auf festem Türkis (3,1:1). Jetzt Türkis-Textfarbe als Fläche: 6,0:1 (hell), 8,9:1 (dunkel). Börse/Endpreis sind für Screenreader Umschaltknöpfe (`aria-pressed`) statt Optionsfelder ohne Pfeiltasten."
+        "**Neues Fenster „Alle Werte“:** Symbol rechts im Kopf jeder Gerätekarte, neben dem Zustand. Das Fenster zeigt das Gerät als Gehäuse (Ladestand, ins Haus, PV, Temperatur) und darunter je Akkupack ein Modul mit Ladestand, Leistung (▲ entlädt, ▼ lädt), 10 Segmenten, Zellspannung min.–max., Spreizung und Temperatur. Antippen von Gerät oder Pack zeigt rechts alle Werte dazu, auf dem Handy darunter. Beim Gerät gruppiert nach Leistung (auch je PV-Eingang und Offgrid), Akku und Grenzen sowie Zustand.",
+        "**Nur bekannte Werte:** Angezeigt wird nur, was eine belegte Bedeutung hat, umgerechnet und mit Einheit; der Rohwert steht im Tooltip. Seriennummern nur mit den letzten 4 Zeichen. Keine Warnfarben.",
+        "**Abfrage nur bei offenem Fenster:** beim Öffnen sofort, danach alle 32 s im bestehenden `config_api`-Abgleich. Wechsel zwischen Gerät und Packs fragt nicht neu, Fenster zu oder Tab verborgen fragt gar nicht."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "9.0.4",
+          "changes": [
+            "**Dashboard:** Gewählte Ansicht (Übersicht/Speicher/Netz), Ladestufen, gewählter Offgrid-Modus, **Übernehmen** bei der Reserve und **Speichern** beim Feed in derselben Farbe wie auf den anderen Seiten. Im hellen Modus heben sie sich jetzt mit 6,0:1 statt 3,1:1 ab.",
+            "**Dashboard, Reiter in den Einstellungen:** Der gewählte Reiter hat jetzt auch im dunklen Modus einen deutlichen Rand. Bisher unterschied er sich dort fast nur durch die Schrift (Fläche 1,1:1).",
+            "**Strompreis:** **Speichern**, **Preisplan fortsetzen** und **Kopieren** sowie die gewählte Ansicht **Börse**/**Endpreis** hatten weiße Schrift auf festem Türkis (3,1:1). Jetzt Türkis-Textfarbe als Fläche: 6,0:1 (hell), 8,9:1 (dunkel). Börse/Endpreis sind für Screenreader Umschaltknöpfe (`aria-pressed`) statt Optionsfelder ohne Pfeiltasten."
+          ],
+          "notice": null
+        },
         {
           "version": "9.0.2",
           "changes": [
@@ -652,15 +662,6 @@
             "**Endpreis vorausgewählt:** Der Umschalter „Börse | Endpreis“ steht beim ersten Aufruf auf Endpreis. Danach gilt die letzte Auswahl, je Browser gemerkt.",
             "**Ohne Aufschlag** zeigt die Seite wie bisher den Börsenpreis. Die gemerkte Auswahl bleibt erhalten.",
             "Home-Assistant-App 8.7.4.0."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.7.3",
-          "changes": [
-            "**Probelauf:** Mit „Nach Preis steuern“ prüft der Proxy alle 30 s, was er jetzt tun würde (laden, entladen, warten; im Preismodus gibt es nur diese drei). Die Strompreis-Seite zeigt das mit Grund. Ins Log und in `zendure_preise_probelauf.json` (14 Tage) kommt nur ein Wechsel der Handlung, nicht schon ein anderer Grund. Die Entscheidung gilt für die ganze Viertelstunde.",
-            "**Echter Ladestand:** Probelauf und Vorschau für heute rechnen ab der laufenden Viertelstunde mit dem SoC der Geräte. Beispiel: SoC 51 % bei 45 % Reserve reicht für 3 statt 11 Viertelstunden Entladen.",
-            "**Über Mitternacht:** Liegen die Preise für morgen vor, laufen heute und morgen in einer Rechnung. Das Laden von heute darf bis in den nächsten Tag laufen („bis morgen 00:45“), höchstens bis zum Laden von morgen. Beginnt das Laden morgen um 00:00, rückt der Block in den heutigen Abend vor, solange die Viertelstunde davor billiger ist als seine letzte (gleiche Menge). Die Ladung gilt bis zum nächsten Laden, nachts wird nicht mit Solarstrom gerechnet."
           ],
           "notice": null
         }
