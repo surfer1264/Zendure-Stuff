@@ -82,6 +82,11 @@ Aufbau: `sn`, `product` → `properties` (Hub) → `packData[]` (je Pack). Gleic
 | `packData[].socLevel` | SoC je Pack in % | 30 / 31 |
 | `packNum`, `rssi`, `ts` | Anzahl Packs, WLAN dBm, Unix-Zeit (`ts` nur bis Report `version` 3) | 2, −66 |
 | `is_error` | 1 = Fehlerzustand. Zusammen mit kühlstem Pack (kleinstes `packData[].maxTemp`) unter 10 °C: Kälteschutz. Löst erst bei Frost aus und hält an, bis die Packs wieder warm sind (zendash API `isError`, ab 4.8.0) | 0 |
+| `solarPower1` … `solarPower4` | PV-Leistung je Eingang in W (so viele, wie das Gerät Eingänge hat) | 46 |
+| `gridOffPower` | Offgrid-Anschluss in W: positiv Abgabe ans Haus, negativ Einspeisung ins Gerät; nur Pro-Geräte (zendash API `offGrid`) | 105 |
+| `gridOffMode` | Offgrid-Modus am Gerät: 0 EIN, 1 Öko, 2 AUS; nur Pro-Geräte (zendash API `gridOffModeHw`) | 2 |
+| `heatState` (in `properties`) | 1 = Heizung an, 0 = aus (zendash API `heatState`) | 0 |
+| `smartMode` | 1 = Werte nur im RAM, 0 = in den Flash geschrieben | 1 |
 
 Werte, deren Bedeutung hier nicht steht, nicht interpretieren – nachfragen oder als unbekannt kennzeichnen.
 
