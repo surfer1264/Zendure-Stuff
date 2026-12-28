@@ -111,6 +111,7 @@ nav:
 not_in_nav: |
   *_EN.md
   *_FR.md
+  /doku/umfrage_2026.md
 
 hooks:
   - .mkdocs/readme_index.py
