@@ -209,9 +209,9 @@ Auch eine Person, die die Suite noch nicht nutzt, nennt das als Grund:
 
 > „Peakshaving ist der Knackpunkt“
 
-**Analyse:** Die Suite ist für klassische **Balkonkraftwerke** mit Speicher gemacht. Sie regelt den Netzbezug auf etwa null. Peakshaving: Damit habe ich mich noch nicht auseinadergesetzt
+**Analyse:** Die Suite ist für klassische **Balkonkraftwerke** mit Speicher gemacht. Sie regelt den Netzbezug auf etwa null. Peakshaving: Damit habe ich mich noch nicht auseinnadergesetzt.
 
-Für normale Haushalte ist das meines Erachtens kaum relevant. 
+Für normale Haushalte ist das meines Erachtens kaum relevant.
 
 - **Nutzen:** für normale Haushalte gering.
 - **Aufwand:** groß. Der Eingriff liegt im Kern der Regelung und braucht Simulation und Feldtest.
