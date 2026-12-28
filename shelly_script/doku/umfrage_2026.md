@@ -209,16 +209,12 @@ Auch eine Person, die die Suite noch nicht nutzt, nennt das als Grund:
 
 > „Peakshaving ist der Knackpunkt“
 
-**Analyse:** Die Suite ist für klassische **Balkonkraftwerke** mit Speicher gemacht. Sie regelt den Netzbezug auf etwa null. Peakshaving heißt dagegen: Der Speicher bleibt in Reserve und hilft erst, wenn der Bezug eine Grenze überschreitet, zum Beispiel 3000 W.
+**Analyse:** Die Suite ist für klassische **Balkonkraftwerke** mit Speicher gemacht. Sie regelt den Netzbezug auf etwa null. Peakshaving: Damit habe ich mich noch nicht auseinadergesetzt
 
-Für normale Haushalte ist das kaum relevant. Geld spart es nur, wenn der Tarif Leistungsspitzen berechnet oder der Anschluss knapp ist. Außerdem reicht die Leistung eines Balkonspeichers oft nicht aus, um eine große Spitze abzufangen.
-
-**Lösung:** Nötig wäre eine eigene Betriebsart „Bezug begrenzen auf … W“ im Controller, mit Reserve im Akku und Regeln zum Nachladen. Über den Sollwert geht es nicht, er ist auf −40 bis +40 W begrenzt.
+Für normale Haushalte ist das meines Erachtens kaum relevant. 
 
 - **Nutzen:** für normale Haushalte gering.
 - **Aufwand:** groß. Der Eingriff liegt im Kern der Regelung und braucht Simulation und Feldtest.
-
-**Empfehlung:** Nicht umsetzen, solange die Suite auf Balkonkraftwerke ausgerichtet ist.
 
 **Entscheidung Autor:** Derzeit keine Umsetzung geplant.
 
