@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-27T19:44:52Z",
+  "generated": "2026-12-28T14:59:55Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -455,13 +455,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "9.1.1",
+      "version": "9.2.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/33df354e95254bde6cdb8c7aa173abd64b7e2482/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/a1309b2fab294aadf46143f7cff0c7890d35eba4/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Strompreis, Ladeberechnung mit fester Entladegrenze (Discussion #210):** Mit „Akku für teure Stunden aufheben“ und festem „Entladen ab“ entlädt der Akku nur ab dieser Grenze. Die Rechnung „Laden lohnt bis …“ nahm bisher trotzdem auch billigere Viertelstunden in den Schnitt, in denen nie entladen wird. Bei kleiner Entladeleistung, die viele Viertelstunden braucht, sank der Schnitt dadurch so weit, dass nur eine Teilladung „lohnte“. Die Ladung von heute wurde sogar nur mit den Nachtpreisen bis zum Laden morgen früh bewertet. Jetzt zählen nur Viertelstunden ab der Grenze. Reicht die Ladung länger, gilt für den Rest der Schnitt dieser Viertelstunden. Mit den echten Preisen aus #210 (27./28.12.2026, Entladen ab 22,8 ct, 100 W): bisher morgen 1 von 8 Viertelstunden (0,8 kWh), jetzt volle Ladung; heute weiter kein Laden, jetzt mit dem richtigen Grund („keine Viertelstunde zum Entladen“ bis morgen früh statt „lohnt nur bis 12,5 ct“). Die Erklärung nennt die Grenze in einer eigenen Zeile. Ohne feste Grenze oder ohne „Akku aufheben“ bleibt alles wie bisher. Hintergrund: `doku/konzept_preise_rechnung.md`.",
-        "**Diagnose, Proxy-Protokoll ohne die laufenden Abrufe:** Ohne `-q` (EXE per Doppelklick, Python von Hand) stand bisher jede Anfrage des Dashboards im Protokoll der Diagnose, bei offenem Dashboard rund 17 Zeilen je Minute. Die 300 Zeilen reichten so nur etwa 18 Minuten zurück, Meldungen wie `[preise] Einstellung geaendert …` wurden verdrängt (Discussion #210: rund 250 von 300 Zeilen). Gemeint sind Zeilen wie `[proxy] \"GET /status_api HTTP/1.1\" 200 -`. Jetzt filtert die Diagnose sie heraus wie die Protokolldatei, ein Satz unter der Überschrift sagt das. Die Konsole zeigt weiter alles.",
-        "**Protokoll, Meldungen des Proxys bleiben:** Die Protokolldatei (ab 8.9.0) verwarf bisher jede Zeile mit `[proxy] `, also auch `[proxy] Fehler bei …`, `[proxy] Standort nicht lesbar` und `[proxy] Neuere Version …`. Jetzt fallen nur die Abrufe weg, die geklappt haben (Status unter 400); Abrufe mit Fehler bleiben stehen, in Datei und Diagnose."
+        "**Seite `/setup` neu („Shellys einrichten“):** drei Karten – Dashboard-Shelly (IP, Script-ID, wie bisher), Einspeisung im Energiefluss, Shellys im Netz suchen. Gestaltung wie Statistik, Strompreis und Zeitplan: hell und dunkel, DE/EN/FR, Knopfrollen nach den Design-Regeln. Ist noch kein Dashboard-Shelly eingetragen, geht die Seite wie bisher von selbst auf, IP und Script-ID lassen sich weiter von Hand eintragen.",
+        "**Einspeisung bis zu vier Shellys:** Name, Schalter für die Anzeige und bis zu vier Adressen stehen jetzt auf `/setup`. Im Energiefluss bleibt ein gemeinsamer Knoten mit der Summe. Unter jeder Adresse zeigt die Seite Typ, aktuelle Leistung und das gelesene Feld (z. B. `switch:0`, `em:0 · Summe 3 Phasen`, bei Mehrkanal-Geräten `· Kanal 0`). ✕ leert eine Zeile. Keine Kanalwahl, gezählt wird wie bisher Kanal 0 bzw. beim 3EM die Summe.",
+        "**Shellys im Netz suchen:** nur auf Knopfdruck. Der Proxy fragt alle 254 Adressen im /24-Netz des Dashboard-Shellys mit `GET /shelly` ab (vor dem ersten Einrichten im Netz des Proxys), 32 gleichzeitig, je 1 s Zeitlimit, Ergebnis 60 s zwischengespeichert. Nur private Netze (`10.x`, `172.16–31.x`, `192.168.x`), das Netz lässt sich im Feld ändern. Je Treffer Name, Typ, IP (Link auf die Shelly-Webseite), Leistungsfeld und Leistung. **Übernehmen** trägt in die nächste freie Zeile ein, gespeichert wird mit „Speichern & testen“. Läuft auf einem Gen2-Shelly das Script zendash_watch, übernimmt **Als Dashboard-Shelly** IP und Script-ID. Shellys ohne Leistungsmessung und mit Passwort sind ausgegraut."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -470,6 +470,15 @@
       },
       "history": [
         {
+          "version": "9.1.1",
+          "changes": [
+            "**Strompreis, Ladeberechnung mit fester Entladegrenze (Discussion #210):** Mit „Akku für teure Stunden aufheben“ und festem „Entladen ab“ entlädt der Akku nur ab dieser Grenze. Die Rechnung „Laden lohnt bis …“ nahm bisher trotzdem auch billigere Viertelstunden in den Schnitt, in denen nie entladen wird. Bei kleiner Entladeleistung, die viele Viertelstunden braucht, sank der Schnitt dadurch so weit, dass nur eine Teilladung „lohnte“. Die Ladung von heute wurde sogar nur mit den Nachtpreisen bis zum Laden morgen früh bewertet. Jetzt zählen nur Viertelstunden ab der Grenze. Reicht die Ladung länger, gilt für den Rest der Schnitt dieser Viertelstunden. Mit den echten Preisen aus #210 (27./28.12.2026, Entladen ab 22,8 ct, 100 W): bisher morgen 1 von 8 Viertelstunden (0,8 kWh), jetzt volle Ladung; heute weiter kein Laden, jetzt mit dem richtigen Grund („keine Viertelstunde zum Entladen“ bis morgen früh statt „lohnt nur bis 12,5 ct“). Die Erklärung nennt die Grenze in einer eigenen Zeile. Ohne feste Grenze oder ohne „Akku aufheben“ bleibt alles wie bisher. Hintergrund: `doku/konzept_preise_rechnung.md`.",
+            "**Diagnose, Proxy-Protokoll ohne die laufenden Abrufe:** Ohne `-q` (EXE per Doppelklick, Python von Hand) stand bisher jede Anfrage des Dashboards im Protokoll der Diagnose, bei offenem Dashboard rund 17 Zeilen je Minute. Die 300 Zeilen reichten so nur etwa 18 Minuten zurück, Meldungen wie `[preise] Einstellung geaendert …` wurden verdrängt (Discussion #210: rund 250 von 300 Zeilen). Gemeint sind Zeilen wie `[proxy] \"GET /status_api HTTP/1.1\" 200 -`. Jetzt filtert die Diagnose sie heraus wie die Protokolldatei, ein Satz unter der Überschrift sagt das. Die Konsole zeigt weiter alles.",
+            "**Protokoll, Meldungen des Proxys bleiben:** Die Protokolldatei (ab 8.9.0) verwarf bisher jede Zeile mit `[proxy] `, also auch `[proxy] Fehler bei …`, `[proxy] Standort nicht lesbar` und `[proxy] Neuere Version …`. Jetzt fallen nur die Abrufe weg, die geklappt haben (Status unter 400); Abrufe mit Fehler bleiben stehen, in Datei und Diagnose."
+          ],
+          "notice": null
+        },
+        {
           "version": "9.1.0",
           "changes": [
             "**Neues Fenster „Alle Werte“:** Symbol rechts im Kopf jeder Gerätekarte, neben dem Zustand. Das Fenster zeigt das Gerät als Gehäuse (Ladestand, ins Haus, PV, Temperatur) und darunter je Akkupack ein Modul mit Ladestand, Leistung (▲ entlädt, ▼ lädt), 10 Segmenten, Zellspannung min.–max., Spreizung und Temperatur. Antippen von Gerät oder Pack zeigt rechts alle Werte dazu, auf dem Handy darunter. Beim Gerät gruppiert nach Leistung (auch je PV-Eingang und Offgrid), Akku und Grenzen sowie Zustand.",
@@ -547,15 +556,6 @@
             "**Protokolldatei:** Der Proxy schreibt sein Protokoll zusätzlich in `zendure_proxy.log` (Home Assistant: `/data`) und liest es beim Start wieder ein. Bisher stand es nur im Arbeitsspeicher.",
             "**Begrenzt:** letzte 1000 bis 1200 Zeilen, höchstens 14 Tage, rund 100 KB. Geschrieben wird alle 10 Minuten und beim Beenden.",
             "**Diagnose:** zeigt jetzt auch die Zeilen von vor dem Neustart (weiter die letzten 300). Neuer Knopf „Ganzes Protokoll (14 Tage)“ lädt alles herunter. Adressen, Seriennummern und Schlüssel werden ersetzt wie bisher."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.8.0",
-          "changes": [
-            "**„Schalten“ wirkt jetzt:** Der Proxy lädt aus dem Netz, gibt das Entladen frei (Nulleinspeisung) oder sperrt es (warten). Es gilt für alle Geräte, die der Watchdog überwacht, nacheinander und mit einer Minute Standby zwischen Laden und Entladen. Die Zeitplan-Fenster ruhen, die Liste „folgt Plan“ gilt hier nicht.",
-            "**Ladeleistung aufgeteilt:** Der eingestellte Wert gilt für alle Geräte zusammen und wird im Verhältnis ihrer Höchstleistung verteilt. Leer = jedes mit seinem Maximum.",
-            "**Eingriff von Hand pausiert den Preis für alle Geräte**, im Dashboard wie in Home Assistant. Das geänderte Gerät bleibt, wie es ist, bei den anderen endet das Laden und das Entladen ist frei. Beim nächsten Wechsel des Preisplans geht es von selbst weiter, früher mit dem Knopf „Preisplan fortsetzen“ auf der Strompreis-Seite. Die Pause steht auch auf der Zeitplan-Seite und in jeder Gerätekarte und übersteht einen Neustart."
           ],
           "notice": null
         }
@@ -563,18 +563,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "9.1.1",
+      "version": "9.2.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/33df354e95254bde6cdb8c7aa173abd64b7e2482/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/a1309b2fab294aadf46143f7cff0c7890d35eba4/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Strompreis, Ladeberechnung mit fester Entladegrenze (Discussion #210):** Mit „Akku für teure Stunden aufheben“ und festem „Entladen ab“ entlädt der Akku nur ab dieser Grenze. Die Rechnung „Laden lohnt bis …“ nahm bisher trotzdem auch billigere Viertelstunden in den Schnitt, in denen nie entladen wird. Bei kleiner Entladeleistung, die viele Viertelstunden braucht, sank der Schnitt dadurch so weit, dass nur eine Teilladung „lohnte“. Die Ladung von heute wurde sogar nur mit den Nachtpreisen bis zum Laden morgen früh bewertet. Jetzt zählen nur Viertelstunden ab der Grenze. Reicht die Ladung länger, gilt für den Rest der Schnitt dieser Viertelstunden. Mit den echten Preisen aus #210 (27./28.12.2026, Entladen ab 22,8 ct, 100 W): bisher morgen 1 von 8 Viertelstunden (0,8 kWh), jetzt volle Ladung; heute weiter kein Laden, jetzt mit dem richtigen Grund („keine Viertelstunde zum Entladen“ bis morgen früh statt „lohnt nur bis 12,5 ct“). Die Erklärung nennt die Grenze in einer eigenen Zeile. Ohne feste Grenze oder ohne „Akku aufheben“ bleibt alles wie bisher. Hintergrund: `doku/konzept_preise_rechnung.md`.",
-        "**Diagnose, Proxy-Protokoll ohne die laufenden Abrufe:** Ohne `-q` (EXE per Doppelklick, Python von Hand) stand bisher jede Anfrage des Dashboards im Protokoll der Diagnose, bei offenem Dashboard rund 17 Zeilen je Minute. Die 300 Zeilen reichten so nur etwa 18 Minuten zurück, Meldungen wie `[preise] Einstellung geaendert …` wurden verdrängt (Discussion #210: rund 250 von 300 Zeilen). Gemeint sind Zeilen wie `[proxy] \"GET /status_api HTTP/1.1\" 200 -`. Jetzt filtert die Diagnose sie heraus wie die Protokolldatei, ein Satz unter der Überschrift sagt das. Die Konsole zeigt weiter alles.",
-        "**Protokoll, Meldungen des Proxys bleiben:** Die Protokolldatei (ab 8.9.0) verwarf bisher jede Zeile mit `[proxy] `, also auch `[proxy] Fehler bei …`, `[proxy] Standort nicht lesbar` und `[proxy] Neuere Version …`. Jetzt fallen nur die Abrufe weg, die geklappt haben (Status unter 400); Abrufe mit Fehler bleiben stehen, in Datei und Diagnose."
+        "**Seite `/setup` neu („Shellys einrichten“):** drei Karten – Dashboard-Shelly (IP, Script-ID, wie bisher), Einspeisung im Energiefluss, Shellys im Netz suchen. Gestaltung wie Statistik, Strompreis und Zeitplan: hell und dunkel, DE/EN/FR, Knopfrollen nach den Design-Regeln. Ist noch kein Dashboard-Shelly eingetragen, geht die Seite wie bisher von selbst auf, IP und Script-ID lassen sich weiter von Hand eintragen.",
+        "**Einspeisung bis zu vier Shellys:** Name, Schalter für die Anzeige und bis zu vier Adressen stehen jetzt auf `/setup`. Im Energiefluss bleibt ein gemeinsamer Knoten mit der Summe. Unter jeder Adresse zeigt die Seite Typ, aktuelle Leistung und das gelesene Feld (z. B. `switch:0`, `em:0 · Summe 3 Phasen`, bei Mehrkanal-Geräten `· Kanal 0`). ✕ leert eine Zeile. Keine Kanalwahl, gezählt wird wie bisher Kanal 0 bzw. beim 3EM die Summe.",
+        "**Shellys im Netz suchen:** nur auf Knopfdruck. Der Proxy fragt alle 254 Adressen im /24-Netz des Dashboard-Shellys mit `GET /shelly` ab (vor dem ersten Einrichten im Netz des Proxys), 32 gleichzeitig, je 1 s Zeitlimit, Ergebnis 60 s zwischengespeichert. Nur private Netze (`10.x`, `172.16–31.x`, `192.168.x`), das Netz lässt sich im Feld ändern. Je Treffer Name, Typ, IP (Link auf die Shelly-Webseite), Leistungsfeld und Leistung. **Übernehmen** trägt in die nächste freie Zeile ein, gespeichert wird mit „Speichern & testen“. Läuft auf einem Gen2-Shelly das Script zendash_watch, übernimmt **Als Dashboard-Shelly** IP und Script-ID. Shellys ohne Leistungsmessung und mit Passwort sind ausgegraut."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "9.1.1",
+          "changes": [
+            "**Strompreis, Ladeberechnung mit fester Entladegrenze (Discussion #210):** Mit „Akku für teure Stunden aufheben“ und festem „Entladen ab“ entlädt der Akku nur ab dieser Grenze. Die Rechnung „Laden lohnt bis …“ nahm bisher trotzdem auch billigere Viertelstunden in den Schnitt, in denen nie entladen wird. Bei kleiner Entladeleistung, die viele Viertelstunden braucht, sank der Schnitt dadurch so weit, dass nur eine Teilladung „lohnte“. Die Ladung von heute wurde sogar nur mit den Nachtpreisen bis zum Laden morgen früh bewertet. Jetzt zählen nur Viertelstunden ab der Grenze. Reicht die Ladung länger, gilt für den Rest der Schnitt dieser Viertelstunden. Mit den echten Preisen aus #210 (27./28.12.2026, Entladen ab 22,8 ct, 100 W): bisher morgen 1 von 8 Viertelstunden (0,8 kWh), jetzt volle Ladung; heute weiter kein Laden, jetzt mit dem richtigen Grund („keine Viertelstunde zum Entladen“ bis morgen früh statt „lohnt nur bis 12,5 ct“). Die Erklärung nennt die Grenze in einer eigenen Zeile. Ohne feste Grenze oder ohne „Akku aufheben“ bleibt alles wie bisher. Hintergrund: `doku/konzept_preise_rechnung.md`.",
+            "**Diagnose, Proxy-Protokoll ohne die laufenden Abrufe:** Ohne `-q` (EXE per Doppelklick, Python von Hand) stand bisher jede Anfrage des Dashboards im Protokoll der Diagnose, bei offenem Dashboard rund 17 Zeilen je Minute. Die 300 Zeilen reichten so nur etwa 18 Minuten zurück, Meldungen wie `[preise] Einstellung geaendert …` wurden verdrängt (Discussion #210: rund 250 von 300 Zeilen). Gemeint sind Zeilen wie `[proxy] \"GET /status_api HTTP/1.1\" 200 -`. Jetzt filtert die Diagnose sie heraus wie die Protokolldatei, ein Satz unter der Überschrift sagt das. Die Konsole zeigt weiter alles.",
+            "**Protokoll, Meldungen des Proxys bleiben:** Die Protokolldatei (ab 8.9.0) verwarf bisher jede Zeile mit `[proxy] `, also auch `[proxy] Fehler bei …`, `[proxy] Standort nicht lesbar` und `[proxy] Neuere Version …`. Jetzt fallen nur die Abrufe weg, die geklappt haben (Status unter 400); Abrufe mit Fehler bleiben stehen, in Datei und Diagnose."
+          ],
+          "notice": null
+        },
         {
           "version": "9.1.0",
           "changes": [
@@ -653,15 +662,6 @@
             "**Protokolldatei:** Der Proxy schreibt sein Protokoll zusätzlich in `zendure_proxy.log` (Home Assistant: `/data`) und liest es beim Start wieder ein. Bisher stand es nur im Arbeitsspeicher.",
             "**Begrenzt:** letzte 1000 bis 1200 Zeilen, höchstens 14 Tage, rund 100 KB. Geschrieben wird alle 10 Minuten und beim Beenden.",
             "**Diagnose:** zeigt jetzt auch die Zeilen von vor dem Neustart (weiter die letzten 300). Neuer Knopf „Ganzes Protokoll (14 Tage)“ lädt alles herunter. Adressen, Seriennummern und Schlüssel werden ersetzt wie bisher."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.8.0",
-          "changes": [
-            "**„Schalten“ wirkt jetzt:** Der Proxy lädt aus dem Netz, gibt das Entladen frei (Nulleinspeisung) oder sperrt es (warten). Es gilt für alle Geräte, die der Watchdog überwacht, nacheinander und mit einer Minute Standby zwischen Laden und Entladen. Die Zeitplan-Fenster ruhen, die Liste „folgt Plan“ gilt hier nicht.",
-            "**Ladeleistung aufgeteilt:** Der eingestellte Wert gilt für alle Geräte zusammen und wird im Verhältnis ihrer Höchstleistung verteilt. Leer = jedes mit seinem Maximum.",
-            "**Eingriff von Hand pausiert den Preis für alle Geräte**, im Dashboard wie in Home Assistant. Das geänderte Gerät bleibt, wie es ist, bei den anderen endet das Laden und das Entladen ist frei. Beim nächsten Wechsel des Preisplans geht es von selbst weiter, früher mit dem Knopf „Preisplan fortsetzen“ auf der Strompreis-Seite. Die Pause steht auch auf der Zeitplan-Seite und in jeder Gerätekarte und übersteht einen Neustart."
           ],
           "notice": null
         }
