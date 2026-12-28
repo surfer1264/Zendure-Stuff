@@ -20,7 +20,7 @@
 
 | Nr. | Thema | Nennungen | Nutzen | Aufwand | Empfehlung | Entscheidung Autor |
 |---|---|---|---|---|---|---|
-| 1 | [Weitere PV-Anlagen anzeigen](#1-kann-das-dashboard-weitere-pv-anlagen-anzeigen) | 3 | mittel | unbekannt | bei echtem Bedarf umsetzen | **Erst echten Bedarf klären** |
+| 1 | [Weitere PV-Anlagen anzeigen](#1-kann-das-dashboard-weitere-pv-anlagen-anzeigen) | 3 | mittel | – | auf 9.2.0 aktualisieren | **Erledigt mit 9.2.0** |
 | 2 | [Fehlernummern im Dashboard](#2-warum-werden-fehler-wie-14-oder-75-nicht-angezeigt) | 1 | mittel | lokal nicht möglich | in der Zendure-App nachsehen | **Keine Umsetzung** |
 | 3 | [Neustart der Speicher](#3-kann-ich-den-speicher-aus-dem-dashboard-neu-starten) | 1 | gering | lokal nicht möglich | nicht umsetzen | **Keine Umsetzung möglich** |
 | 4 | [Mehrere Systeme](#4-kann-ich-zwei-oder-drei-systeme-in-einem-dashboard-sehen) | 1 | unklar | unbekannt | Anforderung klären | **Bedarf klären** |
@@ -79,16 +79,16 @@ Angaben der **33 Personen**, die die Suite schon nutzen (Stand 28. Dezember 2026
 >
 > „Anzeige aller PV […]“
 
-**Analyse:** Der Energiefluss kann heute **bis zu zwei** Shellys als zusätzliche [Einspeisung](../zendash_watch_API_ZenSDK/dashboard.md#einspeisung-im-energiefluss) abfragen und addiert ihre Werte. Zwei Teilnehmer stoßen genau an diese Grenze. Die Regelung ist nicht betroffen, denn sie richtet sich nach dem Smartmeter und berücksichtigt jede Anlage im Haus ohnehin.
+**Analyse:** Der Energiefluss konnte bis 9.1 nur **bis zu zwei** Shellys als zusätzliche [Einspeisung](../zendash_watch_API_ZenSDK/dashboard.md#einspeisung-im-energiefluss) abfragen und addiert ihre Werte. Zwei Teilnehmer stießen genau an diese Grenze. Die Regelung ist nicht betroffen, denn sie richtet sich nach dem Smartmeter und berücksichtigt jede Anlage im Haus ohnehin.
 
-**Lösung:** Die Zahl der Adressen von zwei auf drei oder vier erhöhen. Optional jede Anlage einzeln mit Namen anzeigen statt nur die Summe.
+**Lösung:** Umgesetzt mit Dashboard-Proxy 9.2.0 (Release 11.44): **bis zu vier** Shellys für die Einspeisung, eingerichtet auf der neuen Seite **Shellys einrichten** (Menü **Ansicht**). Dort findet eine Suche die Shellys im Heimnetz, ein Klick übernimmt sie. Im Energiefluss steht weiter ein gemeinsamer Knoten mit der Summe aller Anlagen.
 
-- **Nutzen:** mittel. Der angezeigte Hausverbrauch stimmt auch bei mehr als zwei Anlagen.
-- **Aufwand:** unbekannt, solange der Bedarf nicht geklärt ist.
+- **Nutzen:** mittel. Der angezeigte Hausverbrauch stimmt auch bei drei oder vier Anlagen.
+- **Aufwand:** erledigt.
 
-**Empfehlung:** Bei echtem Bedarf umsetzen, zuerst die weiteren Adressen. Bis dahin hilft ein Shelly, der mehrere Anlagen gemeinsam misst.
+**Empfehlung:** Auf Dashboard-Proxy 9.2.0 aktualisieren und die weiteren Shellys unter **Ansicht → Shellys einrichten** eintragen.
 
-**Entscheidung Autor:** Erst den echten Bedarf klären.
+**Entscheidung Autor:** Erledigt mit Dashboard-Proxy 9.2.0.
 
 ---
 
