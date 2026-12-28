@@ -55,7 +55,8 @@ details>summary{cursor:pointer;font-weight:600} details[open]>summary{margin-bot
 <aside class="card" id="par"></aside>
 <main id="erg">
   <section class="card"><div class="kopf"><h2 id="titel"></h2><div class="nav"><span class="mu kl" id="lauf" role="status"></span><button id="merken">Ergebnis merken</button></div></div><div class="tiles" id="tiles"></div>
-    <p class="mu kl" style="margin-top:12px"><b>Ergebnis merken</b> hebt die Zahlen dieser Einstellung in einer Liste auf. Danach änderst du einen Wert, z. B. die Reserve, merkst wieder und siehst beide Ergebnisse nebeneinander. Beim Neuladen der Seite ist die Liste leer.</p></section>
+    <p class="mu kl" style="margin-top:12px"><b>Gewinn durch den Akku</b> heißt: so viel billiger als derselbe dynamische Tarif ohne Akku. Ob sich der dynamische Tarif gegenüber deinem Festpreis lohnt, zeigt der Vergleich darunter.</p>
+     <p class="mu kl" style="margin-top:8px"><b>Ergebnis merken</b> hebt die Zahlen dieser Einstellung in einer Liste auf. Danach änderst du einen Wert, z. B. die Reserve, merkst wieder und siehst beide Ergebnisse nebeneinander. Beim Neuladen der Seite ist die Liste leer.</p></section>
   <section class="card"><h2 style="margin-bottom:8px">Vergleich mit dem Festpreistarif</h2><div class="roll"><table id="tarif"></table></div><p class="mu kl" id="tarifText" style="margin-top:10px"></p></section>
   <section class="card" id="vglBox" hidden><div class="kopf"><h2>Gemerkte Ergebnisse</h2><button id="leeren">Liste leeren</button></div><div class="roll"><table id="vgl"></table></div></section>
   <section class="card">
@@ -306,7 +307,7 @@ function gegen(v, n, e){ var s = z(Math.abs(v), n); return /^[0,]+$/.test(s) ? '
 var q100 = function(a, b){ return b > 1e-9 ? z(100 * a / b, 1) : '–'; };
 function zeigAlles(){ var S = E.S;
   $('titel').textContent = 'Ergebnis ' + dat(E.T[0].d) + ' bis ' + dat(E.T[N - 1].d) + '2026';
-  tiles($('tiles'), [['Gewinn', z(S.gew, 0), '€', 1], ['nach Verschleiß', z(S.netto, 0), '€', 1], ['Verbrauch Haus', z(S.verbr, 0), 'kWh'], ['Standby kostet', z(S.stby, 0), '€'], ['geladen', z(S.lade, 0), 'kWh'], ['Ladeblöcke', z(S.bl, 0)], ['Wechsel am Tag', z(S.ww / N, 1)], ['Tage ohne Laden', z(S.leer, 0), 'von ' + N]]);
+  tiles($('tiles'), [['Gewinn durch den Akku', z(S.gew, 0), '€', 1], ['nach Verschleiß', z(S.netto, 0), '€', 1], ['Verbrauch Haus', z(S.verbr, 0), 'kWh'], ['Standby kostet', z(S.stby, 0), '€'], ['geladen', z(S.lade, 0), 'kWh'], ['Ladeblöcke', z(S.bl, 0)], ['Wechsel am Tag', z(S.ww / N, 1)], ['Tage ohne Laden', z(S.leer, 0), 'von ' + N]]);
   var kz = function(n, k){ return [n, z(k, 0), q100(k, S.verbr), k === S.festK ? 'Vergleichswert' : gegen(S.festK - k, 0, 1)]; };
   tab($('tarif'), ['Tarif','Stromkosten €','im Schnitt ct/kWh','gegenüber Festpreis'], [kz('Festpreis, ohne Akku', S.festK), kz('Dynamisch, ohne Akku', S.ohne), kz('Dynamisch, mit Akku', S.mit), kz('Dynamisch, mit Akku, nach Verschleiß', S.ohne - S.netto)]);
   var bil = [['der Festpreis', S.festK], ['der dynamische Tarif ohne Akku', S.ohne], ['der dynamische Tarif mit Akku', S.ohne - S.netto]].sort(function(a, b){ return a[1] - b[1]; })[0][0];
@@ -334,7 +335,7 @@ function zeiger(s, o, bw, n, zeig, klick){ var m = sv('rect', { y:o.t, height:o.
 function geh(i){ tag = Math.max(0, Math.min(N - 1, i)); if (E) { zeigTag(); jahr(); } }
 function zeigTag(){ var r = E.T[tag], b = TAGE[tag].b, n = b.length, e = b.map(endp), i;
   $('tagTitel').textContent = dat(r.d, 1); $('datum').value = r.d; $('zur').disabled = !tag; $('vor').disabled = tag === N - 1;
-  tiles($('tagTiles'), [['Gewinn', z(r.gew, 2), '€'], ['geladen', z(r.lade, 1), r.lade > 1e-9 ? 'kWh zu ' + q100(r.kosten, r.lade) + ' ct' : 'kWh'], ['entladen', z(r.ent, 1), r.ent > 1e-9 ? 'kWh zu ' + q100(r.erloes, r.ent) + ' ct' : 'kWh'], ['Verbrauch', z(r.verbr, 1), 'kWh'], ['Standby', z(-r.stby, 2), '€'], ['gegenüber Festpreis', z(Math.abs(r.verbr * P.fest / 100 - r.ohne + r.gew), 2), r.verbr * P.fest / 100 - r.ohne + r.gew < 0 ? '€ teurer' : '€ günstiger'], ['Ladestand abends', z(r.soc1, 0), '%']]);
+  tiles($('tagTiles'), [['Gewinn durch den Akku', z(r.gew, 2), '€'], ['geladen', z(r.lade, 1), r.lade > 1e-9 ? 'kWh zu ' + q100(r.kosten, r.lade) + ' ct' : 'kWh'], ['entladen', z(r.ent, 1), r.ent > 1e-9 ? 'kWh zu ' + q100(r.erloes, r.ent) + ' ct' : 'kWh'], ['Verbrauch', z(r.verbr, 1), 'kWh'], ['Standby', z(-r.stby, 2), '€'], ['gegenüber Festpreis', z(Math.abs(r.verbr * P.fest / 100 - r.ohne + r.gew), 2), r.verbr * P.fest / 100 - r.ohne + r.gew < 0 ? '€ teurer' : '€ günstiger'], ['Ladestand abends', z(r.soc1, 0), '%']]);
   $('tagText').textContent = r.ent > 1e-9 ? 'Gewinn: ' + z(r.erloes, 2) + ' € ersetzter Netzstrom ' + (r.eins < 0 ? '+ ' + z(-r.eins, 2) + ' € Gutschrift, weil der Ladepreis negativ war − ' : '− ' + z(r.eins, 2) + ' € Ladekosten dieser Energie − ') + z(r.stby, 2) + ' € Standby.' : r.lade > 1e-9 ? 'Heute nur geladen. Die Ladekosten von ' + z(r.kosten, 2) + ' € zählen erst an dem Tag, an dem die Energie entladen wird.' : 'Weder geladen noch entladen, es bleibt nur der Standby.';
   var s = $('cPreis'), A = achse(Math.min(0, Math.min.apply(null, e)), Math.max(P.fest, Math.max.apply(null, e)), 5), o = rahmen(s, A, 210), bw = stunden(s, o, n), lk = bw > 6 ? 2 : bw > 3.5 ? 1 : .5;
   for (i = 0; i < n; i++) if (Math.abs(e[i]) > 1e-6) s.appendChild(sv('path', { d:balken(o.l + i * bw + lk / 2, bw - lk, o.y(0), o.y(e[i])), fill:FARB[r.sl[i][0]] }));
