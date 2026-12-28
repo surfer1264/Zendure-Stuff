@@ -35,7 +35,7 @@
 | 13 | [Akkudetails](#13-wo-sehe-ich-temperatur-und-zellspannung-der-akkus) | 1 | – | – | auf 9.1.0 aktualisieren | **Erledigt mit 9.1.0** |
 | 14 | [Berichtsstatistik](#14-wo-finde-ich-die-berichtsstatistik-im-dashboard) | 1 | – | – | Berichtsstatistik einschalten | **Keine weitere Umsetzung**, erledigt mit 8.10.0 |
 | 15 | [Versorgung bei vollen Akkus](#15-was-passiert-wenn-alle-akkus-voll-sind) | 1 | – | – | Einstellung `dynamic` prüfen | **Bereits vorhanden** mit `dynamic` |
-| 16 | [Ältere Geräte (Hyper, Hub)](#16-mein-speicher-kann-kein-zensdk-geht-es-trotzdem) | 12 | hoch | groß | Fremdprojekt [zendure-shelly-suite-addon-mqtt](https://github.com/3IUN/zendure-shelly-suite-addon-mqtt) | **Keine Umsetzung in der Shelly Suite** |
+| 16 | [Ältere Geräte (Hyper, Hub)](#16-mein-speicher-kann-kein-zensdk-geht-es-trotzdem) | 12 | hoch | groß | Fremdprojekt [zendure-shelly-suite-addon-mqtt](https://github.com/3IUN/zendure-shelly-suite-addon-mqtt) | **Keine direkte Umsetzung in der Shelly Suite**, aber Anbindung bei Nutzung der Bridge |
 
 ---
 
@@ -379,7 +379,7 @@ Zehn Personen nennen diesen Grund: fünfmal Hyper, zweimal Hub 1200, einmal Hub 
 
 **Empfehlung:** Wer ältere Geräte hat und gern testet, sieht sich das Fremdprojekt an und lässt den Probebetrieb (`dryRun`) zuerst eingeschaltet. Fragen und Fehler dazu bitte [dort melden](https://github.com/3IUN/zendure-shelly-suite-addon-mqtt/issues), nicht bei der Suite. Niemand sollte allein für die Suite einen neuen Speicher kaufen.
 
-**Entscheidung Autor:** Keine Umsetzung in der Shelly Suite.
+**Entscheidung Autor:** Keine direkte Umsetzung in der Shelly Suite, aber Anbindung bei Nutzung der Bridge [zendure-shelly-suite-addon-mqtt](https://github.com/3IUN/zendure-shelly-suite-addon-mqtt).
 
 ---
 
