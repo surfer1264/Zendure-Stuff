@@ -14,6 +14,8 @@
 - **Entscheidung Autor** ist meine aktuelle Entscheidung.
 - Die Umfrage ist nicht repräsentativ. Viele Wünsche nennt nur eine Person.
 
+---
+
 ## Auf einen Blick
 
 | Nr. | Thema | Nennungen | Nutzen | Aufwand | Empfehlung | Entscheidung Autor |
@@ -35,11 +37,15 @@
 | 15 | [Versorgung bei vollen Akkus](#15-was-passiert-wenn-alle-akkus-voll-sind) | 1 | – | – | Einstellung `dynamic` prüfen | **Bereits vorhanden** mit `dynamic` |
 | 16 | [Ältere Geräte (Hyper, Hub)](#16-mein-speicher-kann-kein-zensdk-geht-es-trotzdem) | 12 | hoch | groß | Fremdprojekt [zendure-shelly-suite-addon-mqtt](https://github.com/3IUN/zendure-shelly-suite-addon-mqtt) | **Keine Umsetzung in der Shelly Suite** |
 
+---
+
 ## Ich nutze die Suite schon
 
 32 Personen, Weiterempfehlung im Schnitt **9,75 von 10**. Die Hälfte hat keinen offenen Wunsch, zum Beispiel:
 
 > „Nix, für meine Ansprüche passt es so perfekt!“
+
+---
 
 ### Geräte und Anzeige
 
@@ -121,6 +127,8 @@
 
 **Entscheidung Autor:** Keine Umsetzung.
 
+---
+
 ### Zeitplan, Betrieb und Updates
 
 #### 6. Muss der Proxy für Zeitplan und Kalibrierung immer laufen?
@@ -177,6 +185,8 @@ Zeitpläne einzelner Geräte könnten sich widersprechen: Ein Gerät läuft zum 
 
 **Entscheidung Autor:** Keine weitere Umsetzung.
 
+---
+
 ### Regelung
 
 #### 9. Kann die Suite Lastspitzen kappen (Peakshaving)?
@@ -225,6 +235,8 @@ Eine Regel wie „immer Bypass unter 90 W“ klappt auch technisch nicht: Der By
 
 **Entscheidung Autor:** Keine Umsetzung.
 
+---
+
 ### Anbindung an andere Systeme
 
 #### 11. Bekomme ich die Werte als Entitäten in Home Assistant?
@@ -261,6 +273,8 @@ Einschätzung:
 **Empfehlung:** Das Entladen während des Ladens per Automation sperren. Wer schon eine funktionierende Automation hat, teilt sie gern in den [Discussions](https://github.com/surfer1264/Zendure-Stuff/discussions).
 
 **Entscheidung Autor:** Keine weitere Umsetzung in der Suite.
+
+---
 
 ### Schon vorhanden
 
@@ -309,9 +323,13 @@ Einschätzung:
 
 **Entscheidung Autor:** Bereits vorhanden, keine weitere Umsetzung.
 
+---
+
 ## Ich nutze die Suite noch nicht
 
 18 Personen. Mehr als die Hälfte hat einen Speicher, den die Suite nicht unterstützt. Einmal wurde Peakshaving genannt, siehe [Thema 9](#9-kann-die-suite-lastspitzen-kappen-peakshaving). Die übrigen Gründe, etwa fehlende Zeit, fehlende Shellys oder kein Bedarf, sind hier nicht ausgeführt.
+
+---
 
 ### 16. Mein Speicher kann kein zenSDK. Geht es trotzdem?
 
@@ -342,6 +360,8 @@ Zehn Personen nennen diesen Grund: fünfmal Hyper, zweimal Hub 1200, einmal Hub 
 **Empfehlung:** Wer ältere Geräte hat und gern testet, sieht sich das Fremdprojekt an und lässt den Probebetrieb (`dryRun`) zuerst eingeschaltet. Fragen und Fehler dazu bitte [dort melden](https://github.com/3IUN/zendure-shelly-suite-addon-mqtt/issues), nicht bei der Suite. Niemand sollte allein für die Suite einen neuen Speicher kaufen.
 
 **Entscheidung Autor:** Keine Umsetzung in der Shelly Suite.
+
+---
 
 ## Fehlt etwas?
 
