@@ -4,7 +4,7 @@
 
 [← zurück zur Startseite](../readme.md) · [Was die Suite kann](szscs.md) · [Voraussetzungen und kompatible Geräte](kompatible_geraete.md)
 
-50 Personen haben am 27. und 28. Dezember 2026 geantwortet: **32 nutzen die Suite, 18 noch nicht**. Hier stehen ihre Wünsche und der häufigste Hinderungsgrund, nach Themen gebündelt, jeweils mit Analyse, möglicher Lösung und Empfehlung. Danke an alle, die mitgemacht haben!
+51 Personen haben am 27. und 28. Dezember 2026 geantwortet: **33 nutzen die Suite, 18 noch nicht**. Hier stehen ihre Wünsche und der häufigste Hinderungsgrund, nach Themen gebündelt, jeweils mit Analyse, möglicher Lösung und Empfehlung. Danke an alle, die mitgemacht haben!
 
 **So ist die Seite zu lesen:**
 
@@ -39,9 +39,31 @@
 
 ---
 
+## Zahlen zur Nutzung
+
+Angaben der **33 Personen**, die die Suite schon nutzen (Stand 28. Dezember 2026, 15 Uhr). Mehrfachnennungen waren möglich, die Prozentwerte ergeben deshalb zusammen mehr als 100 %.
+
+### Welche Teile der Suite werden genutzt?
+
+![Genutzte Teile der Suite, 33 Nutzer: Controller 33, Watchdog und API 29, Configurator 28, Dashboard 28, Zeitplaner 17, Berichtsstatistik 15, ThingSpeak 4, ThingsBoard 3, Preisplaner 1](../img/umfrage_2026_komponenten.svg)
+
+- **Der Controller läuft bei allen**, Watchdog und API sowie das Dashboard bei mehr als acht von zehn.
+- **Den Zeitplaner nutzt rund die Hälfte**, die Berichtsstatistik knapp die Hälfte.
+- **Der Preisplaner** kommt bisher nur einmal vor.
+
+### Welche Zugangswege werden genutzt?
+
+![Zugangswege, 33 Nutzer: Home Assistant (App) 19, Windows (EXE) 13, Python nativ 10, Mac (Executable) 1, Synology (App) 1](../img/umfrage_2026_zugangswege.svg)
+
+- **Home Assistant** ist der häufigste Weg, 12 Personen nutzen nur diesen.
+- **20 Personen nutzen einen Weg, 12 zwei Wege**, zum Beispiel Windows zusammen mit Home Assistant. Eine Person hat nichts angegeben.
+- „Python nativ“ fasst Windows, Mac, Linux und Raspberry Pi OS zusammen, so stand es in der Umfrage.
+
+---
+
 ## Ich nutze die Suite schon
 
-32 Personen, Weiterempfehlung im Schnitt **9,75 von 10**. Die Hälfte hat keinen offenen Wunsch, zum Beispiel:
+33 Personen, Weiterempfehlung im Schnitt **9,76 von 10**. Die Hälfte hat keinen offenen Wunsch, zum Beispiel:
 
 > „Nix, für meine Ansprüche passt es so perfekt!“
 
@@ -209,9 +231,9 @@ Auch eine Person, die die Suite noch nicht nutzt, nennt das als Grund:
 
 > „Peakshaving ist der Knackpunkt“
 
-**Analyse:** Die Suite ist für klassische **Balkonkraftwerke** mit Speicher gemacht. Sie regelt den Netzbezug auf etwa null. Peakshaving: Damit habe ich mich noch nicht auseinnadergesetzt.
+**Analyse:** Die Suite ist für klassische **Balkonkraftwerke** mit Speicher gemacht. Sie regelt den Netzbezug auf etwa null. Peakshaving: Damit habe ich mich noch nicht auseinandergesetzt.
 
-Für normale Haushalte ist das meines Erachtens kaum relevant.
+Für normale Haushalte ist das meines Erachtens kaum relevant. 
 
 - **Nutzen:** für normale Haushalte gering.
 - **Aufwand:** groß. Der Eingriff liegt im Kern der Regelung und braucht Simulation und Feldtest.
