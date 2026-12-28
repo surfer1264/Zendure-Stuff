@@ -1,12 +1,12 @@
 # Konzept: MQTT-Adapter für Legacy-Speicher (Hyper 2000 u. a.) – Anforderungen nach Risiko
 
-Stand: 26.12.2026 – Entwurf, in alpha.7 teilweise umgesetzt.
+Stand: 28.12.2026 – Entwurf, in alpha.18 zum großen Teil umgesetzt.
 
 Grundlage: Quelltext von `3IUN/zendure-shelly-suite-addon-mqtt` 0.2.0-alpha.5 (`main`, Commit `0cb5844`, 26.12.2026), nachgeprüft an
-0.2.0-alpha.7 (Tag `v0.2.0-alpha.7`, Commit `3283f8b`, 26.12.2026, im Code steht weiter `APP_VERSION = "0.2.0-alpha.5"`), Controller 5.4.2,
+0.2.0-alpha.18 (Tag `v0.2.0-alpha.18`, Commit `8718d87`, 28.12.2026), Controller 5.4.2,
 zendash 4.9.0, dazu als Vorbild Zendure-HA 1.4.0 (A5: 1.4.6) und 2.0.0-pre7 (17.12.2026, Vorabversion). **Nur Quelltext gelesen, nichts am Gerät getestet.**
-Mit „nachgestellt“ markierte Punkte wurden mit künstlichen Nachrichten gegen den Code des Adapters geprüft.
-Was Vermutung ist, steht als solche dabei.
+Mit „nachgestellt“ markierte Punkte wurden mit künstlichen Nachrichten gegen den Code des Adapters geprüft (bis alpha.7).
+Was Vermutung ist, steht als solche dabei. 0.3.0-alpha.1 (28.12.2026) bringt laut Commit nur eine Fehlermelde-Seite und ist nicht geprüft.
 
 Offizielle Zendure-Doku: Das zenSDK führt den Hyper nicht als unterstütztes Gerät und erklärt `autoModel` nicht. Die ältere
 MQTT-Doku (`developer-device-data-report`) beschreibt nur das Lesen. Die Aussagen zur Steuerung des Hyper stammen deshalb
@@ -17,78 +17,64 @@ aus Zendure-HA.
 Speicher, die nur MQTT sprechen, sollen sich in der Suite so sicher verhalten wie zenSDK-Speicher:
 Der Controller regelt nur mit aktuellen Werten, Befehle kommen an, der Zellschutz greift.
 
-## Was alpha.7 schon löst
+## Was alpha.18 schon löst
 
-| Nr. | Stand alpha.5 | Stand alpha.7 | Kurz |
+| Nr. | Stand alpha.7 | Stand alpha.18 | Kurz |
 |---|---|---|---|
-| A1 | offen | **teilweise** | `getAll` beim Verbinden und alle 60 s. Report kommt aber weiter mit 200, egal wie alt die Werte sind oder ob MQTT getrennt ist |
+| A1 | teilweise | **besser** | Report 503 nach 300 s ohne Meldung (`stale_after_s`, 0 = aus). Bei getrennter MQTT-Verbindung weiter bis zu 300 s 200 |
 | A2 | teilweise | teilweise | unverändert: Standard `deviceAutomation`, Zurücksetzen von `autoModel`, Bezeichnungen v1/v2 vertauscht |
-| A3 | teilweise | teilweise | unverändert: `packData` an falscher Stelle, wird bei Teilmeldungen ersetzt |
-| A4 | offen | **schlechter** | Schreiben immer 200 → der Controller wiederholt verlorene Befehle nicht mehr; `getAll` überschreibt die gemerkte `messageId` |
-| A5 | im Kern gelöst | im Kern gelöst | 503-Prüfung nach kurzem Ausbau (alpha.6) wieder aktiv; Leistung keine Pflicht, kein Ersatz für die Seriennummer |
-| A6 | teilweise | **schlechter** | Schreiben immer 200, auch bei getrennter MQTT-Verbindung; 429 entfällt; `keepalive` weiter 30 |
-| A7 bis A11 | offen | offen | |
-| A12 | teilweise | **besser** | Update und Suite nur aus Releases (auch Pre-Releases, ohne Prüfsumme); Installation nach `%LOCALAPPDATA%`, Aufgabe und Firewall abwählbar. **Aber:** `install.ps1` bricht unter Windows sofort ab (siehe „Neu in alpha.6/alpha.7“) |
+| A3 | teilweise | **erledigt** | `packData` getrennt gespeichert, in der Antwort neben `properties`, je Pack-Seriennummer zusammengeführt |
+| A4 | schlechter | **weitgehend** | QoS 1, Bestätigung je `messageId` (auch `properties/write/reply` und Abgleich mit dem Report), eine Wiederholung nach 8 s |
+| A5 | im Kern gelöst | **besser** | Seriennummer ersatzweise aus Konfiguration, Report oder `deviceId`. Leistung weiter keine Pflicht |
+| A6 | schlechter | **Kern erledigt** | Schreiben wieder 502 bei echtem Sendefehler. `error` weiter freier Text, `keepalive` weiter 30, kein 500 |
+| A7 bis A11 | offen | offen | A11: Laufzeitfelder wie `_hemsUp` werden jetzt nie gespeichert (siehe A11) |
+| A12 | besser | **besser** | nur eigene Topics, Neustart nach Update geprüft, Suite-ZIP erkannt, Diagnosebericht geschwärzt, `install.ps1` startet |
+| Datenabbildung `acMode` | offen | **erledigt** | Hyper: `acMode` aus der Leistung abgeleitet (Netzbezug > 0 → 1, Abgabe > 0 → 2) |
 
 **Zuerst beheben:**
 
-1. Beim Schreiben wieder einen Fehlercode (502) zurückgeben, wenn der Befehl nicht gesendet wurde (A4, A6).
-2. `install.ps1` reparieren (A12): Start, Aufgabe, Python-Suche, Fehlerprüfung (Punkte 1 bis 5 unter „Neu in alpha.6/alpha.7“).
-3. Die Stelle von `packData` in der Antwort (A3). Sie kann dazu führen, dass der Controller den Speicher gar nicht mehr lesen kann.
-4. 503 beim Lesen, wenn MQTT getrennt ist oder 3 Minuten kein Lebenszeichen kam (Rest von A1).
+1. Hyper ohne Flash-Verschleiß steuern (A2). Einziger kritischer Punkt ohne Fortschritt. Bis dahin beim Hyper „Zugang“ auf **v1 (hemsep)**.
+2. Wartezeit beim Schreiben begrenzen, insgesamt deutlich unter 4 s (siehe „Neu in alpha.8 bis alpha.18“).
+3. 503 beim Lesen, sobald MQTT getrennt ist; Grenze ohne Lebenszeichen von 300 auf 180 s (Rest von A1).
+4. Ohne `dryRun` 503, solange `outputHomePower` und `gridInputPower` fehlen (Rest von A5).
 
-## Neu in alpha.6/alpha.7
+## Neu in alpha.8 bis alpha.18
 
-**Schreiben antwortet immer mit 200 (Commit `b5c492f`, kritisch).** Auch wenn MQTT getrennt ist oder `publish()` scheitert,
-antwortet der Adapter beim Schreiben mit 200; der Erfolg steht nur im Text (`success`), den der Controller nicht auswertet. Der Controller
-hält den Befehl damit für ausgeführt und sendet ihn erst bei der nächsten Änderung des Sollwerts erneut.
+**Wartezeit beim Schreiben (neues Risiko).** `_publish_cmd` wartet nach jedem Senden bis zu 5 s auf die Bestätigung des Brokers
+(`wait_for_publish(5.0)`). Bei `properties/write` (SolarFlow, `minSoc`, `gridReverse` …) kommen bis zu 2 s Warten auf die Bestätigung
+des Geräts dazu, sobald das Gerät einmal bestätigt hat. Der Controller wartet beim Schreiben höchstens 4 s. Mit einem Broker auf demselben
+Rechner ist das unkritisch (Millisekunden). Bei einem langsamen oder entfernten Broker läuft der Controller in seine Zeitgrenze und meldet
+einen Schreibfehler, obwohl der Befehl angekommen sein kann. Besser: höchstens etwa 1,5 s warten, sonst sofort antworten.
 
-Die Begründung im Commit („sonst gilt das Gerät beim Controller als offline“) trifft nicht zu: Ein Schreibfehler zählt im Controller nur
-als Fehler der Art `write`. Der Speicher bleibt in der Regelung, und der Befehl wird im nächsten Zyklus (4 s) wiederholt
-(`writeDevice`, `zerooutput_multi_kvs_src.js`). Diese Wiederholung fällt mit „immer 200“ weg. Als offline gilt ein Speicher nur, wenn
-der **Report** nicht mit 200 kommt – das ist beim Lesen gewollt (A1, A5).
+**Wiederholung beim Hyper.** Die Wiederholung nach A4 greift auch für `deviceAutomation` und `hemsEP`, wenn der Hyper einmal bestätigt hat.
+Schreibt `deviceAutomation` in den Flash (A2), ist jede Wiederholung ein weiterer Schreibvorgang. Wiederholt wird höchstens einmal und nur
+der neueste Sollwert – das begrenzt die Wirkung.
 
-**`install.ps1`, das Installationsscript des Add-ons unter Windows (geprüft an alpha.7, Windows PowerShell 5.1).** Es startet nicht.
-Die Punkte 1 bis 3 sind nachgestellt.
+**Ersatzwerte für AIO 2400 und Geräte ohne Akku.** Beim AIO 2400 setzt der Adapter `acMode` 2 und errechnet `socLimit` aus Ladestand,
+`minSoc` und `socSet`, wenn das Gerät sie nicht meldet. Bei Geräten ohne Akku (Konfiguration `battery: false`, `packNum` 0 oder nach
+130 s ohne `electricLevel`) setzt er `electricLevel` 100, `socLimit` 1 und `acMode` 2. Das weicht bewusst von A5 („nie Standardwerte“) ab,
+ist aber nachvollziehbar: Ohne diese Werte bliebe das Gerät dauerhaft bei 503. Gemeldete Werte werden nie überschrieben. Die automatische
+Erkennung nach 130 s kann einen Akku-Speicher, der in dieser Zeit kein `electricLevel` schickt, fälschlich als „ohne Akku“ einstufen
+(Vermutung, nicht nachgestellt).
 
-1. **Abbruch beim Start.** `param(...)` steht nach `$ErrorActionPreference = "Stop"`. PowerShell erkennt `param` dann nicht als
-   Parameterblock, sondern sucht einen Befehl dieses Namens: „Die Benennung "param" wurde nicht … erkannt“. Wegen `Stop` endet das Script
-   sofort, noch vor der Anfrage nach Admin-Rechten. Bei „Mit PowerShell ausführen“ schließt sich das Fenster gleich wieder.
-   Lösung: `param` als erste Anweisung, `$ErrorActionPreference` danach.
-2. **Aufgabe wird nicht gestartet.** `schtasks /end … 2>$null` schreibt bei der Erstinstallation einen Fehler, weil die Aufgabe noch nicht
-   läuft. In Windows PowerShell 5.1 wird daraus zusammen mit `Stop` ein Abbruch. Die Aufgabe ist dann angelegt, aber nicht gestartet;
-   Browser und Login-Anzeige folgen nicht. Lösung: `2>$null` weglassen oder den Aufruf in `try {} catch {}` fassen.
-3. **Aufgabenzeile bei Leerzeichen kaputt.** PowerShell 5.1 entfernt beim Aufruf von `schtasks /tr` die inneren Anführungszeichen. Aus
-   `cd /d "C:\x y"` werden zwei Teile. Ohne Leerzeichen in Benutzername, Python-Pfad und `-SuiteDir` geht es noch gut, sonst wird die
-   Aufgabe falsch oder gar nicht angelegt. Lösung: `Register-ScheduledTask` mit `New-ScheduledTaskAction -Execute … -Argument …
-   -WorkingDirectory …` statt `schtasks`.
-4. **Fehler werden verschluckt.** `schtasks … | Out-Null` und `pip install … | Out-Null` prüfen den Rückgabewert nicht. Scheitert etwas,
-   meldet das Script trotzdem „Fertig“. So fehlte bei einem Test die Aufgabe `ZendureMqttAddon`, ohne Meldung. Lösung: `$LASTEXITCODE`
-   prüfen und abbrechen bzw. melden.
-5. **Falsches Python.** `Find-Python` nimmt das erste `python` im Suchpfad. Das ist oft die Weiterleitung zum Microsoft Store unter
-   `WindowsApps`, die als SYSTEM nicht läuft. Lösung: `py -3` bevorzugen, `WindowsApps` ausschließen und den echten Pfad über
-   `sys.executable` ermitteln.
-6. **Firewall.** Die Regeln werden ohne Rückfrage angelegt (abwählbar nur mit `-NoFirewall`), ohne Angabe eines Profils, also auch für
-   öffentliche Netze. „angelegt“ erscheint auch, wenn `New-NetFirewallRule` gescheitert ist (`-ErrorAction SilentlyContinue`). Besser:
-   nur auf Wunsch, nur Profil „Privat“, Ergebnis prüfen. Für den Betrieb auf demselben Rechner ist keine Regel nötig.
-7. **Kleinere Punkte.** Das UI-Passwort steht bei jedem Lauf im Klartext im Fenster. `-SuiteDir` wirkt nur über die Aufgabe, mit `-NoTask`
-   nicht, obwohl der Kommentar eine Umgebungsvariable verspricht. Mit `-NoTask` öffnet sich trotzdem der Browser auf den Assistenten,
-   der dann nicht läuft.
+**`install.ps1`.** Die Punkte 1, 2, 3 und 5 aus alpha.7 sind behoben: `param` steht am Anfang, die Aufgabe wird mit
+`Register-ScheduledTask` angelegt, `py -3` wird bevorzugt, `WindowsApps` ausgeschlossen, die Firewall-Regeln gelten nur für „Privat“.
+Offen:
 
-**`getAll` alle 60 s (Commit `9421394`).** Gut für A1 und A5. Nebenwirkung: `_publish_cmd` merkt sich bei jeder Nachricht die `messageId`,
-auch bei `getAll`. Die Bestätigung eines Stellbefehls wird so öfter nicht mehr zugeordnet (A4, wirkt heute nur im Log).
+- Die Firewall-Regel wird weiter mit `-ErrorAction SilentlyContinue` angelegt, ein Fehler bleibt unbemerkt.
+- Die Prüfung von `$LASTEXITCODE` nach `Register-ScheduledTask` ist wirkungslos, weil das ein Cmdlet ist und kein externes Programm.
+- Das UI-Passwort steht weiter bei jedem Lauf im Klartext im Fenster.
 
-**„Suite holen“ aus dem Release (Commit `e05c907`).** Der Adapter sucht im heruntergeladenen ZIP einen Ordner `shelly_script`.
-`zendure_suite.zip` enthält die Dateien ohne diesen Ordner (geprüft an 11.41). Er nimmt deshalb immer den zweiten Weg: das
-„Source code (zip)“ des Release-Tags, ungeprüft und mit allen Ordnern statt nur der Suite-Teile. Besser: `zendure_suite.zip` laden, Prüfsumme
-gegen `zendure_suite.zip.sha256` prüfen, Dateien laut `suite.json` entpacken – oder die Installation dem Helfer der Suite überlassen
-(„Auf diesem Rechner installieren“).
+**Tests des Adapters.** `tests/unit_test.py` bricht unter Windows ab, wenn Mosquitto nicht installiert ist: Der Test schreibt nach
+`C:\Program Files (x86)\mosquitto\zendure-addon.conf` statt in einen Testordner. Ob alpha.18 die Tests besteht, ist damit offen.
 
-**Versionsnummer:** Im Code steht weiter `0.2.0-alpha.5`, das Release heißt alpha.7. Die Anzeige im Assistenten stimmt nicht.
+**„Suite holen“** erkennt jetzt `zendure_suite.zip` (Inhalt ohne Ordner `shelly_script`). Die Prüfsumme wird weiter nicht geprüft.
+
+**Versionsnummer** stimmt wieder (`APP_VERSION = "0.2.0-alpha.18"`).
 
 ## Kurzfassung
 
-- **Vor dem Regeln (`dryRun` aus) zwingend:** A1 bis A6.
+- **Vor dem Regeln (`dryRun` aus) zwingend:** A1 bis A6. Stand alpha.18: A3 erledigt, A4 und A6 weitgehend, A1 und A5 teilweise, A2 offen.
 - **Vor einer allgemeinen Empfehlung in der Doku:** zusätzlich A7 bis A9.
 - **Danach:** A10 bis A12.
 - Bis A1 bis A6 erfüllt sind: Adapter nur mit `dryRun` oder unter Aufsicht betreiben.
@@ -118,15 +104,15 @@ Schaden: hoch = Gerät, Akku oder unkontrollierter Netzbezug/-einspeisung, mitte
 
 ### A1 – Veraltete Werte erkennen (kritisch)
 
-**Heute:** Der Adapter sammelt Werte im Speicher und liefert sie bis zu seinem Neustart mit HTTP 200 aus, auch wenn MQTT
-getrennt oder das Gerät weg ist. Der Zeitstempel des letzten Reports wird gespeichert, aber nur im Assistenten
-angezeigt (`report_age`), nicht beim Ausliefern geprüft. Seit alpha.6 fordert der Adapter beim Verbinden und alle 60 s einen
-vollen Report an (`properties/read` mit `getAll`). Das füllt fehlende Werte schneller, prüft aber beim Ausliefern weder Alter noch Verbindung.
+**Heute (alpha.18):** Der Adapter fordert beim Verbinden und alle 60 s einen vollen Report an (`properties/read` mit `getAll`).
+Seit alpha.13 antwortet er beim Lesen mit 503 („report veraltet“, mit `age` und `max`), wenn ein Gerät länger als `stale_after_s` nichts
+gemeldet hat (Standard 300 s, 0 = aus). Als Lebenszeichen zählt jede Meldung, auch `properties/energy`. Wechsel zwischen 503 und 200
+stehen im Log, `api/status` zeigt `stale`.
 
-- **Gerät weg, Broker läuft:** Lesen und Schreiben ergeben 200. Der Controller merkt den Ausfall nicht.
-- **MQTT getrennt:** Lesen ergibt weiter 200 (nachgestellt mit 1 Stunde alten Werten). Schreiben ergab in alpha.5 502, seit alpha.6
-  ebenfalls 200 mit `"success": false` im Text. Der Controller wertet den Text nicht aus und sieht damit gar keinen Fehler mehr.
-  Das Gerät gilt weiter als erreichbar.
+- **Gerät weg, Broker läuft:** nach 300 s 503. Schreiben ergibt weiter 200, solange der Broker die Nachricht annimmt.
+- **MQTT getrennt:** Lesen ergibt weiter bis zu 300 s 200, der Verbindungsstatus wird beim Lesen nicht geprüft. Schreiben ergibt 502.
+
+**Offen:** 503 sofort bei getrennter Verbindung, Grenze 180 statt 300 s, Alter des Reports getrennt von `properties/energy` führen.
 
 **Anforderung:**
 
@@ -158,7 +144,7 @@ Standard bleibt aber `deviceAutomation` mit `autoModel: 8`. Daraus folgen zwei R
 2. **Selbst aufgehoben (Vermutung):** Meldet das Gerät `autoModel` ungleich 0, sendet der Adapter `autoModel: 0`, höchstens einmal
    pro Minute. Das steht so im Code. `8` bedeutet „Geräteautomatik“, also genau den eigenen Befehl. Dass der Hyper dann stoppt, ist
    naheliegend, aber nicht belegt. Weil der Controller unveränderte Sollwerte nicht wiederholt, könnte der Speicher stehen bleiben.
-   In alpha.5 unverändert (nachgestellt).
+   In alpha.5 unverändert (nachgestellt), bis alpha.18 unverändert im Code.
 
 **Bezeichnungen vertauscht:** Der Adapter nennt `deviceAutomation` „v2 (akt.)“ und `hemsEP` „v1“, jeweils mit Verweis auf Zendure-HA.
 Dort ist es umgekehrt: Die stabile Reihe 1.4.6 nutzt `deviceAutomation`, 2.0.0-pre7 nutzt `hemsEP`.
@@ -194,7 +180,10 @@ dort ohne Zurücksetzen.
 
 ### A3 – Zellschutz: `packData` weitergeben (kritisch)
 
-**Heute:** Seit alpha.5 übernimmt der Adapter `packData`, auch aus Nachrichten ohne `properties`. Zwei Fehler bleiben (beide nachgestellt):
+**Erledigt in alpha.8:** `packData` wird getrennt von `properties` gespeichert, in der Antwort auf gleicher Ebene ausgegeben und je
+Pack-Seriennummer zusammengeführt. Packs ohne `sn` in der Meldung werden übergangen. Offen bleibt nur die Bestätigung am Gerät (siehe unten).
+
+Stand alpha.7 (zur Einordnung, beide Fehler waren nachgestellt):
 
 1. **Falsche Stelle in der Antwort:** `packData` liegt **in** `properties`, an der Stelle, an der es zuerst ankam. Der Controller liest nur
    den Text **vor** `packData`. Alles, was erst danach zum ersten Mal gemeldet wird, sieht er nicht:
@@ -225,20 +214,22 @@ Dazu zwei automatische Tests: `packData` als erste Nachricht → der Controller 
 
 ### A4 – Befehle bestätigen und wiederholen (hoch)
 
-**Heute (im Code bestätigt):** „Gesendet“ gilt als Erfolg. Der Adapter sendet mit QoS 0, also ohne Zustellgarantie. Der Controller
-merkt sich den Sollwert und vergleicht ihn nie mit der gemeldeten Leistung. Er sendet erst wieder, wenn sich der Sollwert um
-mindestens die Hysterese (Standard 12 W), die Richtung oder `smartMode` ändert.
+**Heute (alpha.18):** Der Adapter sendet Steuerbefehle mit QoS 1. Jeder Befehl wird mit seiner `messageId` vorgemerkt. Als bestätigt
+gilt er bei `function/invoke/reply` oder `properties/write/reply` mit dieser `messageId`, bei `properties/write` auch, wenn der nächste
+Report alle geschriebenen Werte zeigt. Fehlt die Bestätigung nach 8 s, sendet ein eigener Thread den Befehl **einmal** neu – nur wenn das
+Gerät schon einmal bestätigt hat und kein neuerer Befehl gesendet wurde. `getAll` zählt nicht als Steuerbefehl. Kann der Adapter nicht
+senden, antwortet er mit 502, der Controller wiederholt dann im nächsten Takt.
 
-**Seit alpha.6 schlechter:** Der Adapter antwortet beim Schreiben immer mit 200, auch wenn er nicht senden konnte. Bisher sendete der
-Controller nach einem Fehler im nächsten Takt (4 s) neu. Diese Wiederholung entfällt jetzt.
+Der Controller merkt sich den Sollwert weiter und sendet erst wieder, wenn er sich um mindestens die Hysterese (Standard 12 W), die
+Richtung oder `smartMode` ändert.
 
-**Folge:** Geht eine Nachricht verloren, bleibt der alte Zustand bis zur nächsten Änderung, z. B. Entladen statt Standby.
-Bei schwankendem Verbrauch sind das oft nur Sekunden, bei gleichmäßiger Last (nachts) auch viel länger. Wie oft
-Nachrichten verloren gehen, ist nicht bekannt. In einem stabilen Heimnetz dürfte es selten sein.
+**Offen:**
 
-**Bestätigung heute:** Der Adapter liest `function/invoke/reply`, speichert den Zeitpunkt und schreibt ihn ins Log, mehr nicht. Er merkt
-sich nur die letzte `messageId`. Sendet er kurz danach etwas anderes (z. B. `autoModel: 0`), geht die Bestätigung unter.
-Einfache Schreibbefehle (`properties/write`, z. B. `minSoc`) werden darüber gar nicht erfasst, siehe A8.
+- Die gemeldete Leistung wird nicht mit dem Sollwert verglichen. Beim Hyper (`function/invoke`) gilt nur die Bestätigung.
+- Höchstens eine Wiederholung statt drei, keine weitere Wiederholung jede Minute, kein Logeintrag nach dem letzten Fehlschlag.
+- Wartezeit beim Schreiben bis zu 5 s plus 2 s, siehe „Neu in alpha.8 bis alpha.18“.
+
+Stand alpha.7 zum Vergleich: QoS 0, immer 200, nur die letzte `messageId` gemerkt.
 
 **Anforderung:**
 
@@ -260,7 +251,9 @@ solange die Leistung passt.
 ### A5 – Erst antworten, wenn die Werte vollständig sind (hoch)
 
 **Heute:** Seit alpha.5 antwortet der Adapter mit 503, bis `electricLevel`, `acMode`, `socLimit` und die Seriennummer da sind. Das ist im
-Kern gelöst. Offen sind zwei Punkte:
+Kern gelöst. Punkt 2 unten ist seit alpha.14 erledigt: Die Seriennummer kommt ersatzweise aus der Konfiguration, aus `snNumber`/`sn` im
+Report-Inhalt oder zuletzt aus der `deviceId`. Für AIO 2400 und Geräte ohne Akku setzt der Adapter fehlende Kernwerte selbst ein (siehe
+„Neu in alpha.8 bis alpha.18“). Punkt 1 ist offen. Stand alpha.7:
 
 1. **Leistung ist keine Pflicht.** Begründung im Code: `outputHomePower` und `gridInputPower` kämen nur über `properties/energy` und
    fehlten bei manchen Hyper dauerhaft (genannt: Firmware 3.1.3). Das ist **nicht bestätigt**: Zendure-HA 1.4.6 liest beide beim Hyper aus
@@ -305,23 +298,23 @@ wenn die Werte aktuell sind bzw. der Befehl angenommen ist.
 
 **Heute:**
 
-- 503 kommt seit alpha.5 auch bei fehlenden Kernwerten, die Antwort nennt sie in `missing`. Das ist gut. Ausfälle führen weiter zu 200 (A1).
-- `error` enthält freien Text („no report yet“, „report unvollstaendig“) statt eines festen Kurznamens.
-- **Seit alpha.6:** Schreiben ergibt immer 200, Erfolg steht nur im Text (`success`, `info`). 502 und 429 kommen nicht mehr vor.
-  Der Controller wertet nur den HTTP-Status aus. Nicht gesendete Befehle bleiben damit unbemerkt und werden nicht wiederholt.
+- 503 kommt seit alpha.5 auch bei fehlenden Kernwerten, die Antwort nennt sie in `missing`. Das ist gut. Seit alpha.13 auch nach 300 s
+  ohne Meldung (A1), nicht aber bei getrennter MQTT-Verbindung.
+- `error` enthält freien Text („no report yet“, „report unvollstaendig“, „report veraltet“) statt eines festen Kurznamens.
+- **Seit alpha.8:** Schreiben ergibt wieder 502, wenn der Befehl nicht gesendet werden konnte, bei `properties/write` auch ohne Bestätigung des Brokers.
+  „Vorgemerkt“ (ACE 1500) bleibt 200. 429 kommt nicht mehr vor.
 - Ob gesendet wird, hängt am gemerkten Verbindungsstatus. Wird der Broker beendet, stimmt der sofort. Bricht nur das Netz zwischen Adapter
   und Broker weg, fällt das wegen `keepalive=30` erst nach etwa 30 bis 60 s auf. Das betrifft nur einen Broker auf einem
   anderen Rechner, voreingestellt ist derselbe (`127.0.0.1`).
-- Der Rückgabewert von `publish()` wird ignoriert. Er hilft aber nur, wenn die Verbindung schon geschlossen ist. Bei einem
-  Netzabbruch meldet auch er zunächst Erfolg.
-- ACE 1500 ohne Hub: „vorgemerkt“ kam in alpha.5 als 429 und zählte im Controller als Fehler (bis zu rund 7 Wiederholungen,
-  ab 6 Fehlern in Folge Störungsmeldung). Seit alpha.6 kommt es als 200 mit `"success": false`. Die Fehlmeldung entfällt, aber
-  ebenso jeder Hinweis auf echte Sendefehler.
+- Seit alpha.8 wartet der Adapter auf die Bestätigung des Brokers (QoS 1, bis zu 5 s). Ein Netzabbruch fällt so beim Schreiben schneller auf,
+  dafür kann die Antwort an den Controller länger als dessen Zeitlimit (4 s) dauern.
+- ACE 1500 ohne Hub: „vorgemerkt“ kam in alpha.5 als 429 und zählte im Controller als Fehler. Seit alpha.6 kommt es als 200 mit
+  `"success": false`, echte Sendefehler seit alpha.8 als 502. Das entspricht der Soll-Tabelle bis auf `success`.
 - In `do_GET` und `do_POST` ist nur ungültiges JSON abgefangen. Bei einem anderen unerwarteten Fehler bricht die Verbindung ab, ohne Grund.
   Ein konkreter Auslöser im Normalbetrieb ist nicht bekannt.
 - Ungültige Leistungswerte werden zu 0 W, der Adapter sendet Standby und antwortet mit 200. Ausnahme SolarFlow: Dort gehen sie
   ungeprüft weiter. Der Controller der Suite sendet immer Zahlen.
-- „Vorgemerkt“ wird weiter am Anfang eines Textes erkannt (`queued until`). Seit alpha.6 ohne Folge für den HTTP-Status.
+- „Vorgemerkt“ wird weiter am Anfang eines Textes erkannt (`queued until`) und entscheidet seit alpha.8 zwischen 200 und 502.
 
 **Soll beim Lesen:**
 
@@ -355,7 +348,8 @@ wenn die Werte aktuell sind bzw. der Befehl angenommen ist.
 - Rückgabewert von `publish()` prüfen, als Ergänzung. Ob ein Befehl wirklich ankommt, zeigt nur A4.
 - Den Status als eigenen Wert zurückgeben, nicht aus dem Text ableiten.
 - Den Grund für 500 nur ins Log des Adapters schreiben, nicht in die Antwort.
-- Je Zeile der Tabellen ein automatischer Test. Abgedeckt sind heute 429, 503 bei fehlenden Kernwerten und 200 bei vollständigen.
+- Je Zeile der Tabellen ein automatischer Test. Seit alpha.8 gibt es zusätzlich `tests/reliability_test.py`; unter Windows ohne Mosquitto
+  bricht `tests/unit_test.py` ab (siehe „Neu in alpha.8 bis alpha.18“).
 
 „Nicht möglich“ bleibt bewusst bei 200: Bei einem Fehler würde der Controller denselben Befehl alle 4 s wiederholen.
 
@@ -416,7 +410,8 @@ Ein selbst eingerichteter Broker, z. B. in Home Assistant, ist davon nicht betro
 - Vorher am Gerät prüfen, dass sich der Speicher mit den angelegten Zugangsdaten anmeldet.
 - Schreibzugriffe auf Port 8090 wahlweise auf die Adresse des Controllers beschränken.
 - Doku: keine Portfreigabe ins Internet.
-- Das Passwort für den Assistenten nicht ins Log schreiben. Erzeugt der Adapter es selbst, landet es seit alpha.5 dauerhaft in `addon.log`.
+- Das Passwort für den Assistenten nicht ins Log schreiben. Erzeugt der Adapter es selbst, landet es seit alpha.5 dauerhaft in `addon.log`
+  (in alpha.18 unverändert; der neue Diagnosebericht schwärzt es, die Logdatei selbst nicht).
 
 **Abnahme:** Anmeldung am Broker ohne Zugangsdaten wird abgelehnt, Speicher und Adapter bleiben verbunden.
 
@@ -443,9 +438,10 @@ ebenfalls weiter (offene Frage 5).
 
 Mit `hemsEP` (A2) schaltet der Adapter `hemsState` selbst ein. `properties/energy` ist dann normal und kein Fehler.
 
-Das Gerät meldet `hemsState` laut Zendure-HA nicht zurück. Der Adapter merkt sich das Einschalten im Geräteeintrag. In die Konfiguration kommt
-es nur zufällig, wenn danach etwas anderes gespeichert wird (nachgestellt). Sonst ist es nach einem Neustart vergessen, `hemsState` bleibt am
-Gerät aber an.
+Das Gerät meldet `hemsState` laut Zendure-HA nicht zurück. Der Adapter merkt sich das Einschalten im Geräteeintrag (`_hemsUp`). Seit
+alpha.10 werden solche Laufzeitfelder nie mehr in die Konfiguration geschrieben. Nach jedem Neustart des Adapters ist das Einschalten also
+vergessen: Er sendet `hemsState: 1` beim ersten Leistungsbefehl erneut (laut Zendure-HA ein Schreibvorgang in den Flash), `hemsState` bleibt
+am Gerät ohnehin an.
 
 **Anforderung:**
 
@@ -464,20 +460,22 @@ des Adapters.
 
 **Offen:**
 
-- Nur die Topics der eigenen Geräte abonnieren statt `#` (heute so im Code). Spürbar ist das nur an einem Broker mit viel anderem Verkehr.
+- ~~Nur die Topics der eigenen Geräte abonnieren statt `#`.~~ Erledigt in alpha.10 (`iot/<prod>/<dev>/#` und `/<prod>/<dev>/#`).
 - Home-Assistant-App anbieten, weil Mosquitto dort oft schon läuft. Heute gibt es nur Installationsskripte.
 - Zustand auch ohne Anmeldung über Port 8090 abrufbar machen, nur lesend: Version, MQTT verbunden, Alter des letzten Reports. Im
   Assistenten gibt es diese Angaben schon (`api/status`, Port 8790), aber nur mit Anmeldung. Die Diagnose der Suite kommt so nicht heran.
 - Logzeilen sammeln und z. B. alle 10 Minuten schreiben, wie beim Proxy. Heute wird jede Zeile sofort geschrieben, auch jeder Stellbefehl.
   Das belastet SD-Karten.
-- Die Log-Anzeige im Assistenten bleibt nach 600 Zeilen stehen, weil die Position falsch gezählt wird. In alpha.5 unverändert.
-- **Teilweise erledigt in alpha.6/alpha.7:** „Nach Update suchen“ holt nicht mehr `main`, sondern das neueste Release (auch Vorabversionen,
-  ermittelt über die GitHub-API). Weiter offen: Er meldet Erfolg, ohne zu prüfen, ob der Neustart geklappt hat.
-- `install.ps1` bricht in alpha.7 unter Windows sofort ab (`param` steht nicht am Anfang), siehe „Neu in alpha.6/alpha.7“.
+- Die Log-Anzeige im Assistenten bleibt nach 600 Zeilen stehen, weil die Position falsch gezählt wird (`LOGS[n:]`). In alpha.18 unverändert.
+- **Erledigt bis alpha.15:** „Nach Update suchen“ holt das neueste Release nach Datum (alpha.11). Der Neustart wird geprüft; unter systemd
+  beendet sich der Prozess selbst und wird neu gestartet, sonst sagt die Meldung, dass von Hand neu zu starten ist (alpha.15).
+- **Erledigt in alpha.8/alpha.18:** `install.ps1` startet wieder; Rest siehe „Neu in alpha.8 bis alpha.18“.
+- Neu in alpha.18: Diagnosebericht mit geschwärzten Passwörtern, Tokens und Seriennummern, Download eines Log-Ausschnitts, Branch und
+  Commit im Fuß des Assistenten, Warnung bei einem Stand außerhalb von `main`.
 
 ## Datenabbildung: MQTT → REST-Schnittstelle der Suite
 
-(Stand alpha.5) Der Adapter übersetzt beim **Lesen** fast nichts: Er reicht alle Felder aus `properties` mit gleichem Namen und gleicher
+(Stand alpha.5, Änderungen bis alpha.18 in der Tabelle nachgetragen) Der Adapter übersetzt beim **Lesen** fast nichts: Er reicht alle Felder aus `properties` mit gleichem Namen und gleicher
 Einheit durch. Umbenannt werden nur die zwei Werte aus `properties/energy`. Beim **Schreiben** übersetzt er die Leistung
 je Gerätetyp.
 
@@ -488,12 +486,12 @@ Spalte „Diagnose“: Wert kam in der Nutzer-Diagnose vom 25.12.2026 an (noch m
 
 | REST-Feld | Quelle MQTT | Abbildung | Controller | zendash | Diagnose | Wenn es fehlt |
 |---|---|---|---|---|---|---|
-| `sn` | `sn` im Report | 1:1 | ja | nein | – | 503 (A5) |
+| `sn` | `sn` im Report | 1:1, ersatzweise Konfiguration, Report-Inhalt, `deviceId` (alpha.14) | ja | nein | – | 503 (A5), nur wenn alle fehlen |
 | `electricLevel` | `properties` | 1:1, % | ja | ja | ja | 503 |
-| `acMode` | `properties` | 1:1, 1 = Laden/Standby, 2 = Entladen | ja | ja | ja | 503 |
+| `acMode` | `properties` | 1:1, 1 = Laden/Standby, 2 = Entladen. Hyper: aus der Leistung abgeleitet, AIO: 2 wenn fehlend (alpha.16/17) | ja | ja | ja | 503 |
 | `outputHomePower` | `properties`, auch `outputPower` aus `energy` | 1:1 bzw. umbenannt, W | ja, bei `acMode` 2 | ja | ja | 0 W |
 | `gridInputPower` | `properties`, auch `chargePower` aus `energy` | 1:1 bzw. umbenannt, W | ja, bei `acMode` 1 | ja | ja | 0 W |
-| `socLimit` | `properties` | 1:1, 0 normal, 1 voll, 2 leer | ja | ja | ja | 503 |
+| `socLimit` | `properties` | 1:1, 0 normal, 1 voll, 2 leer. AIO: errechnet wenn fehlend (alpha.16) | ja | ja | ja | 503 |
 | `socStatus` | `properties` | 1:1, 1 = Kalibrierung | ja | nein | – | Kalibrierung wird nicht erkannt |
 | `gridReverse` | `properties` | 1:1, 1 erlaubt, 2 gesperrt | ja | ja | ja | Anzeige `n/a` |
 | `gridOffPower` | `properties` | 1:1, W | nur mit `debug` | ja | nein | keine Offgrid-Anzeige |
@@ -504,14 +502,14 @@ Spalte „Diagnose“: Wert kam in der Nutzer-Diagnose vom 25.12.2026 an (noch m
 | `hyperTmp` | `properties` | 1:1, Zehntel-Kelvin | nein | ja | ja | keine Temperatur, keine Warnung |
 | `heatState` | `properties` | 1:1 | nein | ja | ja | keine Heizungsanzeige |
 | `is_error` | `properties` | 1:1 | nein | ja | **nein** | Kälteschutz wird nicht erkannt |
-| `packData[].minVol` | `packData` | in `properties`, wird ersetzt | nein | ja | **nein** | **kein Zellschutz** (A3) |
-| `packData[].maxTemp` | `packData` | in `properties`, wird ersetzt | nein | ja | **nein** | kein Kälte-Weckruf nach Packtemperatur (A3) |
-| `packData[].sn`, `socLevel` | `packData` | in `properties`, wird ersetzt | nein | ja | **nein** | keine Einzelwerte je Pack (A3) |
+| `packData[].minVol` | `packData` | neben `properties`, je Pack zusammengeführt (alpha.8) | nein | ja | **nein** | **kein Zellschutz** (A3) |
+| `packData[].maxTemp` | `packData` | neben `properties`, je Pack zusammengeführt (alpha.8) | nein | ja | **nein** | kein Kälte-Weckruf nach Packtemperatur (A3) |
+| `packData[].sn`, `socLevel` | `packData` | neben `properties`, je Pack zusammengeführt (alpha.8) | nein | ja | **nein** | keine Einzelwerte je Pack (A3) |
 
 **Kritische Annahme bei `acMode`:** Der Controller nimmt je nach `acMode` nur einen der beiden Leistungswerte. Der Hyper
 wird aber über `deviceAutomation` bzw. `hemsEP` gesteuert, nicht über `acMode`. Meldet er beim Laden weiter `acMode: 2`, rechnet der
-Controller mit 0 W und regelt falsch. Das ist zu prüfen (offene Frage 7). Falls es so ist, muss der Adapter `acMode`
-aus der gemeldeten Leistung ableiten: Netzbezug > 0 → 1, Abgabe > 0 → 2, sonst 1.
+Controller mit 0 W und regelt falsch. Seit alpha.17 leitet der Adapter beim Hyper `acMode` aus der gemeldeten Leistung ab:
+Netzbezug > 0 → 1, Abgabe > 0 → 2, bei 0/0 bleibt der gemeldete Wert. Laut Commit trat der Fehler auf (Sollwert nur halb so hoch wie nötig).
 
 ### Schreiben: `POST /<name>/properties/write`
 
@@ -535,17 +533,17 @@ Andere Geräte (heute):
 | ACE 1500 allein | nicht möglich → 0 W | `inputLimit` in 50-W-Schritten, höchstens alle 30 s, sonst HTTP 429 |
 | Hub 1200/2000 | `deviceAutomation`, Programm 2, Leistung als Zahl | nur über einen verbundenen ACE 1500, sonst Standby |
 
-### Antworten des Adapters (heute, alpha.7)
+### Antworten des Adapters (heute, alpha.18)
 
 Soll-Tabelle: siehe A6.
 
 | HTTP | Bedeutung heute | Reaktion des Controllers |
 |---|---|---|
-| 200 | Lesen: Kernwerte vorhanden (Alter egal). Schreiben seit alpha.6: immer, Erfolg nur in `success` | gilt als aktuell bzw. ausgeführt |
+| 200 | Lesen: Kernwerte vorhanden, letzte Meldung höchstens 300 s alt. Schreiben: gesendet (vom Broker bestätigt) oder vorgemerkt | gilt als aktuell bzw. ausgeführt |
 | 400 | Anfrage ohne `properties` oder kein JSON | Schreibfehler, neuer Versuch |
 | 429 | bis alpha.5: ACE 1500, Befehl vorgemerkt. Seit alpha.6 entfallen | – |
-| 502 | bis alpha.5: MQTT getrennt, Befehl nicht gesendet. Seit alpha.6 entfallen | – |
-| 503 | noch kein Report seit dem Start oder Kernwerte bzw. Seriennummer fehlen | Gerät nicht erreichbar |
+| 502 | seit alpha.8 wieder: MQTT getrennt, Senden gescheitert; bei `properties/write` auch ohne Bestätigung des Brokers | Schreibfehler, neuer Versuch |
+| 503 | noch kein Report, Kernwerte fehlen, keine Seriennummer (auch kein Ersatz) oder seit 300 s keine Meldung | Gerät nicht erreichbar |
 | 404 | Gerätename unbekannt | Gerät nicht erreichbar bzw. Schreibfehler |
 
 ## Umsetzung in Schritten
