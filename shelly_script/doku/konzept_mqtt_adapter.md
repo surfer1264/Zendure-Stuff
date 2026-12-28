@@ -1,6 +1,6 @@
 # Konzept: MQTT-Adapter für Legacy-Speicher (Hyper 2000 u. a.) – Anforderungen nach Risiko
 
-Stand: 28.12.2026 – Entwurf, in alpha.18 zum großen Teil umgesetzt.
+Stand: 28.12.2026 – Entwurf, in alpha.18 zum großen Teil umgesetzt, erste Ergebnisse aus einem Feldtest mit Hyper 2000.
 
 Grundlage: Quelltext von `3IUN/zendure-shelly-suite-addon-mqtt` 0.2.0-alpha.5 (`main`, Commit `0cb5844`, 26.12.2026), nachgeprüft an
 0.2.0-alpha.18 (Tag `v0.2.0-alpha.18`, Commit `8718d87`, 28.12.2026), Controller 5.4.2,
@@ -33,7 +33,8 @@ Der Controller regelt nur mit aktuellen Werten, Befehle kommen an, der Zellschut
 
 **Zuerst beheben:**
 
-1. Hyper ohne Flash-Verschleiß steuern (A2). Einziger kritischer Punkt ohne Fortschritt. Bis dahin beim Hyper „Zugang“ auf **v1 (hemsep)**.
+1. Hyper ohne Flash-Verschleiß steuern (A2). Einziger kritischer Punkt ohne Fortschritt, im Feldtest bestätigt: Standard „hemsep“, kein
+   Zurücksetzen von `autoModel`, `hemsState` beim Wechsel zurücknehmen. Bis dahin beim Hyper „Zugang“ auf **v1 (hemsep)**.
 2. Wartezeit beim Schreiben begrenzen, insgesamt deutlich unter 4 s (siehe „Neu in alpha.8 bis alpha.18“).
 3. 503 beim Lesen, sobald MQTT getrennt ist; Grenze ohne Lebenszeichen von 300 auf 180 s (Rest von A1).
 4. Ohne `dryRun` 503, solange `outputHomePower` und `gridInputPower` fehlen (Rest von A5).
@@ -71,6 +72,55 @@ Offen:
 **„Suite holen“** erkennt jetzt `zendure_suite.zip` (Inhalt ohne Ordner `shelly_script`). Die Prüfsumme wird weiter nicht geprüft.
 
 **Versionsnummer** stimmt wieder (`APP_VERSION = "0.2.0-alpha.18"`).
+
+## Feldtest Hyper 2000 (Issue #6 im Adapter, 25.–28.12.2026)
+
+Ein Nutzer hat einen Hyper 2000 (Firmware laut Adapter 3.1.3) mit dem Adapter an der Suite betrieben, der Broker lief auf einem anderen
+Rechner (Mosquitto in Home Assistant). Grundlage sind Logauszüge, zwei Reports und der Diagnosebericht aus dem Issue. Gemessen wurde nichts
+systematisch, die Aussagen gelten für dieses eine Gerät.
+
+**Bestätigt:**
+
+- **`acMode` (offene Frage 7):** Der Hyper meldet beim Entladen weiter `acMode: 1`. Der Controller nahm deshalb `gridInputPower` (0 W) als
+  Ist-Leistung und schickte nur etwa die Hälfte des nötigen Sollwerts (Bezug rund 250 W, Hyper lieferte rund 250 W, Sollwert rund 250 statt
+  500 W). Mit alpha.17 (`acMode` aus der Leistung abgeleitet) lagen Sollwert und Leistung am 28.12. unter Last eng beieinander, der Report
+  zeigte `acMode: 2` und `outputHomePower` 281 W. Erst danach war die Regelung ruhig.
+- **`packData` (offene Frage 2):** Der Hyper sendet je Pack `sn`, `socLevel`, `minVol`, `maxVol`, `maxTemp`, `totalVol`, `power`,
+  `state`, unter Last auch `batcur` (hier mit Vorzeichen, z. B. −25). Der Zellschutz der Suite hat damit Werte. `BatVolt` steht beim Hyper
+  auf 0.
+- **Bestätigung (offene Frage 3):** Jeder Leistungsbefehl über `function/invoke` wurde innerhalb von etwa 1 s mit passender `messageId`
+  bestätigt, auch bei Befehlen alle 3–4 s.
+- **Leistung im vollen Report (offene Frage 10):** `outputHomePower` und `gridInputPower` kommen im Report nach `getAll`, nicht nur über
+  `properties/energy`. Eine `sn` des Hubs schickt der Hyper **nicht**; die Antwort an den Controller enthält sie nur dank des Ersatzes aus
+  alpha.14.
+- **Grenzen am Gerät:** Laden von Hand, Entladestopp bei `minSoc` (`socLimit: 2` bei Ladestand = Reserve) und feste Entladung
+  funktionierten mit „v1 (hemsep)“.
+- **`hemsState` wird gemeldet:** Der Report enthält `hemsState` (0 im Leerlauf vor dem Umstellen, 1 im Betrieb mit `hemsEP`). Das
+  widerspricht der Aussage aus Zendure-HA, der Hyper melde es nicht zurück (A11).
+
+**Beobachtet, Risiko bestätigt:**
+
+- **A2, Zurücksetzen von `autoModel`:** Mit „v2“ (`deviceAutomation`, Standard) stand im Log über eine halbe Stunde etwa jede Minute
+  „autoModel war 8 -> auf 0 gesetzt“. Der Adapter hebt den eigenen Befehl also tatsächlich laufend auf, mit je einem Schreibvorgang. Ein
+  ruhiger Betrieb war erst mit „v1 (hemsep)“ möglich.
+- **A2/A11, `hemsState` bleibt:** Nach „v1“ blieb der Hyper im HEMS. Laut Adapter-Entwickler muss der Nutzer ihn beim Zurückschalten auf
+  „v2“ in der Zendure-App selbst aus dem HEMS nehmen. Mit HEMS aktiv speiste auch Zendure-HA nur etwa die Hälfte ein.
+- **A6, Broker auf anderem Rechner:** Der Hyper verliert die Verbindung zum Broker in unregelmäßigen Abständen. Der Nutzer startet den
+  Broker per Node-RED nach 5 Minuten ohne Verbindung neu. Genau hier wirken `keepalive` 30 s und die Grenze von 300 s (A1).
+- **A9:** Der Adapter-Entwickler bestätigt `allow_anonymous true` beim selbst eingerichteten Broker; für MQTT Explorer brauche es keinen
+  Benutzer.
+
+**Neu gefunden:**
+
+- **Diagnosebericht zeigt „SN FEHLT“,** obwohl die Antwort an den Controller eine Seriennummer enthält. `build_diagnostics` liest die rohe,
+  vom Gerät gemeldete `sn`, nicht `effective_sn`. Besser: beide zeigen („vom Gerät: fehlt, verwendet: Konfiguration“).
+- **`getAll: 1` steht in `properties`.** Die Antwort auf die volle Abfrage wird wie ein Report übernommen, samt dem Abfrageschlüssel.
+  Für Controller und zendash harmlos, im Report aber irreführend.
+- **Ratschlag zur Regelung:** Wegen des Schwingens (Ursache war die Halbierung) empfahl der Adapter-Entwickler `interval` 4500 ms und
+  `dampingFactor` 0,5. Nach dem Fix in alpha.17 war das nicht mehr nötig. Regelparameter sollten nicht verstellt werden, um einen Fehler des
+  Adapters auszugleichen.
+- **Installation vom falschen Branch:** Der Nutzer hatte einen alten Fix-Branch ausgecheckt und bekam bei jedem „git pull“ wieder alpha.5.
+  alpha.18 warnt jetzt bei einem Stand außerhalb von `main`.
 
 ## Kurzfassung
 
@@ -144,7 +194,8 @@ Standard bleibt aber `deviceAutomation` mit `autoModel: 8`. Daraus folgen zwei R
 2. **Selbst aufgehoben (Vermutung):** Meldet das Gerät `autoModel` ungleich 0, sendet der Adapter `autoModel: 0`, höchstens einmal
    pro Minute. Das steht so im Code. `8` bedeutet „Geräteautomatik“, also genau den eigenen Befehl. Dass der Hyper dann stoppt, ist
    naheliegend, aber nicht belegt. Weil der Controller unveränderte Sollwerte nicht wiederholt, könnte der Speicher stehen bleiben.
-   In alpha.5 unverändert (nachgestellt), bis alpha.18 unverändert im Code.
+   In alpha.5 unverändert (nachgestellt), bis alpha.18 unverändert im Code. **Im Feldtest bestätigt:** Mit „v2“ setzte der Adapter
+   `autoModel` etwa jede Minute von 8 auf 0 zurück (siehe „Feldtest Hyper 2000“).
 
 **Bezeichnungen vertauscht:** Der Adapter nennt `deviceAutomation` „v2 (akt.)“ und `hemsEP` „v1“, jeweils mit Verweis auf Zendure-HA.
 Dort ist es umgekehrt: Die stabile Reihe 1.4.6 nutzt `deviceAutomation`, 2.0.0-pre7 nutzt `hemsEP`.
@@ -438,7 +489,8 @@ ebenfalls weiter (offene Frage 5).
 
 Mit `hemsEP` (A2) schaltet der Adapter `hemsState` selbst ein. `properties/energy` ist dann normal und kein Fehler.
 
-Das Gerät meldet `hemsState` laut Zendure-HA nicht zurück. Der Adapter merkt sich das Einschalten im Geräteeintrag (`_hemsUp`). Seit
+Das Gerät meldet `hemsState` laut Zendure-HA nicht zurück. Im Feldtest stand `hemsState` aber im Report (0 bzw. 1), der Adapter könnte es
+also dort lesen statt es sich zu merken. Der Adapter merkt sich das Einschalten im Geräteeintrag (`_hemsUp`). Seit
 alpha.10 werden solche Laufzeitfelder nie mehr in die Konfiguration geschrieben. Nach jedem Neustart des Adapters ist das Einschalten also
 vergessen: Er sendet `hemsState: 1` beim ersten Leistungsbefehl erneut (laut Zendure-HA ein Schreibvorgang in den Flash), `hemsState` bleibt
 am Gerät ohnehin an.
@@ -574,15 +626,16 @@ Laden und Entladen dabei über die bisherige Steuerung auslösen.
 ## Offene Fragen
 
 1. Welcher Weg schreibt beim Hyper wirklich in den Flash? Folgt er `hemsEP` zuverlässig, und bleibt `hemsState` nach einem Neustart des Geräts gesetzt? (A2)
-2. Sendet er `packData` mit `minVol` und `maxTemp`? (A3)
-3. Bestätigt er jeden Befehl über `function/invoke/reply`? (A4)
+2. ~~Sendet er `packData` mit `minVol` und `maxTemp`? (A3)~~ Ja, je Pack (Feldtest).
+3. ~~Bestätigt er jeden Befehl über `function/invoke/reply`? (A4)~~ Ja, bei `hemsEP` innerhalb von etwa 1 s (Feldtest).
 4. Wie schnell meldet er eine geänderte Leistung? (A7)
 5. Was macht er, wenn der Broker ausfällt? (A10)
 6. Gelten die Antworten auch für AIO 2400, ACE 1500 und Hub 1200/2000?
-7. Meldet er beim Laden `acMode: 1` und beim Entladen `acMode: 2`? (Datenabbildung, vor dem Regeln klären)
+7. ~~Meldet er beim Laden `acMode: 1` und beim Entladen `acMode: 2`?~~ Nein, beim Entladen weiter 1; seit alpha.17 leitet der Adapter es ab (Feldtest).
 8. Antwortet er auf jede Anfrage mit `getAll`, auch in Ruhe? (A1)
 9. Schreibt `deviceAutomation` auch bei AIO 2400, ACE 1500 und Hub in den Flash? Zendure-HA nutzt es dort weiter. (A2)
-10. Meldet er `outputHomePower` und `gridInputPower` im vollen Report oder nur über `properties/energy`? Schickt er eine `sn` mit? (A5)
+10. ~~Meldet er `outputHomePower` und `gridInputPower` im vollen Report oder nur über `properties/energy`? Schickt er eine `sn` mit? (A5)~~
+    Leistung ja, im vollen Report; `sn` des Hubs nein (Feldtest).
 11. Überstimmt ein gesetztes `hemsState` auch `deviceAutomation`? (A2)
 
 ## Fundstellen
