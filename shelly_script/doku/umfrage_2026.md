@@ -68,6 +68,8 @@
 
 **Entscheidung Autor:** Erst den echten Bedarf klären.
 
+---
+
 #### 2. Warum werden Fehler wie 14 oder 75 nicht angezeigt?
 
 > „Anzeige von Problemen wenn Fehler z.B. Error 14 oder 75 auftreten statt Standby im Dashboard“
@@ -82,6 +84,8 @@
 **Empfehlung:** Speist ein Speicher unerwartet nichts ein, in der Zendure-App nach einer Fehlermeldung sehen.
 
 **Entscheidung Autor:** Keine Umsetzung.
+
+---
 
 #### 3. Kann ich den Speicher aus dem Dashboard neu starten?
 
@@ -98,6 +102,8 @@
 
 **Entscheidung Autor:** Keine Umsetzung möglich.
 
+---
+
 #### 4. Kann ich zwei oder drei Systeme in einem Dashboard sehen?
 
 > „Das ich 2 oder 3 seperate systeme auf dem Dashboard anzeigen kann“
@@ -112,6 +118,8 @@
 **Empfehlung:** Wer diesen Wunsch hat, beschreibt seinen Aufbau bitte kurz in den [Discussions](https://github.com/surfer1264/Zendure-Stuff/discussions): Welche Geräte gibt es, und was soll zusätzlich zu sehen sein?
 
 **Entscheidung Autor:** Bedarf klären.
+
+---
 
 #### 5. Gibt es eine Android-App?
 
@@ -156,6 +164,8 @@ Die Schaltzeiten zusätzlich im Shelly abzulegen, wäre zu aufwendig:
 
 **Entscheidung Autor:** Keine Umsetzung. Zu einem Proxy im Dauerbetrieb (24/7) gibt es keine Alternative.
 
+---
+
 #### 7. Kann jedes Gerät einen eigenen Zeitplan haben?
 
 > „Zeitplaner für jedes Geräte seperat einstellen können.“
@@ -172,6 +182,8 @@ Zeitpläne einzelner Geräte könnten sich widersprechen: Ein Gerät läuft zum 
 **Empfehlung:** Wer einen konkreten Fall hat, beschreibt ihn bitte in den [Discussions](https://github.com/surfer1264/Zendure-Stuff/discussions): Was soll welches Gerät wann tun, und warum reicht der gemeinsame Plan nicht?
 
 **Entscheidung Autor:** Keine Umsetzung.
+
+---
 
 #### 8. Geht das Update einfacher?
 
@@ -209,6 +221,8 @@ Für normale Haushalte ist das kaum relevant. Geld spart es nur, wenn der Tarif 
 **Empfehlung:** Nicht umsetzen, solange die Suite auf Balkonkraftwerke ausgerichtet ist.
 
 **Entscheidung Autor:** Derzeit keine Umsetzung geplant.
+
+---
 
 #### 10. Kann wenig Solarstrom direkt ins Haus gehen?
 
@@ -259,6 +273,8 @@ Einschätzung:
 
 **Entscheidung Autor:** Keine weitere Umsetzung.
 
+---
+
 #### 12. Wie verträgt sich die Suite mit einer Wallbox?
 
 > „Wissen wie ich ein EV ( ich habe einen Zappi) damit bedienen kann.“
@@ -293,6 +309,8 @@ Einschätzung:
 
 **Entscheidung Autor:** Erledigt mit Dashboard-Proxy 9.1.0.
 
+---
+
 #### 14. Wo finde ich die Berichtsstatistik im Dashboard?
 
 > „Berichtsstatistik innerhalb des Dashboard, Inhalt ist ok.“
@@ -307,6 +325,8 @@ Einschätzung:
 **Empfehlung:** Die eigene Seite nutzen.
 
 **Entscheidung Autor:** Keine weitere Umsetzung, bereits erledigt mit Dashboard-Proxy 8.10.0.
+
+---
 
 #### 15. Was passiert, wenn alle Akkus voll sind?
 
