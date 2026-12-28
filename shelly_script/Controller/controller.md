@@ -55,7 +55,7 @@ Das Script bildet eine geschlossene Regelschleife:
 
 ### E. Schnittstellen
 
-- **Live-Einstellungen per KVS** ([Kapitel 13](gesamtdoku.md#13-live-override-der-regelparameter-per-kvs-z-b-home-assistant)):
+- **Live-Einstellungen per KVS** ([Live-Einstellungen per KVS](kvs.md)):
   - Werte wie `setpoint`, `dischargeFixed`, `minSoc` oder `inputLimit` lassen sich im laufenden Betrieb ändern, ohne Neustart des Scripts.
   - Das Script reagiert ereignisgesteuert auf Änderungen von `kvs_rev`, statt den KVS zyklisch abzufragen.
 - **Benachrichtigungen** (`signal`, [Kapitel 8.5](gesamtdoku.md#85-signal-benachrichtigung-callmebot--inkl-whatsapp)): per Signal oder WhatsApp (über CallMeBot) oder per Webhook (z. B. Home Assistant).
@@ -65,7 +65,7 @@ Das Script bildet eine geschlossene Regelschleife:
 | Funktion | Umsetzung im Script | Wirkung |
 | --- | --- | --- |
 | **Bypass-Korrektur** | `applyBypassExcessCorrection()` | Liefert ein ladegesperrtes Gerät (`socLimit = 1`, PV-Durchleitung) mehr Leistung als zugeteilt, wird der Überschuss von den übrigen Geräten abgezogen ([Kapitel 6e](gesamtdoku.md#6e-bypass-überschuss-korrektur-soclimit--1)). |
-| **Manuelles AC-Laden** | `syncInputLimitDevice()` | Ein per KVS gesetztes `inputLimit` erzwingt Laden aus dem Netz mit fester Leistung. Für dieses Gerät pausiert die Regelung so lange ([Kapitel 13.4](gesamtdoku.md#134-live-überschreibbare-werte)). |
+| **Manuelles AC-Laden** | `syncInputLimitDevice()` | Ein per KVS gesetztes `inputLimit` erzwingt Laden aus dem Netz mit fester Leistung. Für dieses Gerät pausiert die Regelung so lange ([Live-überschreibbare Werte](kvs.md#live-überschreibbare-werte)). |
 | **Testmodus** | `dryRun: true` pro Gerät | Das Script liest und rechnet mit echten Daten, schreibt aber nichts an das Gerät ([Kapitel 4c](gesamtdoku.md#4c-testmodus-dryrun)). |
 
 ## Fazit

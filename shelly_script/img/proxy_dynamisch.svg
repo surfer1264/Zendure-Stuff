@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 610" width="1000" height="610" role="img" aria-label="Dashboard-Proxy zur Laufzeit: Browser und zendash_watch sprechen mit dem Proxy, die Module lesen Antworten mit und fragen über den Proxy, Zeitplan und Strompreis rufen sich gegenseitig auf">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5F5E5A"/></marker>
+    <marker id="at" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1D9E75"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#BA7517"/></marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D4537E"/></marker>
+    <style>
+      text{font-family:Inter,"Segoe UI",Helvetica,Arial,sans-serif}
+      .t{font-size:15px;font-weight:600;text-anchor:middle}
+      .s{font-size:12.5px;text-anchor:middle}
+      .l{font-size:12.5px;fill:#5F5E5A}
+      .f{stroke:#5F5E5A;stroke-width:1.5;fill:none}
+      .h{stroke:#1D9E75;stroke-width:1.6;fill:none}
+      .q{stroke:#BA7517;stroke-width:1.6;fill:none;stroke-dasharray:6 4}
+      .k{stroke:#D4537E;stroke-width:1.6;fill:none}
+    </style>
+  </defs>
+  <rect x="0" y="0" width="1000" height="610" rx="14" fill="#FCFCFA"/>
+  <rect x="40" y="30" width="300" height="60" rx="8" fill="#EEEDFE" stroke="#7F77DD"/>
+  <text x="190" y="57" class="t" fill="#3C3489">Dashboard im Browser</text>
+  <text x="190" y="76" class="s" fill="#534AB7">Anzeige und Bedienung</text>
+  <rect x="660" y="30" width="300" height="60" rx="8" fill="#E1F5EE" stroke="#1D9E75"/>
+  <text x="810" y="57" class="t" fill="#085041">zendash_watch auf Shelly 2</text>
+  <text x="810" y="76" class="s" fill="#0F6E56">status_api · config_api · kvs_set_api</text>
+  <path class="f" d="M190,92 L190,148" marker-start="url(#a)" marker-end="url(#a)"/>
+  <path class="f" d="M810,92 L810,148" marker-start="url(#a)" marker-end="url(#a)"/>
+  <rect x="40" y="150" width="920" height="60" rx="8" fill="#EEEDFE" stroke="#7F77DD"/>
+  <text x="500" y="177" class="t" fill="#3C3489">zendure_proxy.py</text>
+  <text x="500" y="196" class="s" fill="#534AB7">ein Thread je Anfrage</text>
+  <path class="h" d="M110,212 L110,278" marker-end="url(#at)"/>
+  <path class="h" d="M350,212 L350,278" marker-end="url(#at)"/>
+  <path class="h" d="M590,212 L590,278" marker-end="url(#at)"/>
+  <path class="q" d="M170,278 L170,212" marker-end="url(#ao)"/>
+  <path class="q" d="M410,278 L410,212" marker-end="url(#ao)"/>
+  <path class="q" d="M650,278 L650,212" marker-end="url(#ao)"/>
+  <path class="q" d="M890,278 L890,212" marker-end="url(#ao)"/>
+  <rect x="40" y="280" width="200" height="60" rx="8" fill="#FFFFFF" stroke="#888780"/>
+  <text x="140" y="307" class="t" fill="#444441">ts_bridge.py</text>
+  <text x="140" y="326" class="s" fill="#5F5E5A">jede volle Minute</text>
+  <rect x="280" y="280" width="200" height="60" rx="8" fill="#FBEAF0" stroke="#D4537E"/>
+  <text x="380" y="307" class="t" fill="#72243E">zeitplan.py</text>
+  <text x="380" y="326" class="s" fill="#993556">jede Minute</text>
+  <rect x="520" y="280" width="200" height="60" rx="8" fill="#FBEAF0" stroke="#D4537E"/>
+  <text x="620" y="307" class="t" fill="#72243E">preise.py</text>
+  <text x="620" y="326" class="s" fill="#993556">alle 30 s</text>
+  <rect x="760" y="280" width="200" height="60" rx="8" fill="#EAF3DE" stroke="#639922"/>
+  <text x="860" y="307" class="t" fill="#27500A">statistik.py</text>
+  <text x="860" y="326" class="s" fill="#3B6D11">Log laufend, Bericht 00:20</text>
+  <path class="k" d="M380,342 L380,375 L580,375 L580,342" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <path class="f" d="M140,342 L140,428" marker-end="url(#a)"/>
+  <path class="f" d="M650,428 L650,342" marker-end="url(#a)"/>
+  <path class="f" d="M860,428 L860,342" marker-end="url(#a)"/>
+  <rect x="40" y="430" width="200" height="60" rx="8" fill="#FFFFFF" stroke="#888780"/>
+  <text x="140" y="457" class="t" fill="#444441">Cloud</text>
+  <text x="140" y="476" class="s" fill="#5F5E5A">ThingSpeak, ThingsBoard</text>
+  <rect x="520" y="430" width="200" height="60" rx="8" fill="#FFFFFF" stroke="#888780"/>
+  <text x="620" y="457" class="t" fill="#444441">Preisquelle</text>
+  <text x="620" y="476" class="s" fill="#5F5E5A">Energy-Charts, SMARD</text>
+  <rect x="760" y="430" width="200" height="60" rx="8" fill="#E1F5EE" stroke="#1D9E75"/>
+  <text x="860" y="457" class="t" fill="#085041">Controller-Script</text>
+  <text x="860" y="476" class="s" fill="#0F6E56">Shelly 1, WebSocket-Log</text>
+  <path class="h" d="M40,540 L80,540" marker-end="url(#at)"/>
+  <text x="90" y="544" class="l">liest Antworten mit</text>
+  <path class="q" d="M280,540 L320,540" marker-end="url(#ao)"/>
+  <text x="330" y="544" class="l">Abfrage oder Schalten über den Proxy</text>
+  <path class="k" d="M610,540 L650,540" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <text x="660" y="544" class="l">Rückrufe Zeitplan und Strompreis</text>
+  <path class="f" d="M40,572 L80,572" marker-end="url(#a)"/>
+  <text x="90" y="576" class="l">Datenfluss</text>
+</svg>

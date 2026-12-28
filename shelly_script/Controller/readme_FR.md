@@ -78,7 +78,7 @@ Ce qui est normal en fonctionnement (oscillation autour de 0 W, « Sparmodus » 
 
 ## Pour aller plus loin (optionnel)
 
-- Réglages en direct via KVS, par ex. depuis le [tableau de bord](../zendash_watch_API_ZenSDK/dashboard_FR.md) ou Home Assistant – [chapitre 13](gesamtdoku.md#13-live-override-der-regelparameter-per-kvs-z-b-home-assistant) (en allemand)
+- Réglages en direct via KVS, par ex. depuis le [tableau de bord](../zendash_watch_API_ZenSDK/dashboard_FR.md) ou Home Assistant – [Réglages en direct via KVS](kvs.md) (en allemand)
 - Notification Signal/WhatsApp – [chapitre 8.5](gesamtdoku.md#85-signal-benachrichtigung-callmebot--inkl-whatsapp) (en allemand)
 - Mode test `dryRun` – [chapitre 4c](gesamtdoku.md#4c-testmodus-dryrun) (en allemand)
 - Messages et tableau de bord : [API zenDash + Watchdog](../zendash_watch_API_ZenSDK/readme_FR.md) sur le second Shelly
@@ -105,7 +105,7 @@ Plus pratique avec l'assistant local : « 🔍 Vérifier la mémoire » et « En
 | [`zerooutput_multi_kvs_mini.js`](zerooutput_multi_kvs_mini.js) | version minifiée à charger |
 | [`CHANGELOG.md`](CHANGELOG.md) | modifications par version |
 | [`Deploy`](Deploy) | pipeline de déploiement personnelle, voir [Installer les scripts sur les Shelly](../doku/shellys_einrichten_FR.md#pour-utilisateurs-avancés--avec-deploycmd) |
-| [`yaml`](yaml) | Exemple pour Home Assistant : lit les valeurs KVS du Controller via REST (`rest.yaml`), les réécrit via `rest_command` (`rest_commands.yaml`) et les met à disposition sous forme de curseurs (`template/kvs.yaml`). Remplacer l'IP `192.168.178.117` par celle de ton Shelly contrôleur. `configuration.yaml` inclut dans Home Assistant le dossier `templates/` (`!include_dir_merge_list templates/`) – c'est là que va le fichier `kvs.yaml` du dossier `template` du dépôt. Contexte : [chapitre 13.6](gesamtdoku.md#136-nutzung-über-home-assistant) (en allemand) |
+| [`yaml`](yaml) | Exemple pour Home Assistant : lit les valeurs KVS du Controller via REST (`rest.yaml`), les réécrit via `rest_command` (`rest_commands.yaml`) et les met à disposition sous forme de curseurs (`template/kvs.yaml`). Remplacer l'IP `192.168.178.117` par celle de ton Shelly contrôleur. `configuration.yaml` inclut dans Home Assistant le dossier `templates/` (`!include_dir_merge_list templates/`) – c'est là que va le fichier `kvs.yaml` du dossier `template` du dépôt. Contexte : [Utilisation avec Home Assistant](kvs.md#nutzung-über-home-assistant) (en allemand) |
 
 ## Téléchargement
 

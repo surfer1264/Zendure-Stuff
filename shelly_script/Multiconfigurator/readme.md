@@ -308,7 +308,7 @@ Zusätzlich beachten:
 |---|
 | **Controller auf einen anderen Shelly verlegt:** Die Live-Einstellungen bleiben auf dem alten Shelly. Auf dem neuen gelten zunächst die Werte aus dem CONFIG-Block. Die `zdmc_*`-Keys auf dem alten Shelly löschen. |
 | **Speicher umsortiert, gegen ein anderes Gerät getauscht oder entfernt:** Die Live-Einstellungen hängen an der **Position in der Geräteliste, nicht am Gerät**. Die Keys dieser Positionen löschen, **sonst gelten Reserve, Sperren und „zuletzt voll“ für den falschen Speicher**. |
-| Wie das geht: mit dem Configurator unter [Geräte entfernt oder umsortiert?](#geräte-entfernt-oder-umsortiert) oder von Hand: [Wann KVS-Keys gelöscht werden müssen](../Controller/gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen) |
+| Wie das geht: mit dem Configurator unter [Geräte entfernt oder umsortiert?](#geräte-entfernt-oder-umsortiert) oder von Hand: [Wann KVS-Keys gelöscht werden müssen](../Controller/kvs.md#wann-kvs-keys-gelöscht-werden-müssen) |
 
 ### Geräte entfernt oder umsortiert?
 

@@ -72,7 +72,7 @@ Tipp: Gib Speichern und Shellys im Router feste IP-Adressen.
 
 **Controller-Script** (auf Shelly 1) regelt. Es liest alle paar Sekunden die Netzleistung vom Smartmeter und verteilt Laden und Entladen auf deine Speicher, sodass möglichst nichts eingespeist und nichts bezogen wird. Es arbeitet völlig selbstständig.
 
-**KVS** – Die Einstellungen, die du im laufenden Betrieb änderst (Sollwert, Reserve, Entladen erlaubt …), liegen in der KVS von Shelly 1. Das Controller-Script liest sie in jedem Regelzyklus – Änderungen wirken also nach wenigen Sekunden, ohne Neustart. Die KVS ist die einzige Stelle, an der Bedienung und Zeitplan in die Regelung eingreifen.
+**KVS** – Die Einstellungen, die du im laufenden Betrieb änderst (Sollwert, Reserve, Entladen erlaubt …), liegen in der KVS von Shelly 1. Das Controller-Script liest sie beim Start und nach jeder Änderung – neue Werte wirken also nach wenigen Sekunden, ohne Neustart. Die KVS ist die einzige Stelle, an der Bedienung und Zeitplan in die Regelung eingreifen.
 
 **zendash_watch-Script** (auf Shelly 2) zeigt an und passt auf. Es liest die Reports der Speicher, liefert die Daten fürs Dashboard und schreibt Änderungen aus dem Dashboard in die KVS des Controllers (`KVS.Set`). Als Watchdog überwacht es deine Speicher und meldet Akku voll, Übertemperatur, Unterspannung oder Ausfall. Fällt die Zellspannung unter die Schwelle, sperrt es zusätzlich das Entladen.
 
@@ -88,7 +88,7 @@ Zeitplan und Preisplan laufen im Proxy, nicht auf den Shellys. Was bei einem Pro
 
 ## Software zur Bedienung
 
-**Dashboard-Proxy** – ein kleines Programm auf PC, Mac, Raspberry Pi, NAS, Android-Handy oder als Home-Assistant-App. Es stellt das [Dashboard](../zendash_watch_API_ZenSDK/dashboard.md) bereit und leitet dessen Anfragen an das zendash_watch-Script weiter. Der Browser spricht also nie direkt mit den Shellys. Im selben Programm laufen der Zeitplan, der Statistik-Upload und die Anzeige des Log-Berichts.
+**Dashboard-Proxy** – ein kleines Programm auf PC, Mac, Raspberry Pi, NAS, Android-Handy oder als Home-Assistant-App. Es stellt das [Dashboard](../zendash_watch_API_ZenSDK/dashboard.md) bereit und leitet dessen Anfragen an das zendash_watch-Script weiter. Der Browser spricht also nie direkt mit den Shellys. Im selben Programm laufen der Zeitplan, der Statistik-Upload und die Anzeige des Log-Berichts. Wie diese Teile innen zusammenhängen: [Dashboard-Proxy: Aufbau innen](proxy_aufbau.md).
 
 **Dashboard (SMDC)** – die Webseite im Browser oder als App auf dem Handy-Startbildschirm: Live-Werte, Sollwert, Reserve, manuelles Laden.
 

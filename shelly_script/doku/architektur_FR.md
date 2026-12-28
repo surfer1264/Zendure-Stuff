@@ -72,7 +72,7 @@ Conseil : attribuez des adresses IP fixes aux batteries et aux Shelly dans votre
 
 Le **script Controller** (sur le Shelly 1) régule. Toutes les quelques secondes, il lit la puissance réseau sur le compteur et répartit charge et décharge entre vos batteries, de sorte que le moins possible soit injecté ou prélevé. Il fonctionne de manière totalement autonome.
 
-**KVS** – Les réglages que vous modifiez en fonctionnement (consigne, réserve, décharge autorisée …) sont stockés dans le KVS du Shelly 1. Le script Controller les lit à chaque cycle de régulation – les modifications prennent donc effet en quelques secondes, sans redémarrage. Le KVS est le seul point par lequel le pilotage et le planning agissent sur la régulation.
+**KVS** – Les réglages que vous modifiez en fonctionnement (consigne, réserve, décharge autorisée …) sont stockés dans le KVS du Shelly 1. Le script Controller les lit au démarrage et après chaque modification – les nouvelles valeurs prennent donc effet en quelques secondes, sans redémarrage. Le KVS est le seul point par lequel le pilotage et le planning agissent sur la régulation.
 
 Le **script zendash_watch** (sur le Shelly 2) affiche et surveille. Il lit les reports des batteries, fournit les données du tableau de bord et écrit les modifications faites dans le tableau de bord dans le KVS du Controller (`KVS.Set`). En tant que watchdog, il surveille vos batteries et signale batterie pleine, surchauffe, sous-tension ou panne. Si la tension des cellules passe sous le seuil, il bloque en plus la décharge.
 
@@ -88,7 +88,7 @@ Le planning et le plan de prix tournent dans le proxy, pas sur les Shelly. Ce qu
 
 ## Logiciel de pilotage
 
-**Proxy du tableau de bord** – un petit programme sur PC, Mac, Raspberry Pi, NAS, téléphone Android ou en tant qu'application Home Assistant. Il fournit le [tableau de bord](../zendash_watch_API_ZenSDK/dashboard_FR.md) et transmet ses requêtes au script zendash_watch. Le navigateur ne communique donc jamais directement avec les Shelly. Le planning, l'envoi des statistiques et l'affichage du rapport d'analyse tournent dans le même programme.
+**Proxy du tableau de bord** – un petit programme sur PC, Mac, Raspberry Pi, NAS, téléphone Android ou en tant qu'application Home Assistant. Il fournit le [tableau de bord](../zendash_watch_API_ZenSDK/dashboard_FR.md) et transmet ses requêtes au script zendash_watch. Le navigateur ne communique donc jamais directement avec les Shelly. Le planning, l'envoi des statistiques et l'affichage du rapport d'analyse tournent dans le même programme. Comment ces éléments sont reliés en interne : [Proxy du tableau de bord : structure interne](proxy_aufbau.md) (en allemand uniquement).
 
 **Tableau de bord (SMDC)** – la page web dans le navigateur ou en application sur l'écran d'accueil du téléphone : valeurs en direct, consigne, réserve, charge manuelle.
 

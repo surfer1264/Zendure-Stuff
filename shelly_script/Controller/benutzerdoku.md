@@ -64,7 +64,7 @@ Hast du Speicher hinzugefügt oder ihre Leistung geändert: Die Regelparameter p
 
 | ⚠️ **Achtung: Speicher entfernt, getauscht oder umsortiert?** |
 |---|
-| Die Live-Einstellungen (Reserve, Entladen und Laden erlaubt) hängen an der **Position in der Geräteliste, nicht am Speicher**. Lösche sie für die betroffenen Positionen, **sonst gelten sie für den falschen Speicher**. Am einfachsten im Configurator: [Geräte entfernt oder umsortiert?](../Multiconfigurator/readme.md#geräte-entfernt-oder-umsortiert). Von Hand: [Wann KVS-Keys gelöscht werden müssen](gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen). |
+| Die Live-Einstellungen (Reserve, Entladen und Laden erlaubt) hängen an der **Position in der Geräteliste, nicht am Speicher**. Lösche sie für die betroffenen Positionen, **sonst gelten sie für den falschen Speicher**. Am einfachsten im Configurator: [Geräte entfernt oder umsortiert?](../Multiconfigurator/readme.md#geräte-entfernt-oder-umsortiert). Von Hand: [Wann KVS-Keys gelöscht werden müssen](kvs.md#wann-kvs-keys-gelöscht-werden-müssen). |
 
 ### Sofort, ohne Neustart – im Dashboard
 
@@ -75,7 +75,7 @@ Nach dem Entsperren (Schloss oben rechts) kannst du im [Dashboard](../zendash_wa
 - je Speicher: **Entladen erlaubt**, **Laden vom Netz erlaubt**, **Reserve**
 - **Manuelles Laden** aus dem Netz mit fester Leistung
 
-Das geht nur mit eingeschalteten Live-Einstellungen (KVS). Ändere solche Werte von Hand, nicht automatisch alle paar Minuten (z. B. aus Home Assistant) – jede Änderung wird im Speicher des Shelly abgelegt, und der verschleißt dabei. Mehr dazu: [Gesamtdokumentation, Kapitel 13](gesamtdoku.md#13-live-override-der-regelparameter-per-kvs-z-b-home-assistant).
+Das geht nur mit eingeschalteten Live-Einstellungen (KVS). Ändere solche Werte von Hand, nicht automatisch alle paar Minuten (z. B. aus Home Assistant) – jede Änderung wird im Speicher des Shelly abgelegt, und der verschleißt dabei. Mehr dazu: [Live-Einstellungen per KVS](kvs.md).
 
 ### Update auf eine neue Version
 

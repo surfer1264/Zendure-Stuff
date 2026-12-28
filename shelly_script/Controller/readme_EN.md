@@ -78,7 +78,7 @@ What is normal in operation (hovering around 0 W, "Sparmodus" = power-saving mod
 
 ## Going further (optional)
 
-- Live settings via KVS, e.g. from the [dashboard](../zendash_watch_API_ZenSDK/dashboard_EN.md) or Home Assistant – [chapter 13](gesamtdoku.md#13-live-override-der-regelparameter-per-kvs-z-b-home-assistant) (German)
+- Live settings via KVS, e.g. from the [dashboard](../zendash_watch_API_ZenSDK/dashboard_EN.md) or Home Assistant – [Live settings via KVS](kvs.md) (German)
 - Signal/WhatsApp notification – [chapter 8.5](gesamtdoku.md#85-signal-benachrichtigung-callmebot--inkl-whatsapp) (German)
 - Test mode `dryRun` – [chapter 4c](gesamtdoku.md#4c-testmodus-dryrun) (German)
 - Messages and dashboard: [zenDash API + Watchdog](../zendash_watch_API_ZenSDK/readme_EN.md) on the second Shelly
@@ -105,7 +105,7 @@ More convenient with the helper: "🔍 Check memory" and "Recording a log" in th
 | [`zerooutput_multi_kvs_mini.js`](zerooutput_multi_kvs_mini.js) | minified version for uploading |
 | [`CHANGELOG.md`](CHANGELOG.md) | changes per version |
 | [`Deploy`](Deploy) | your own deploy pipeline, see [Setting up the Shellys](../doku/shellys_einrichten_EN.md#for-advanced-users-with-deploycmd) |
-| [`yaml`](yaml) | Example for Home Assistant: reads the Controller's KVS values via REST (`rest.yaml`), writes them back via `rest_command` (`rest_commands.yaml`) and provides them as sliders (`template/kvs.yaml`). Replace the IP `192.168.178.117` with that of your Controller Shelly. `configuration.yaml` includes the `templates/` folder in Home Assistant (`!include_dir_merge_list templates/`) – that's where the file `kvs.yaml` from the repository folder `template` belongs. Background: [chapter 13.6](gesamtdoku.md#136-nutzung-über-home-assistant) (German) |
+| [`yaml`](yaml) | Example for Home Assistant: reads the Controller's KVS values via REST (`rest.yaml`), writes them back via `rest_command` (`rest_commands.yaml`) and provides them as sliders (`template/kvs.yaml`). Replace the IP `192.168.178.117` with that of your Controller Shelly. `configuration.yaml` includes the `templates/` folder in Home Assistant (`!include_dir_merge_list templates/`) – that's where the file `kvs.yaml` from the repository folder `template` belongs. Background: [Using Home Assistant](kvs.md#nutzung-über-home-assistant) (German) |
 
 ## Download
 

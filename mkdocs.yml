@@ -78,8 +78,10 @@ nav:
       - Prinzipien: doku/prinzipien.md
       - Kurzfassung Controller: Controller/controller.md
       - Gesamtdokumentation Controller: Controller/gesamtdoku.md
+      - Live-Einstellungen per KVS: Controller/kvs.md
       - Damping/Simulation: Controller/Damping_Kompromiss.md
       - Speicherbedarf Dashboard-Shelly: doku/zendash_speichermodell.md
+      - Dashboard-Proxy innen: doku/proxy_aufbau.md
       - API-Referenz: zendash_watch_API_ZenSDK/API.md
       - Referenz-Report: doku/referenz.md
   - Mehr:

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" width="1000" height="470" role="img" aria-label="Dashboard-Proxy statisch: zendure_proxy.py importiert ts_bridge.py, zeitplan.py, preise.py und statistik.py; statistik.py startet analyse.py als eigenen Prozess">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5F5E5A"/></marker>
+    <marker id="at" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1D9E75"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#BA7517"/></marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D4537E"/></marker>
+    <style>
+      text{font-family:Inter,"Segoe UI",Helvetica,Arial,sans-serif}
+      .t{font-size:15px;font-weight:600;text-anchor:middle}
+      .s{font-size:12.5px;text-anchor:middle}
+      .l{font-size:12.5px;fill:#5F5E5A}
+      .f{stroke:#5F5E5A;stroke-width:1.5;fill:none}
+      .h{stroke:#1D9E75;stroke-width:1.6;fill:none}
+      .q{stroke:#BA7517;stroke-width:1.6;fill:none;stroke-dasharray:6 4}
+      .k{stroke:#D4537E;stroke-width:1.6;fill:none}
+    </style>
+  </defs>
+  <rect x="0" y="0" width="1000" height="470" rx="14" fill="#FCFCFA"/>
+  <rect x="360" y="30" width="280" height="60" rx="8" fill="#EEEDFE" stroke="#7F77DD"/>
+  <text x="500" y="57" class="t" fill="#3C3489">zendure_proxy.py</text>
+  <text x="500" y="76" class="s" fill="#534AB7">Hauptprogramm, Webserver</text>
+  <path class="f" d="M500,90 L500,125 M140,125 L860,125"/>
+  <path class="f" d="M140,125 L140,158" marker-end="url(#a)"/>
+  <path class="f" d="M380,125 L380,158" marker-end="url(#a)"/>
+  <path class="f" d="M620,125 L620,158" marker-end="url(#a)"/>
+  <path class="f" d="M860,125 L860,158" marker-end="url(#a)"/>
+  <rect x="40" y="160" width="200" height="76" rx="8" fill="#FFFFFF" stroke="#888780"/>
+  <text x="140" y="187" class="t" fill="#444441">ts_bridge.py</text>
+  <text x="140" y="206" class="s" fill="#5F5E5A">Cloud-Upload</text>
+  <text x="140" y="222" class="s" fill="#5F5E5A">optional</text>
+  <rect x="280" y="160" width="200" height="76" rx="8" fill="#FBEAF0" stroke="#D4537E"/>
+  <text x="380" y="187" class="t" fill="#72243E">zeitplan.py</text>
+  <text x="380" y="206" class="s" fill="#993556">Laden und Entladen</text>
+  <text x="380" y="222" class="s" fill="#993556">optional</text>
+  <rect x="520" y="160" width="200" height="76" rx="8" fill="#FBEAF0" stroke="#D4537E"/>
+  <text x="620" y="187" class="t" fill="#72243E">preise.py</text>
+  <text x="620" y="206" class="s" fill="#993556">Börsenstrompreis</text>
+  <text x="620" y="222" class="s" fill="#993556">optional</text>
+  <rect x="760" y="160" width="200" height="76" rx="8" fill="#EAF3DE" stroke="#639922"/>
+  <text x="860" y="187" class="t" fill="#27500A">statistik.py</text>
+  <text x="860" y="206" class="s" fill="#3B6D11">Log und Auswertung</text>
+  <text x="860" y="222" class="s" fill="#3B6D11">optional</text>
+  <path class="q" d="M860,236 L860,308" marker-end="url(#ao)"/>
+  <rect x="760" y="310" width="200" height="60" rx="8" fill="#EAF3DE" stroke="#639922"/>
+  <text x="860" y="337" class="t" fill="#27500A">analyse.py</text>
+  <text x="860" y="356" class="s" fill="#3B6D11">wertet die Logs aus</text>
+  <rect x="520" y="310" width="200" height="60" rx="8" fill="#EAF3DE" stroke="#639922"/>
+  <text x="620" y="337" class="t" fill="#27500A">bericht.py</text>
+  <text x="620" y="356" class="s" fill="#3B6D11">erzeugt bericht.html</text>
+  <path class="f" d="M758,340 L722,340" marker-start="url(#a)" marker-end="url(#a)"/>
+  <path class="f" d="M40,430 L80,430" marker-end="url(#a)"/>
+  <text x="90" y="434" class="l">import</text>
+  <path class="q" d="M200,430 L240,430" marker-end="url(#ao)"/>
+  <text x="250" y="434" class="l">startet als eigenen Prozess</text>
+</svg>

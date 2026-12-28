@@ -13,6 +13,8 @@ Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard un
 **Ziel:** Die Strompreis-Seite sagt dazu, dass die Lademenge für morgen nur eine vorläufige Schätzung ist.
 
 - **Strompreis, Menge für morgen vorläufig (Discussion #210):** Für morgen rechnet die Vorschau die Lademenge ab der Reserve (`minSoc`), weil der Ladestand von morgen früh noch nicht bekannt ist. Mit „Akku aufheben“ und kleiner Entladeleistung steht der Akku morgen früh aber oft noch fast voll. Am Abend des 27.12. zeigte die Vorschau in #210 deshalb 6,1 kWh, nachts wurden mit dem echten Ladestand 0,65 kWh um 06:00 geladen, bis „Laden bis“. Die Tageskarte von morgen sagt jetzt bei „Laden lohnt“ und „Teilweise laden lohnt“ dazu: „Vorläufig ab der Reserve gerechnet: Nach Mitternacht rechnet der Proxy mit dem echten Ladestand neu und lädt nur, was bis … fehlt.“ „Entscheidung erklären“ hat eine eigene Zeile dazu. Die Rechnung selbst ist unverändert.
+- **Startmeldung:** Die Zeile `Strompreis: http://localhost:…/preise` beim Start des Proxys sagt nicht mehr „nur INFO, Probelauf schaltet nichts“. Seit 8.8.0 schaltet der Strompreis mit „Schalten“ über `zeitplan.py`.
+- Doku: neue Seite `doku/proxy_aufbau.md` (Aufbau des Proxys innen: Dateien, Module, Takte, wer schalten darf), verlinkt aus „So arbeiten die Teile zusammen“.
 - Home-Assistant-App 9.1.2.0, Synology-Paket `zendureproxy.spk` (9.1.2).
 
 Keine Änderung am Shelly-Script und am CONFIG-Block nötig.

@@ -308,7 +308,7 @@ Also note:
 |---|
 | **Controller moved to another Shelly:** the live settings stay on the old Shelly. On the new one, the values from the CONFIG block apply at first. Delete the `zdmc_*` keys on the old Shelly. |
 | **Batteries reordered, replaced by another device or removed:** the live settings belong to the **position in the device list, not to the device**. Delete the keys of these positions, **otherwise reserve, locks and "last full" apply to the wrong battery**. |
-| How to: with the configurator under [Devices removed or reordered?](#devices-removed-or-reordered) or by hand: [When KVS keys must be deleted](../Controller/gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen) (German) |
+| How to: with the configurator under [Devices removed or reordered?](#devices-removed-or-reordered) or by hand: [When KVS keys must be deleted](../Controller/kvs.md#wann-kvs-keys-gelöscht-werden-müssen) (German) |
 
 ### Devices removed or reordered?
 

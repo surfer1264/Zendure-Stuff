@@ -72,7 +72,7 @@ Tip: give the batteries and Shellys fixed IP addresses in your router.
 
 The **Controller script** (on Shelly 1) regulates. Every few seconds it reads the grid power from the smart meter and distributes charging and discharging across your batteries so that as little as possible is fed in or drawn. It works completely on its own.
 
-**KVS** – The settings you change during operation (setpoint, reserve, discharge allowed …) are stored in the KVS of Shelly 1. The Controller script reads them in every control cycle, so changes take effect within a few seconds, without a restart. The KVS is the only place where the user interface and the schedule affect regulation.
+**KVS** – The settings you change during operation (setpoint, reserve, discharge allowed …) are stored in the KVS of Shelly 1. The Controller script reads them at startup and after every change, so new values take effect within a few seconds, without a restart. The KVS is the only place where the user interface and the schedule affect regulation.
 
 The **zendash_watch script** (on Shelly 2) displays and watches. It reads the battery reports, provides the data for the dashboard and writes changes from the dashboard to the Controller's KVS (`KVS.Set`). As a watchdog it monitors your batteries and reports battery full, overtemperature, undervoltage or failure. If the cell voltage drops below the threshold, it also blocks discharging.
 
@@ -88,7 +88,7 @@ Schedule and price plan run in the proxy, not on the Shellys. What happens with 
 
 ## Software for the user interface
 
-**Dashboard proxy** – a small program on a PC, Mac, Raspberry Pi, NAS, Android phone or as a Home Assistant app. It serves the [dashboard](../zendash_watch_API_ZenSDK/dashboard_EN.md) and forwards its requests to the zendash_watch script. The browser never talks to the Shellys directly. The schedule, the statistics upload and the log report view run in the same program.
+**Dashboard proxy** – a small program on a PC, Mac, Raspberry Pi, NAS, Android phone or as a Home Assistant app. It serves the [dashboard](../zendash_watch_API_ZenSDK/dashboard_EN.md) and forwards its requests to the zendash_watch script. The browser never talks to the Shellys directly. The schedule, the statistics upload and the log report view run in the same program. How these parts are connected internally: [Dashboard proxy: internal structure](proxy_aufbau.md) (German only).
 
 **Dashboard (SMDC)** – the web page in the browser or as an app on your phone's home screen: live values, setpoint, reserve, manual charging.
 

@@ -94,7 +94,8 @@ except ImportError:
     zeitplan = None
 
 # Strompreis (Boerse, Day-Ahead) ebenfalls optional: fehlt preise.py, gibt es
-# kein /preise und /prices. Nur INFO - schaltet nichts (ab 8.2.0).
+# kein /preise und /prices (ab 8.2.0). Schaltet nie selbst: Mit "Schalten"
+# (ab 8.8.0, ab Werk aus) setzt zeitplan.py die Entscheidungen um.
 try:
     import preise
 except ImportError:
@@ -2861,7 +2862,7 @@ def main():
     else:
         say("  Zeitplan: nicht verfuegbar (zeitplan.py fehlt)")
     if preise is not None:
-        say("  Strompreis:  http://localhost:{}/preise (nur INFO, Probelauf schaltet nichts)".format(PORT))
+        say("  Strompreis:  http://localhost:{}/preise".format(PORT))
     if statistik is not None:
         say("  Statistik:   http://localhost:{}/statistik".format(PORT))
     for zeile in modul_versionen():

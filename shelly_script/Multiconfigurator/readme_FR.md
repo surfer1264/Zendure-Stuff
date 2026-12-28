@@ -308,7 +308,7 @@ Pour un nouveau Shelly ou une nouvelle adresse IP :
 |---|
 | **Controller déplacé sur un autre Shelly :** les réglages en direct restent sur l'ancien Shelly. Sur le nouveau, les valeurs du bloc CONFIG s'appliquent d'abord. Supprimer les clés `zdmc_*` sur l'ancien Shelly. |
 | **Batteries réordonnées, remplacées par un autre appareil ou retirées :** les réglages en direct dépendent de la **position dans la liste des appareils, pas de l'appareil**. Supprimer les clés de ces positions, **sinon la réserve, les blocages et « dernière charge complète » s'appliquent à la mauvaise batterie**. |
-| Comment faire : avec le configurateur sous [Appareils retirés ou réordonnés ?](#appareils-retirés-ou-réordonnés) ou à la main : [Quand supprimer les clés KVS](../Controller/gesamtdoku.md#138-wann-kvs-keys-gelöscht-werden-müssen) (en allemand) |
+| Comment faire : avec le configurateur sous [Appareils retirés ou réordonnés ?](#appareils-retirés-ou-réordonnés) ou à la main : [Quand supprimer les clés KVS](../Controller/kvs.md#wann-kvs-keys-gelöscht-werden-müssen) (en allemand) |
 
 ### Appareils retirés ou réordonnés
 
