@@ -8,6 +8,20 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 9.2.0
+
+**Ziel:** Alle Shellys auf einer Seite einrichten, mit Suche im Netz und bis zu vier Shellys für die Einspeisung (Konzept `konzept_shelly_setup.md`).
+
+- **Seite `/setup` neu („Shellys einrichten“):** drei Karten – Dashboard-Shelly (IP, Script-ID, wie bisher), Einspeisung im Energiefluss, Shellys im Netz suchen. Gestaltung wie Statistik, Strompreis und Zeitplan: hell und dunkel, DE/EN/FR, Knopfrollen nach den Design-Regeln. Ist noch kein Dashboard-Shelly eingetragen, geht die Seite wie bisher von selbst auf, IP und Script-ID lassen sich weiter von Hand eintragen.
+- **Einspeisung bis zu vier Shellys:** Name, Schalter für die Anzeige und bis zu vier Adressen stehen jetzt auf `/setup`. Im Energiefluss bleibt ein gemeinsamer Knoten mit der Summe. Unter jeder Adresse zeigt die Seite Typ, aktuelle Leistung und das gelesene Feld (z. B. `switch:0`, `em:0 · Summe 3 Phasen`, bei Mehrkanal-Geräten `· Kanal 0`). ✕ leert eine Zeile. Keine Kanalwahl, gezählt wird wie bisher Kanal 0 bzw. beim 3EM die Summe.
+- **Shellys im Netz suchen:** nur auf Knopfdruck. Der Proxy fragt alle 254 Adressen im /24-Netz des Dashboard-Shellys mit `GET /shelly` ab (vor dem ersten Einrichten im Netz des Proxys), 32 gleichzeitig, je 1 s Zeitlimit, Ergebnis 60 s zwischengespeichert. Nur private Netze (`10.x`, `172.16–31.x`, `192.168.x`), das Netz lässt sich im Feld ändern. Je Treffer Name, Typ, IP (Link auf die Shelly-Webseite), Leistungsfeld und Leistung. **Übernehmen** trägt in die nächste freie Zeile ein, gespeichert wird mit „Speichern & testen“. Läuft auf einem Gen2-Shelly das Script zendash_watch, übernimmt **Als Dashboard-Shelly** IP und Script-ID. Shellys ohne Leistungsmessung und mit Passwort sind ausgegraut.
+- **Dashboard, Menü „Ansicht“:** neuer Eintrag **Shellys einrichten** (Link auf `/setup`). Bei **Einspeisung** bleibt nur der Schalter für die Anzeige (sichtbar, sobald eine Adresse eingetragen ist) und der Link „einrichten“; die Eingabefelder sind entfallen. Der Link „Dashboard-Shelly: IP / Script-ID ändern“ in der Fußzeile ist entfallen.
+- **Schnittstellen:** neu `POST /setup/suche` (`{"netz": "192.168.178.0"}` optional), `GET /einspeisung?detail=1` liefert je Adresse Typ, Name, Feld und Leistung. `zendure_einspeisung_config.json` behält ihr Format, alte Einstellungen mit zwei Adressen gelten unverändert.
+- Tests: neuer Test `zeitplan_tests/test_shelly_setup.py` mit nachgebildeten Shellys (Plug, Pro 3EM, Gen1, ohne Leistungsmessung, mit Passwort, Dashboard-Shelly, Plus 2PM), 45 Prüfungen; alle 24 Testdateien ohne Fehler.
+- Doku DE/EN/FR (`dashboard*.md`, Synology-Installation), `doku/proxy_aufbau.md`, Home-Assistant-App 9.2.0.0, Synology-Paket `zendureproxy.spk` (9.2.0).
+
+Keine Änderung am Shelly-Script und am CONFIG-Block nötig.
+
 ## Changelog 9.1.2
 
 **Ziel:** Die Strompreis-Seite sagt dazu, dass die Lademenge für morgen nur eine vorläufige Schätzung ist.

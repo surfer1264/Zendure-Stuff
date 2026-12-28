@@ -114,7 +114,7 @@ except ImportError:
 # ts_bridge.py, zeitplan.py, preise.py und statistik.py tragen dieselbe Nummer als VERSION
 # (ab 6.2.2, preise.py ab 8.2.0, statistik.py ab 8.10.0) - bei jeder neuen Version alle mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "9.1.2"
+APP_VERSION = "9.2.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -501,16 +501,16 @@ def standort_holen(neu=False):
 
 
 # ---------------------------------------------------------------
-# Einspeisung im Haushalt (ab 5.7.0)
+# Einspeisung im Haushalt (ab 5.7.0, bis zu vier Shellys ab 9.2.0)
 # ---------------------------------------------------------------
-# Bis zu zwei Shellys messen eine zusaetzliche Einspeisung (Wechselrichter,
+# Bis zu vier Shellys messen eine zusaetzliche Einspeisung (Wechselrichter,
 # Balkonkraftwerk). Der Proxy fragt sie direkt ab (nicht ueber das Script),
 # nur wenn das Dashboard im Energiefluss danach fragt. Je Quelle zaehlt der
 # Betrag der Leistung (Vorzeichen je nach Shelly-Generation verschieden),
 # unter EINSP_SCHWELLE_W gilt 0; erreichbare Quellen werden addiert.
 # Gespeichert in EINSP_FILENAME neben der Proxy-Konfiguration.
 EINSP_FILENAME = "zendure_einspeisung_config.json"
-EINSP_MAX_QUELLEN = 2
+EINSP_MAX_QUELLEN = 4
 EINSP_NAME_MAX = 24
 EINSP_SCHWELLE_W = 5
 EINSP_TIMEOUT = 2.5
@@ -591,70 +591,115 @@ def einspeisung_speichern(data):
     return {"ok": True, "error": None, "test": test}
 
 
-def _einsp_json(url):
-    with urllib.request.urlopen(url, timeout=EINSP_TIMEOUT) as resp:
+def shelly_url(ip, pfad):
+    """Adresse einer Abfrage an einen Shelly. Eigene Funktion, damit die Tests
+    die Shellys auf einen lokalen Mock umlenken koennen (ab 9.2.0)."""
+    return "http://{}{}".format(ip, pfad)
+
+
+def _einsp_json(url, timeout=EINSP_TIMEOUT):
+    with urllib.request.urlopen(url, timeout=timeout) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
-def _einsp_leistung_rpc(st):
-    """Leistung aus Shelly.GetStatus (Gen2+). Kanal 0; Dreiphasen-Zaehler: Summe."""
+def _mehrkanal(st, praefix):
+    """True, wenn der Shelly neben Kanal 0 weitere Kanaele dieser Art hat."""
+    return isinstance(st, dict) and (praefix + ":1") in st
+
+
+def _einsp_feld_rpc(st):
+    """Leistung aus Shelly.GetStatus (Gen2+). Kanal 0; Dreiphasen-Zaehler: Summe.
+    Gibt (w, feld, hinweis) zurueck, w None ohne bekanntes Leistungsfeld.
+    hinweis: "kanal0" (Mehrkanal-Geraet, nur Kanal 0), "summe3" (3 Phasen) oder None."""
     if not isinstance(st, dict):
-        return None
+        return None, None, None
     for key, feld in (("switch:0", "apower"), ("pm1:0", "apower"),
                       ("em1:0", "act_power"), ("em:0", "total_act_power"),
                       ("cover:0", "apower")):
         v = (st.get(key) or {}).get(feld)
         if isinstance(v, (int, float)):
-            return float(v)
-    return None
+            if key == "em:0":
+                hinweis = "summe3"
+            else:
+                hinweis = "kanal0" if _mehrkanal(st, key.split(":")[0]) else None
+            return float(v), key, hinweis
+    return None, None, None
 
 
-def _einsp_leistung_gen1(st):
-    """Leistung aus /status (Gen1). meters[0]; emeters: 3 Phasen (3EM) addiert, sonst Kanal 0."""
+def _einsp_feld_gen1(st):
+    """Leistung aus /status (Gen1). meters[0]; emeters: 3 Phasen (3EM) addiert,
+    sonst Kanal 0. Rueckgabe wie _einsp_feld_rpc()."""
     if not isinstance(st, dict):
-        return None
+        return None, None, None
     em = st.get("emeters")
     if isinstance(em, list) and em:
         werte = [e.get("power") for e in em if isinstance(e, dict) and isinstance(e.get("power"), (int, float))]
         if werte:
-            return float(sum(werte)) if len(em) == 3 else float(werte[0])
+            if len(em) == 3:
+                return float(sum(werte)), "emeters", "summe3"
+            return float(werte[0]), "emeters[0]", "kanal0" if len(em) > 1 else None
     m = st.get("meters")
     if isinstance(m, list) and m and isinstance(m[0], dict) and isinstance(m[0].get("power"), (int, float)):
-        return float(m[0]["power"])
-    return None
+        return float(m[0]["power"]), "meters[0]", "kanal0" if len(m) > 1 else None
+    return None, None, None
 
 
-def _einsp_abfrage(ip):
-    """Eine Quelle abfragen. Gibt (w, code) zurueck: w = Leistung in W (Betrag,
+def _einsp_leistung_rpc(st):
+    """Nur die Leistung (fuer bestehende Aufrufer und Tests)."""
+    return _einsp_feld_rpc(st)[0]
+
+
+def _einsp_leistung_gen1(st):
+    return _einsp_feld_gen1(st)[0]
+
+
+def _einsp_lesen(ip, timeout=EINSP_TIMEOUT):
+    """Eine Quelle abfragen. Gibt ein dict zurueck: w = Leistung in W (Betrag,
     unter EINSP_SCHWELLE_W = 0) oder None; code None, "unreach" (keine Antwort)
-    oder "nopower" (antwortet, aber ohne bekanntes Leistungsfeld)."""
+    oder "nopower" (antwortet, aber ohne bekanntes Leistungsfeld); feld und
+    hinweis wie _einsp_feld_rpc(); gen 1 oder 2."""
+    aus = {"w": None, "code": None, "feld": None, "hinweis": None, "gen": None}
     gen = EINSP_GEN.get(ip)   # beim ersten Mal unbekannt: erst RPC, dann Gen1
     w = None
     erreicht = False
     if gen != 1:
         try:
-            w = _einsp_leistung_rpc(_einsp_json("http://{}/rpc/Shelly.GetStatus".format(ip)))
+            w, feld, hinweis = _einsp_feld_rpc(_einsp_json(shelly_url(ip, "/rpc/Shelly.GetStatus"), timeout))
             erreicht = True
         except urllib.error.HTTPError:
             erreicht = True       # antwortet, aber ohne RPC: Gen1 versuchen
         except Exception:
-            return None, "unreach"
+            aus["code"] = "unreach"
+            return aus
         if w is not None:
             EINSP_GEN[ip] = 2
+            aus["gen"] = 2
         elif gen == 2:
-            return None, "nopower"
+            aus.update({"code": "nopower", "gen": 2})
+            return aus
     if w is None:
         try:
-            w = _einsp_leistung_gen1(_einsp_json("http://{}/status".format(ip)))
+            w, feld, hinweis = _einsp_feld_gen1(_einsp_json(shelly_url(ip, "/status"), timeout))
         except urllib.error.HTTPError:
-            return None, "nopower"
+            aus["code"] = "nopower"
+            return aus
         except Exception:
-            return None, "nopower" if erreicht else "unreach"
+            aus["code"] = "nopower" if erreicht else "unreach"
+            return aus
         if w is None:
-            return None, "nopower"
+            aus["code"] = "nopower"
+            return aus
         EINSP_GEN[ip] = 1
+        aus["gen"] = 1
     w = abs(w)
-    return (0 if w < EINSP_SCHWELLE_W else int(round(w))), None
+    aus.update({"w": 0 if w < EINSP_SCHWELLE_W else int(round(w)), "feld": feld, "hinweis": hinweis})
+    return aus
+
+
+def _einsp_abfrage(ip):
+    """Eine Quelle abfragen. Gibt (w, code) zurueck, siehe _einsp_lesen()."""
+    erg = _einsp_lesen(ip)
+    return erg["w"], erg["code"]
 
 
 def _einsp_quelle(ip):
@@ -694,12 +739,178 @@ def einspeisung_messen():
     return wert
 
 
-def einspeisung_stand(messen):
-    """Antwort fuer GET /einspeisung: Einstellung, mit messen=True auch die Leistung."""
+def einspeisung_stand(messen, detail=False):
+    """Antwort fuer GET /einspeisung: Einstellung, mit messen=True auch die Leistung.
+    detail=True (Seite /setup, ab 9.2.0): je Adresse Typ, Leistungsfeld und Leistung,
+    auch wenn die Anzeige im Energiefluss aus ist."""
     with EINSP_LOCK:
-        out = {"aktiv": EINSP["aktiv"], "name": EINSP["name"], "ips": list(EINSP["ips"])}
+        out = {"aktiv": EINSP["aktiv"], "name": EINSP["name"], "ips": list(EINSP["ips"]),
+               "max": EINSP_MAX_QUELLEN}
     out["messung"] = einspeisung_messen() if messen else None
+    if detail:
+        out["quellen"] = _einsp_alle(out["ips"], shelly_beschreiben)
     return out
+
+
+# ---------------------------------------------------------------
+# Shellys im Netz suchen (ab 9.2.0, Seite /setup)
+# ---------------------------------------------------------------
+# Nur auf Knopfdruck. Fragt im /24-Netz des Dashboard-Shellys (sonst des
+# Proxys) jede Adresse mit GET /shelly ab - das beantwortet jeder Shelly ohne
+# Passwort. Nur private Netze, immer genau /24. Treffer mit Leistung lesen;
+# laeuft auf einem Gen2-Shelly das zendash-Script, kann er als Dashboard-Shelly
+# uebernommen werden. Nur Standardbibliothek (Python 3.8 reicht).
+SUCHE_TIMEOUT = 1.0
+SUCHE_PARALLEL = 32
+SUCHE_CACHE_S = 60
+SUCHE_LOCK = threading.Lock()
+SUCHE_LETZTE = {"netz": None, "zeit": 0.0, "ergebnis": None}
+RE_NETZ = re.compile(r"^(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:\.\d{1,3})?(?:/24)?$")
+
+# Bekannte Gen1-Typen (Feld "type" in /shelly) - sonst steht der Code da
+GEN1_TYPEN = {
+    "SHPLG-S": "Plug S", "SHPLG-1": "Plug", "SHPLG2-1": "Plug", "SHPLG-U1": "Plug US",
+    "SHSW-1": "1", "SHSW-PM": "1PM", "SHSW-L": "1L", "SHSW-21": "2", "SHSW-25": "2.5",
+    "SHSW-44": "4Pro", "SHEM": "EM", "SHEM-3": "3EM", "SHUNI-1": "UNI",
+    "SHDM-1": "Dimmer", "SHDM-2": "Dimmer 2",
+}
+
+
+def _privat(a, b):
+    return a == 10 or (a == 172 and 16 <= b <= 31) or (a == 192 and b == 168)
+
+
+def suche_netz_pruefen(text):
+    """'192.168.1', '192.168.1.0', '192.168.1.0/24' oder eine Adresse darin ->
+    '192.168.1' (die ersten drei Zahlen). None, wenn kein privates /24-Netz."""
+    m = RE_NETZ.match(str(text or "").strip())
+    if not m:
+        return None
+    a, b, c = (int(x) for x in m.groups())
+    if a > 255 or b > 255 or c > 255 or not _privat(a, b):
+        return None
+    return "{}.{}.{}".format(a, b, c)
+
+
+def _eigene_ip():
+    """Adresse des Proxys im LAN (Route ins Netz, es wird nichts gesendet)."""
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            s.connect(("10.255.255.255", 1))
+            return s.getsockname()[0]
+        finally:
+            s.close()
+    except OSError:
+        return None
+
+
+def suche_netz_vorschlag():
+    """Netz fuer die Suche: das des Dashboard-Shellys, sonst das des Proxys."""
+    for ip in (CONFIG.get("shelly_ip"), _eigene_ip()):
+        netz = suche_netz_pruefen(ip)
+        if netz:
+            return netz
+    return None
+
+
+def _typ_lesbar(app):
+    """'PlusPlugS' -> 'Plus Plug S', 'Pro3EM' -> 'Pro 3EM'."""
+    return re.sub(r"(?<=[a-z])(?=[A-Z0-9])", " ", str(app or "")).strip()
+
+
+def _shelly_kennung(ip, timeout):
+    """GET /shelly. Gibt dict {gen, typ, name, auth} oder None (kein Shelly)."""
+    try:
+        d = _einsp_json(shelly_url(ip, "/shelly"), timeout)
+    except Exception:
+        return None
+    if not isinstance(d, dict):
+        return None
+    gen = d.get("gen")
+    if isinstance(gen, int) and gen >= 2:
+        typ = _typ_lesbar(d.get("app")) or str(d.get("model") or "")
+        return {"gen": gen, "typ": typ, "name": str(d.get("name") or ""), "auth": bool(d.get("auth_en"))}
+    if isinstance(d.get("type"), str):
+        typ = GEN1_TYPEN.get(d["type"], d["type"]) + " (Gen1)"
+        aus = {"gen": 1, "typ": typ, "name": "", "auth": bool(d.get("auth"))}
+        if not aus["auth"]:
+            try:
+                st = _einsp_json(shelly_url(ip, "/settings"), timeout)
+                aus["name"] = str((st or {}).get("name") or "")
+            except Exception:
+                pass
+        return aus
+    return None
+
+
+def _dashboard_script(ip, timeout):
+    """Script-ID des laufenden zendash-Scripts auf einem Gen2-Shelly oder None."""
+    try:
+        d = _einsp_json(shelly_url(ip, "/rpc/Script.List"), timeout)
+    except Exception:
+        return None
+    for sc in (d or {}).get("scripts") or []:
+        if not isinstance(sc, dict) or not sc.get("running") or not isinstance(sc.get("id"), int):
+            continue
+        try:
+            api = _einsp_json(shelly_url(ip, "/script/{}/config_api".format(sc["id"])), timeout + 1)
+        except Exception:
+            continue
+        if isinstance(api, dict) and "devices" in api:
+            return sc["id"]
+    return None
+
+
+def shelly_beschreiben(ip, timeout=EINSP_TIMEOUT, mit_script=False, k=None):
+    """Alles, was /setup zu einem Shelly zeigt: Typ, Name, Leistung, Feld.
+    shelly False, wenn unter der Adresse kein Shelly antwortet. k: schon
+    gelesene Kennung aus _shelly_kennung() (spart bei der Suche eine Anfrage)."""
+    if k is None:
+        k = _shelly_kennung(ip, timeout)
+    if k is None:
+        return {"ip": ip, "shelly": False, "code": "unreach"}
+    aus = {"ip": ip, "shelly": True, "gen": k["gen"], "typ": k["typ"], "name": k["name"],
+           "auth": k["auth"], "w": None, "feld": None, "hinweis": None, "code": None, "script": None}
+    if k["auth"]:
+        aus["code"] = "auth"
+        return aus
+    with EINSP_LOCK:
+        EINSP_GEN[ip] = 1 if k["gen"] == 1 else 2
+    erg = _einsp_lesen(ip, timeout)
+    aus.update({"w": erg["w"], "feld": erg["feld"], "hinweis": erg["hinweis"], "code": erg["code"]})
+    if mit_script and k["gen"] >= 2:
+        aus["script"] = _dashboard_script(ip, timeout)
+    return aus
+
+
+def shellys_suchen(netz_text=None):
+    """Sucht im /24-Netz. Gibt {ok, netz, dauer_s, treffer} oder {ok: False, error, code}."""
+    netz = suche_netz_pruefen(netz_text) if netz_text else suche_netz_vorschlag()
+    if not netz:
+        return {"ok": False, "code": "netz",
+                "error": "Nur private Netze (10.x, 172.16-31.x, 192.168.x), z. B. 192.168.178.0"}
+    with SUCHE_LOCK:   # zweiter Klick wartet auf dieselbe Suche
+        l = SUCHE_LETZTE
+        if l["netz"] == netz and l["ergebnis"] is not None and time.time() - l["zeit"] < SUCHE_CACHE_S:
+            return l["ergebnis"]
+        start = time.time()
+        ips = ["{}.{}".format(netz, i) for i in range(1, 255)]
+        from concurrent.futures import ThreadPoolExecutor
+
+        def eine(ip):
+            k = _shelly_kennung(ip, SUCHE_TIMEOUT)
+            if k is None:
+                return None
+            return shelly_beschreiben(ip, SUCHE_TIMEOUT * 2, mit_script=True, k=k)
+
+        with ThreadPoolExecutor(max_workers=SUCHE_PARALLEL) as pool:
+            treffer = [t for t in pool.map(eine, ips) if t and t.get("shelly")]
+        erg = {"ok": True, "netz": netz + ".0/24", "dauer_s": round(time.time() - start, 1), "treffer": treffer}
+        SUCHE_LETZTE.update({"netz": netz, "zeit": time.time(), "ergebnis": erg})
+        say_always("[dashboard] Shelly-Suche in {}.0/24: {} gefunden in {} s".format(
+            netz, len(treffer), erg["dauer_s"]))
+        return erg
 
 
 def versions_cache_path():
@@ -1009,7 +1220,7 @@ def test_shelly(ip, script_id):
     Erfolg zurueck, sonst (False, <verstaendliche Fehlermeldung>) - damit
     ein Tippfehler in der IP gleich beim Speichern auffaellt statt erst
     beim naechsten Laden des Dashboards."""
-    url = "http://{}/script/{}/config_api".format(ip, script_id)
+    url = shelly_url(ip, "/script/{}/config_api".format(script_id))
     try:
         with urllib.request.urlopen(url, timeout=SETUP_TEST_TIMEOUT) as resp:
             body = resp.read()
@@ -1032,92 +1243,378 @@ def test_shelly(ip, script_id):
 
 
 # ---------------------------------------------------------------
-# Einrichtungsseite - bewusst als String eingebettet (nicht als eigene
-# Datei gebuendelt), damit der PyInstaller-Build nur die Dashboard-HTML
-# ueber --add-data mitbekommen muss.
+# Einrichtungsseite /setup (ab 9.2.0 alle Shellys an einer Stelle) -
+# bewusst als String eingebettet (nicht als eigene Datei gebuendelt),
+# damit der PyInstaller-Build nur die Dashboard-HTML ueber --add-data
+# mitbekommen muss. Gestaltung wie Statistik, Strompreis und Zeitplan.
 # ---------------------------------------------------------------
-def setup_html(message="", ok=None):
-    ip = CONFIG["shelly_ip"] or ""
-    sid = CONFIG["shelly_script_id"]
-    sid = "" if sid is None else str(sid)
-    banner = ""
-    if not is_configured():
-        banner = '<p class="hint">Einmalig einrichten: Shelly-IP und Script-ID des ' \
-                 '<code>zendash_api_src.js</code>-Scripts (steht in der Shelly-Scripts-' \
-                 '&Uuml;bersicht).</p>'
-    msg_class = "ok" if ok else ("err" if ok is False else "")
-    return """<!doctype html>
-<html lang="de"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ZenDash Proxy - Einrichtung</title>
+def setup_html():
+    cfg = {"ip": CONFIG["shelly_ip"] or "",
+           "sid": "" if CONFIG["shelly_script_id"] is None else CONFIG["shelly_script_id"],
+           "eingerichtet": is_configured(), "netz": suche_netz_vorschlag() or "",
+           "max": EINSP_MAX_QUELLEN}
+    return SETUP_PAGE.replace("__CFG__", json.dumps(cfg).replace("</", "<\\/"))
+
+
+SETUP_PAGE = r"""<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<script>(function(){var d=document.documentElement,s=null,f=null;
+  try{s=localStorage.getItem('zendash_b_theme');f=localStorage.getItem('zendash_b_fontsize');}catch(e){}
+  try{if(s!=='dark'&&s!=='light'){var m=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;s=m&&!m.matches?'light':'dark';
+      if(m&&m.addEventListener)m.addEventListener('change',function(e){d.setAttribute('data-theme',e.matches?'dark':'light');});}
+    d.setAttribute('data-theme',s);}catch(e){}
+  f=f||'large';if(f!=='normal')d.setAttribute('data-fontsize',f);})();</script>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1220">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="stylesheet" href="fonts.css">
+<title>Zendure Grid · Shellys einrichten</title>
 <style>
-  :root {{ color-scheme: dark; }}
-  body {{ background:#0B1220; color:#E5E9F0; font-family:system-ui,sans-serif;
-          display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; }}
-  .card {{ background:#111a2b; border:1px solid #1f2b42; border-radius:14px;
-           padding:28px 32px; max-width:420px; width:calc(100% - 48px); }}
-  h1 {{ font-size:1.2rem; margin:0 0 4px; color:#4FD1C5; }}
-  p.hint {{ font-size:0.9rem; color:#9AA7BD; line-height:1.4; }}
-  label {{ display:block; margin-top:16px; font-size:0.85rem; color:#9AA7BD; }}
-  input {{ width:100%; box-sizing:border-box; margin-top:4px; padding:9px 10px;
-           border-radius:8px; border:1px solid #2a3750; background:#0B1220;
-           color:#E5E9F0; font-size:1rem; }}
-  button {{ margin-top:22px; width:100%; padding:11px; border:none; border-radius:8px;
-            background:#4FD1C5; color:#0B1220; font-weight:600; font-size:1rem; cursor:pointer; }}
-  button:disabled {{ opacity:0.6; cursor:default; }}
-  #msg {{ margin-top:14px; font-size:0.9rem; min-height:1.2em; }}
-  #msg.ok {{ color:#4FD1C5; }}
-  #msg.err {{ color:#F87171; }}
-  a {{ color:#4FD1C5; }}
-</style></head>
+  /* Gestaltung wie Statistik, Strompreis und Zeitplan (ab 9.2.0) */
+  :root{ --amber:#F2A93B; --teal:#4FD1C5; --teal-deep:#1FA394; --alert:#E2574C;
+    --radius-lg:1.25rem; --radius-md:.875rem; --radius-sm:.625rem; --tap:2.75rem; }
+  html[data-theme="dark"]{ color-scheme:dark; --bg:#0B1220;
+    --bg-glow:radial-gradient(circle at 15% -10%, rgba(79,209,197,0.14), transparent 42%),radial-gradient(circle at 92% 6%, rgba(242,169,59,0.11), transparent 38%);
+    --surface:#141E33; --surface-2:#1B2740; --border:rgba(255,255,255,0.08); --text:#EAF0F6; --text-muted:#8B9BB4;
+    --shadow:0 10px 30px rgba(0,0,0,0.35), 0 2px 8px rgba(0,0,0,0.25);
+    --amber-text:#F2A93B; --teal-text:#4FD1C5; --alert-text:#F0776B; }
+  html[data-theme="light"]{ color-scheme:light; --bg:#EEF3F1;
+    --bg-glow:radial-gradient(circle at 12% -10%, rgba(79,209,197,0.20), transparent 42%),radial-gradient(circle at 92% 4%, rgba(242,169,59,0.18), transparent 38%);
+    --surface:#FFFFFF; --surface-2:#F3F7F6; --border:rgba(15,23,32,0.08); --text:#10192B; --text-muted:#536379;
+    --shadow:0 10px 24px rgba(20,30,45,0.10), 0 2px 6px rgba(20,30,45,0.06);
+    --amber-text:#8A5608; --teal-text:#1B6F68; --alert-text:#CF2E22; }
+  *{box-sizing:border-box;} html,body{margin:0;padding:0;}
+  html{ font-size:100%; background:var(--bg); }
+  html[data-fontsize="large"]{ font-size:115%; } html[data-fontsize="xlarge"]{ font-size:130%; } html[data-fontsize="xxlarge"]{ font-size:150%; }
+  body{ font-family:'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color:var(--text); background:var(--bg); }
+  .app{ min-height:100vh; background-image:var(--bg-glow); padding:calc(1.25rem + env(safe-area-inset-top, 0px)) 20px 3.75rem; }
+  .shell{ max-width:40rem; margin:0 auto; }
+  :focus-visible{ outline:2px solid var(--teal-text); outline-offset:3px; }
+  h1,h2{ margin:0; font:inherit; }
+  header{ display:flex; align-items:center; gap:.75rem; padding:.25rem .25rem 1.25rem; }
+  .back{ display:inline-flex; align-items:center; justify-content:center; min-width:var(--tap); height:var(--tap); border-radius:999px;
+    background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow); color:var(--text); text-decoration:none; font-size:1.1rem; }
+  .title{ display:flex; flex-direction:column; gap:.15rem; min-width:0; }
+  .title .word{ font-family:'IBM Plex Mono', monospace; font-feature-settings:'ss04' 1; font-weight:600; letter-spacing:.14em; text-transform:uppercase; font-size:1.1rem; }
+  .title .word span{ color:var(--teal-text); }
+  .title .sub{ font-size:.82rem; color:var(--text-muted); }
+  .section-title{ font-size:.8rem; color:var(--text-muted); letter-spacing:.08em; text-transform:uppercase; margin:1.75rem .25rem .75rem; }
+  .card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow); padding:1rem 1.125rem; }
+  .row{ display:flex; align-items:center; justify-content:space-between; gap:.75rem; }
+  .lbl{ font-size:.95rem; font-weight:600; }
+  .hint{ display:block; font-size:.78rem; color:var(--text-muted); margin-top:.2rem; line-height:1.4; }
+  .ok{ color:var(--teal-text); } .err{ color:var(--alert-text); }
+  .sw-btn{ position:relative; width:3.25rem; height:1.875rem; flex-shrink:0; padding:0; cursor:pointer; border-radius:999px; border:1px solid var(--border); background:var(--surface-2); }
+  .sw-btn::after{ content:""; position:absolute; top:.1875rem; left:.1875rem; width:1.375rem; height:1.375rem; border-radius:50%; background:var(--text-muted); transition:transform .2s ease; }
+  .sw-btn[aria-checked="true"]{ background:var(--teal-deep); border-color:transparent; }
+  .sw-btn[aria-checked="true"]::after{ transform:translateX(1.375rem); background:#fff; }
+  .sw-btn:disabled{ opacity:.5; cursor:default; }
+  .btn{ appearance:none; border:0; min-height:var(--tap); padding:0 1.25rem; border-radius:var(--radius-md); font:inherit; font-weight:600; cursor:pointer;
+    background:var(--teal-text); color:var(--surface); display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
+  .btn:disabled{ opacity:.5; cursor:default; }
+  .btn.sec{ background:var(--surface); color:var(--teal-text); border:1px solid var(--border); box-shadow:var(--shadow); }
+  .btn.del{ background:var(--surface); color:var(--alert-text); border:1px solid var(--border); min-width:var(--tap); padding:0; }
+  .btn.small{ min-height:2.25rem; padding:0 .875rem; font-size:.84rem; }
+  .btns{ display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.875rem; }
+  [hidden]{ display:none !important; }
+  .fields{ display:flex; flex-wrap:wrap; gap:.75rem; margin-top:.875rem; }
+  .fields label{ display:flex; flex-direction:column; gap:.25rem; font-size:.82rem; color:var(--text-muted); flex:1 1 9rem; }
+  .fields label.wide{ flex:3 1 14rem; }
+  input[type=text], input[type=number]{ min-height:var(--tap); padding:0 .6rem; border-radius:var(--radius-sm); border:1px solid var(--border);
+    background:var(--surface-2); color:var(--text); font:inherit; font-size:.95rem; width:100%; min-width:0; }
+  .frows{ display:flex; flex-direction:column; gap:.625rem; margin-top:.875rem; }
+  .frow{ display:grid; grid-template-columns:4.5rem 1fr auto; align-items:center; gap:.25rem .5rem; }
+  .frow > label{ font-size:.82rem; color:var(--text-muted); }
+  .frow .finfo{ grid-column:2 / 4; font-size:.78rem; color:var(--text-muted); min-height:0; }
+  .frow .finfo:empty{ display:none; }
+  .msg{ font-size:.84rem; margin-top:.75rem; } .msg:empty{ display:none; }
+  .hits{ display:flex; flex-direction:column; gap:.5rem; margin-top:.875rem; }
+  .hit{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem .75rem; padding:.625rem .75rem;
+    border-radius:var(--radius-md); background:var(--surface-2); border:1px solid var(--border); }
+  .hit .who{ min-width:0; flex:1 1 14rem; }
+  .hit .nm{ font-weight:600; font-size:.92rem; overflow-wrap:anywhere; }
+  .hit .dt{ font-size:.78rem; color:var(--text-muted); margin-top:.15rem; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+  .hit .dt a{ color:var(--teal-text); }
+  .hit .act{ display:flex; flex-wrap:wrap; gap:.375rem; align-items:center; }
+  .hit .note{ font-size:.78rem; color:var(--text-muted); }
+  .hit.muted .nm{ color:var(--text-muted); font-weight:400; }
+  .foot{ font-size:.78rem; color:var(--text-muted); margin:1.5rem .25rem 0; }
+  @media (prefers-reduced-motion:reduce){ .sw-btn::after{ transition:none; } }
+</style>
+</head>
 <body>
-  <div class="card">
-    <h1>ZenDash Proxy</h1>
-    {banner}
-    <form id="f">
-      <label>Shelly-IP<input id="ip" value="{ip}" placeholder="192.168.178.149" required></label>
-      <label>Script-ID<input id="sid" value="{sid}" type="number" min="0" placeholder="1" required></label>
-      <button id="btn" type="submit">Speichern &amp; testen</button>
-    </form>
-    <div id="msg" class="{msg_class}">{message}</div>
-    {back_link}
+<div class="app"><div class="shell">
+  <header>
+    <a class="back" href="./" id="back" hidden>←</a>
+    <div class="title"><h1 class="word" id="ttl"></h1><div class="sub" id="sub"></div></div>
+  </header>
+
+  <h2 class="section-title" id="dH"></h2>
+  <div class="card" id="dashboard">
+    <span class="hint" id="dHint"></span>
+    <div class="fields">
+      <label class="wide"><span id="dIpL"></span><input type="text" id="dIp" inputmode="decimal" autocomplete="off" placeholder="192.168.x.x"></label>
+      <label><span id="dSidL"></span><input type="number" id="dSid" min="0" step="1" placeholder="1"></label>
+    </div>
+    <div class="btns"><button type="button" class="btn" id="dSave"></button></div>
+    <div class="msg" id="dMsg" role="status" aria-live="polite"></div>
   </div>
+
+  <div id="fCard" hidden>
+    <h2 class="section-title" id="fH"></h2>
+    <div class="card" id="einspeisung">
+      <div class="row"><span><span class="lbl" id="fSwL"></span><span class="hint" id="fSwH"></span></span>
+        <button type="button" class="sw-btn" id="fSw" role="switch" aria-checked="false" aria-labelledby="fSwL"></button></div>
+      <div class="fields"><label class="wide"><span id="fNameL"></span><input type="text" id="fName" maxlength="24" autocomplete="off"></label></div>
+      <div class="frows" id="fRows" role="group" aria-labelledby="fH"></div>
+      <div class="btns"><button type="button" class="btn" id="fSave"></button></div>
+      <div class="msg" id="fMsg" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <h2 class="section-title" id="sH"></h2>
+  <div class="card" id="suche">
+    <span class="hint" id="sHint"></span>
+    <div class="fields"><label class="wide"><span id="sNetzL"></span><input type="text" id="sNetz" inputmode="decimal" autocomplete="off" placeholder="192.168.178.0"></label></div>
+    <div class="btns"><button type="button" class="btn" id="sGo"></button></div>
+    <div class="msg" id="sMsg" role="status" aria-live="polite"></div>
+    <div class="hits" id="sRes"></div>
+  </div>
+  <p class="foot" id="foot"></p>
+</div></div>
 <script>
-document.getElementById('f').addEventListener('submit', async function(e){{
-  e.preventDefault();
-  var btn = document.getElementById('btn');
-  var msg = document.getElementById('msg');
-  btn.disabled = true; msg.className = ''; msg.textContent = 'Pruefe Verbindung...';
-  try {{
-    var r = await fetch('setup', {{
-      method: 'POST',
-      headers: {{'Content-Type': 'application/json'}},
-      body: JSON.stringify({{
-        shelly_ip: document.getElementById('ip').value.trim(),
-        shelly_script_id: Number(document.getElementById('sid').value)
-      }})
-    }});
-    var data = await r.json();
-    if (data.ok) {{
-      msg.className = 'ok';
-      msg.textContent = 'Gespeichert. Weiter zum Dashboard...';
-      setTimeout(function(){{ location.href = './'; }}, 900);
-    }} else {{
-      msg.className = 'err';
-      msg.textContent = data.error || 'Unbekannter Fehler';
-      btn.disabled = false;
-    }}
-  }} catch (err) {{
-    msg.className = 'err';
-    msg.textContent = 'Netzwerkfehler: ' + err.message;
-    btn.disabled = false;
-  }}
-}});
+(function(){
+  var CFG = __CFG__;
+  var T = {
+    de: { ttl:'Shellys |einrichten', sub:'Dashboard-Shelly · Einspeisung · Suche', back:'Zurück zum Dashboard',
+      dH:'Dashboard-Shelly', dHint:'Der Shelly, auf dem das Script zendash_watch läuft. Die Script-ID steht auf der Webseite des Shellys unter Scripts.',
+      dHintNeu:'Einmalig einrichten: IP-Adresse des Dashboard-Shellys und Script-ID von zendash_watch eintragen oder unten suchen.',
+      dIpL:'IP-Adresse', dSidL:'Script-ID', dSave:'Speichern & testen', testing:'Prüfe Verbindung …',
+      dSaved:'Gespeichert.', dSavedNeu:'Gespeichert. Weiter zum Dashboard …', dTaken:'Übernommen. Mit „Speichern & testen“ speichern.',
+      fH:'Einspeisung im Energiefluss', fSwL:'Anzeige im Energiefluss', fSwH:'Ein Knoten über dem Haus mit der Summe aller eingetragenen Shellys (Wechselrichter, Balkonkraftwerk).',
+      fNameL:'Name im Energiefluss', feedDefault:'Einspeisung', fRow:'Shelly {n}', fDel:'Shelly {n} leeren', fSave:'Speichern & testen',
+      fSaved:'Gespeichert.', fTaken:'Shelly {n} übernommen. Mit „Speichern & testen“ speichern.',
+      eIp:'Das sieht nicht nach einer IPv4-Adresse aus: {ip}', eUnreach:'Shelly unter {ip} nicht erreichbar', eNopower:'Shelly unter {ip} liefert keine Leistung',
+      eSave:'Nicht gespeichert: {e}', eNet:'Netzwerkfehler: {e}',
+      iUnreach:'nicht erreichbar', iNopower:'keine Leistungsmessung', iAuth:'Passwortgeschützt, wird nicht unterstützt', iNoShelly:'kein Shelly unter dieser Adresse',
+      kanal0:'Kanal 0', summe3:'Summe 3 Phasen', script:'Script {id}',
+      sH:'Shellys im Netz suchen', sHint:'Fragt alle 254 Adressen im Netz ab. Das dauert etwa 10 Sekunden und läuft nur, wenn du auf „Suchen“ drückst.',
+      sNetzL:'Netz (/24)', sGo:'Suchen', sRun:'Suche läuft in {n} …', sDone:'{k} Shellys in {n} gefunden ({s} s).', sNone:'Keine Shellys in {n} gefunden ({s} s).',
+      eNetz:'Nur private Netze (10.x, 172.16–31.x, 192.168.x), z. B. 192.168.178.0',
+      take:'Übernehmen', asDash:'Als Dashboard-Shelly', isFeed:'eingetragen als Shelly {n}', isDash:'ist der Dashboard-Shelly', full:'Alle {m} Plätze belegt',
+      foot:'Shellys mit Passwort werden nicht unterstützt. Die Suche fragt nur Adressen im angegebenen Heimnetz ab.' },
+    en: { ttl:'Set up |Shellys', sub:'Dashboard Shelly · feed-in · search', back:'Back to the dashboard',
+      dH:'Dashboard Shelly', dHint:'The Shelly running the zendash_watch script. The script ID is shown on the Shelly web page under Scripts.',
+      dHintNeu:'One-time setup: enter the IP address of the dashboard Shelly and the script ID of zendash_watch, or search below.',
+      dIpL:'IP address', dSidL:'Script ID', dSave:'Save & test', testing:'Checking connection …',
+      dSaved:'Saved.', dSavedNeu:'Saved. Opening the dashboard …', dTaken:'Taken over. Press “Save & test” to save.',
+      fH:'Feed-in in the energy flow', fSwL:'Show in the energy flow', fSwH:'One node above the house with the sum of all Shellys entered (inverter, balcony solar).',
+      fNameL:'Name in the energy flow', feedDefault:'Feed-in', fRow:'Shelly {n}', fDel:'Clear Shelly {n}', fSave:'Save & test',
+      fSaved:'Saved.', fTaken:'Shelly {n} taken over. Press “Save & test” to save.',
+      eIp:'This does not look like an IPv4 address: {ip}', eUnreach:'Shelly at {ip} not reachable', eNopower:'Shelly at {ip} reports no power value',
+      eSave:'Not saved: {e}', eNet:'Network error: {e}',
+      iUnreach:'not reachable', iNopower:'no power metering', iAuth:'Password protected, not supported', iNoShelly:'no Shelly at this address',
+      kanal0:'channel 0', summe3:'sum of 3 phases', script:'script {id}',
+      sH:'Search for Shellys', sHint:'Asks all 254 addresses in the network. This takes about 10 seconds and only runs when you press “Search”.',
+      sNetzL:'Network (/24)', sGo:'Search', sRun:'Searching {n} …', sDone:'{k} Shellys found in {n} ({s} s).', sNone:'No Shellys found in {n} ({s} s).',
+      eNetz:'Private networks only (10.x, 172.16–31.x, 192.168.x), e.g. 192.168.178.0',
+      take:'Use', asDash:'Use as dashboard Shelly', isFeed:'entered as Shelly {n}', isDash:'is the dashboard Shelly', full:'All {m} slots in use',
+      foot:'Shellys with a password are not supported. The search only asks addresses in the given home network.' },
+    fr: { ttl:'Configurer |Shellys', sub:'Shelly du tableau de bord · injection · recherche', back:'Retour au tableau de bord',
+      dH:'Shelly du tableau de bord', dHint:'Le Shelly sur lequel tourne le script zendash_watch. L’ID du script figure sur la page web du Shelly sous Scripts.',
+      dHintNeu:'Configuration unique : saisir l’adresse IP du Shelly du tableau de bord et l’ID du script zendash_watch, ou chercher plus bas.',
+      dIpL:'Adresse IP', dSidL:'ID du script', dSave:'Enregistrer et tester', testing:'Vérification de la connexion …',
+      dSaved:'Enregistré.', dSavedNeu:'Enregistré. Ouverture du tableau de bord …', dTaken:'Repris. Appuyer sur « Enregistrer et tester » pour enregistrer.',
+      fH:'Injection dans le flux d’énergie', fSwL:'Afficher dans le flux d’énergie', fSwH:'Un nœud au-dessus de la maison avec la somme de tous les Shelly saisis (onduleur, centrale de balcon).',
+      fNameL:'Nom dans le flux d’énergie', feedDefault:'Injection', fRow:'Shelly {n}', fDel:'Vider Shelly {n}', fSave:'Enregistrer et tester',
+      fSaved:'Enregistré.', fTaken:'Shelly {n} repris. Appuyer sur « Enregistrer et tester » pour enregistrer.',
+      eIp:'Ceci ne ressemble pas à une adresse IPv4 : {ip}', eUnreach:'Shelly à {ip} injoignable', eNopower:'Le Shelly à {ip} ne fournit aucune puissance',
+      eSave:'Non enregistré : {e}', eNet:'Erreur réseau : {e}',
+      iUnreach:'injoignable', iNopower:'pas de mesure de puissance', iAuth:'Protégé par mot de passe, non pris en charge', iNoShelly:'aucun Shelly à cette adresse',
+      kanal0:'canal 0', summe3:'somme des 3 phases', script:'script {id}',
+      sH:'Chercher des Shelly', sHint:'Interroge les 254 adresses du réseau. Cela prend environ 10 secondes et ne se lance que si vous appuyez sur « Chercher ».',
+      sNetzL:'Réseau (/24)', sGo:'Chercher', sRun:'Recherche dans {n} …', sDone:'{k} Shelly trouvés dans {n} ({s} s).', sNone:'Aucun Shelly trouvé dans {n} ({s} s).',
+      eNetz:'Réseaux privés uniquement (10.x, 172.16–31.x, 192.168.x), p. ex. 192.168.178.0',
+      take:'Reprendre', asDash:'Comme Shelly du tableau de bord', isFeed:'saisi comme Shelly {n}', isDash:'est le Shelly du tableau de bord', full:'Les {m} places sont occupées',
+      foot:'Les Shelly avec mot de passe ne sont pas pris en charge. La recherche n’interroge que les adresses du réseau domestique indiqué.' }
+  };
+  var lang = 'en';
+  try { var sv = localStorage.getItem('zendash_lang'); if (T[sv]) lang = sv; else throw 0; }
+  catch (e) { var nl = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+    for (var li = 0; li < nl.length; li++) { var b = String(nl[li] || '').slice(0, 2).toLowerCase(); if (T[b]) { lang = b; break; } } }
+  document.documentElement.setAttribute('lang', lang);
+  var L = T[lang];
+  function t(k, p){ var s = L[k] || T.de[k] || k; if (p) Object.keys(p).forEach(function(n){ s = s.split('{' + n + '}').join(p[n]); }); return s; }
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function msg(id, text, cls){ $(id).textContent = text || ''; $(id).className = 'msg' + (cls ? ' ' + cls : ''); }
+  function post(url, body){
+    return fetch(url, { method:'POST', cache:'no-store', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) })
+      .then(function(r){ return r.json(); });
+  }
+  ['sub','dH','dIpL','dSidL','dSave','fH','fSwL','fSwH','fNameL','fSave','sH','sHint','sNetzL','sGo','foot'].forEach(function(k){ $(k).textContent = t(k); });
+  var ttl = t('ttl').split('|');
+  $('ttl').innerHTML = esc(ttl[0]) + '<span>' + esc(ttl[1] || '') + '</span>'; document.title = 'Zendure Grid · ' + ttl.join('');
+  $('back').setAttribute('aria-label', t('back')); $('back').title = t('back');
+  $('fName').placeholder = t('feedDefault');
+  var MAX = CFG.max || 4;
+
+  /* ---------- Dashboard-Shelly ---------- */
+  function dashZeigen(){
+    $('back').hidden = !CFG.eingerichtet;
+    $('fCard').hidden = !CFG.eingerichtet;
+    $('dHint').textContent = t(CFG.eingerichtet ? 'dHint' : 'dHintNeu');
+  }
+  $('dIp').value = CFG.ip || ''; $('dSid').value = CFG.sid === '' ? '' : CFG.sid;
+  $('dSave').addEventListener('click', function(){
+    var btn = $('dSave'); btn.disabled = true; msg('dMsg', t('testing'));
+    var neu = !CFG.eingerichtet;
+    post('setup', { shelly_ip: $('dIp').value.trim(), shelly_script_id: Number($('dSid').value) }).then(function(j){
+      if (!j || !j.ok) throw new Error((j && j.error) || '?');
+      CFG.ip = $('dIp').value.trim(); CFG.sid = Number($('dSid').value); CFG.eingerichtet = true;
+      if (neu) { msg('dMsg', t('dSavedNeu'), 'ok'); setTimeout(function(){ location.href = './'; }, 900); return; }
+      msg('dMsg', t('dSaved'), 'ok'); dashZeigen(); feedLaden(); trefferZeigen();
+    }).catch(function(e){ msg('dMsg', e.message, 'err'); }).then(function(){ btn.disabled = false; });
+  });
+
+  /* ---------- Einspeisung (bis zu 4 Shellys, ein Knoten im Energiefluss) ---------- */
+  var rows = '';
+  for (var i = 0; i < MAX; i++) {
+    rows += '<div class="frow"><label for="fIp' + i + '">' + esc(t('fRow', { n: i + 1 })) + '</label>' +
+      '<input type="text" id="fIp' + i + '" inputmode="decimal" autocomplete="off" placeholder="192.168.x.x">' +
+      '<button type="button" class="btn del" id="fDel' + i + '" aria-label="' + esc(t('fDel', { n: i + 1 })) + '" title="' + esc(t('fDel', { n: i + 1 })) + '">✕</button>' +
+      '<span class="finfo" id="fInfo' + i + '"></span></div>';
+  }
+  $('fRows').innerHTML = rows;
+  function ipFeld(i){ return $('fIp' + i); }
+  function info(i, text, cls){ var el = $('fInfo' + i); el.textContent = text || ''; el.className = 'finfo' + (cls ? ' ' + cls : ''); }
+  for (var j = 0; j < MAX; j++) (function(i){
+    ipFeld(i).addEventListener('input', function(){ info(i, ''); trefferZeigen(); });
+    $('fDel' + i).addEventListener('click', function(){ ipFeld(i).value = ''; info(i, ''); trefferZeigen(); ipFeld(i).focus(); });
+  })(j);
+  function feldText(q){
+    if (!q.feld) return '';
+    var s = q.feld;
+    if (q.hinweis === 'kanal0') s += ' · ' + t('kanal0');
+    else if (q.hinweis === 'summe3') s += ' · ' + t('summe3');
+    return s;
+  }
+  function quelleText(q){
+    if (!q || q.shelly === false) return [t('iNoShelly'), 'err'];
+    if (q.code === 'auth') return [q.typ + ' · ' + t('iAuth'), 'err'];
+    if (q.code === 'nopower') return [q.typ + ' · ' + t('iNopower'), 'err'];
+    if (q.code === 'unreach') return [q.typ + ' · ' + t('iUnreach'), 'err'];
+    return [[q.name, q.typ, (q.w == null ? '–' : q.w + ' W'), feldText(q)].filter(Boolean).join(' · '), ''];
+  }
+  var feedCfg = { aktiv:false, name:'', ips:[] };
+  function feedFuellen(c, quellen){
+    feedCfg = c;
+    $('fSw').setAttribute('aria-checked', c.aktiv ? 'true' : 'false');
+    $('fName').value = c.name || '';
+    for (var i = 0; i < MAX; i++) {
+      ipFeld(i).value = c.ips[i] || ''; info(i, '');
+      if (quellen && quellen[i]) { var x = quelleText(quellen[i]); info(i, x[0], x[1]); }
+    }
+    trefferZeigen();
+  }
+  function feedLaden(){
+    if (!CFG.eingerichtet) return;
+    fetch('einspeisung?detail=1', { cache:'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      if (j && typeof j.aktiv === 'boolean') feedFuellen({ aktiv:j.aktiv, name:j.name || '', ips:j.ips || [] }, j.quellen);
+    }).catch(function(){});
+  }
+  function formIps(){ var a = []; for (var i = 0; i < MAX; i++) { var v = ipFeld(i).value.trim(); if (v) a.push(v); } return a; }
+  var FEHLER = { ip:'eIp', unreach:'eUnreach', nopower:'eNopower' };
+  function feedSpeichern(aktiv){
+    var cfg = { aktiv: aktiv, name: $('fName').value.trim(), ips: formIps() };
+    $('fSave').disabled = $('fSw').disabled = true; msg('fMsg', cfg.ips.length ? t('testing') : '');
+    return post('einspeisung', cfg).then(function(j){
+      if (!j || !j.ok) {
+        var k = j && FEHLER[j.code];
+        throw new Error(k ? t(k, { ip: j.ip || '' }) : ((j && j.error) || '?'));
+      }
+      msg('fMsg', t('fSaved'), 'ok'); feedLaden();
+    }).catch(function(e){
+      $('fSw').setAttribute('aria-checked', feedCfg.aktiv ? 'true' : 'false');
+      msg('fMsg', t('eSave', { e: e.message }), 'err');
+    }).then(function(){ $('fSave').disabled = $('fSw').disabled = false; });
+  }
+  $('fSw').addEventListener('click', function(){
+    var an = $('fSw').getAttribute('aria-checked') !== 'true';
+    $('fSw').setAttribute('aria-checked', an ? 'true' : 'false');
+    feedSpeichern(an);
+  });
+  $('fSave').addEventListener('click', function(){ feedSpeichern($('fSw').getAttribute('aria-checked') === 'true'); });
+
+  /* ---------- Suche (nur auf Knopfdruck) ---------- */
+  var treffer = null;
+  if (CFG.netz) $('sNetz').value = CFG.netz + '.0';
+  function platzVon(ip){ for (var i = 0; i < MAX; i++) if (ipFeld(i).value.trim() === ip) return i; return -1; }
+  function freierPlatz(){ for (var i = 0; i < MAX; i++) if (!ipFeld(i).value.trim()) return i; return -1; }
+  function trefferZeigen(){
+    if (!treffer) { $('sRes').innerHTML = ''; return; }
+    var feedDa = CFG.eingerichtet;
+    $('sRes').innerHTML = treffer.map(function(q, n){
+      var messbar = !q.code && q.feld;
+      var dt = ['<a href="http://' + esc(q.ip) + '/" target="_blank" rel="noopener">' + esc(q.ip) + '</a>', esc(q.typ)];
+      if (messbar) dt.push(esc(feldText(q)), esc(q.w == null ? '–' : q.w + ' W'));
+      if (q.script != null) dt.push(esc(t('script', { id: q.script })));
+      var act = '';
+      if (q.script != null) {
+        act += (CFG.eingerichtet && CFG.ip === q.ip && Number(CFG.sid) === q.script)
+          ? '<span class="note">' + esc(t('isDash')) + '</span>'
+          : '<button type="button" class="btn sec small" data-dash="' + n + '">' + esc(t('asDash')) + '</button>';
+      }
+      if (q.code === 'auth') act += '<span class="note">' + esc(t('iAuth')) + '</span>';
+      else if (!messbar) act += '<span class="note">' + esc(t('iNopower')) + '</span>';
+      else if (feedDa) {
+        var p = platzVon(q.ip);
+        if (p >= 0) act += '<span class="note">' + esc(t('isFeed', { n: p + 1 })) + '</span>';
+        else if (freierPlatz() < 0) act += '<span class="note">' + esc(t('full', { m: MAX })) + '</span>';
+        else act += '<button type="button" class="btn sec small" data-take="' + n + '">' + esc(t('take')) + '</button>';
+      }
+      var grau = !messbar && q.script == null;
+      return '<div class="hit' + (grau ? ' muted' : '') + '"><div class="who"><div class="nm">' + esc(q.name || q.typ) + '</div>' +
+        '<div class="dt">' + dt.join(' · ') + '</div></div><div class="act">' + act + '</div></div>';
+    }).join('');
+  }
+  $('sRes').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-take')) {
+      var q = treffer[Number(b.getAttribute('data-take'))], i = freierPlatz();
+      if (i < 0) return;
+      ipFeld(i).value = q.ip; var x = quelleText(q); info(i, x[0], x[1]);
+      if (!$('fName').value.trim() && q.name) $('fName').value = q.name;
+      msg('fMsg', t('fTaken', { n: i + 1 })); trefferZeigen();
+      $('fSave').focus();
+    } else if (b.hasAttribute('data-dash')) {
+      var d = treffer[Number(b.getAttribute('data-dash'))];
+      $('dIp').value = d.ip; $('dSid').value = d.script;
+      msg('dMsg', t('dTaken')); $('dSave').focus();
+    }
+  });
+  $('sGo').addEventListener('click', function(){
+    var netz = $('sNetz').value.trim(), btn = $('sGo');
+    btn.disabled = true; treffer = null; trefferZeigen();
+    msg('sMsg', t('sRun', { n: netz || '…' }));
+    post('setup/suche', netz ? { netz: netz } : {}).then(function(j){
+      if (!j || !j.ok) throw new Error(j && j.code === 'netz' ? t('eNetz') : ((j && j.error) || '?'));
+      treffer = j.treffer || [];
+      $('sNetz').value = j.netz.replace('/24', '');
+      msg('sMsg', t(treffer.length ? 'sDone' : 'sNone', { k: treffer.length, n: j.netz, s: String(j.dauer_s).replace('.', lang === 'en' ? '.' : ',') }), treffer.length ? 'ok' : '');
+      trefferZeigen();
+    }).catch(function(e){ msg('sMsg', e.message, 'err'); }).then(function(){ btn.disabled = false; });
+  });
+
+  dashZeigen(); feedLaden();
+  if (location.hash === '#einspeisung' && CFG.eingerichtet) setTimeout(function(){ $('fCard').scrollIntoView(); }, 50);
+})();
 </script>
-</body></html>""".format(
-        banner=banner, ip=ip, sid=sid, msg_class=msg_class, message=message,
-        back_link='<p style="margin-top:16px"><a href="./">&larr; zurueck zum Dashboard</a></p>' if is_configured() else ""
-    )
+</body></html>
+"""
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -1190,7 +1687,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
         if path == "/einspeisung":
             # Einstellung der Einspeisung; mit ?mess=1 auch die aktuelle Leistung
-            self._json(200, einspeisung_stand("mess=1" in query.split("&")))
+            q = query.split("&")
+            self._json(200, einspeisung_stand("mess=1" in q, "detail=1" in q))
             return
 
         if path == "/versions":
@@ -1398,6 +1896,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path == "/einspeisung":
             self.post_einspeisung()
             return
+        if self.path == "/setup/suche":
+            self.post_suche()
+            return
         if self.path in ("/prices/config", "/prices/plan", "/prices/weiter"):
             self.post_preise()
             return
@@ -1539,6 +2040,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 say_always("[dashboard] Einspeisung im Energiefluss gespeichert ({})".format(
                     "an" if data.get("aktiv") else "aus"))
             self._json(200, res)
+        except Exception as e:
+            self._json(500, {"ok": False, "error": "Interner Fehler: {}".format(e)})
+
+    def post_suche(self):
+        """Shellys im Netz suchen (ab 9.2.0). POST statt GET, damit kein Vorabladen
+        eines Links die Suche startet; nur JSON (CORS-Preflight wie /einspeisung)."""
+        if not self.headers.get("Content-Type", "").startswith("application/json"):
+            self._json(415, {"ok": False, "error": "JSON erwartet"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            if length > 1024:
+                self._json(413, {"ok": False, "error": "zu gross"})
+                return
+            data = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+            netz = data.get("netz") if isinstance(data, dict) else None
+            self._json(200, shellys_suchen(netz))
         except Exception as e:
             self._json(500, {"ok": False, "error": "Interner Fehler: {}".format(e)})
 

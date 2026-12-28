@@ -22,7 +22,7 @@ Empfohlen auf der Seite *Info* der App: **„Beim Booten starten“** und **„W
 |---|---|
 | `http://<ha-ip>:8000/` | Dashboard (neues Design mit Gerätekarten und Energiefluss, ab 4.0.0) |
 | `http://<ha-ip>:8000/zeitplan` | Zeitplan: Lade- und Entladefenster für alle Geräte festlegen (ab 5.5.0, Laden ab 6.2.0), Reserve je Monat (ab 6.4.0) |
-| `http://<ha-ip>:8000/setup` | Shelly-IP und Script-ID ändern |
+| `http://<ha-ip>:8000/setup` | Shellys einrichten: Dashboard-Shelly (IP, Script-ID), Einspeisung, Shellys im Netz suchen (ab 9.2.0) |
 | `http://<ha-ip>:8000/thingspeak` | ThingSpeak-Upload einrichten |
 | `http://<ha-ip>:8000/thingsboard` | ThingsBoard-Upload einrichten, Werte auswählen, Speicherverbrauch abschätzen |
 | `http://<ha-ip>:8000/statistik` | Berichtsstatistik: Log des Controllers mitschreiben und jede Nacht auswerten (ab 8.10.0), siehe unten |
@@ -36,8 +36,11 @@ Er schaltet nur, solange die App läuft. Anleitung:
 [Zeitplan](https://surfer1264.github.io/Zendure-Stuff/zendash_watch_API_ZenSDK/dashboard/#zeitplan)
 
 Über **„Web-UI öffnen“** erreichst du dieselben Seiten über die Links im Fuß des
-Dashboards: **„Dashboard-Shelly: IP / Script-ID ändern“** sowie
-**„Cloud-Upload einrichten: ThingSpeak · ThingsBoard“**.
+Dashboards (**„Cloud-Upload einrichten: ThingSpeak · ThingsBoard“**) und über
+das Menü **Ansicht → Shellys einrichten** (ab 9.2.0). Die Suche nach Shellys
+durchsucht das Netz des Dashboard-Shellys; ist noch keiner eingetragen, kann im
+Feld **Netz** das Heimnetz eingetragen werden (die App selbst liegt in einem
+Docker-Netz).
 
 ## Cloud-Upload
 

@@ -1,6 +1,6 @@
 # Konzept: Shellys einrichten auf einer Seite (`/setup`)
 
-Stand 28.12.2026. Entschieden, noch nicht gebaut. Ziel-Version Dashboard und Proxy 9.2.0. Arbeitspapier, nicht Teil der Nutzer-Doku (auf der Doku-Seite ausgeschlossen über `konzept_*.md`).
+Stand 28.12.2026. Gebaut in Dashboard und Proxy 9.2.0, Test `zeitplan_tests/test_shelly_setup.py`. Am 28.12.2026 im Heimnetz getestet, funktioniert. Offen: Dauer und Last der Suche auf der DiskStation messen. Arbeitspapier, nicht Teil der Nutzer-Doku (auf der Doku-Seite ausgeschlossen über `konzept_*.md`).
 
 ## Warum
 

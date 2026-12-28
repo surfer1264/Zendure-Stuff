@@ -65,7 +65,8 @@ The page starts **locked** and only displays ("View only"). The **padlock** enab
 | **Schedule** | opens the [schedule](#schedule), only if the proxy provides it |
 | **Electricity price** | opens the [electricity price](#electricity-price), only if the proxy provides it |
 | **Report statistics** | opens the [report statistics](#report-statistics), only if the proxy provides them (from 8.10.0) |
-| **Feed-in** | additional feed-in in the energy flow, see [Feed-in in the energy flow](#feed-in-in-the-energy-flow) |
+| **Set up Shellys** | opens the `/setup` page: dashboard Shelly, feed-in, search for Shellys (from 9.2.0), see [Setup](#setting-up) |
+| **Feed-in** | shows or hides the additional feed-in in the energy flow, link “set up” to `/setup`, see [Feed-in in the energy flow](#feed-in-in-the-energy-flow) |
 
 All settings except **Feed-in** apply **per browser** and survive a reload. The lock is not remembered.
 
@@ -139,17 +140,19 @@ On narrow screens the energy flow scrolls sideways.
 
 For another feed-in in the household (e.g. balcony power plant) measured by a Shelly. Without it, the energy flow shows the home consumption too low by this power. Control is not affected.
 
-Set up under **View → Feed-in**:
+Set up on the **Set up Shellys** page (`/setup`, from 9.2.0), card **Feed-in in the energy flow**. Under **View → Feed-in** only the switch for the display and the link “set up” remain.
 
 | Field | Effect |
 | --- | --- |
-| **Switch** | on/off, saves immediately |
-| **Name** | label of the node, at most 24 characters |
-| **IP address Shelly 1 / 2** | up to two Shellys, values are added |
-| **Save** | queries each address as a test. On error nothing is saved and the message names the address. On success the confirmation shows the current power |
+| **Show in the energy flow** | on/off, saves immediately (same switch as under **View → Feed-in**) |
+| **Name in the energy flow** | label of the node, at most 24 characters |
+| **Shelly 1 … 4** | up to four Shellys, values are added, one common node. Below each address: type, current power and the field read. ✕ clears the row |
+| **Save & test** | queries each address as a test. On error nothing is saved and the message names the address |
+
+Instead of looking up the address, use **Search for Shellys** on the same page (see [Setup](#setting-up)): **Use** enters a Shelly found into the next free row, then save with **Save & test**.
 
 - Stored on the proxy (`zendure_einspeisung_config.json`), applies to all browsers.
-- The proxy queries the Shellys only while someone views the energy flow. Supported: Plug/1PM/2PM (`Switch`, channel 0), PM Mini (`PM1`), EM (`EM1`, channel 0), Pro 3EM (`EM`, total), Gen1 (`/status`, 3EM as total). No password protection on the Shelly.
+- The proxy queries the Shellys only while someone views the energy flow. Supported: Plug/1PM/2PM (`Switch`, channel 0), PM Mini (`PM1`), EM (`EM1`, channel 0), Pro 3EM (`EM`, total), Gen1 (`/status`, 3EM as total). No channel choice: on devices with several channels, channel 0 counts. No password protection on the Shelly.
 - The absolute value of the power counts; below 5 W counts as 0.
 - The node only appears for **Total**. If one Shelly is offline it shows "1 of 2 offline"; if all are offline the node turns grey and is left out of the home calculation.
 
@@ -254,7 +257,9 @@ There is **one** proxy (`zendure_proxy.py`): as a program for Windows and Mac, a
 1. **Look up the script number:** dashboard Shelly web interface → **Scripts**, e.g. `id: 1`. Uploaded with the Configurator, the script is named `zd`.
 2. **Test:** open `http://<IP-of-dashboard-Shelly>/script/<script-number>/status_api` in the browser. A line of data must appear.
 3. **Start the proxy** as described under [Installation](../doku/installation_EN.md) for your device, and open it in the browser.
-4. **Set up:** on the first visit the setup page appears. Enter **Shelly IP** (of the **dashboard Shelly**, not the Controller) and **Script ID**, then **"Speichern & testen"** (save & test). On error nothing is saved. The settings are stored in `zendure_proxy_config.json`; change them at `http://<proxy-address>:8000/setup`.
+4. **Set up:** on the first visit the **Set up Shellys** page appears. Enter **IP address** (of the **dashboard Shelly**, not the Controller) and **Script ID**, then **"Save & test"**. On error nothing is saved. The settings are stored in `zendure_proxy_config.json`; change them later via **View → Set up Shellys** or at `http://<proxy-address>:8000/setup`.
+
+**Search for Shellys** (from 9.2.0): on the same page, **Search** asks all 254 addresses in the network of the dashboard Shelly (before the first setup: the network of the proxy), about 10 seconds. The search only runs when you press the button and only in private networks (`10.x`, `172.16–31.x`, `192.168.x`); the network can be changed in the **Network** field, e.g. in the Home Assistant Docker network. Each result shows name, type, IP, power field and current power. If a Shelly runs the zendash_watch script, **Use as dashboard Shelly** takes over IP and script ID. Shellys without power metering and with a password are greyed out.
 
 Notes: always `http://`, not `https://`. Windows firewall on first start: **"Allow access"** (private network).
 
@@ -295,7 +300,8 @@ All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant 
 | Address | Content |
 | --- | --- |
 | `/` | dashboard (`/klassisch` and `/neu` redirect here) |
-| `/setup` | setup: IP and script number |
+| `/setup` | set up Shellys: dashboard Shelly, feed-in, search (from 9.2.0) |
+| `/setup/suche` | search for Shellys in the /24 network (POST, `{"netz": "192.168.178.0"}` optional, from 9.2.0) |
 | `/zeitplan` | [schedule](#schedule), needs `zeitplan.py` |
 | `/preise` | [electricity price](#electricity-price), needs `preise.py` (from 8.2.0) |
 | `/diagnose` | [diagnostics](#if-it-does-not-work): self-check and diagnostics for support (from 7.0.0) |
@@ -310,7 +316,7 @@ All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant 
 | `/prices`, `/prices/config` | read electricity prices and settings (GET), save settings (POST) |
 | `/prices/weiter` | Resume a paused price plan (POST, from 8.8.0) |
 | `/prices/probelauf` | decision log of the last 14 days as a file (GET, from 8.7.5) |
-| `/einspeisung` | read (GET, `?mess=1` with current power) and save (POST) the [feed-in](#feed-in-in-the-energy-flow) |
+| `/einspeisung` | read (GET, `?mess=1` with current power, `?detail=1` with type and field per Shelly) and save (POST) the [feed-in](#feed-in-in-the-energy-flow) |
 | `/versions` | versions and version manifest |
 | `/hems` | [HEMS status](#hems) per storage as JSON (from 8.11.0) |
 | `/report?dev=<id>` | [All values](#all-values): report of one battery as JSON, only devices from `config_api` (from 9.1.0) |

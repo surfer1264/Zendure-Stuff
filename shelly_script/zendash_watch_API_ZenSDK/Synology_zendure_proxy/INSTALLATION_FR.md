@@ -50,7 +50,7 @@ Le paquet utilise deux dossiers. Ce sont des liens créés par DSM vers le volum
 | Fichier / dossier | Contenu |
 | --- | --- |
 | `zendure_proxy_config.json` | configuration : adresse et ID du script du Shelly du tableau de bord |
-| `zendure_einspeisung_config.json` | injection supplémentaire dans le flux d’énergie (jusqu’à deux Shelly, p. ex. kit solaire de balcon) |
+| `zendure_einspeisung_config.json` | injection supplémentaire dans le flux d’énergie (jusqu’à quatre Shelly à partir de 9.2.0, p. ex. kit solaire de balcon) |
 | `zendure_thingspeak_config.json`, `zendure_thingsboard_config.json` | envoi des statistiques (contiennent les clés ou jetons) |
 | `zendure_schedule_config.json` | planning |
 | `zendure_minsoc_state.json`, `zendure_calib_state.json`, `zendure_coldkick_state.json`, `zendure_preis_schalten.json` | état de la réserve mensuelle, du calibrage, du réveil par temps froid et de la commutation selon le prix |

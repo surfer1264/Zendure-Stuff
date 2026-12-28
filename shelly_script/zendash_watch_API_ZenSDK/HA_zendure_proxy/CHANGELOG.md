@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 9.2.0.0
+
+- Neue Seite „Shellys einrichten“ (`/setup`): Dashboard-Shelly, Einspeisung mit bis zu vier Shellys, Suche nach Shellys im Netz des Dashboard-Shellys auf Knopfdruck; im Menü „Ansicht“ neuer Eintrag „Shellys einrichten“ (siehe Changelog Dashboard und Proxy 9.2.0). Die App liegt in einem Docker-Netz: Ist noch kein Dashboard-Shelly eingetragen, das Heimnetz im Feld „Netz“ eintragen.
+
 ## 9.1.2.0
 
 - Strompreis: Die Lademenge für morgen ist als vorläufig gekennzeichnet; nachts rechnet der Proxy mit dem echten Ladestand (siehe Changelog Dashboard und Proxy 9.1.2)

@@ -65,7 +65,8 @@ La page démarre **verrouillée** et ne fait qu'afficher (« Affichage seul »).
 | **Planning** | ouvre le [planning](#planning), seulement si le proxy le fournit |
 | **Prix de l'électricité** | ouvre le [prix de l'électricité](#prix-de-lélectricité), seulement si le proxy le fournit |
 | **Statistiques du rapport** | ouvre les [statistiques du rapport](#statistiques-du-rapport), seulement si le proxy les fournit (à partir de 8.10.0) |
-| **Injection** | injection supplémentaire dans le flux d'énergie, voir [Injection dans le flux d'énergie](#injection-dans-le-flux-dénergie) |
+| **Configurer les Shelly** | ouvre la page `/setup` : Shelly du tableau de bord, injection, chercher des Shelly (à partir de 9.2.0), voir [Configuration](#configurer) |
+| **Injection** | affiche ou masque l'injection supplémentaire dans le flux d'énergie, lien « configurer » vers `/setup`, voir [Injection dans le flux d'énergie](#injection-dans-le-flux-dénergie) |
 
 Tous les réglages sauf **Injection** valent **par navigateur** et sont conservés après un rechargement. Le verrouillage n'est pas mémorisé.
 
@@ -139,17 +140,19 @@ Sur écran étroit, le flux d'énergie défile latéralement.
 
 Pour une autre injection dans le foyer (p. ex. centrale de balcon) mesurée par un Shelly. Sans elle, le flux d'énergie affiche une consommation de la maison trop basse de cette puissance. La régulation n'est pas concernée.
 
-Configuration sous **Affichage → Injection** :
+Configuration sur la page **Configurer les Shelly** (`/setup`, à partir de 9.2.0), carte **Injection dans le flux d'énergie**. Sous **Affichage → Injection** ne restent que l'interrupteur d'affichage et le lien « configurer ».
 
 | Champ | Effet |
 | --- | --- |
-| **Interrupteur** | activé/désactivé, enregistre immédiatement |
-| **Nom** | libellé du nœud, 24 caractères au plus |
-| **Adresse IP Shelly 1 / 2** | jusqu'à deux Shelly, les valeurs s'additionnent |
-| **Enregistrer** | interroge chaque adresse à titre de test. En cas d'erreur rien n'est enregistré et le message indique l'adresse. En cas de succès, la confirmation indique la puissance actuelle |
+| **Afficher dans le flux d'énergie** | activé/désactivé, enregistre immédiatement (même interrupteur que sous **Affichage → Injection**) |
+| **Nom dans le flux d'énergie** | libellé du nœud, 24 caractères au plus |
+| **Shelly 1 … 4** | jusqu'à quatre Shelly, les valeurs s'additionnent, un seul nœud commun. Sous chaque adresse : type, puissance actuelle et champ lu. ✕ vide la ligne |
+| **Enregistrer et tester** | interroge chaque adresse à titre de test. En cas d'erreur rien n'est enregistré et le message indique l'adresse |
+
+Au lieu de chercher l'adresse, utiliser **Chercher des Shelly** sur la même page (voir [Configuration](#configurer)) : **Reprendre** inscrit un Shelly trouvé dans la ligne libre suivante, puis enregistrer avec **Enregistrer et tester**.
 
 - Enregistré sur le proxy (`zendure_einspeisung_config.json`), valable pour tous les navigateurs.
-- Le proxy n'interroge les Shelly que tant que quelqu'un regarde le flux d'énergie. Pris en charge : Plug/1PM/2PM (`Switch`, canal 0), PM Mini (`PM1`), EM (`EM1`, canal 0), Pro 3EM (`EM`, total), Gen1 (`/status`, 3EM en total). Pas de protection par mot de passe sur le Shelly.
+- Le proxy n'interroge les Shelly que tant que quelqu'un regarde le flux d'énergie. Pris en charge : Plug/1PM/2PM (`Switch`, canal 0), PM Mini (`PM1`), EM (`EM1`, canal 0), Pro 3EM (`EM`, total), Gen1 (`/status`, 3EM en total). Pas de choix du canal : sur les appareils à plusieurs canaux, le canal 0 compte. Pas de protection par mot de passe sur le Shelly.
 - C'est la valeur absolue de la puissance qui compte ; sous 5 W, elle vaut 0.
 - Le nœud n'apparaît que pour **Total**. Si un Shelly est hors ligne, il est indiqué « 1 sur 2 hors ligne » ; si tous le sont, le nœud devient gris et n'entre pas dans le calcul de la maison.
 
@@ -254,7 +257,9 @@ Il existe **un** proxy (`zendure_proxy.py`) : en programme pour Windows et Mac, 
 1. **Trouver le numéro de script :** interface web du Shelly tableau de bord → **Scripts**, p. ex. `id: 1`. Envoyé par le Configurator, le script s'appelle `zd`.
 2. **Test :** ouvrir `http://<IP-du-Shelly-tableau-de-bord>/script/<numéro-du-script>/status_api` dans le navigateur. Une ligne de données doit apparaître.
 3. **Lancer le proxy** comme décrit sous [Installation](../doku/installation_FR.md) pour ton appareil, et l'ouvrir dans le navigateur.
-4. **Configurer :** à la première visite, la page de configuration s'affiche. Saisir **Shelly-IP** (du **Shelly tableau de bord**, pas du Controller) et **Script-ID**, puis **« Speichern & testen »** (enregistrer et tester). En cas d'erreur, rien n'est enregistré. Les réglages sont dans `zendure_proxy_config.json` ; les modifier sous `http://<adresse-du-proxy>:8000/setup`.
+4. **Configurer :** à la première visite, la page **Configurer les Shelly** s'affiche. Saisir l'**adresse IP** (du **Shelly tableau de bord**, pas du Controller) et l'**ID du script**, puis **« Enregistrer et tester »**. En cas d'erreur, rien n'est enregistré. Les réglages sont dans `zendure_proxy_config.json` ; les modifier plus tard via **Affichage → Configurer les Shelly** ou sous `http://<adresse-du-proxy>:8000/setup`.
+
+**Chercher des Shelly** (à partir de 9.2.0) : sur la même page, **Chercher** interroge les 254 adresses du réseau du Shelly tableau de bord (avant la première configuration : le réseau du proxy), environ 10 secondes. La recherche ne se lance que sur appui du bouton et seulement dans les réseaux privés (`10.x`, `172.16–31.x`, `192.168.x`) ; le réseau se modifie dans le champ **Réseau**, p. ex. dans le réseau Docker de Home Assistant. Chaque résultat indique nom, type, IP, champ de puissance et puissance actuelle. Si un Shelly fait tourner le script zendash_watch, **Comme Shelly du tableau de bord** reprend l'IP et l'ID du script. Les Shelly sans mesure de puissance ou avec mot de passe sont grisés.
 
 Remarques : toujours `http://`, pas `https://`. Pare-feu Windows au premier lancement : **« Autoriser l'accès »** (réseau privé).
 
@@ -295,7 +300,8 @@ Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Ho
 | Adresse | Contenu |
 | --- | --- |
 | `/` | tableau de bord (`/klassisch` et `/neu` y redirigent) |
-| `/setup` | configuration : IP et numéro de script |
+| `/setup` | configurer les Shelly : Shelly du tableau de bord, injection, recherche (à partir de 9.2.0) |
+| `/setup/suche` | chercher des Shelly dans le réseau /24 (POST, `{"netz": "192.168.178.0"}` facultatif, à partir de 9.2.0) |
 | `/zeitplan` | [planning](#planning), nécessite `zeitplan.py` |
 | `/preise` | [prix de l'électricité](#prix-de-lélectricité), nécessite `preise.py` (à partir de 8.2.0) |
 | `/diagnose` | [diagnostic](#en-cas-de-problème) : autocontrôle et diagnostic pour le support (à partir de 7.0.0) |
@@ -310,7 +316,7 @@ Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Ho
 | `/prices`, `/prices/config` | lire les prix et les réglages (GET), enregistrer les réglages (POST) |
 | `/prices/weiter` | Reprendre un plan de prix en pause (POST, à partir de 8.8.0) |
 | `/prices/probelauf` | journal des décisions des 14 derniers jours dans un fichier (GET, à partir de 8.7.5) |
-| `/einspeisung` | lire (GET, `?mess=1` avec la puissance actuelle) et enregistrer (POST) l'[injection](#injection-dans-le-flux-dénergie) |
+| `/einspeisung` | lire (GET, `?mess=1` avec la puissance actuelle, `?detail=1` avec type et champ par Shelly) et enregistrer (POST) l'[injection](#injection-dans-le-flux-dénergie) |
 | `/versions` | versions et manifeste des versions |
 | `/hems` | [état HEMS](#hems) par batterie en JSON (dès 8.11.0) |
 | `/report?dev=<id>` | [Toutes les valeurs](#toutes-les-valeurs) : rapport d’une batterie en JSON, seulement les appareils de `config_api` (dès 9.1.0) |

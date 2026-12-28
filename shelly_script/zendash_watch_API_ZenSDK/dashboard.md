@@ -65,7 +65,8 @@ Die Seite startet **gesperrt** und zeigt nur an („Nur Anzeige“). Das **Schlo
 | **Zeitplan** | öffnet den [Zeitplan](#zeitplan), nur wenn der Proxy ihn kennt |
 | **Strompreis** | öffnet den [Strompreis](#strompreis), nur wenn der Proxy ihn kennt |
 | **Berichtsstatistik** | öffnet die [Berichtsstatistik](#berichtsstatistik), nur wenn der Proxy sie kennt (ab 8.10.0) |
-| **Einspeisung** | zusätzliche Einspeisung im Energiefluss, siehe [Einspeisung im Energiefluss](#einspeisung-im-energiefluss) |
+| **Shellys einrichten** | öffnet die Seite `/setup`: Dashboard-Shelly, Einspeisung, Shellys im Netz suchen (ab 9.2.0), siehe [Einrichten](#einrichten) |
+| **Einspeisung** | Anzeige der zusätzlichen Einspeisung im Energiefluss ein/aus, Link „einrichten“ auf `/setup`, siehe [Einspeisung im Energiefluss](#einspeisung-im-energiefluss) |
 
 Alle Einstellungen außer **Einspeisung** gelten **pro Browser** und bleiben nach dem Neuladen erhalten. Die Sperre wird nicht gemerkt.
 
@@ -139,17 +140,19 @@ Auf schmalen Bildschirmen lässt sich der Energiefluss seitlich schieben.
 
 Für eine weitere Einspeisung im Haushalt (z. B. Balkonkraftwerk), die ein Shelly misst. Ohne diese Angabe zeigt der Energiefluss den Hausverbrauch um diese Leistung zu niedrig. Die Regelung ist nicht betroffen.
 
-Einrichten unter **Ansicht → Einspeisung**:
+Einrichten auf der Seite **Shellys einrichten** (`/setup`, ab 9.2.0), Karte **Einspeisung im Energiefluss**. Unter **Ansicht → Einspeisung** bleibt nur der Schalter für die Anzeige und der Link „einrichten“.
 
 | Feld | Wirkung |
 | --- | --- |
-| **Schalter** | ein/aus, speichert sofort |
-| **Name** | Beschriftung des Knotens, höchstens 24 Zeichen |
-| **IP-Adresse Shelly 1 / 2** | bis zu zwei Shellys, Werte werden addiert |
-| **Speichern** | fragt jede Adresse testweise ab. Bei Fehler wird nichts gespeichert, die Meldung nennt die Adresse. Bei Erfolg steht die aktuelle Leistung in der Bestätigung |
+| **Anzeige im Energiefluss** | ein/aus, speichert sofort (gleicher Schalter wie unter **Ansicht → Einspeisung**) |
+| **Name im Energiefluss** | Beschriftung des Knotens, höchstens 24 Zeichen |
+| **Shelly 1 … 4** | bis zu vier Shellys, Werte werden addiert, ein gemeinsamer Knoten. Unter jeder Adresse stehen Typ, aktuelle Leistung und das gelesene Feld. ✕ leert die Zeile |
+| **Speichern & testen** | fragt jede Adresse testweise ab. Bei Fehler wird nichts gespeichert, die Meldung nennt die Adresse |
+
+Statt die Adresse herauszusuchen, geht auch **Shellys im Netz suchen** auf derselben Seite (siehe [Einrichten](#einrichten)): **Übernehmen** trägt einen gefundenen Shelly in die nächste freie Zeile ein, gespeichert wird danach mit **Speichern & testen**.
 
 - Gespeichert beim Proxy (`zendure_einspeisung_config.json`), gilt für alle Browser.
-- Der Proxy fragt die Shellys nur ab, solange jemand den Energiefluss ansieht. Unterstützt: Plug/1PM/2PM (`Switch`, Kanal 0), PM Mini (`PM1`), EM (`EM1`, Kanal 0), Pro 3EM (`EM`, Summe), Gen1 (`/status`, 3EM als Summe). Kein Passwortschutz am Shelly.
+- Der Proxy fragt die Shellys nur ab, solange jemand den Energiefluss ansieht. Unterstützt: Plug/1PM/2PM (`Switch`, Kanal 0), PM Mini (`PM1`), EM (`EM1`, Kanal 0), Pro 3EM (`EM`, Summe), Gen1 (`/status`, 3EM als Summe). Keine Kanalwahl: Bei Geräten mit mehreren Kanälen zählt Kanal 0. Kein Passwortschutz am Shelly.
 - Es zählt der Betrag der Leistung; unter 5 W gilt 0.
 - Der Knoten erscheint nur bei **Gesamt**. Ist ein Shelly offline, steht „1 von 2 offline“; sind alle offline, wird der Knoten grau und fehlt in der Hausrechnung.
 
@@ -254,7 +257,9 @@ Es gibt **einen** Proxy (`zendure_proxy.py`), als Programm für Windows und Mac,
 1. **Script-Nummer nachsehen:** Weboberfläche des Dashboard-Shellys → **Scripts**, z. B. `id: 1`. Vom Configurator hochgeladen heißt das Script `zd`.
 2. **Test:** `http://<IP-des-Dashboard-Shelly>/script/<Script-Nummer>/status_api` im Browser aufrufen. Es muss eine Zeile mit Daten erscheinen.
 3. **Proxy starten**, wie unter [Installation](../doku/installation.md) für dein Gerät beschrieben, und im Browser aufrufen.
-4. **Einrichten:** Beim ersten Aufruf erscheint die Einrichtungsseite. **Shelly-IP** (des **Dashboard-Shellys**, nicht des Controllers) und **Script-ID** eintragen, **„Speichern & testen“**. Bei Fehler wird nichts gespeichert. Die Einstellungen liegen in `zendure_proxy_config.json`; ändern unter `http://<Proxy-Adresse>:8000/setup`.
+4. **Einrichten:** Beim ersten Aufruf erscheint die Seite **Shellys einrichten**. **IP-Adresse** (des **Dashboard-Shellys**, nicht des Controllers) und **Script-ID** eintragen, **„Speichern & testen“**. Bei Fehler wird nichts gespeichert. Die Einstellungen liegen in `zendure_proxy_config.json`; ändern später über **Ansicht → Shellys einrichten** oder `http://<Proxy-Adresse>:8000/setup`.
+
+**Shellys im Netz suchen** (ab 9.2.0): Auf derselben Seite fragt **Suchen** alle 254 Adressen im Netz des Dashboard-Shellys ab (vor dem ersten Einrichten im Netz des Proxys), etwa 10 Sekunden. Die Suche läuft nur auf Knopfdruck und nur in privaten Netzen (`10.x`, `172.16–31.x`, `192.168.x`); das Netz lässt sich im Feld **Netz** ändern, z. B. im Home-Assistant-Docker-Netz. Je Treffer stehen Name, Typ, IP, Leistungsfeld und aktuelle Leistung. Läuft auf einem Shelly das Script zendash_watch, übernimmt **Als Dashboard-Shelly** IP und Script-ID. Shellys ohne Leistungsmessung und mit Passwort sind ausgegraut.
 
 Hinweise: immer `http://`, nicht `https://`. Windows-Firewall beim ersten Start: **„Zugriff zulassen“** (privates Netzwerk).
 
@@ -295,7 +300,8 @@ Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an di
 | Adresse | Inhalt |
 | --- | --- |
 | `/` | Dashboard (`/klassisch` und `/neu` leiten hierher) |
-| `/setup` | Einrichtung: IP und Script-Nummer |
+| `/setup` | Shellys einrichten: Dashboard-Shelly, Einspeisung, Suche (ab 9.2.0) |
+| `/setup/suche` | Shellys im /24-Netz suchen (POST, `{"netz": "192.168.178.0"}` optional, ab 9.2.0) |
 | `/zeitplan` | [Zeitplan](#zeitplan), braucht `zeitplan.py` |
 | `/preise` | [Strompreis](#strompreis), braucht `preise.py` (ab 8.2.0) |
 | `/diagnose` | [Diagnose](#wenn-es-nicht-klappt): Selbstcheck und Diagnosepaket für den Support (ab 7.0.0) |
@@ -310,7 +316,7 @@ Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an di
 | `/prices`, `/prices/config` | Strompreise und Einstellungen lesen (GET), Einstellungen speichern (POST) |
 | `/prices/weiter` | Pausierten Preisplan fortsetzen (POST, ab 8.8.0) |
 | `/prices/probelauf` | Entscheidungslog der letzten 14 Tage als Datei (GET, ab 8.7.5) |
-| `/einspeisung` | [Einspeisung](#einspeisung-im-energiefluss) lesen (GET, `?mess=1` mit aktueller Leistung) und speichern (POST) |
+| `/einspeisung` | [Einspeisung](#einspeisung-im-energiefluss) lesen (GET, `?mess=1` mit aktueller Leistung, `?detail=1` mit Typ und Feld je Shelly) und speichern (POST) |
 | `/versions` | Versionen und Versions-Manifest |
 | `/hems` | [HEMS-Status](#hems) je Speicher als JSON (ab 8.11.0) |
 | `/report?dev=<id>` | [Alle Werte](#alle-werte): Report eines Speichers als JSON, nur Geräte aus `config_api` (ab 9.1.0) |

@@ -50,7 +50,7 @@ Das Paket nutzt zwei Ordner. Beide sind Verweise von DSM auf das Volume, auf dem
 | Datei / Ordner | Inhalt |
 | --- | --- |
 | `zendure_proxy_config.json` | Einrichtung: Adresse und Script-ID des Dashboard-Shellys |
-| `zendure_einspeisung_config.json` | zusätzliche Einspeisung im Energiefluss (bis zu zwei Shellys, z. B. Balkonkraftwerk) |
+| `zendure_einspeisung_config.json` | zusätzliche Einspeisung im Energiefluss (bis zu vier Shellys ab 9.2.0, z. B. Balkonkraftwerk) |
 | `zendure_thingspeak_config.json`, `zendure_thingsboard_config.json` | Statistik-Upload (enthalten die Schlüssel bzw. Tokens) |
 | `zendure_schedule_config.json` | Zeitplan |
 | `zendure_minsoc_state.json`, `zendure_calib_state.json`, `zendure_coldkick_state.json`, `zendure_preis_schalten.json` | Zustand von Reserve je Monat, Kalibrierung, Kälte-Weckruf und Schalten nach Preis |

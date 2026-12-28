@@ -46,7 +46,7 @@ Beim Start übergibt der Proxy jedem Modul die Funktionen, die es braucht. Danac
 | `preise` → `zeitplan.preis_stand()` | Wird wirklich nach Preis geschaltet, oder ist er pausiert? |
 | `preise` → `zeitplan.wecken()` | Einstellungen geändert: gleich prüfen, nicht erst zur nächsten Minute |
 
-**Direkte Verbindungen** am Weg über Shelly 2 vorbei: `statistik.py` liest das Log vom Controller-Shelly per WebSocket. `zendure_proxy.py` fragt für „Alle Werte“ und die HEMS-Anzeige die Speicher selbst ab, dazu bis zu zwei Shellys, die eine zusätzliche Einspeisung messen.
+**Direkte Verbindungen** am Weg über Shelly 2 vorbei: `statistik.py` liest das Log vom Controller-Shelly per WebSocket. `zendure_proxy.py` fragt für „Alle Werte“ und die HEMS-Anzeige die Speicher selbst ab, dazu bis zu vier Shellys, die eine zusätzliche Einspeisung messen. Auf der Seite `/setup` sucht er auf Knopfdruck im /24-Netz des Dashboard-Shellys nach Shellys (`GET /shelly` an jede Adresse, ab 9.2.0).
 
 ### Die Module kurz
 

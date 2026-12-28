@@ -239,18 +239,9 @@
   .lang-toggle{ font-family:'IBM Plex Mono', monospace; font-feature-settings:'ss04' 1; font-weight:600; font-size:.82rem; letter-spacing:.04em; }
   .fs-toggle[hidden]{ display:none; }
   #berichtLine[hidden]{ display:none; }
-  /* Einstellungen der Einspeisung im Menue "Ansicht" (ab 5.7.0) */
-  .feed-form{ display:flex; flex-direction:column; gap:.375rem; padding:.125rem .5rem .5rem; }
-  .feed-form[hidden]{ display:none; }
-  .feed-form label{ display:flex; flex-direction:column; gap:.125rem; font-size:.75rem; color:var(--text-muted); }
-  .feed-form input{ min-height:2.25rem; padding:0 .5rem; border-radius:var(--radius-sm); border:1px solid var(--border);
-    background:var(--surface-2); color:var(--text); font-family:inherit; font-size:.88rem; }
-  .feed-form input:focus-visible{ outline:2px solid var(--teal-text); outline-offset:1px; }
-  .feed-form .feed-act{ display:flex; align-items:center; gap:.5rem; }
-  .feed-form .feed-act button{ min-height:2.25rem; padding:0 .875rem; cursor:pointer; border-radius:var(--radius-sm);
-    background:var(--teal-text); color:var(--surface); border:0; font-family:inherit; font-size:.85rem; font-weight:600; }
-  .feed-form .feed-msg{ font-size:.75rem; color:var(--text-muted); }
-  .feed-form .feed-msg.err{ color:var(--alert-text); }
+  /* Einspeisung im Menue "Ansicht": nur Schalter und Link, eingerichtet wird auf /setup (ab 9.2.0) */
+  .set-row .hint a{ color:var(--teal-text); }
+  .set-row .hint .feed-msg.err{ color:var(--alert-text); }
   #fehlerLine[hidden]{ display:none; }
   /* Abfrage mehrfach fehlgeschlagen: letzte Werte blass, Bewegung aus */
   #app.stale .hub{ opacity:.55; }
@@ -1122,14 +1113,9 @@
             <div class="set-row" id="planRow" hidden><span><span class="lbl" id="planLbl" data-i18n="setPlan">Zeitplan</span><span class="hint" data-i18n="setPlanHint">Lade- und Entladefenster festlegen</span></span><a class="icon-btn" href="zeitplan" aria-labelledby="planLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M12 14v3l2 1"/></svg></a></div>
             <div class="set-row" id="priceRow" hidden><span><span class="lbl" id="priceLbl" data-i18n="setPrice">Strompreis</span><span class="hint" data-i18n="setPriceHint">Börsenpreis heute und morgen, Steuern nach Preis</span></span><a class="icon-btn" href="preise" aria-labelledby="priceLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M6 16v-4M10 16V8M14 16v-6M18 16V5"/></svg></a></div>
             <div class="set-row" id="statRow" hidden><span><span class="lbl" id="statLbl" data-i18n="setStat">Berichtsstatistik</span><span class="hint" data-i18n="setStatHint">Controller-Log mitschreiben, Bericht jede Nacht</span></span><a class="icon-btn" href="statistik" aria-labelledby="statLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg></a></div>
+            <div class="set-row"><span><span class="lbl" id="shellysLbl" data-i18n="setShellys">Shellys einrichten</span><span class="hint" data-i18n="setShellysHint">Dashboard-Shelly, Einspeisung, Shellys im Netz suchen</span></span><a class="icon-btn" href="setup" aria-labelledby="shellysLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg></a></div>
             <div class="set-row"><span><span class="lbl" data-i18n="setKeys">Tastenkürzel</span><span class="hint" data-i18n="setKeysHint">Z Zeitplan · P Strompreis · B Bericht · T Details · O Übersicht · H Hilfe · ? Kürzel</span></span></div>
-            <div class="set-row" id="feedRow" hidden><span><span class="lbl" id="feedLbl" data-i18n="setFeed">Einspeisung</span><span class="hint" data-i18n="setFeedHint">Zusätzliche Einspeisung (Shelly) im Energiefluss</span></span><button type="button" class="sw-btn" id="feedToggle" role="switch" aria-checked="false" aria-labelledby="feedLbl"></button></div>
-            <div class="feed-form" id="feedForm" hidden>
-              <label><span data-i18n="feedName">Name</span><input type="text" id="feedName" maxlength="24" autocomplete="off"></label>
-              <label><span data-i18n="feedIp1">IP-Adresse Shelly 1</span><input type="text" id="feedIp1" inputmode="decimal" autocomplete="off" placeholder="192.168.x.x"></label>
-              <label><span data-i18n="feedIp2">IP-Adresse Shelly 2 (optional)</span><input type="text" id="feedIp2" inputmode="decimal" autocomplete="off" placeholder="192.168.x.x"></label>
-              <div class="feed-act"><button type="button" id="feedSave" data-i18n="feedSave">Speichern</button><span class="feed-msg" id="feedMsg" role="status" aria-live="polite"></span></div>
-            </div>
+            <div class="set-row" id="feedRow" hidden><span><span class="lbl" id="feedLbl" data-i18n="setFeed">Einspeisung</span><span class="hint"><span data-i18n="setFeedHint">Zusätzliche Einspeisung (Shelly) im Energiefluss</span> · <a href="setup#einspeisung" data-i18n="setFeedLink">einrichten</a> <span class="feed-msg" id="feedMsg" role="status" aria-live="polite"></span></span></span><button type="button" class="sw-btn" id="feedToggle" role="switch" aria-checked="false" aria-labelledby="feedLbl" hidden></button></div>
           </div>
         </details>
       </div>
@@ -1294,7 +1280,6 @@
           <span id="lastUpdate" data-i18n="lastUpdateNone">zuletzt aktualisiert –</span>
         </div>
         <div class="meta-line">
-          <span><span data-i18n="shellySetup">Dashboard-Shelly:</span> <a href="setup" data-i18n="shellySetupLink">IP / Script-ID ändern</a></span>
           <span data-i18n="cloudSetup">Cloud-Upload einrichten:</span>
           <a href="thingspeak">ThingSpeak</a>
           <a href="thingsboard">ThingsBoard</a>
@@ -1331,7 +1316,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "9.1.2";
+  const APP_VERSION = "9.2.0";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -1397,7 +1382,6 @@
       helpUrl: 'https://surfer1264.github.io/Zendure-Stuff/zendash_watch_API_ZenSDK/dashboard/',
       apiRawTitle: 'Rohdaten (JSON)',
       cloudSetup: 'Cloud-Upload einrichten:',
-      shellySetup: 'Dashboard-Shelly:', shellySetupLink: 'IP / Script-ID ändern',
       berichtLink: 'Bericht', berichtTitle: 'Bericht der Log-Auswertung',
       chartBuilding: 'Verlauf wird aufgebaut',
       lastUpdateNone: 'zuletzt aktualisiert –',
@@ -1527,7 +1511,6 @@
       helpUrl: 'https://surfer1264.github.io/Zendure-Stuff/zendash_watch_API_ZenSDK/dashboard_EN/',
       apiRawTitle: 'Raw data (JSON)',
       cloudSetup: 'Set up cloud upload:',
-      shellySetup: 'Dashboard Shelly:', shellySetupLink: 'change IP / script ID',
       berichtLink: 'Report', berichtTitle: 'Log analysis report',
       chartBuilding: 'Building history',
       lastUpdateNone: 'last updated –',
@@ -1657,7 +1640,6 @@
       helpUrl: 'https://surfer1264.github.io/Zendure-Stuff/zendash_watch_API_ZenSDK/dashboard_FR/',
       apiRawTitle: 'Données brutes (JSON)',
       cloudSetup: 'Configurer l’envoi cloud :',
-      shellySetup: 'Shelly du tableau de bord :', shellySetupLink: 'modifier IP / ID du script',
       berichtLink: 'Rapport', berichtTitle: 'Rapport de l’analyse des journaux',
       chartBuilding: 'Historique en cours de constitution',
       lastUpdateNone: 'mis à jour –',
@@ -1813,8 +1795,8 @@
     fHouse: 'Verbrauch', fTotalTag: 'gesamt',
     fGridIn: 'Bezug', fGridOut: 'Einspeisung', fGridZero: 'ausgeglichen',
     setFeed: 'Einspeisung', setFeedHint: 'Zusätzliche Einspeisung (Shelly) im Energiefluss',
-    feedName: 'Name', feedIp1: 'IP-Adresse Shelly 1', feedIp2: 'IP-Adresse Shelly 2 (optional)', feedSave: 'Speichern',
-    feedSaved: 'Gespeichert', feedSavedW: 'Gespeichert · aktuell {w}', feedTesting: 'Prüfe Shelly …', feedErr: 'Nicht gespeichert: {e}',
+    setFeedLink: 'einrichten', setShellys: 'Shellys einrichten', setShellysHint: 'Dashboard-Shelly, Einspeisung, Shellys im Netz suchen',
+    feedSaved: 'Gespeichert', feedTesting: 'Prüfe Shelly …', feedErr: 'Nicht gespeichert: {e}',
     feedErrIp: 'Das sieht nicht nach einer IPv4-Adresse aus: {ip}', feedErrUnreach: 'Shelly unter {ip} nicht erreichbar', feedErrNoPower: 'Shelly unter {ip} liefert keine Leistung', feedDefault: 'Einspeisung',
     feedOn: 'speist ein', feedIdle: 'keine Einspeisung', feedOffline: 'offline', feedPart: '{n} von {m} offline',
     bgAria: 'Hintergrund des Energieflusses nach Tageszeit', bgOff: 'Aus', bgStill: 'Bild', bgMove: 'Bewegung',
@@ -1855,8 +1837,8 @@
     fHouse: 'consumption', fTotalTag: 'total',
     fGridIn: 'import', fGridOut: 'export', fGridZero: 'balanced',
     setFeed: 'Feed-in', setFeedHint: 'Additional feed-in (Shelly) in the energy flow',
-    feedName: 'Name', feedIp1: 'IP address Shelly 1', feedIp2: 'IP address Shelly 2 (optional)', feedSave: 'Save',
-    feedSaved: 'Saved', feedSavedW: 'Saved · currently {w}', feedTesting: 'Checking Shelly …', feedErr: 'Not saved: {e}',
+    setFeedLink: 'set up', setShellys: 'Set up Shellys', setShellysHint: 'Dashboard Shelly, feed-in, search for Shellys',
+    feedSaved: 'Saved', feedTesting: 'Checking Shelly …', feedErr: 'Not saved: {e}',
     feedErrIp: 'This does not look like an IPv4 address: {ip}', feedErrUnreach: 'Shelly at {ip} not reachable', feedErrNoPower: 'Shelly at {ip} reports no power value', feedDefault: 'Feed-in',
     feedOn: 'feeding in', feedIdle: 'no feed-in', feedOffline: 'offline', feedPart: '{n} of {m} offline',
     bgAria: 'Energy flow background by time of day', bgOff: 'Off', bgStill: 'Picture', bgMove: 'Motion',
@@ -1897,8 +1879,8 @@
     fHouse: 'consommation', fTotalTag: 'total',
     fGridIn: 'soutirage', fGridOut: 'injection', fGridZero: 'équilibré',
     setFeed: 'Injection', setFeedHint: 'Injection supplémentaire (Shelly) dans le flux d’énergie',
-    feedName: 'Nom', feedIp1: 'Adresse IP Shelly 1', feedIp2: 'Adresse IP Shelly 2 (facultatif)', feedSave: 'Enregistrer',
-    feedSaved: 'Enregistré', feedSavedW: 'Enregistré · actuellement {w}', feedTesting: 'Vérification du Shelly …', feedErr: 'Non enregistré : {e}',
+    setFeedLink: 'configurer', setShellys: 'Configurer les Shelly', setShellysHint: 'Shelly du tableau de bord, injection, chercher des Shelly',
+    feedSaved: 'Enregistré', feedTesting: 'Vérification du Shelly …', feedErr: 'Non enregistré : {e}',
     feedErrIp: 'Ceci ne ressemble pas à une adresse IPv4 : {ip}', feedErrUnreach: 'Shelly à {ip} injoignable', feedErrNoPower: 'Le Shelly à {ip} ne fournit pas de puissance', feedDefault: 'Injection',
     feedOn: 'injecte', feedIdle: 'pas d’injection', feedOffline: 'hors ligne', feedPart: '{n} sur {m} hors ligne',
     bgAria: 'Arrière-plan du flux selon l’heure', bgOff: 'Désactivé', bgStill: 'Image', bgMove: 'Animé',
@@ -5099,7 +5081,7 @@
   }
 
   /* ---------------- Einspeisung im Haushalt (ab 5.7.0) ----------------
-     Bis zu zwei Shellys, die der Proxy direkt abfragt (GET einspeisung).
+     Bis zu vier Shellys (ab 9.2.0, eingerichtet auf /setup), die der Proxy direkt abfragt (GET einspeisung).
      Knoten nur im Energiefluss, nur bei „Gesamt“ und nur, wenn eingeschaltet
      und eine Adresse eingetragen ist. Der Proxy liefert die Summe der
      Betraege (unter 5 W = 0) der erreichbaren Quellen. */
@@ -5140,18 +5122,16 @@
       .then(function(){ feedBusy = false; renderFlow(); });
   }
 
+  // Ab 9.2.0 wird die Einspeisung auf /setup eingerichtet (bis zu vier Shellys).
+  // Hier bleibt der Schalter fuer die Anzeige; er erscheint, sobald eine Adresse
+  // eingetragen ist, sonst steht nur der Link "einrichten" da.
   const feedRow = document.getElementById('feedRow');
   const feedToggle = document.getElementById('feedToggle');
-  const feedForm = document.getElementById('feedForm');
   const feedMsg = document.getElementById('feedMsg');
-  const feedSaveBtn = document.getElementById('feedSave');
   function feedFill(){
     const c = feedCfg || { aktiv: false, name: '', ips: [] };
     feedToggle.setAttribute('aria-checked', c.aktiv ? 'true' : 'false');
-    feedForm.hidden = !c.aktiv;
-    document.getElementById('feedName').value = c.name || '';
-    document.getElementById('feedIp1').value = c.ips[0] || '';
-    document.getElementById('feedIp2').value = c.ips[1] || '';
+    feedToggle.hidden = !(c.ips && c.ips.length);
   }
   // Beim Einschalten fragt der Proxy jede Adresse testweise ab und speichert
   // nur, wenn alle antworten. Fehlercodes: ip, unreach, nopower (sonst Text).
@@ -5159,7 +5139,7 @@
   function feedSend(cfg){
     feedMsg.classList.remove('err');
     feedMsg.textContent = cfg.aktiv && cfg.ips.length ? t('feedTesting') : '';
-    feedSaveBtn.disabled = true;
+    feedToggle.disabled = true;
     return fetch(API_BASE + 'einspeisung', { method: 'POST', cache: 'no-store',
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) })
       .then(function(r){ return r.json(); })
@@ -5169,28 +5149,20 @@
           throw new Error(k ? t(k, { ip: j.ip || '' }) : ((j && j.error) || '?'));
         }
         feedCfg = cfg; feedMess = null;
-        const test = (j.test || []).filter(function(w){ return typeof w === 'number'; });
         feedFill();
-        feedMsg.textContent = test.length ? t('feedSavedW', { w: test.map(function(w){ return w + ' W'; }).join(' + ') }) : t('feedSaved');
+        feedMsg.textContent = t('feedSaved');
         renderFlow(); pollFeed();
       }).catch(function(e){
-        // Schalter auf den gespeicherten Stand zurueck, Eingaben bleiben zum Korrigieren stehen
         feedToggle.setAttribute('aria-checked', feedCfg && feedCfg.aktiv ? 'true' : 'false');
-        if (cfg.aktiv) feedForm.hidden = false;
         feedMsg.textContent = t('feedErr', { e: e.message }); feedMsg.classList.add('err');
-      }).then(function(){ feedSaveBtn.disabled = false; });
-  }
-  function feedFromForm(aktiv){
-    return { aktiv: aktiv, name: document.getElementById('feedName').value.trim(),
-      ips: [document.getElementById('feedIp1').value.trim(), document.getElementById('feedIp2').value.trim()].filter(Boolean) };
+      }).then(function(){ feedToggle.disabled = false; });
   }
   feedToggle.addEventListener('click', function(){
     const an = feedToggle.getAttribute('aria-checked') !== 'true';
     feedToggle.setAttribute('aria-checked', an ? 'true' : 'false');
-    feedForm.hidden = !an;
-    feedSend(feedFromForm(an));
+    const c = feedCfg || { name: '', ips: [] };
+    feedSend({ aktiv: an, name: c.name || '', ips: (c.ips || []).slice() });
   });
-  feedSaveBtn.addEventListener('click', function(){ feedSend(feedFromForm(true)); });
   // Einstellung beim Start holen; ohne Proxy (oder alter Proxy) bleibt die Zeile aus
   fetch(API_BASE + 'einspeisung', { cache: 'no-store' }).then(function(r){
     return r.ok ? r.json() : null;

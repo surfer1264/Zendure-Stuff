@@ -50,7 +50,7 @@ The package uses two folders. Both are links set by DSM to the volume the packag
 | File / folder | Content |
 | --- | --- |
 | `zendure_proxy_config.json` | setup: address and script ID of the dashboard Shelly |
-| `zendure_einspeisung_config.json` | additional feed-in in the energy flow (up to two Shellys, e.g. balcony solar) |
+| `zendure_einspeisung_config.json` | additional feed-in in the energy flow (up to four Shellys from 9.2.0, e.g. balcony solar) |
 | `zendure_thingspeak_config.json`, `zendure_thingsboard_config.json` | statistics upload (contain the keys or tokens) |
 | `zendure_schedule_config.json` | schedule |
 | `zendure_minsoc_state.json`, `zendure_calib_state.json`, `zendure_coldkick_state.json`, `zendure_preis_schalten.json` | state of monthly reserve, calibration, cold wake-up and switching by price |

@@ -44,7 +44,7 @@ import zlib
 # EXE packt; dort laeuft die Auswertung ohne eigenes Python.
 import csv, glob, gzip, hashlib, html, math, shutil, unicodedata  # noqa: F401,E401
 
-VERSION = "9.1.2"
+VERSION = "9.2.0"
 
 DATEI = "zendure_statistik_config.json"
 ORDNER = "statistik"
