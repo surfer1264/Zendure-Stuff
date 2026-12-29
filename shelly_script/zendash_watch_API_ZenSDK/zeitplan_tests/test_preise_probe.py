@@ -16,6 +16,7 @@
  15) 9.0.0: begonnenes Ladefenster laeuft bis zu seinem Ende
  16) 9.0.1: fuer spaeter aufheben erst ab 1 ct Vorteil
  17) 9.0.4: Aenderungen der Einstellungen stehen im Log
+ 18) 9.2.1: unter 0,5 % bis zum Ziel keine Mini-Ladung
 Kein Netzwerk."""
 import sys, os, json, datetime
 sys.dont_write_bytecode = True
@@ -757,6 +758,18 @@ check("17f Export mit lesbarem Text", ts == ["geaendert: Aufschlag 12 -> 17, Lad
 check("17h Dezimalzahl mit Komma", p._einst_wert(81.5) == "81,5" and p._einst_wert(None) == "leer" and p._einst_wert(True) == "an")
 wz = [z_ for z_ in p.describe() if z_.startswith("Wechsel in den letzten 24 h")]
 check("17g Diagnose zaehlt Aenderungen nicht als Wechsel", wz == ["Wechsel in den letzten 24 h: 1"], wz)
+
+# 18) 9.2.1: fehlen weniger als 0,5 % bis "Laden bis", wird nicht mehr geladen
+pz = dict(pn, ziel_soc=85)
+d18 = [dict(dn[0], minSoc=10), dict(dn[1], minSoc=10)]
+e18 = p.soc_energie(pz, d18, [84.5, 84.5])
+check("18a 0,5 % unter dem Ziel: nichts fehlt", e18["need"] == 0.0, e18)
+R18 = p.plan_now(EN, [], 0, pz, 0, 0, d18, [84.5, 84.5])
+c18 = "".join(c or "." for c in R18["cls"])
+check("18b keine Mini-Ladung", "c" not in c18, c18)
+R18b = p.plan_now(EN, [], 0, pz, 0, 0, d18, [84, 84])
+check("18c 1 % unter dem Ziel wird weiter geladen", "c" in "".join(c or "." for c in R18b["cls"])
+      and p.soc_energie(pz, d18, [84, 84])["need"] > 0, R18b["cls"])
 
 print("preise_probe: {} Fehler".format(fails))
 sys.exit(1 if fails else 0)

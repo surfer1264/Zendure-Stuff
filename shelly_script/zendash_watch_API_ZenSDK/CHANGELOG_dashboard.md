@@ -8,6 +8,15 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 9.2.1
+
+**Ziel:** Strompreis: keine Mini-Ladungen mehr, wenn der Akku schon fast bei „Laden bis“ steht.
+
+- **Laden nur, wenn wirklich etwas fehlt:** Fehlen weniger als 0,5 % der Kapazität bis „Laden bis“, rechnet der Strompreis mit „nichts fehlt“ – dieselbe Schwelle, ab der er den Akku schon als voll anzeigt. Bisher plante er für z. B. 84,5 % statt 85 % noch eine Viertelstunde Laden (im Probelauf vom 28.12.2026 zweimal „laden“ bei „voll“).
+- Gilt für Vorschau, Probelauf und Schalten gleich. Ab 1 % Abstand wird wie bisher geladen.
+- Tests: `test_preise_probe.py` Abschnitt 18 (0,5 % unter dem Ziel kein Laden, 1 % unter dem Ziel weiter Laden); alle Testdateien ohne Fehler.
+- Shelly-Script unverändert, keine Änderung an den Einstellungen nötig.
+
 ## Changelog 9.2.0
 
 **Ziel:** Alle Shellys auf einer Seite einrichten, mit Suche im Netz und bis zu vier Shellys für die Einspeisung (Konzept `konzept_shelly_setup.md`).

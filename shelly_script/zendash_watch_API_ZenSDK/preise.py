@@ -45,7 +45,7 @@ try:
 except Exception:                      # ohne tzdata (z. B. Windows ohne Paket): Rechnerzeit
     TZ = None
 
-VERSION = "9.2.0"
+VERSION = "9.2.1"
 
 CONFIG_FILE = "zendure_preise_config.json"
 CACHE_FILE = "zendure_prices.json"
@@ -375,8 +375,11 @@ def soc_energie(plan, devices, socs):
     if not d or len(socs or []) < len(devices or []) or any(s is None for _x, s in d):
         return None
     k, z = plan["kap_kwh"], plan["ziel_soc"]
+    need = k * _avg([max(0, min(z, x["maxSoc"]) - s) for x, s in d]) / 100
+    if need <= k * VOLL_ANTEIL:            # ab 9.2.1: am Ziel (wie "voll") - keine Mini-Ladung
+        need = 0.0
     return {"have": k * _avg([max(0, s - x["minSoc"]) for x, s in d]) / 100,
-            "need": k * _avg([max(0, min(z, x["maxSoc"]) - s) for x, s in d]) / 100,
+            "need": need,
             "soc": _avg([s for _x, s in d]), "res": _avg([x["minSoc"] for x, _s in d])}
 
 
