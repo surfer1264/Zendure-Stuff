@@ -60,7 +60,7 @@ den Schalter einschalten. Dann:
 - schreibt die App das Log des Controller-Shellys mit (am Controller muss „WebSocket debug“ an sein,
   die Seite schaltet es auf Knopfdruck ein),
 - wertet sie jede Nacht um 00:20 aus, dazu gibt es den Knopf „Jetzt auswerten“,
-- legt alles in `/data/statistik` ab und löscht Logs nach 60 Tagen.
+- legt alles in `/data/statistik` ab und löscht Logs nach 60 Tagen; die Tageswerte bleiben dauerhaft im Bericht (`archiv`, ab 9.3.0).
 
 Der Bericht erscheint unter `/bericht_zendure` und im Fuß des Dashboards als „Bericht“ neben „Diagnose“.
 

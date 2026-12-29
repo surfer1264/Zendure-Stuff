@@ -147,6 +147,10 @@ Ohne `--daten` und ohne Umgebungsvariable bleibt alles wie bisher.
   Liegt ein Log gepackt und ungepackt vor, gilt das ungepackte.
 - Der Ordner `cache/` lässt sich jederzeit löschen; er wird beim nächsten Lauf neu aufgebaut.
 
+- Im Dashboard-Proxy (ab 9.3.0) werden Logs nach 60 Tagen gelöscht. Ihre Tagesergebnisse liegen dann in `archiv/`
+  und bleiben in CSV-Dateien und Bericht. Diesen Ordner nicht löschen: Ohne Log lässt er sich nicht neu aufbauen.
+  Geänderte Einstellungen wirken auf archivierte Tage nicht mehr.
+
 ### Bericht bedienen
 
 - **Zeitraum-Leiste** (bleibt beim Scrollen oben): `Alles`, `Monat`, `30 T`, `7 T`, `3 T`; `−`/`+` zoomen heraus
@@ -161,8 +165,9 @@ Ohne `--daten` und ohne Umgebungsvariable bleibt alles wie bisher.
 - **Verlauf-Grafiken**: mit der Maus einen Bereich aufziehen = hineinzoomen, Doppelklick = alles.
   Auf Handy/Tablet zeigt Antippen die Werte; gezoomt wird dort über die Knöpfe der Leiste.
 - **Tages-Grafiken**: Klick auf einen Tag zoomt auf diesen Tag.
-- Der gewählte Zeitraum gilt für Kennzahlen, Verlauf und Tageswerte (alle vollen Tage, die den
-  Ausschnitt berühren). Das Tagesprofil zeigt immer alle vollen Tage.
+- Der gewählte Zeitraum gilt für alle Grafiken und Kennzahlen. Tageswerte und typischer Tagesverlauf nutzen alle
+  vollen Tage, die den Ausschnitt berühren (Tagesverlauf ab 2.2.0, vorher immer alle vollen Tage).
+- Reichen die Daten über einen Jahreswechsel, steht bei jedem Datum das Jahr (ab 2.2.0).
 - **☾ / ☀** oben rechts schaltet Tag/Nacht um. Die Wahl merkt sich der Browser, sonst gilt die Systemeinstellung.
 - Werte zu Punkten, Balken und Stunden erscheinen beim Darüberfahren.
 
@@ -215,7 +220,7 @@ Beispiel (entspricht der Vorlage ohne `_hinweis`):
   "MAX_LUECKE_S": 30,
   "VOLLER_TAG_H": 22,
   "LEER_SCHWELLE_W": 15,
-  "SATT_SCHWELLE_W": 1580,
+  "SATT_SCHWELLE_W": null,
   "BAND_W": 20,
   "PROFIL_PERZENTILE": [10, 25, 50, 75, 90],
   "AKTIV_SCHWELLE_W": 10,
@@ -236,9 +241,9 @@ Beispiel (entspricht der Vorlage ohne `_hinweis`):
 | `MAX_LUECKE_S` | Lücken zwischen zwei Takten über diesem Wert zählen nicht als Energie bzw. Aktivzeit. |
 | `VOLLER_TAG_H` | Ab so vielen erfassten Stunden gilt ein Tag als voll. |
 | `LEER_SCHWELLE_W` | Ist-Summe darunter = kein Speicher liefert. |
-| `SATT_SCHWELLE_W` | Ist-Summe ab hier = Speicher am Limit; solche Takte zählen nicht für die Regelgüte. |
+| `SATT_SCHWELLE_W` | Ist-Summe ab hier = Speicher am Limit; solche Takte zählen nicht für die Regelgüte. `None` = automatisch aus der [Gerätekonfiguration](#grenze-am-leistungslimit) (ab 2.2.0). Eine Zahl gilt fest für alle Tage. |
 | `BAND_W` | Regelgüte: Ein Takt gilt als gut, wenn \|Netzsaldo − Sollwert\| höchstens diesen Wert erreicht (Standard 20 W). Gemessen wird gegen den im jeweiligen Takt gültigen Sollwert. |
-| `PROFIL_PERZENTILE` | Perzentile der Verteilung je Stunde im Tagesprofil (SOC, Netzsaldo, Speicher-Ausgang). Der Bericht zeichnet 10/25/50/75/90 – diese fünf drin lassen, weitere nur ergänzen. |
+| `PROFIL_PERZENTILE` | Perzentile der Verteilung je Stunde im Tagesprofil (SOC, Netzsaldo, Speicher-Ausgang). Gilt für `tagesprofil.csv`; der Bericht rechnet ab 2.2.0 selbst und zeichnet immer 10/25/50/75/90. |
 | `AKTIV_SCHWELLE_W` | Ein Gerät gilt als aktiv, solange es mindestens so viel ins Haus abgibt. |
 | `SOLLWERT_START_W` | Sollwert, solange das Log noch keinen gemeldet hat (nur am Anfang des ersten Logs relevant). Danach gilt der Wert aus dem Log. |
 | `NEUSTART_ABSTAND_S` | Startzeilen des Controllers, die näher als dieser Abstand beieinander liegen, zählen als ein Neustart. |
@@ -256,8 +261,9 @@ Beispiel (entspricht der Vorlage ohne `_hinweis`):
 | `analyse_config_local.json` | Eigene Einstellungen, nur lokal, nicht im Git. Wird vor der Vorlage gelesen. |
 | `zendure_fonts.css` | IBM-Plex-Schriften; werden in den Bericht eingebettet. Fehlt die Datei, nutzt der Bericht die Systemschrift. |
 | `verlauf_15min.csv` | 15-Minuten-Mittel: Netzsaldo, Speicher-Ausgang (Summe), SOC und Ausgang je Gerät. |
-| `tage.csv` | Pro Tag: Energie, Aktivzeit, SOC-Min/-Max, Regelgüte (gegen den gültigen Sollwert), Sollwert (`sollwert_min_w`, `sollwert_max_w`), Versatz (`regel_versatz_w`), Stellbefehle, Störungen, Sparmodus-Takte, Zyklusdauer (`zyklus_avg_ms`, `zyklus_max_ms`, `zyklus_interval_ms`, ab Controller 5.2.6, sonst leer), Klassen der Zyklusdauer (`zyklus_k0` … `zyklus_k6`, Anzahl Zyklen je Klasse, ab Controller 5.3.6, sonst leer), Kennzeichen „voller Tag“. |
+| `tage.csv` | Pro Tag: Energie, Aktivzeit, SOC-Min/-Max, Regelgüte (gegen den gültigen Sollwert), Sollwert (`sollwert_min_w`, `sollwert_max_w`), Versatz (`regel_versatz_w`), Grenze der Regelgüte (`regel_grenze_w`), Stellbefehle, Störungen, Sparmodus-Takte, Zyklusdauer (`zyklus_avg_ms`, `zyklus_max_ms`, `zyklus_interval_ms`, ab Controller 5.2.6, sonst leer), Klassen der Zyklusdauer (`zyklus_k0` … `zyklus_k6`, Anzahl Zyklen je Klasse, ab Controller 5.3.6, sonst leer), Kennzeichen „voller Tag“. |
 | `tagesprofil.csv` | Pro Uhrzeit-Stunde über alle vollen Tage: Netzsaldo und Speicher-Ausgang (Mittel und Perzentile über die Tage, Anzahl Tage); je Gerät SOC-Min/-Max und Perzentile. |
+| `tagesstunden.csv` | Je voller Tag und Stunde: Summe von Netzsaldo und Speicher-Ausgang, Anzahl Takte, SOC-Häufigkeiten je Gerät (`SOC:Anzahl`). Daraus rechnet der Bericht den typischen Tagesverlauf für den gewählten Zeitraum (ab 2.2.0). |
 | `geraete.csv` | Die ausgewerteten Geräte: Name wie im Log, Spaltenschlüssel (z. B. `Keller Süd` → `keller_sued`), erster und letzter Tag im Log (`von`, `bis`). |
 | `cache/` | Zwischenspeicher: Auswertung je Log. Kann gelöscht werden, wird neu aufgebaut. |
 | `bericht.html` | Der Bericht: eine einzelne Datei, die ohne Internetverbindung funktioniert (Daten, Schriften und Zeichen-Skript eingebettet). |
@@ -273,7 +279,7 @@ Beispiel (entspricht der Vorlage ohne `_hinweis`):
   Verteilung der Zyklusdauer (Anteil je Klasse als 100-%-Stapel; nur mit Logs ab Controller 5.3.6).
 - **Sparmodus**: Takte mit und ohne Geräteabfrage, Anteil eingesparter Takte.
 - **Typischer Tagesverlauf**: Netzsaldo, Speicher-Ausgang und SOC je Gerät nach Uhrzeit, jeweils als Verteilung
-  über die vollen Tage (Linie = Median, Bänder = 25–75 % und 10–90 %).
+  über die vollen Tage im gewählten Zeitraum (Linie = Median, Bänder = 25–75 % und 10–90 %).
 
 ### Ein oder mehrere Geräte
 
@@ -297,6 +303,20 @@ eine SOC-Verteilung je Gerät, Texte in Einzahl oder Mehrzahl. Bei nur einem Ger
 „Mindestens ein Gerät“ und „(Summe)“. Netzsaldo und Ist-Summe stammen aus der Summenzeile des Logs;
 sie enthalten alle Geräte, die der Controller regelt, auch wenn `GERAETE` nur einen Teil auswählt.
 
+### Grenze am Leistungslimit
+
+Am Leistungslimit kann der Regler nichts mehr ausgleichen, solche Takte zählen nicht für die Regelgüte. Die Grenze ist
+die Summe `maxOutput` aller konfigurierten Geräte minus 20 W, z. B. 800 + 2000 W → 2780 W. Reihenfolge je Tag:
+
+1. `SATT_SCHWELLE_W`, wenn dort eine Zahl steht
+2. `geraete_konfig.json` im Arbeitsordner: Der Dashboard-Proxy liest die Werte aus der zendash-API und merkt sich
+   Änderungen mit Datum
+3. Startblock des Controllers im Log (`[dev0] …, maxOutput 800 W`), gilt bis zum nächsten vollständigen Startblock
+4. für Tage vor der ersten Aufzeichnung: die älteste bekannte Gerätekonfiguration
+5. 1580 W, wenn nichts davon bekannt ist
+
+Die verwendete Grenze steht je Tag in `tage.csv` (`regel_grenze_w`).
+
 ### Definitionen
 
 - **Takt**: eine Zeile `Netzsaldo: …` im Log.
@@ -314,7 +334,7 @@ sie enthalten alle Geräte, die der Controller regelt, auch wenn `GERAETE` nur e
   während die Ist-Summe unter `LEER_SCHWELLE_W` liegt.
 - **Deckung**: Entladung ÷ (Entladung + Netzbezug).
 - **Regelgüte**: Anteil der Takte mit |Netzsaldo − Sollwert| ≤ `BAND_W`, solange die Ist-Summe zwischen
-  `LEER_SCHWELLE_W` und `SATT_SCHWELLE_W` liegt. Tage ohne solche Takte haben keinen Wert (Lücke statt 0 %).
+  `LEER_SCHWELLE_W` und der [Grenze am Leistungslimit](#grenze-am-leistungslimit) liegt. Tage ohne solche Takte haben keinen Wert (Lücke statt 0 %).
   `regel_median_abw_w` ist der Median von |Netzsaldo − Sollwert| in diesen Takten.
 - **Versatz** (`regel_versatz_w`): Median von Netzsaldo − Sollwert im Regelbetrieb, mit Vorzeichen. Er sollte
   nahe 0 liegen. Weicht er an einem Tag um mehr als `BAND_W`/2 ab, meldet das Skript einen Hinweis:

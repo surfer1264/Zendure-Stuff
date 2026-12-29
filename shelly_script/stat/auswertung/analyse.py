@@ -25,9 +25,13 @@ Erzeugt im Arbeitsordner (Standard: Ordner dieses Skripts):
                        Klassen der Zyklusdauer zyklus_k0..k6 (ab Controller 5.3.6)
     tagesprofil.csv    Je Uhrzeit-Stunde: Netzsaldo und Speicher-Ausgang (Mittel und Verteilung über die Tage),
                        SOC-Verteilung je Gerät (Min, Perzentile, Max)
+    tagesstunden.csv   Je voller Tag und Stunde: Summen und SOC-Häufigkeiten, daraus rechnet der Bericht den
+                       typischen Tagesverlauf für den gewählten Zeitraum (ab 2.2.0)
     geraete.csv        Ausgewertete Geräte (Name wie im Log, Spaltenschlüssel) – für bericht.py
     bericht.html       Bericht zum Öffnen im Browser, erzeugt von bericht.py
     cache/             Zwischenspeicher, eine Datei je Logdatei
+    archiv/            nur im Dashboard-Proxy (ab 2.2.0): Tagesergebnisse, deren Log nach 60 Tagen gelöscht
+                       wurde. Sie bleiben in CSV-Dateien und Bericht. Nicht löschen, ohne Log nicht ersetzbar.
 
 Benötigt: Python 3.8+, nur die Standardbibliothek (ab 2.0.0 ohne pandas).
 Alle Einstellungen stehen im Block EINSTELLUNGEN direkt unter den Imports (Standardwerte).
@@ -51,10 +55,10 @@ import unicodedata
 import zlib
 
 # Version der Auswertung (analyse.py + bericht.py gemeinsam); erscheint in der Ausgabe und im Bericht
-VERSION = "2.1.1"
+VERSION = "2.2.0"
 # Stand der Tagesberechnung. Nur erhöhen, wenn sich Ergebnisse einzelner Tage ändern: dann werden alle Logs neu gerechnet.
 # Reine Änderungen am Bericht (bericht.py) erhöhen nur VERSION.
-RECHEN_VERSION = "1.7.1"
+RECHEN_VERSION = "2.2.0"
 
 # =============================================================================
 # EINSTELLUNGEN – nur hier anpassen
@@ -93,11 +97,12 @@ TAKT_S = None                      # Taktlänge in s; None = automatisch aus dem
 MAX_LUECKE_S = 30                  # Lücken zwischen zwei Takten > 30 s zählen nicht als Energie
 VOLLER_TAG_H = 22                  # ab so vielen erfassten Stunden gilt ein Tag als voll
 LEER_SCHWELLE_W = 15               # Ist-Summe < 15 W  = Speicher liefert nichts (leer/Entladegrenze)
-SATT_SCHWELLE_W = 1580             # Ist-Summe >= 1580 W = Speicher am Leistungslimit
+SATT_SCHWELLE_W = None             # Ist-Summe ab hier = Speicher am Leistungslimit. None = automatisch (ab 2.2.0):
+                                   # Summe maxOutput aller Geräte aus der Gerätekonfiguration minus SATT_ABSTAND_W,
+                                   # siehe satt_grenze(). Eine Zahl gilt fest für alle Tage.
 BAND_W = 20                        # Regelgüte: Takt gilt als gut bei |Netzsaldo - Sollwert| <= 20 W
-PROFIL_PERZENTILE = (10, 25, 50, 75, 90)  # Tagesprofil: Verteilung je Stunde für SOC, Netzsaldo und Speicher-Ausgang.
-                                          # Der Bericht zeichnet 10/25/50/75/90 (Bänder 10–90 und 25–75, Linie = 50)
-                                          # – diese fünf drin lassen, weitere nur ergänzen
+PROFIL_PERZENTILE = (10, 25, 50, 75, 90)  # tagesprofil.csv: Verteilung je Stunde für SOC, Netzsaldo und Speicher-Ausgang.
+                                          # Der Bericht rechnet ab 2.2.0 selbst und zeichnet immer 10/25/50/75/90
 AKTIV_SCHWELLE_W = 10              # Gerät gilt als aktiv, wenn es >= 10 W ins Haus abgibt (Ist > 0 = Abgabe)
 SOLLWERT_START_W = 0               # Sollwert, bis das Log einen meldet ("Setpoint   : N W" beim Start oder
                                    # "KVS zdmc_setpoint: Wert uebernommen (a -> b)"). Danach gilt der Wert aus dem Log,
@@ -108,6 +113,8 @@ NEUSTART_ABSTAND_S = 10            # Startzeilen, die näher als 10 s beieinande
 # =============================================================================
 # Ende der Einstellungen
 # =============================================================================
+SATT_ABSTAND_W = 20                # so weit unter der Summe maxOutput beginnt „am Leistungslimit“
+SATT_ERSATZ_W = 1580               # Grenze, wenn die Gerätekonfiguration nirgends steht (Wert bis 2.1.1)
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 
@@ -128,6 +135,10 @@ def _arbeitsordner():
 ARBEIT = os.path.abspath(_arbeitsordner())
 EIGENER_ORDNER = os.path.normcase(ARBEIT) != os.path.normcase(HIER)
 CACHE = os.path.join(ARBEIT, "cache")
+ARCHIV = os.path.join(ARBEIT, "archiv")
+# Summe maxOutput mit Datum, schreibt der Dashboard-Proxy (statistik.py) aus der zendash-API:
+#     [{"ab": "2026-12-29", "max_w": 2800}, ...]   neuer Eintrag nur bei einer Änderung
+GERAETE_KONFIG = os.path.join(ARBEIT, "geraete_konfig.json")
 
 # Eigene Einstellungen: analyse_config_local.json im Arbeitsordner (wird nicht ins Git übernommen,
 # übersteht also jedes Update). Angelegt als Kopie der Vorlage analyse_config.json (liegt im Git).
@@ -189,6 +200,9 @@ R_SOLL_START = re.compile(r"\] Setpoint   : (-?\d+) W")
 R_SOLL_KVS = re.compile(r"KVS zdmc_setpoint: Wert uebernommen \((-?\d+) -> (-?\d+)\)")
 # Neustart: jede Zeile des Startblocks zählt – so wird ein Neustart auch erkannt, wenn einzelne
 # Zeilen (z. B. "gestartet") im Log fehlen. Zeilen innerhalb NEUSTART_ABSTAND_S = ein Neustart.
+# Startblock: Anzahl der Geräte und je Gerät maxOutput
+R_GERAETE = re.compile(r"\] Geraete    : (\d+)")
+R_MAXOUT = re.compile(r"\]   - \[dev(\d+)\] .*, maxOutput (\d+) W, Laden vom Netz ")
 R_START = re.compile(r"\] (Multi-Device Controller gestartet|Version \d|Geraete    :|Interval   :|Watchdog   :|Setpoint   :)")
 EREIGNISSE = [
     ("nicht_erreichbar", "Geraet nicht erreichbar"),
@@ -212,10 +226,40 @@ def argumente():
     return (ordner[0] if ordner else (LOG_ORDNER or standard)), "--neu" in a
 
 
+def konfig_laden():
+    """Verlauf der Summe maxOutput aus GERAETE_KONFIG als [(ab, W)], nach Datum. Fehlt die Datei: []."""
+    try:
+        with open(GERAETE_KONFIG, encoding="utf-8") as f:
+            d = json.load(f)
+        return sorted((str(x["ab"]), int(x["max_w"])) for x in d if int(x["max_w"]) > 0)
+    except (OSError, ValueError, TypeError, KeyError):
+        return []
+
+
+KONFIG = konfig_laden()
+
+
+def satt_grenze(tag, startblock):
+    """Ab welcher Ist-Summe der Speicher am Leistungslimit ist. Reihenfolge:
+    1. SATT_SCHWELLE_W, wenn dort eine Zahl steht
+    2. Gerätekonfiguration vom Dashboard-Proxy, die an diesem Tag galt
+    3. Startblock des Controllers im Log (startblock = Summe maxOutput oder None)
+    4. älteste bekannte Gerätekonfiguration (Tage vor der ersten Aufzeichnung)
+    5. SATT_ERSATZ_W"""
+    if SATT_SCHWELLE_W is not None:
+        return SATT_SCHWELLE_W
+    summe_w = None
+    for ab, w in KONFIG:
+        if ab <= tag:
+            summe_w = w
+    summe_w = summe_w or startblock or (KONFIG[0][1] if KONFIG else None)
+    return summe_w - SATT_ABSTAND_W if summe_w else SATT_ERSATZ_W
+
+
 def fingerabdruck():
     """Alles, was das Ergebnis eines einzelnen Tages beeinflusst. Ändert es sich, wird neu gerechnet."""
     teile = [RECHEN_VERSION, TAKT_S, MAX_LUECKE_S, LEER_SCHWELLE_W, SATT_SCHWELLE_W, BAND_W, AKTIV_SCHWELLE_W,
-             SOLLWERT_START_W, NEUSTART_ABSTAND_S, list(GERAETE) if GERAETE else None]
+             SOLLWERT_START_W, NEUSTART_ABSTAND_S, list(GERAETE) if GERAETE else None, SATT_ABSTAND_W, KONFIG]
     return hashlib.sha256(json.dumps(teile).encode()).hexdigest()[:16]
 
 
@@ -398,22 +442,24 @@ def im_zeitraum(tag):
 # ============================================================================ Ein Log auswerten
 def zustand_anfang():
     """Zustand, der von einem Log ins nächste weiterläuft."""
-    return {"pause": 0, "soll": SOLLWERT_START_W, "start": None}
+    return {"pause": 0, "soll": SOLLWERT_START_W, "start": None, "max_w": None}
 
 
 def lesen(pfad, zustand):
-    """Liest ein Log. zustand = vom Vortag offene Sparmodus-Takte, gültiger Sollwert, letzte Startzeile.
+    """Liest ein Log. zustand = vom Vortag offene Sparmodus-Takte, gültiger Sollwert, letzte Startzeile,
+    Summe maxOutput aus dem letzten vollständigen Startblock.
     Liefert Rohdaten und den Zustand am Ende des Logs."""
     netz, dev, ev = [], [], []
     takte, gespart, zyklen = {}, {}, {}
     pause, soll, start = zustand["pause"], zustand["soll"], zustand["start"]
+    max_w, anzahl, max_je = zustand.get("max_w"), 0, {}
     start_text = start
     start_t = sek(start) if start else None
     with oeffnen(pfad) as fh:
         for l in fh:
             m = R_NETZ.match(l)
             if m:
-                netz.append((m[1], int(m[2]), int(m[3]), soll))
+                netz.append((m[1], int(m[2]), int(m[3]), soll, max_w))
                 tag = m[1][:10]
                 takte[tag] = takte.get(tag, 0) + 1
                 if pause > 0:
@@ -453,6 +499,15 @@ def lesen(pfad, zustand):
                 s = R_SOLL_START.search(l)
                 if s:
                     soll = int(s[1])
+                s = R_GERAETE.search(l)
+                if s:
+                    anzahl, max_je = int(s[1]), {}
+                continue
+            m = R_MAXOUT.search(l)
+            if m:
+                max_je[int(m[1])] = int(m[2])
+                if anzahl and len(max_je) == anzahl:     # nur mit allen Geräten; fehlt eine Zeile, gilt der alte Wert
+                    max_w = sum(max_je.values()) or None
                 continue
             m = R_SOLL_KVS.search(l)
             if m:
@@ -468,7 +523,7 @@ def lesen(pfad, zustand):
                 if text in l:
                     ev.append((l[1:20], key))
                     break
-    ende = {"pause": pause, "soll": soll, "start": start_text}
+    ende = {"pause": pause, "soll": soll, "start": start_text, "max_w": max_w}
     return netz, dev, ev, takte, gespart, zyklen, ende
 
 
@@ -479,7 +534,7 @@ def auswerten(pfad, zustand):
     if not netz:
         return erg
     # Takte (Netzsaldo-Zeilen) und Gerätezeilen nach Zeit, bei gleicher Zeit in Logreihenfolge
-    n = sorted(((t, w, ist, soll, nr) for nr, (t, w, ist, soll) in enumerate(netz)), key=lambda z: z[0])
+    n = sorted(((t, w, ist, soll, nr, max_w) for nr, (t, w, ist, soll, max_w) in enumerate(netz)), key=lambda z: z[0])
     soc_float = any(z[2] is None for z in dev)        # wie bisher: mit "SOC n/a" im Log sind SOC-Werte Kommazahlen
     d = sorted(dev, key=lambda z: z[0])
 
@@ -517,10 +572,16 @@ def auswerten(pfad, zustand):
     # (nicht über die Ist-Summe: lädt ein anderes Gerät gleichzeitig, wäre die Summe zu klein)
     aktiv_nr = {z[4] for z in d if z[3] >= AKTIV_SCHWELLE_W}
     tage_n = {}
+    grenzen = {}                                         # je (Tag, Startblock) nur einmal bestimmen
     for z, dth in zip(n, dts):
         w, ist, soll, nr = z[1], z[2], z[3], z[4]
         x = tage_n.setdefault(z[0][:10], {"bezug": [], "einsp": [], "b_leer": [], "b_rest": [], "akt": [], "dt": [],
-                                          "soll": [], "abw": []})
+                                          "soll": [], "abw": [], "satt": 0})
+        gk = (z[0][:10], z[5])
+        if gk not in grenzen:
+            grenzen[gk] = satt_grenze(*gk)
+        satt = grenzen[gk]
+        x["satt"] = max(x["satt"], satt)
         bezug = max(w, 0) * dth / 1000
         b_leer = bezug if ist < LEER_SCHWELLE_W else 0
         x["bezug"].append(bezug)
@@ -530,7 +591,7 @@ def auswerten(pfad, zustand):
         x["akt"].append(dth if nr in aktiv_nr else 0)
         x["dt"].append(dth)
         x["soll"].append(soll)
-        if LEER_SCHWELLE_W < ist < SATT_SCHWELLE_W:  # Regelgüte gegen den in jedem Takt gültigen Sollwert
+        if LEER_SCHWELLE_W < ist < satt:  # Regelgüte gegen den in jedem Takt gültigen Sollwert
             x["abw"].append(w - soll)
     geraet_tag = {}
     for g in geraete:
@@ -556,7 +617,7 @@ def auswerten(pfad, zustand):
                    "sollwert_min_w": float(min(x["soll"])), "sollwert_max_w": float(max(x["soll"])),
                    "regel_im_band_pct": sum(1 for v in abw if abs(v) <= BAND_W) / len(abw) * 100 if abw else None,
                    "regel_median_abw_w": median(abs(v) for v in abw),
-                   "regel_versatz_w": median(abw)}
+                   "regel_versatz_w": median(abw), "regel_grenze_w": float(x["satt"])}
         eintrag["takte"] = takte.get(tag, 0)
         eintrag["gespart"] = gespart.get(tag, 0)
         eintrag["zyklen"] = zyklen.get(tag)
@@ -612,6 +673,26 @@ def cache_schreiben(st, inhalt):
     os.replace(tmp, cache_pfad(st))
 
 
+def archiv_lesen(vorhanden):
+    """Tagesergebnisse aus ARCHIV als [(Stamm, Ergebnis)], ohne Tage, deren Log noch da ist. Sie werden
+    genommen, wie sie sind: Ohne Log lassen sie sich nicht neu rechnen, auch nicht mit neuen Einstellungen."""
+    out = []
+    for pfad in sorted(glob.glob(os.path.join(glob.escape(ARCHIV), "*.json"))):
+        st = os.path.basename(pfad)[:-5]
+        if st in vorhanden:
+            continue
+        try:
+            with open(pfad, encoding="utf-8") as fh:
+                c = json.load(fh)
+            if all(k in c for k in ("tage", "geraete", "takt", "verlauf", "profil", "soc_hist", "zustand_ende")):
+                out.append((st, c))
+                continue
+        except (OSError, ValueError):
+            pass
+        print("Warnung: Archivdatei nicht lesbar, Tag fehlt im Bericht:", os.path.basename(pfad))
+    return out
+
+
 def quelle_info(pfad):
     s = os.stat(pfad)
     return {"datei": os.path.basename(pfad), "groesse": s.st_size, "mtime": s.st_mtime}
@@ -625,14 +706,19 @@ def logs_finden(logdir):
     return [quellen[k] for k in sorted(quellen)]
 
 
-def alle_auswerten(dateien, neu):
+def alle_auswerten(dateien, neu, archiv=()):
     fa = fingerabdruck()
     if neu and os.path.isdir(CACHE):
         shutil.rmtree(CACHE)
         print("Zwischenspeicher verworfen – alles wird neu ausgewertet")
     ergebnisse, gelesen, zustand = [], 0, zustand_anfang()
-    for f in dateien:
-        st, info = stamm(f), quelle_info(f)
+    quellen = [(stamm(f), f, None) for f in dateien] + [(st, None, c) for st, c in archiv]
+    for st, f, c in sorted(quellen, key=lambda q: q[0]):
+        if f is None:                                    # aus dem Archiv, Log gibt es nicht mehr
+            ergebnisse.append((None, c))
+            zustand = c["zustand_ende"]
+            continue
+        info = quelle_info(f)
         c = cache_lesen(st)
         gueltig = (c is not None and c.get("fingerabdruck") == fa and c.get("zustand_start") == zustand
                    and c.get("quelle") == info)
@@ -643,7 +729,8 @@ def alle_auswerten(dateien, neu):
             gelesen += 1
         ergebnisse.append((f, c))
         zustand = c["zustand_ende"]
-    print(f"{len(dateien)} Logs: {gelesen} neu ausgewertet, {len(dateien) - gelesen} aus dem Zwischenspeicher")
+    print(f"{len(dateien)} Logs: {gelesen} neu ausgewertet, {len(dateien) - gelesen} aus dem Zwischenspeicher"
+          + (f", dazu {len(archiv)} Tage aus dem Archiv" if archiv else ""))
     return ergebnisse
 
 
@@ -675,7 +762,7 @@ def alte_logs_packen(ergebnisse):
         return
     jetzt, gepackt, vorher, nachher = time.time(), 0, 0, 0
     for f, c in ergebnisse[:-1]:                         # das jüngste Log bleibt ungepackt
-        if f.endswith(".gz") or jetzt - os.path.getmtime(f) < 600:
+        if f is None or f.endswith(".gz") or jetzt - os.path.getmtime(f) < 600:
             continue                                     # schon gepackt oder vor < 10 min noch beschrieben
         groesse = os.path.getsize(f)
         ziel = packen(f)
@@ -775,7 +862,7 @@ def zusammensetzen(ergebnisse):
             z["aktiv_" + k + "_h"] = f(a["akt"]) if a else nan
             lad += a["lad"] if a else 0
         z["netzladen_kwh"] = f(lad)
-        for c in ("regel_im_band_pct", "regel_median_abw_w", "regel_versatz_w", "sollwert_min_w", "sollwert_max_w"):
+        for c in ("regel_im_band_pct", "regel_median_abw_w", "regel_versatz_w", "sollwert_min_w", "sollwert_max_w", "regel_grenze_w"):
             z[c] = f(x.get(c))
         for g, k in zip(geraete, keys):
             # Gerät an diesem Tag nicht im Log (noch nicht oder nicht mehr da): leer statt 0
@@ -808,7 +895,7 @@ def zusammensetzen(ergebnisse):
     # Regelgüte bleibt leer, wenn an dem Tag kein Speicher im Regelbereich war (sonst sähe es nach 0 % aus);
     # Zyklusdauer bleibt leer bei Logs ohne Stundenzeile (Controller vor 5.2.6); Spalten der Einzelgeräte
     # bleiben leer, wenn das Gerät an dem Tag nicht im Log war. Alle anderen Lücken werden 0.
-    regel = ["regel_im_band_pct", "regel_median_abw_w", "regel_versatz_w", "zyklus_avg_ms", "zyklus_max_ms",
+    regel = ["regel_im_band_pct", "regel_median_abw_w", "regel_versatz_w", "regel_grenze_w", "zyklus_avg_ms", "zyklus_max_ms",
              "zyklus_interval_ms"] + [f"zyklus_k{i}" for i in range(ZYK_KLASSEN)]
     geraet_spalten = [c for k in keys for c in ("entladung_" + k + "_kwh", "soc_min_" + k, "soc_max_" + k,
                                                  "aktiv_" + k + "_h", "stellbefehle_" + k)]
@@ -880,6 +967,21 @@ def zusammensetzen(ergebnisse):
         pspalten += ["soc_min_" + k, "soc_max_" + k] + [f"soc_p{q}_" + k for q in PROFIL_PERZENTILE]
     csv_schreiben("tagesprofil.csv", pspalten, [[h] + [H[h].get(c) for c in pspalten[1:]] for h in stunden])
 
+    # Grenze „am Leistungslimit“ (neuester Tag) und Hinweis, wenn ein fester Wert nicht zu den Geräten passt
+    print(f"Regelgüte bis {zeilen[-1]['regel_grenze_w']:.0f} W Ist-Summe" + (" (fest eingestellt)" if SATT_SCHWELLE_W is not None else ""))
+    summe_w = KONFIG[-1][1] if KONFIG else ergebnisse[-1][1]["zustand_ende"].get("max_w")
+    if SATT_SCHWELLE_W is not None and summe_w and SATT_SCHWELLE_W != summe_w - SATT_ABSTAND_W:
+        print(f"Hinweis: SATT_SCHWELLE_W steht fest auf {SATT_SCHWELLE_W} W, zur Gerätekonfiguration ({summe_w} W) passen "
+              f"{summe_w - SATT_ABSTAND_W} W – null in {os.path.basename(CONFIG)} stellt auf automatisch")
+
+    # ------------------------------------------------ tagesstunden.csv (Bausteine des Tagesprofils je Tag, nur volle Tage)
+    def haeufig(tag, g, h):
+        """SOC-Häufigkeiten als "SOC:Anzahl SOC:Anzahl", nach SOC sortiert."""
+        z = soc_hist.get(tag, {}).get(g, {}).get(str(h), {})
+        return " ".join(f"{s}:{z[s]}" for s in sorted(z, key=int))
+    csv_schreiben("tagesstunden.csv", ["tag", "stunde", "netzsaldo_summe", "speicher_summe", "takte"] + ["soc_" + k for k in keys],
+                  [[t, h, a, b, anz] + [haeufig(t, g, h) for g in geraete] for t, h, a, b, anz in sorted(p)])
+
     # Kurzübersicht in der Konsole
     kurz = ["tag", "vollstaendig", "netzbezug_kwh", "entladung_gesamt_kwh", "sollwert_max_w", "regel_im_band_pct",
             "nicht_erreichbar", "neustarts", "spar_anteil_pct"]
@@ -907,10 +1009,14 @@ def main():
     if EIGENER_ORDNER:
         print("Arbeitsordner:", ARBEIT)
     dateien = logs_finden(logdir)
-    if not dateien:
+    # Archiv nur zu den eigenen Logs: ein Log-Ordner als Parameter wird für sich ausgewertet
+    fremd = os.path.abspath(logdir) != os.path.abspath(LOG_ORDNER or (os.path.join(ARBEIT, "logs") if EIGENER_ORDNER
+                                                                      else os.path.dirname(HIER)))
+    archiv = [] if fremd else archiv_lesen({stamm(f) for f in dateien})
+    if not dateien and not archiv:
         sys.exit(f"Keine Logs nach Muster {LOG_MUSTER} (auch .gz) gefunden in {logdir}")
     os.makedirs(ARBEIT, exist_ok=True)
-    ergebnisse = alle_auswerten(dateien, neu)
+    ergebnisse = alle_auswerten(dateien, neu, archiv)
     zusammensetzen(ergebnisse)
     alte_logs_packen(ergebnisse)
 

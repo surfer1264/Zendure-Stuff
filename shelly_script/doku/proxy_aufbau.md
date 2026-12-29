@@ -112,7 +112,7 @@ Alle Dateien liegen neben dem Proxy, in der Home-Assistant-App unter `/data` (`Z
 | `ts_bridge.py` | `zendure_thingspeak_config.json` | 🔑 Write API Keys |
 | | `zendure_thingsboard_config.json` | 🔑 Access Tokens, Auswahl der Werte |
 | `statistik.py` | `zendure_statistik_config.json` | Schalter, letzte Auswertung |
-| | `statistik/` | Logs (60 Tage) und Bericht |
+| | `statistik/` | Logs (60 Tage), Tagesergebnisse (dauerhaft in `archiv/`) und Bericht |
 
 > 🔑 Diese beiden Dateien enthalten Schlüssel **im Klartext**. Nicht weitergeben und nicht ins Repo legen.
 

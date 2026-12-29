@@ -39,6 +39,7 @@ TESTS = [
     "test_preis_schalten.py",  # Strompreis schaltet: drei Geraete, Pause von Hand, Aufraeumen (ab 8.8.0)
     "test_protokoll.py",  # Proxy-Protokoll in einer Datei, uebersteht den Neustart (ab 8.9.0)
     "test_statistik_log.py",  # Berichtsstatistik: Controller-Log herunterladen (ab 9.0.2)
+    "test_statistik_archiv.py",  # Berichtsstatistik: Archiv ohne Logs, Grenze der Regelguete (ab 9.3.0)
     "test_shelly_setup.py",  # Seite /setup: vier Einspeise-Shellys, Leistungsfeld, Suche (ab 9.2.0)
 ]
 

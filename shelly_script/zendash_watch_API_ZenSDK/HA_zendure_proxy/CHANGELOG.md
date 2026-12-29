@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 9.3.0.0
+
+- Berichtsstatistik: Nach 60 Tagen wird nur noch das Log gelöscht, die Tageswerte bleiben dauerhaft im Bericht und in den CSV-Dateien. Die Regelgüte richtet sich nach der Summe `maxOutput` der konfigurierten Geräte statt nach festen 1580 W. Der typische Tagesverlauf im Bericht folgt dem gewählten Zeitraum, über einen Jahreswechsel steht das Jahr beim Datum (siehe Changelog Dashboard und Proxy 9.3.0).
+
 ## 9.2.2.0
 
 - Zeitplan: ein voller Akku wird im Sperrfenster erst freigegeben, wenn alle Geräte voll sind (Diskussion #214, siehe Changelog Dashboard und Proxy 9.2.2).

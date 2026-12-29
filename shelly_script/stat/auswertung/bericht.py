@@ -74,10 +74,27 @@ def geraeteliste(hier, verlauf):
     return [(k.upper(), k, "", "") for k in keys]
 
 
+def stundenwerte(hier, tage, keys):
+    """Bausteine des typischen Tagesverlaufs aus tagesstunden.csv, je Tag aus tage 24 Einträge:
+    [Netzsaldo-Summe, Speicher-Summe, Takte, [SOC, Anzahl, SOC, Anzahl ...] je Gerät] oder 0.
+    Fehlt die Datei (CSV-Dateien von vor 2.2.0): None."""
+    pfad = os.path.join(hier, "tagesstunden.csv")
+    if not os.path.exists(pfad):
+        return None
+    socs = ["soc_" + k for k in keys]
+    z = csv_lesen(pfad, text=["tag"] + socs)
+    out = {t: [0] * 24 for t in tage}
+    for i, t in enumerate(z["tag"]):
+        if t in out:
+            out[t][int(z["stunde"][i])] = [
+                int(z["netzsaldo_summe"][i]), int(z["speicher_summe"][i]), int(z["takte"][i]),
+                [[int(x) for paar in z[c][i].split() for x in paar.split(":")] if c in z else [] for c in socs]]
+    return [out[t] for t in tage]
+
+
 def daten(hier):
     v = csv_lesen(os.path.join(hier, "verlauf_15min.csv"), text=("t",))
     t = csv_lesen(os.path.join(hier, "tage.csv"), text=("tag",))
-    p = csv_lesen(os.path.join(hier, "tagesprofil.csv"))
     nr = [i for i, x in enumerate(t["vollstaendig"]) if x == 1]
     voll = {c: [werte[i] for i in nr] for c, werte in t.items()}
     if not nr:
@@ -86,7 +103,8 @@ def daten(hier):
     takte_tag = int(cfg.median(voll["takte_gesamt"]))
     takt = cfg.TAKT_S or round(86400 / takte_tag, 1)
     erster, letzter = t["tag"][0], t["tag"][-1]
-    kurz = lambda s: f"{s[8:10]}.{s[5:7]}."
+    jahr = erster[:4] != letzter[:4]                     # über den Jahreswechsel: Datum mit Jahr
+    kurz = lambda s: f"{s[8:10]}.{s[5:7]}." + (s[:4] if jahr else "")
     def zeitraum(von, bis):
         """Hinweis, wenn ein Gerät nicht über den ganzen Zeitraum im Log vorkommt (z. B. abgebaut)."""
         ab, end = bool(von) and von > erster, bool(bis) and bis < letzter
@@ -102,14 +120,15 @@ def daten(hier):
     for g in geraete:
         verlauf["soc_" + g["key"]] = _liste(v["soc_" + g["key"]])
     tage = {c: (list(voll[c]) if c == "tag" else _liste(voll[c], 3)) for c in voll if c != "vollstaendig"}
-    profil = {c: _liste(p[c]) for c in p}
+    # Grenze „am Leistungslimit“ steht je Tag in tage.csv (ab 2.2.0, vorher überall derselbe Wert)
+    grenzen = sorted({int(x) for x in voll.get("regel_grenze_w", []) if x is not None}) or [cfg.SATT_ERSATZ_W]
     return {
         "geraete": geraete,
-        "cfg": {"band": cfg.BAND_W, "leer": cfg.LEER_SCHWELLE_W, "satt": cfg.SATT_SCHWELLE_W, "aktiv": cfg.AKTIV_SCHWELLE_W,
+        "cfg": {"band": cfg.BAND_W, "leer": cfg.LEER_SCHWELLE_W, "satt": grenzen, "aktiv": cfg.AKTIV_SCHWELLE_W,
                 "takt": takt, "takteTag": takte_tag, "luecke": cfg.MAX_LUECKE_S, "vollH": cfg.VOLLER_TAG_H},
         "mehr": len(geraete) > 1,
-        "verlauf": verlauf, "tage": tage, "profil": profil,
-        "profilVon": voll["tag"][0], "profilBis": voll["tag"][-1],
+        "verlauf": verlauf, "tage": tage,
+        "stunden": stundenwerte(hier, voll["tag"], [g["key"] for g in geraete]),
     }
 
 
@@ -126,9 +145,15 @@ def rechenweg(d):
     dauer = (f"Dauer eines Takts = Zeit bis zum nächsten Takt, höchstens {c['luecke']} s (längere Lücken werden gekappt; "
              f"der letzte Takt eines Logs zählt mit {takt} s).")
     summe = "Ist-Summe" if mehr else "Ist-Wert"
-    profil = ("Je voller Tag und Stunde: Mittel aller Takte dieser Stunde. Danach je Stunde über alle Tage: "
+    if len(c["satt"]) == 1:
+        satt, satt_text, satt_weg = f"{c['satt'][0]} W", "", ""
+    else:
+        satt, satt_weg, satt_text = "Grenze", "", f" (je nach Tag {c['satt'][0]} bis {c['satt'][-1]} W, Spalte <code>regel_grenze_w</code>)"
+    if cfg.SATT_SCHWELLE_W is None:
+        satt_weg = f"Obere Grenze = Summe <code>maxOutput</code> der konfigurierten Geräte − {cfg.SATT_ABSTAND_W} W. "
+    profil = ("Je voller Tag und Stunde: Mittel aller Takte dieser Stunde. Danach je Stunde über die Tage im Ausschnitt: "
               "Median (Linie), 25.–75. Perzentil (kräftiges Band), 10.–90. Perzentil (blasses Band). "
-              "„Mittel“ im Tooltip: Mittel über alle Takte dieser Stunde an allen Tagen.")
+              "„Mittel“ im Tooltip: Mittel über alle Takte dieser Stunde an diesen Tagen.")
     return {
         "soc": "Logzeile je Gerät: <code>&lt;Gerät&gt;: SOC 45% | … | Ist 120 W | …</code>. Je Gerät der Mittelwert aller "
                "SOC-Angaben in einem 15-Minuten-Fenster. Zeilen mit <code>SOC n/a</code> zählen nicht.",
@@ -147,8 +172,8 @@ def rechenweg(d):
                     "nicht über die Ist-Summe, weil ein gleichzeitig ladendes Gerät die Summe drücken würde." if mehr else ""),
         "deckung": "Je Tag: 100 × Entladung ÷ (Entladung + Netzbezug), beides in kWh wie im Diagramm „Energie pro Tag“. "
                    "Entladung = Summe aller Geräte.",
-        "regel": f"Es zählen nur Takte mit {c['leer']} W &lt; {summe} &lt; {c['satt']} W: Speicher liefert, ist aber weder leer "
-                 "noch am Leistungslimit. Je Takt: Abweichung = Netzsaldo − Sollwert, der in diesem Takt galt. "
+        "regel": f"Es zählen nur Takte mit {c['leer']} W &lt; {summe} &lt; {satt}{satt_text}: Speicher liefert, ist aber weder leer "
+                 f"noch am Leistungslimit. {satt_weg}Je Takt: Abweichung = Netzsaldo − Sollwert, der in diesem Takt galt. "
                  f"Tageswert = Anteil dieser Takte mit |Abweichung| ≤ {c['band']} W. Tage ohne solche Takte bleiben leer.<br>"
                  "Sollwert aus dem Log: Startblock <code>Setpoint   : N W</code> und jede Änderung "
                  "<code>KVS zdmc_setpoint: Wert uebernommen (a -&gt; b)</code>; er gilt bis zur nächsten Änderung, auch über "
@@ -172,7 +197,7 @@ def rechenweg(d):
                  f"(mindestens {c['vollH']} h erfasst).",
         "pspeicher": f"Speicher-Ausgang = {summe} aus der Taktzeile. " + profil + " Nur volle Tage "
                      f"(mindestens {c['vollH']} h erfasst).",
-        "socband": "Alle SOC-Angaben dieses Geräts in dieser Uhrzeit-Stunde an allen vollen Tagen, als eine Verteilung: "
+        "socband": "Alle SOC-Angaben dieses Geräts in dieser Uhrzeit-Stunde an den vollen Tagen im Ausschnitt, als eine Verteilung: "
                    "Median (Linie), 25.–75. Perzentil (kräftiges Band), 10.–90. Perzentil (blasses Band), "
                    "Min–Max im Tooltip. Jeder Takt zählt einzeln, Tage mit mehr Takten wiegen also etwas mehr.",
     }
@@ -468,7 +493,7 @@ __SCHRIFTEN__
   </section>
 
   <section>
-    <h2 class="section-title">Typischer Tagesverlauf · alle vollen Tage</h2>
+    <h2 class="section-title">Typischer Tagesverlauf · volle Tage im Ausschnitt</h2>
     <div class="grid">
       <div class="card chart" data-rw="pnetz"><h3>Netzsaldo nach Uhrzeit</h3>
         <p class="txt-pband"></p>
@@ -483,7 +508,7 @@ __SCHRIFTEN__
   <section class="method">
     <h2 class="section-title" style="margin:0 0 .5rem">Wie gerechnet</h2>
     <p>__METHODE__</p>
-    <p>Der Zeitraum oben gilt für Kennzahlen, Verlauf und Tageswerte. Das Tagesprofil zeigt immer alle vollen Tage.</p>
+    <p>Der Zeitraum oben gilt für alle Grafiken und Kennzahlen. Tageswerte und typischer Tagesverlauf nutzen die vollen Tage im Ausschnitt.</p>
   </section>
   <footer>Eigenständige Datei · funktioniert ohne Internetverbindung · erzeugt von bericht.py · <span class="mono">v__VERSION__</span></footer>
 </div>
@@ -521,6 +546,7 @@ var ZK = (function(){
   return {namen: namen, intervall: I, farben: ['var(--k0)', 'var(--k1)', 'var(--k2)', 'var(--k3)', 'var(--k4)', 'var(--k5)', 'var(--k6)']};
 })();
 var LO = Math.floor(V.t[0] / TAG) * TAG, HI = Math.ceil((V.t[NT - 1] + 15) / TAG) * TAG;
+var JAHR = new Date(LO * 60000).getUTCFullYear() !== new Date((HI - 1) * 60000).getUTCFullYear();
 var range = {a: LO, b: HI};
 
 /* ---------------- Formate ---------------- */
@@ -533,8 +559,10 @@ function f1(v){ return de(v, 1); }
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function pad(n){ return (n < 10 ? '0' : '') + n; }
 function dOf(min){ return new Date(min * 60000); }            /* UTC = Logzeit */
-function dKurz(min){ var d = dOf(min); return pad(d.getUTCDate()) + '.' + pad(d.getUTCMonth() + 1) + '.'; }
-function dLang(min){ return WT[dOf(min).getUTCDay()] + ' ' + dKurz(min); }
+function dKurz(min){ var d = dOf(min); return pad(d.getUTCDate()) + '.' + pad(d.getUTCMonth() + 1) + '.' + (JAHR ? pad(d.getUTCFullYear() % 100) : ''); }
+/* Reichen die Daten über einen Jahreswechsel, steht das Jahr dabei: an den Achsen zweistellig, sonst vierstellig */
+function dVoll(min){ var d = dOf(min); return pad(d.getUTCDate()) + '.' + pad(d.getUTCMonth() + 1) + '.' + (JAHR ? d.getUTCFullYear() : ''); }
+function dLang(min){ return WT[dOf(min).getUTCDay()] + ' ' + dVoll(min); }
 function hm(min){ var d = dOf(min); return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); }
 function tagMin(s){ return Date.UTC(+s.slice(0,4), +s.slice(5,7) - 1, +s.slice(8,10)) / 60000; }
 var TMIN = T.tag.map(tagMin);
@@ -605,7 +633,7 @@ function legende(id, eintraege){
 function suche(t){ var lo = 0, hi = NT; while (lo < hi){ var m = (lo + hi) >> 1; if (V.t[m] < t) lo = m + 1; else hi = m; } return lo; }
 function zeitTicks(a, b, w){
   var span = b - a, maxN = Math.max(3, Math.floor((w - ML - MR) / 74));
-  var schritte = [30, 60, 120, 180, 360, 720, 1440, 2880, 4320, 10080, 20160];
+  var schritte = [30, 60, 120, 180, 360, 720, 1440, 2880, 4320, 10080, 20160, 43200, 86400, 129600, 259200, 525600];
   var st = schritte[schritte.length - 1];
   for (var i = 0; i < schritte.length; i++){ if (span / schritte[i] <= maxN){ st = schritte[i]; break; } }
   var out = [];
@@ -840,6 +868,10 @@ function unten(werte, standard){
 function spalte(name, idx){ var c = T[name] || []; return idx.map(function(i){ var v = c[i]; return v === undefined ? null : v; }); }
 function summe(name, idx){ return spalte(name, idx).reduce(function(s, v){ return s + (v || 0); }, 0); }
 
+function tageText(idx){
+  var von = dVoll(TMIN[idx[0]]), bis = dVoll(TMIN[idx[idx.length - 1]]);
+  return von === bis ? von : von + '–' + bis;
+}
 function kennzahlen(idx){
   var el = document.getElementById('kpis'), take = document.getElementById('take');
   if (!idx.length){
@@ -851,7 +883,7 @@ function kennzahlen(idx){
   var rgw = spalte('regel_im_band_pct', idx).filter(function(v){ return v !== null; });
   var band = rgw.length ? rgw.reduce(function(s, v){ return s + v; }, 0) / rgw.length : null, deck = 100 * ent / (ent + bez), anteil = bez ? 100 * leerB / bez : null;
   var spar = 100 * summe('takte_ohne_abfrage', idx) / summe('takte_gesamt', idx), akt = summe('aktiv_gesamt_h', idx) / idx.length;
-  var von = dKurz(TMIN[idx[0]]), bis = dKurz(TMIN[idx[idx.length - 1]]), zr = von === bis ? von : von + '–' + bis;
+  var zr = tageText(idx);
   var k = [
     [MEHR ? 'Aus Speichern entladen' : 'Aus Speicher entladen', f1(ent), 'kWh', zr + (MEHR ? ', alle Geräte' : ', ' + G[0].name)],
     ['Netzbezug', f1(bez), 'kWh', zr + ', Netzsaldo > 0'],
@@ -961,48 +993,92 @@ function zeichne(){
     yfmt: f0, einheit: '', w: WH, aria: 'Takte pro Tag'}));
   katLinie('c-spar', mit({serien: [{name: 'Ohne Abfrage', werte: spalte('spar_anteil_pct', idx), farbe: S.s1}],
     yfmt: f0, einheit: ' %', ymin: unten(sp, 50), ymax: 100, w: WH, aria: 'Anteil eingesparter Takte'}));
+  profil(idx);
 }
 
-function profil(){
-  var P = D.profil, std = P.stunde;
-  var o = {kat: std, katLabel: function(h){ return h + ' Uhr'; }, tipLabel: function(h){ return h + ':00–' + h + ':59 Uhr'; },
-           tickSchritt: 4, w: WH};
+/* Typischer Tagesverlauf: aus den Stundenwerten der vollen Tage im Ausschnitt (tagesstunden.csv) */
+var STD = D.stunden;
+function perzentil(wertAn, n, q){                     /* linear, wie quantil_serie in analyse.py */
+  var x = (n - 1) * q / 100, lo = Math.floor(x), a = wertAn(lo), b = wertAn(Math.min(lo + 1, n - 1));
+  return a + (b - a) * (x - lo);
+}
+var PQ = [10, 25, 50, 75, 90];
+function profilRechnen(idx){
+  var P = {stunde: [], tage: [], netz: [], speicher: [], soc: G.map(function(){ return []; })};
+  function verteilung(liste){                         /* liste = [[Summe, Takte]] je Tag */
+    var m = liste.map(function(x){ return x[0] / x[1]; }).sort(function(a, b){ return a - b; }), r = {}, s = 0, n = 0;
+    PQ.forEach(function(q){ r[q] = perzentil(function(i){ return m[i]; }, m.length, q); });
+    liste.forEach(function(x){ s += x[0]; n += x[1]; });
+    r.mittel = s / n;
+    return r;
+  }
+  function socVerteilung(z){                          /* z = {SOC: Anzahl Takte} */
+    var w = Object.keys(z).map(Number).sort(function(a, b){ return a - b; }), g = [], n = 0, r = {};
+    if (!w.length) return null;
+    w.forEach(function(v){ n += z[v]; g.push(n); });
+    function wertAn(i){ for (var k = 0; k < w.length; k++) if (i < g[k]) return w[k]; return w[w.length - 1]; }
+    PQ.forEach(function(q){ r[q] = perzentil(wertAn, n, q); });
+    r.min = w[0]; r.max = w[w.length - 1];
+    return r;
+  }
+  for (var h = 0; h < 24; h++){
+    var netz = [], sp = [], soc = G.map(function(){ return {}; });
+    idx.forEach(function(i){
+      var x = (STD[i] || [])[h]; if (!x) return;      /* x = [Netzsaldo-Summe, Speicher-Summe, Takte, SOC-Häufigkeiten je Gerät] */
+      netz.push([x[0], x[2]]); sp.push([x[1], x[2]]);
+      soc.forEach(function(z, k){ var p = x[3][k]; for (var m = 0; m < p.length; m += 2) z[p[m]] = (z[p[m]] || 0) + p[m + 1]; });
+    });
+    if (!netz.length) continue;
+    P.stunde.push(h); P.tage.push(netz.length); P.netz.push(verteilung(netz)); P.speicher.push(verteilung(sp));
+    soc.forEach(function(z, k){ P.soc[k].push(socVerteilung(z)); });
+  }
+  return P;
+}
+function profilAufbau(){
   function bandLegende(id, farbe){
     legende(id, [['Median', farbe], ['25–75 %', 'color-mix(in srgb, ' + farbe + ' 45%, transparent)'],
                  ['10–90 %', 'color-mix(in srgb, ' + farbe + ' 30%, transparent)']]);
   }
-  [['netzsaldo', 'c-pnetz', 'lg-pnetz', S.s3, 'Netzsaldo'], ['speicher', 'c-pspeicher', 'lg-pspeicher', S.s1, 'Speicher-Ausgang']].forEach(function(x){
-    var p = function(q){ return P[x[0] + '_p' + q + '_w']; }, mittel = P[x[0] + '_w'];
-    if (!p(50)) return leer(x[1], 'Keine Perzentile in tagesprofil.csv – analyse.py neu laufen lassen.');
-    bandLegende(x[2], x[3]);
-    katBand(x[1], Object.assign({}, o, {farbe: x[3], mitte: p(50), ref: 0,
-      baender: [[p(10), p(90), 0.16], [p(25), p(75), 0.38]],
-      tip: function(i){ return [['Median', f0(p(50)[i]) + ' W', x[3]], ['25–75 %', f0(p(25)[i]) + ' bis ' + f0(p(75)[i]) + ' W'],
-        ['10–90 %', f0(p(10)[i]) + ' bis ' + f0(p(90)[i]) + ' W'], ['Mittel', f0(mittel[i]) + ' W'],
-        ['Tage', f0(P.tage ? P.tage[i] : null)]]; },
-      yfmt: f0, aria: x[4] + ' nach Uhrzeit, Verteilung über die Tage'}));
-  });
-  [].forEach.call(document.querySelectorAll('.txt-pband'), function(el){
-    el.textContent = 'Stundenmittel je Tag, verteilt über ' + dKurz(tagMin(D.profilVon)) + '–' + dKurz(tagMin(D.profilBis)) +
-      ': Linie = Median, kräftiges Band = mittlere Hälfte der Tage, blasses Band = 10–90 %.';
-  });
+  bandLegende('lg-pnetz', S.s3); bandLegende('lg-pspeicher', S.s1);
   if (MEHR) document.getElementById('h-pspeicher').textContent = 'Speicher-Ausgang (Summe) nach Uhrzeit';
-  var box = document.getElementById('profilsoc');
-  box.innerHTML = G.map(function(g){
+  document.getElementById('profilsoc').innerHTML = G.map(function(g){
     return '<div class="card chart' + (MEHR ? '' : ' wide') + '" data-rw="socband"><h3>SOC nach Uhrzeit · ' + esc(g.name) + '</h3>' +
-      '<p>Verteilung über alle Takte der vollen Tage: Linie = Median, kräftiges Band = mittlere Hälfte der Werte (25–75 %), ' +
-      'blasses Band = 10–90 %.</p><div class="legend" id="lg-band-' + g.key + '"></div><div id="c-band-' + g.key + '"></div></div>';
+      '<p class="txt-psoc"></p><div class="legend" id="lg-band-' + g.key + '"></div><div id="c-band-' + g.key + '"></div></div>';
   }).join('');
-  G.forEach(function(g){
-    var k = g.key, p = function(q){ return P['soc_p' + q + '_' + k]; };
-    if (!p(50)) return leer('c-band-' + k, 'Keine Perzentile in tagesprofil.csv – analyse.py neu laufen lassen.');
-    bandLegende('lg-band-' + k, g.farbe);
-    katBand('c-band-' + k, Object.assign({}, o, {w: MEHR ? WH : W, tickSchritt: MEHR ? 4 : 2, farbe: g.farbe, mitte: p(50),
-      baender: [[p(10), p(90), 0.16], [p(25), p(75), 0.38]],
-      tip: function(i){ return [['Median', f0(p(50)[i]) + ' %', g.farbe], ['25–75 %', f0(p(25)[i]) + '–' + f0(p(75)[i]) + ' %'],
-        ['10–90 %', f0(p(10)[i]) + '–' + f0(p(90)[i]) + ' %'],
-        ['Min–Max', f0(P['soc_min_' + k][i]) + '–' + f0(P['soc_max_' + k][i]) + ' %']]; },
-      ymin: 0, ymax: 100, yfmt: f0, aria: 'SOC-Verteilung nach Uhrzeit ' + g.name}));
+  G.forEach(function(g){ bandLegende('lg-band-' + g.key, g.farbe); });
+}
+function profil(idx){
+  function text(klasse, t){ [].forEach.call(document.querySelectorAll(klasse), function(el){ el.textContent = t; }); }
+  var ids = ['c-pnetz', 'c-pspeicher'].concat(G.map(function(g){ return 'c-band-' + g.key; }));
+  if (!STD || !idx.length){
+    text('.txt-pband', ''); text('.txt-psoc', '');
+    ids.forEach(function(id){ leer(id, STD ? 'Keine vollen Tage im gewählten Zeitraum.' : 'tagesstunden.csv fehlt – analyse.py neu laufen lassen.'); });
+    return;
+  }
+  var P = profilRechnen(idx), n = idx.length, zr = tageText(idx) + (n === 1 ? '' : ' (' + n + ' volle Tage)');
+  text('.txt-pband', n === 1 ? 'Stundenmittel am ' + zr + '. Bänder gibt es erst ab zwei vollen Tagen.' :
+    'Stundenmittel je Tag, ' + zr + ': Linie = Median, kräftiges Band = mittlere Hälfte der Tage, blasses Band = 10–90 %.');
+  text('.txt-psoc', 'Alle Takte, ' + zr + ': Linie = Median, kräftiges Band = mittlere Hälfte der Werte (25–75 %), blasses Band = 10–90 %.');
+  var o = {kat: P.stunde, katLabel: function(h){ return h + ' Uhr'; }, tipLabel: function(h){ return h + ':00–' + h + ':59 Uhr'; },
+           tickSchritt: 4, w: WH, yfmt: f0};
+  function sp(r, k){ return r.map(function(x){ return x ? x[k] : null; }); }
+  function band(r, farbe){ return {farbe: farbe, mitte: sp(r, 50), baender: [[sp(r, 10), sp(r, 90), 0.16], [sp(r, 25), sp(r, 75), 0.38]]}; }
+  [[P.netz, 'c-pnetz', S.s3, 'Netzsaldo'], [P.speicher, 'c-pspeicher', S.s1, 'Speicher-Ausgang']].forEach(function(x){
+    var r = x[0];
+    katBand(x[1], Object.assign({}, o, band(r, x[2]), {ref: 0,
+      tip: function(i){ return [['Median', f0(r[i][50]) + ' W', x[2]], ['25–75 %', f0(r[i][25]) + ' bis ' + f0(r[i][75]) + ' W'],
+        ['10–90 %', f0(r[i][10]) + ' bis ' + f0(r[i][90]) + ' W'], ['Mittel', f0(r[i].mittel) + ' W'], ['Tage', f0(P.tage[i])]]; },
+      aria: x[3] + ' nach Uhrzeit, Verteilung über die Tage'}));
+  });
+  G.forEach(function(g, k){
+    var r = P.soc[k], id = 'c-band-' + g.key;
+    if (!r.some(function(x){ return x; })) return leer(id, 'Keine SOC-Werte im gewählten Zeitraum.');
+    katBand(id, Object.assign({}, o, band(r, g.farbe), {w: MEHR ? WH : W, tickSchritt: MEHR ? 4 : 2, ymin: 0, ymax: 100,
+      tip: function(i){
+        var x = r[i]; if (!x) return [['Keine Werte', '']];
+        return [['Median', f0(x[50]) + ' %', g.farbe], ['25–75 %', f0(x[25]) + '–' + f0(x[75]) + ' %'],
+          ['10–90 %', f0(x[10]) + '–' + f0(x[90]) + ' %'], ['Min–Max', f0(x.min) + '–' + f0(x.max) + ' %']]; },
+      aria: 'SOC-Verteilung nach Uhrzeit ' + g.name}));
   });
 }
 function katBand(id, o){
@@ -1099,8 +1175,8 @@ themeIcon();
 window.addEventListener('scroll', versteckeTip, {passive: true});
 
 /* Start: die letzten 7 vollen Tage (bei weniger Daten alles) */
+profilAufbau();
 preset(7 * TAG);
-profil();
 /* „So gerechnet“ ans Ende jeder Karte mit data-rw (Text aus bericht.py, Schwellwerte aus den Einstellungen) */
 [].forEach.call(document.querySelectorAll('[data-rw]'), function(card){
   var txt = (D.rw || {})[card.dataset.rw];

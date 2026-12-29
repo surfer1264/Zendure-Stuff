@@ -8,6 +8,22 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 9.3.0
+
+**Ziel:** Die Berichtsstatistik behält ihre Tageswerte dauerhaft und bewertet die Regelgüte passend zu den konfigurierten Geräten.
+
+- **Tageswerte bleiben:** Nach 60 Tagen löscht der Proxy nur noch die Logdatei (`.log.gz`). Das Tagesergebnis (etwa 13 KB) zieht vorher nach `statistik/archiv/` um. `tage.csv`, `verlauf_15min.csv`, `tagesprofil.csv` und der Bericht enthalten diese Tage weiter. Bisher wären sie mit dem Log verschwunden. Den Ordner `archiv` nicht löschen, ohne Log lässt er sich nicht neu aufbauen.
+- **Aufgeräumt wird erst nach einer erfolgreichen Auswertung.** Ein Log ohne Tagesergebnis bleibt liegen.
+- **Regelgüte, Grenze „am Leistungslimit“:** Summe `maxOutput` aller konfigurierten Geräte minus 20 W statt fest 1580 W. Beispiele: 800 W → 780 W, 800 + 2000 W → 2780 W. Bisher zählten bei einem einzelnen 800-W-Gerät Takte am Limit als schlecht geregelt, bei mehr als 1600 W fielen gut geregelte Takte heraus. Bei zwei Geräten mit je 800 W ändert sich nichts.
+- Der Proxy liest `maxOutput` vor jeder Auswertung aus der zendash-API und merkt sich Änderungen mit Datum (`statistik/geraete_konfig.json`). Nach einem Umbau behalten frühere Tage ihre Grenze. `analyse.py` von Hand nimmt den Startblock des Controllers im Log. Neue Spalte `regel_grenze_w` in `tage.csv`.
+- **Die Regelgüte vergangener Tage kann sich ändern:** Beim ersten Lauf werden alle vorhandenen Logs neu gerechnet.
+- **Typischer Tagesverlauf folgt dem gewählten Zeitraum:** „30 T“ zeigt den typischen Tag der letzten 30 Tage, „Monat“ den des Monats. Bisher waren es immer alle Tage, mit dauerhaften Daten hätten sich Sommer und Winter vermischt. Neue Datei `tagesstunden.csv`; `tagesprofil.csv` gilt weiter für alle vollen Tage.
+- **Jahreszahl im Bericht,** sobald die Daten über einen Jahreswechsel reichen. Die Zeitachse beschriftet lange Zeiträume mit größeren Abständen.
+- Auswertung `analyse.py`/`bericht.py` 2.2.0. Tests: neu `test_statistik_archiv.py`.
+- Home-Assistant-App 9.3.0.0.
+
+Wer `SATT_SCHWELLE_W` in `analyse_config_local.json` stehen hat (auch 1580 aus der kopierten Vorlage), stellt den Wert auf `null`, sonst gilt er weiter fest. Keine Änderung am Shelly-Script und am CONFIG-Block nötig.
+
 ## Changelog 9.2.2
 
 **Ziel:** Bei vollem Akku im Sperrfenster nur dann freigeben, wenn sonst Solarstrom verloren ginge (Diskussion #214).

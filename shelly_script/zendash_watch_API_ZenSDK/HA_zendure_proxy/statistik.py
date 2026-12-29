@@ -16,7 +16,10 @@ und den Aufruf von stat/auswertung/analyse.py von Hand.
   Schreibvorgaenge und 0,3 MB am Tag statt 7,5 MB ungepackt (SD-Karten schonen).
   Seriennummern und Geheimnisse werden vor dem Schreiben ersetzt.
 - Ablage: <Datenordner>/statistik/ (Arbeitsordner der Auswertung),
-  Logs in logs/. Logs aelter als TAGE werden geloescht.
+  Logs in logs/. Logs aelter als TAGE werden geloescht, ihre Tagesergebnisse
+  bleiben in archiv/ und damit dauerhaft in CSV-Dateien und Bericht (ab 9.3.0).
+- Vor jeder Auswertung merkt sich der Proxy die Summe maxOutput der Geraete
+  aus config_api (geraete_konfig.json, ab 9.3.0): Grenze der Regelguete.
 - Auswertung: taeglich um AUSWERTEN_UM als eigener Prozess
   (analyse.py --daten <Ordner>), mit niedriger Prioritaet. Dazu auf Knopfdruck.
   Der Bericht erscheint wie bisher unter /bericht_zendure.
@@ -44,13 +47,14 @@ import zlib
 # EXE packt; dort laeuft die Auswertung ohne eigenes Python.
 import csv, glob, gzip, hashlib, html, math, shutil, unicodedata  # noqa: F401,E401
 
-VERSION = "9.2.2"
+VERSION = "9.3.0"
 
 DATEI = "zendure_statistik_config.json"
 ORDNER = "statistik"
 LOG_MUSTER = "shelly_debug_%y%m%d.log.gz"
 RE_LOGNAME = re.compile(r"^shelly_debug_(\d{6})\.log(?:\.gz)?$")
-TAGE = 60                      # Logs so lange aufbewahren
+TAGE = 60                      # Logs so lange aufbewahren (Tagesergebnisse bleiben)
+KONFIG_DATEI = "geraete_konfig.json"   # Summe maxOutput mit Datum, liest analyse.py
 AUSWERTEN_UM = (0, 20)         # taegliche Auswertung (Ortszeit)
 SCHREIB_TAKT_S = 600           # gesammelt alle 10 Minuten schreiben, gleich gepackt
 FD_SCRIPT = 100                # fd ab hier = Ausgabe eines Scripts (Shelly-Firmware)
@@ -376,15 +380,48 @@ def _mitschreiben():
 
 
 # ---------------------------------------------------------------- Aufraeumen und Auswertung
+def konfig_merken():
+    """Summe maxOutput aller Geraete aus config_api mit Datum merken, neuer
+    Eintrag nur bei einer Aenderung. Aeltere Tage behalten so ihre Grenze.
+    Ohne Antwort oder mit unvollstaendiger Liste bleibt alles, wie es ist."""
+    try:
+        cfg = json.loads(_shelly_get("config_api").decode("utf-8"))
+        werte = [d.get("maxOutput") for d in cfg["devices"]]
+        if not werte or not all(isinstance(w, (int, float)) and not isinstance(w, bool) and w > 0 for w in werte):
+            return False
+        summe = int(sum(werte))
+    except Exception:
+        return False
+    pfad = os.path.join(ordner(), KONFIG_DATEI)
+    try:
+        with open(pfad, encoding="utf-8") as f:
+            liste = [x for x in json.load(f) if isinstance(x, dict) and "ab" in x and "max_w" in x]
+    except (OSError, ValueError, TypeError):
+        liste = []
+    if liste and liste[-1]["max_w"] == summe:
+        return True
+    heute = datetime.date.today().isoformat()
+    liste = [x for x in liste if x["ab"] != heute] + [{"ab": heute, "max_w": summe}]
+    try:
+        with open(pfad + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(liste, f)
+        os.replace(pfad + ".tmp", pfad)
+    except OSError:
+        return False
+    return True
+
+
 def aufraeumen(heute=None):
-    """Logs (und ihren Zwischenspeicher) aelter als TAGE loeschen."""
+    """Logs aelter als TAGE loeschen. Das Tagesergebnis zieht vorher aus cache/
+    nach archiv/ um (ab 9.3.0). Ohne Tagesergebnis bleibt das Log liegen."""
     grenze = (heute or datetime.date.today()) - datetime.timedelta(days=TAGE)
+    archiv = os.path.join(ordner(), "archiv")
     weg = 0
     try:
         namen = os.listdir(log_ordner())
     except OSError:
         return 0
-    for n in namen:
+    for n in sorted(namen):
         m = RE_LOGNAME.match(n)
         if not m:
             continue
@@ -392,15 +429,19 @@ def aufraeumen(heute=None):
             tag = datetime.datetime.strptime(m.group(1), "%y%m%d").date()
         except ValueError:
             continue
-        if tag < grenze:
-            try:
+        if tag >= grenze:
+            continue
+        erg = (n[:-3] if n.endswith(".gz") else n) + ".json"      # Name wie in analyse.py (cache_pfad)
+        quelle, ziel = os.path.join(ordner(), "cache", erg), os.path.join(archiv, erg)
+        try:
+            if os.path.isfile(quelle):
+                os.makedirs(archiv, exist_ok=True)
+                os.replace(quelle, ziel)
+            if os.path.isfile(ziel):
                 os.remove(os.path.join(log_ordner(), n))
                 weg += 1
-                c = os.path.join(ordner(), "cache", n.split(".log")[0] + ".json")
-                if os.path.exists(c):
-                    os.remove(c)
-            except OSError:
-                pass
+        except OSError:
+            pass
     return weg
 
 
@@ -451,10 +492,11 @@ def auswerten(anlass="Zeitplan"):
             return False
         _st.update(lauf=True, lauf_start=time.time())
     start = time.time()
+    geloescht = 0
     try:
         os.makedirs(ordner(), exist_ok=True)
         schreiben()
-        geloescht = aufraeumen()
+        konfig_merken()
         befehl = _befehl()
         if befehl is None:
             ok, ausgabe = False, ["Auswertung nicht gefunden (analyse.py fehlt neben dem Proxy)"]
@@ -475,6 +517,8 @@ def auswerten(anlass="Zeitplan"):
                 ok, text = False, "abgebrochen nach %d min" % (AUSWERTUNG_MAX_S // 60)
             except OSError as e:
                 ok, text = False, "nicht gestartet: %s" % e
+            if ok:                       # erst nach der Auswertung: jedes Log ist dann ausgewertet
+                geloescht = aufraeumen()
             ausgabe = [z for z in text.splitlines() if z.strip()][-AUSGABE_ZEILEN:]
         letzte = {"zeit": time.time(), "dauer_s": round(time.time() - start, 1), "ok": ok,
                   "anlass": anlass, "geloescht": geloescht, "ausgabe": [maskieren(z)[:300] for z in ausgabe]}
@@ -808,7 +852,7 @@ _PAGE = r"""<!DOCTYPE html>
 <script>
 (function(){
   var T = {
-    de: { dlH:'Log herunterladen', vonL:'von', bisL:'bis', qH:'Heute', qG:'Gestern', qGH:'Gestern + heute', logDl:'Log herunterladen', dlInfo:'{n} {tg}, etwa {gr} gepackt (.log.gz).', dlMiss:'Ohne Log: {d}.', dlMax:'Höchstens {n} Tage auf einmal.', dlNone:'In diesem Zeitraum gibt es kein Log.', dlBad:'„bis“ liegt vor „von“.', ttl:'Berichts|statistik', sub:'Controller-Log mitschreiben · Bericht jede Nacht', back:'Zurück zum Dashboard (Taste S)', swLbl:'Berichtsstatistik', swHint:'Schreibt das Log des Controllers mit und erstellt jede Nacht um {um} Uhr den Bericht. Logs bleiben {tage} Tage.',
+    de: { dlH:'Log herunterladen', vonL:'von', bisL:'bis', qH:'Heute', qG:'Gestern', qGH:'Gestern + heute', logDl:'Log herunterladen', dlInfo:'{n} {tg}, etwa {gr} gepackt (.log.gz).', dlMiss:'Ohne Log: {d}.', dlMax:'Höchstens {n} Tage auf einmal.', dlNone:'In diesem Zeitraum gibt es kein Log.', dlBad:'„bis“ liegt vor „von“.', ttl:'Berichts|statistik', sub:'Controller-Log mitschreiben · Bericht jede Nacht', back:'Zurück zum Dashboard (Taste S)', swLbl:'Berichtsstatistik', swHint:'Schreibt das Log des Controllers mit und erstellt jede Nacht um {um} Uhr den Bericht. Logs bleiben {tage} Tage, die Tageswerte im Bericht dauerhaft.',
       recH:'Mitschreiben', ctrl:'Controller', state:'Verbindung', on:'verbunden seit {t}', off:'nicht verbunden', today:'Zeilen heute', last:'letzte Zeile', logs:'Logs',
       logsTxt:'{n} {tg} ({von} bis {bis}), {gr}', tag1:'Tag', tagN:'Tage', kb:'KB', mbE:'MB', none:'noch keine', unknown:'unbekannt',
       hDebug:'Am Controller-Shelly ist „WebSocket debug“ vermutlich aus. Einschalten unter Settings → Debug oder mit dem Knopf.', wsOn:'WebSocket debug am Controller einschalten',
@@ -819,7 +863,7 @@ _PAGE = r"""<!DOCTYPE html>
       run:'Jetzt auswerten', open:'Bericht öffnen', dl:'Herunterladen', noTool:'Die Auswertung (analyse.py) liegt nicht neben dem Proxy.',
       saved:'Gespeichert.', started:'Auswertung gestartet …', wsDone:'Eingeschaltet. Verbindung wird neu aufgebaut.', err:'Fehler: {e}',
       foot:'Ablage: {o}', outH:'Ausgabe der letzten Auswertung', offTxt:'Aus: keine Verbindung zum Controller, keine Dateien.' },
-    en: { dlH:'Download log', vonL:'from', bisL:'to', qH:'Today', qG:'Yesterday', qGH:'Yesterday + today', logDl:'Download log', dlInfo:'{n} {tg}, about {gr} compressed (.log.gz).', dlMiss:'No log: {d}.', dlMax:'At most {n} days at once.', dlNone:'There is no log in this period.', dlBad:'“to” is before “from”.', ttl:'Report |statistics', sub:'Record the controller log · report every night', back:'Back to the dashboard (key S)', swLbl:'Report statistics', swHint:'Records the controller log and builds the report every night at {um}. Logs are kept for {tage} days.',
+    en: { dlH:'Download log', vonL:'from', bisL:'to', qH:'Today', qG:'Yesterday', qGH:'Yesterday + today', logDl:'Download log', dlInfo:'{n} {tg}, about {gr} compressed (.log.gz).', dlMiss:'No log: {d}.', dlMax:'At most {n} days at once.', dlNone:'There is no log in this period.', dlBad:'“to” is before “from”.', ttl:'Report |statistics', sub:'Record the controller log · report every night', back:'Back to the dashboard (key S)', swLbl:'Report statistics', swHint:'Records the controller log and builds the report every night at {um}. Logs are kept for {tage} days, the daily values in the report permanently.',
       recH:'Recording', ctrl:'Controller', state:'Connection', on:'connected since {t}', off:'not connected', today:'Lines today', last:'last line', logs:'Logs',
       logsTxt:'{n} {tg} ({von} to {bis}), {gr}', tag1:'day', tagN:'days', kb:'KB', mbE:'MB', none:'none yet', unknown:'unknown',
       hDebug:'“WebSocket debug” is probably off on the controller Shelly. Turn it on under Settings → Debug or with the button.', wsOn:'Turn on WebSocket debug on the controller',
@@ -830,7 +874,7 @@ _PAGE = r"""<!DOCTYPE html>
       run:'Analyse now', open:'Open report', dl:'Download', noTool:'The analysis (analyse.py) is not next to the proxy.',
       saved:'Saved.', started:'Analysis started …', wsDone:'Turned on. Reconnecting.', err:'Error: {e}',
       foot:'Storage: {o}', outH:'Output of the last analysis', offTxt:'Off: no connection to the controller, no files.' },
-    fr: { dlH:'Télécharger le journal', vonL:'du', bisL:'au', qH:'Aujourd’hui', qG:'Hier', qGH:'Hier + aujourd’hui', logDl:'Télécharger le journal', dlInfo:'{n} {tg}, environ {gr} compressé (.log.gz).', dlMiss:'Sans journal : {d}.', dlMax:'Au plus {n} jours à la fois.', dlNone:'Aucun journal sur cette période.', dlBad:'« au » est avant « du ».', ttl:'Stats |rapport', sub:'Enregistrer le journal du contrôleur · rapport chaque nuit', back:'Retour au tableau de bord (touche S)', swLbl:'Statistiques du rapport', swHint:'Enregistre le journal du contrôleur et crée le rapport chaque nuit à {um}. Les journaux sont conservés {tage} jours.',
+    fr: { dlH:'Télécharger le journal', vonL:'du', bisL:'au', qH:'Aujourd’hui', qG:'Hier', qGH:'Hier + aujourd’hui', logDl:'Télécharger le journal', dlInfo:'{n} {tg}, environ {gr} compressé (.log.gz).', dlMiss:'Sans journal : {d}.', dlMax:'Au plus {n} jours à la fois.', dlNone:'Aucun journal sur cette période.', dlBad:'« au » est avant « du ».', ttl:'Stats |rapport', sub:'Enregistrer le journal du contrôleur · rapport chaque nuit', back:'Retour au tableau de bord (touche S)', swLbl:'Statistiques du rapport', swHint:'Enregistre le journal du contrôleur et crée le rapport chaque nuit à {um}. Les journaux sont conservés {tage} jours, les valeurs journalières du rapport durablement.',
       recH:'Enregistrement', ctrl:'Contrôleur', state:'Connexion', on:'connecté depuis {t}', off:'non connecté', today:'Lignes aujourd’hui', last:'dernière ligne', logs:'Journaux',
       logsTxt:'{n} {tg} ({von} au {bis}), {gr}', tag1:'jour', tagN:'jours', kb:'ko', mbE:'Mo', none:'aucun pour l’instant', unknown:'inconnu',
       hDebug:'« WebSocket debug » est probablement désactivé sur le Shelly contrôleur. L’activer sous Settings → Debug ou avec le bouton.', wsOn:'Activer WebSocket debug sur le contrôleur',
