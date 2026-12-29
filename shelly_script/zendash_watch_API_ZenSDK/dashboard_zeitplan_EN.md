@@ -43,7 +43,7 @@ Open via **View → Schedule**, key **Z** or `http://<proxy-address>:8000/zeitpl
 - Switching happens **only at the planned times**. Manual changes apply until the next change; the card shows "manual change · until …". Setting the switch back to the planned state hands the device back to the schedule.
 - **Blocking** always works. **Enabling** only if the weakest cell is above `minVoltReset` (default 3.1 V); otherwise retry every 2 min ("waiting for cell voltage").
 - **Manual charging** pauses the schedule for this device.
-- **Full battery** (`socLimit` 1) while blocked: the device is enabled so that solar power gets through.
+- **Full battery** (`socLimit` 1) while blocked: it is only enabled when **all** devices are full (from 9.2.2). Then the controller forbids feed-in (`gridReverse` 2), and without enabling, solar power would not reach the house. If only one device is full, it stays blocked: the firmware passes its solar power through, and the export charges the other devices. Each device is blocked again on its own as soon as it is no longer reported full and its battery gives more than 30 W.
 - **Device offline:** blocking still works, enabling only after it returns. Display "Schedule · device offline".
 
 **Charge windows:**

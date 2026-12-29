@@ -8,6 +8,18 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 9.2.2
+
+**Ziel:** Bei vollem Akku im Sperrfenster nur dann freigeben, wenn sonst Solarstrom verloren ginge (Diskussion #214).
+
+- **Freigabe erst, wenn alle Geräte voll sind:** Bisher gab der Zeitplan ein gesperrtes Gerät frei, sobald es selbst voll war (`socLimit 1`). Danach entlud es mit, sobald das Haus mehr brauchte als die Solarleistung (Beispiel aus #214: 1400 W, bis die Firmware es bei 98 % nicht mehr als voll meldete).
+- **Neu:** Ist nur ein Gerät voll, bleibt es gesperrt. Die Firmware leitet seinen Solarstrom trotzdem durch, der Regler sieht den Export am Netzzähler und lädt damit die anderen Geräte. Erst wenn **alle** Geräte des Reglers voll sind, verbietet der Regler das Einspeisen (`gridReverse 2`). Dann gibt der Zeitplan alle vollen Geräte frei, damit der Solarstrom ins Haus kommt.
+- „Alle“ heißt alle Geräte des Reglers, auch solche außerhalb des Plans. Ist eines offline oder ohne Statuswert, gilt „nicht alle voll“, wie im Regler (`allDevicesAtChargeLimit`).
+- **Wieder gesperrt** wird unverändert je Gerät: wenn es nicht mehr als voll gemeldet wird und sein eigener Akku mehr als 30 W abgibt (`packIn`).
+- Gilt zur Planzeit und bei der Prüfung alle 2 Minuten. Bei der Preissteuerung wird wie bisher nie wegen vollem Akku freigegeben.
+- Hilfetexte der Plan-Seite und Doku Zeitplan (DE/EN/FR) angepasst. Neuer Testabschnitt 6 in `test_luecken.py` (zwei Geräte, Tagesablauf aus #214); alle Testdateien ohne Fehler.
+- Shelly-Script und Controller unverändert, keine Änderung an den Einstellungen nötig.
+
 ## Changelog 9.2.1
 
 **Ziel:** Strompreis: keine Mini-Ladungen mehr, wenn der Akku schon fast bei „Laden bis“ steht.

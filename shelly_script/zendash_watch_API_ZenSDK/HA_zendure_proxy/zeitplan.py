@@ -64,9 +64,12 @@ Regeln (je Geraet):
     Plan laesst das Geraet in Ruhe, solange es laeuft. Danach (ab 5.6.0)
     uebernimmt er sofort wieder, wenn der Schalter auf dem Planstand steht,
     sonst gilt "von Hand" bis zum naechsten Wechsel.
-  - Voller Akku (socLimit 1) waehrend einer Plansperre: freigeben, damit
-    Solarstrom durchkommt. Ist er nicht mehr voll und gibt der Akku selbst
-    mehr als FULL_RELOCK_W ab (PV reicht nicht mehr), wird wieder gesperrt.
+  - Voller Akku (socLimit 1) waehrend einer Plansperre: freigeben nur, wenn
+    ALLE Geraete des Reglers voll sind (ab 9.2.2, #214) - dann verbietet der
+    Regler das Einspeisen (gridReverse 2) und PV kaeme sonst nicht ins Haus.
+    Ist nur eines voll, bleibt es gesperrt: die Firmware leitet PV durch,
+    der Export laedt das andere Geraet. Wieder gesperrt wird je Geraet, wenn
+    es nicht mehr voll ist und sein Akku mehr als FULL_RELOCK_W abgibt.
   - Jeder Wechsel der Betriebsart ist ein Planwechsel (auch fix 800 W ->
     Nulleinspeisung oder 800 W -> 200 W).
   - Fix-Leistung von Hand (Dashboard) verstellt: gilt bis zum naechsten
@@ -148,7 +151,7 @@ import urllib.error
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "9.2.1"
+VERSION = "9.2.2"
 
 SCHEDULE_FILE = "zendure_schedule_config.json"
 MINSOC_STATE_FILE = "zendure_minsoc_state.json"   # zuletzt angewendeter Monat
@@ -1129,6 +1132,19 @@ def _volt_ok(d, hub, wd):
 FULL_RELOCK_W = 30      # Akku gibt mehr als das ab -> Freigabe "voll" zuruecknehmen
 
 
+def _alle_voll(cfg, hubs):
+    """Alle Geraete des Reglers online und voll (socLimit 1)? Offline oder
+    ohne Statuswert: nein (wie allDevicesAtChargeLimit im Regler)."""
+    ids = [d.get("id") for d in cfg.get("devices") or [] if isinstance(d.get("id"), int)]
+    if not ids:
+        return False
+    for i in ids:
+        h = hubs.get(i) or {}
+        if h.get("online") is False or h.get("socLimit") != 1:
+            return False
+    return True
+
+
 def _pack_discharging(hub):
     """Entlaedt der Akku selbst (packInputPower)? Ohne Messwert: nein."""
     p = (hub or {}).get("packIn")
@@ -1172,6 +1188,11 @@ def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=(), notes=None,
         rt_devices.clear()                       # ohne Watchdog schaltet der Plan nicht
         return writes
     hubs = {h.get("id"): h for h in ((status or {}).get("hubs") or []) if isinstance(h, dict)}
+    # ab 9.2.2 (#214): voll freigeben nur, wenn ALLE Geraete voll sind - wie
+    # der Regler fuer gridReverse 2 (allDevicesAtChargeLimit). Ist nur eines
+    # voll, bleibt es gesperrt: die Firmware leitet PV durch, der Export
+    # laedt das andere Geraet.
+    alle_voll = _alle_voll(cfg, hubs)
     for d in cfg.get("devices") or []:
         i = d.get("id")
         if not isinstance(i, int):
@@ -1186,6 +1207,7 @@ def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=(), notes=None,
         da = bool(d.get("dischargeAllowed"))
         hub = hubs.get(i) or {}
         soc_limit = hub.get("socLimit") if voll else None
+        voll_frei = soc_limit == 1 and alle_voll  # voll UND alle voll: freigeben
         edge = edge_all or i in force
         man = _manual(d) or i in busy
         sus = False                              # Schalter weicht ab, noch unbestaetigt
@@ -1201,7 +1223,7 @@ def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=(), notes=None,
             if man:
                 r.update({"owned": False, "reason": "manual"})
             elif not allowed:
-                if soc_limit == 1:
+                if voll_frei:
                     r.update({"owned": False, "reason": "full"})   # gar nicht erst sperren
                     if not da:
                         r["want"] = 1
@@ -1219,7 +1241,7 @@ def evaluate(plan, cfg, status, allowed, edge, rt_devices, force=(), notes=None,
             elif r["want"] is not None:
                 pass                                 # Schreiben fehlgeschlagen: erneut
             elif not allowed:
-                if soc_limit == 1:
+                if voll_frei:
                     r.update({"owned": False, "reason": "full"})
                     if not da:
                         r["want"] = 1
@@ -3789,7 +3811,7 @@ _PAGE = r"""<!DOCTYPE html>
         'Geschaltet wird <b>nur zu den Planzeiten</b> – auch ein Wechsel der Betriebsart ist eine Planzeit. Was du dazwischen von Hand umstellst (Schalter oder Fix-Leistung), gilt bis zum nächsten Wechsel.',
         '<b>Sperren</b> klappt immer. <b>Freigeben</b> nur, wenn die schwächste Zelle über der Freigabeschwelle des Watchdogs liegt{v}, sonst wird alle zwei Minuten neu versucht.',
         'Der Plan braucht den <b>Watchdog</b> und schaltet nur Geräte, die er überwacht (<span class="num">watch: true</span>). Er nutzt dessen Messwerte und prüft zwischen den Planzeiten alle zwei Minuten.',
-        '<b>Manuelles Laden</b> pausiert den Plan für dieses Gerät, solange es läuft. Danach übernimmt der Plan wieder, wenn der Schalter auf dem Planstand steht – sonst gilt „von Hand“ bis zum nächsten Wechsel. Bei <b>vollem Akku</b> wird freigegeben, damit Solarstrom durchkommt – sobald der Akku danach selbst Strom abgibt, sperrt der Plan wieder.',
+        '<b>Manuelles Laden</b> pausiert den Plan für dieses Gerät, solange es läuft. Danach übernimmt der Plan wieder, wenn der Schalter auf dem Planstand steht – sonst gilt „von Hand“ bis zum nächsten Wechsel. Sind <b>alle Speicher voll</b>, wird freigegeben, damit Solarstrom ins Haus kommt – sobald ein Akku danach selbst Strom abgibt, sperrt der Plan ihn wieder. Ist nur einer voll, bleibt er gesperrt: Sein Solarstrom lädt die anderen.',
         'Der Plan läuft im Proxy und richtet sich nach dessen Uhrzeit. Ist der Proxy aus, bleibt der letzte Zustand stehen. Nach einem Neustart greift er beim nächsten Wechsel; ein laufendes Laden beendet er wie geplant, startet aber keins mehr.',
         'Soll ohne Ausnahme immer nach Zähler geregelt werden, den Zeitplan einfach ausschalten.'] },
     en: { ttl:'Sche|dule', sub:'Charge and discharge windows for all devices', back:'Back to the dashboard', active:'Schedule active',
@@ -3828,7 +3850,7 @@ _PAGE = r"""<!DOCTYPE html>
         'Switching happens <b>only at the scheduled times</b> – a change of mode counts as one too. Anything you change by hand in between (switch or fixed power) stays until the next change.',
         '<b>Blocking</b> always works. <b>Releasing</b> only if the weakest cell is above the watchdog’s release threshold{v}; otherwise it retries every two minutes.',
         'The schedule needs the <b>watchdog</b> and only switches devices it monitors (<span class="num">watch: true</span>). It uses the watchdog’s readings and checks every two minutes between the scheduled times.',
-        '<b>Manual charging</b> pauses the schedule for that device while it runs. Afterwards the schedule takes over again if the switch matches the schedule – otherwise it counts as a manual change until the next change. With a <b>full battery</b> it releases so solar power gets through – as soon as the battery itself starts discharging, the schedule blocks again.',
+        '<b>Manual charging</b> pauses the schedule for that device while it runs. Afterwards the schedule takes over again if the switch matches the schedule – otherwise it counts as a manual change until the next change. When <b>all storages are full</b>, it releases so solar power reaches the house – as soon as a battery then starts discharging, the schedule blocks it again. If only one is full, it stays blocked: its solar power charges the others.',
         'The schedule runs in the proxy and follows its clock. If the proxy is off, the last state stays. After a restart it takes over at the next change; a running charge is ended as planned, but no new one is started.',
         'To always follow the meter without exception, simply switch the schedule off.'] },
     fr: { ttl:'Plan|ning', sub:'Plages de charge et de décharge pour tous les appareils', back:'Retour au tableau de bord', active:'Planning actif',
@@ -3867,7 +3889,7 @@ _PAGE = r"""<!DOCTYPE html>
         'La commutation se fait <b>uniquement aux heures prévues</b> – un changement de mode en fait partie. Ce que tu modifies à la main entre-temps (interrupteur ou puissance fixe) reste jusqu’au prochain changement.',
         '<b>Bloquer</b> fonctionne toujours. <b>Libérer</b> seulement si la cellule la plus faible dépasse le seuil de libération du watchdog{v}, sinon nouvel essai toutes les deux minutes.',
         'Le planning a besoin du <b>watchdog</b> et ne commute que les appareils qu’il surveille (<span class="num">watch: true</span>). Il utilise ses mesures et contrôle toutes les deux minutes entre les heures prévues.',
-        'La <b>charge manuelle</b> suspend le planning pour cet appareil tant qu’elle dure. Ensuite, le planning reprend si l’interrupteur correspond au planning – sinon cela compte comme modifié à la main jusqu’au prochain changement. Avec une <b>batterie pleine</b>, il libère pour laisser passer le solaire – dès que la batterie se décharge elle-même, le planning bloque à nouveau.',
+        'La <b>charge manuelle</b> suspend le planning pour cet appareil tant qu’elle dure. Ensuite, le planning reprend si l’interrupteur correspond au planning – sinon cela compte comme modifié à la main jusqu’au prochain changement. Quand <b>tous les stockages sont pleins</b>, il libère pour que le solaire arrive dans la maison – dès qu’une batterie se décharge ensuite elle-même, le planning la bloque à nouveau. Si un seul est plein, il reste bloqué : son solaire charge les autres.',
         'Le planning tourne dans le proxy et suit son horloge. Si le proxy est arrêté, le dernier état reste. Après un redémarrage, il reprend au prochain changement ; une charge en cours est terminée comme prévu, mais aucune n’est lancée.',
         'Pour toujours suivre le compteur sans exception, il suffit d’arrêter le planning.'] }
   };

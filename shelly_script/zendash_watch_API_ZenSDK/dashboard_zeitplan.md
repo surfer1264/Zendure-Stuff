@@ -45,7 +45,7 @@ Betriebsart je Fenster:
 - Geschaltet wird **nur zu den Planzeiten**. Änderungen von Hand gelten bis zum nächsten Wechsel; die Karte zeigt „von Hand · bis …“. Wird der Schalter auf den Planstand zurückgestellt, übernimmt der Plan wieder.
 - **Sperren** gelingt immer. **Freigeben** nur, wenn die schwächste Zelle über `minVoltReset` liegt (Standard 3,1 V); sonst neuer Versuch alle 2 min („wartet auf Zellspannung“).
 - **Manuelles Laden** pausiert den Plan für dieses Gerät.
-- **Voller Akku** (`socLimit` 1) während einer Sperre: Das Gerät wird freigegeben, damit Solarstrom durchkommt.
+- **Voller Akku** (`socLimit` 1) während einer Sperre: Freigegeben wird erst, wenn **alle** Geräte voll sind (ab 9.2.2). Dann verbietet der Regler das Einspeisen (`gridReverse` 2), und ohne Freigabe käme der Solarstrom nicht ins Haus. Ist nur ein Gerät voll, bleibt es gesperrt: Die Firmware leitet seinen Solarstrom durch, und der Export lädt die anderen Geräte. Wieder gesperrt wird jedes Gerät einzeln, sobald es nicht mehr als voll gemeldet wird und sein Akku mehr als 30 W abgibt.
 - **Gerät offline:** Sperren wirkt trotzdem, Freigeben erst nach Rückkehr. Anzeige „Plan · Gerät offline“.
 
 **Ladefenster:**

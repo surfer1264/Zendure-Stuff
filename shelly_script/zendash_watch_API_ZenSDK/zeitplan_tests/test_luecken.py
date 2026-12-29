@@ -6,6 +6,8 @@
   3) feed_kvs: Eingaben aus dem Dashboard sofort uebernehmen
   4) _load: Plandatei beim Start (fehlt, kaputt, ungueltig, gueltig)
   5) _ms_load: Zustandsdatei der minSoc-Reserve beim Start
+  6) 9.2.2 (#214): voll freigeben nur, wenn ALLE Geraete voll sind;
+     wieder sperren je Geraet (nicht mehr voll und Akku > 30 W)
 Die Uhr ist ueberall fest vorgegeben (Datum inklusive), damit der Test
 nicht von der echten Uhrzeit abhaengt."""
 import sys, os, json, io, copy, datetime, time, urllib.error
@@ -268,6 +270,79 @@ z._ms_save("2026-12")
 z._ms["applied"] = None
 z._ms_load()
 check("5 gespeichert und wieder geladen", z._ms["applied"] == "2026-12", z._ms)
+
+# ---------------------------------------------------------------- 6) 9.2.2: zwei Geraete, alle voll
+plan6 = {"excluded": []}
+cfg6 = {"watchdog": {"enabled": True, "minVoltReset": 3.1},
+        "devices": [{"id": i, "label": "SF%d" % (i + 1), "watch": True, "dischargeAllowed": False,
+                     "reverse": True, "inputLimit": 0} for i in (0, 1)]}
+rt6 = {}
+
+
+def st6(*h):
+    return {"hubs": [{"id": i, "socLimit": sl, "packIn": pin, "minVol": 330, "online": True} for i, sl, pin in h]}
+
+
+def ev6(status, allowed=False, edge=False):
+    w = z.evaluate(plan6, cfg6, status, allowed, edge, rt6)
+    for i, v in w.items():
+        cfg6["devices"][i]["dischargeAllowed"] = bool(v)
+    return w
+
+
+w = ev6(st6((0, 0, -600), (1, 0, -600)), edge=True)
+check("6a Sperrfenster beginnt, beide laden: nichts zu schreiben", w == {} and rt6[0]["owned"] and rt6[1]["owned"], (w, rt6))
+for k in range(3):
+    w = ev6(st6((0, 1, 0), (1, 0, -900)))
+    check("6b SF1 voll, SF2 laedt: SF1 bleibt gesperrt (%d)" % k, w == {} and rt6[0]["owned"] and rt6[0]["reason"] is None, (w, rt6))
+w = ev6(st6((0, 1, 0), (1, 1, 0)))
+check("6c beide voll: beide freigeben", w == {0: 1, 1: 1} and rt6[0]["reason"] == "full" and rt6[1]["reason"] == "full", (w, rt6))
+w = ev6(st6((0, 1, 400), (1, 1, 400)))
+check("6d beide noch voll, Akkus geben ab: bleiben frei", w == {}, (w, rt6))
+w = ev6(st6((0, 1, 400), (1, 0, 400)))
+check("6e SF2 nicht mehr voll, gibt 400 W ab: nur SF2 sperren", w == {1: 0} and rt6[0]["reason"] == "full" and rt6[1]["owned"], (w, rt6))
+w = ev6(st6((0, 0, 20), (1, 0, -200)))
+check("6f SF1 nicht mehr voll, nur 20 W: bleibt frei", w == {}, (w, rt6))
+w = ev6(st6((0, 0, 300), (1, 0, -200)))
+check("6g SF1 gibt 300 W ab: SF1 sperren", w == {0: 0} and rt6[0]["owned"], (w, rt6))
+w = ev6(st6((0, 1, 0), (1, 0, -300)))
+check("6h SF1 wieder voll, SF2 nicht: bleibt gesperrt", w == {}, (w, rt6))
+w = ev6(st6((0, 1, 0), (1, 1, 0)))
+check("6i wieder alle voll: beide freigeben", w == {0: 1, 1: 1}, (w, rt6))
+# Planzeit zur Sperre, wenn schon beide bzw. nur einer voll ist
+rt6.clear()
+for d in cfg6["devices"]:
+    d["dischargeAllowed"] = True
+w = ev6(st6((0, 1, 0), (1, 1, 0)), edge=True)
+check("6j Sperre beginnt, beide voll: gar nicht erst sperren", w == {} and rt6[0]["reason"] == "full", (w, rt6))
+rt6.clear()
+for d in cfg6["devices"]:
+    d["dischargeAllowed"] = True
+w = ev6(st6((0, 1, 0), (1, 0, -500)), edge=True)
+check("6k Sperre beginnt, nur SF1 voll: beide sperren", w == {0: 0, 1: 0}, (w, rt6))
+# alle voll heisst alle Geraete des Reglers: offline, ohne Wert, nicht im Plan
+z_alle = z._alle_voll
+check("6l ein Geraet offline: nicht alle voll",
+      not z_alle(cfg6, {0: {"socLimit": 1}, 1: {"socLimit": 1, "online": False}}))
+check("6m ein Geraet ohne Statuswert: nicht alle voll", not z_alle(cfg6, {0: {"socLimit": 1}}))
+check("6n beide voll: alle voll", z_alle(cfg6, {0: {"socLimit": 1}, 1: {"socLimit": 1}}))
+rt6.clear()
+for d in cfg6["devices"]:
+    d["dischargeAllowed"] = False
+plan6["excluded"] = [1]
+ev6(st6((0, 0, -600), (1, 0, -600)), edge=True)
+w = ev6(st6((0, 1, 0), (1, 0, -500)))
+check("6o Geraet ausserhalb des Plans nicht voll: SF1 bleibt gesperrt", w == {}, (w, rt6))
+w = ev6(st6((0, 1, 0), (1, 1, 0)))
+check("6p auch das Geraet ausserhalb des Plans voll: SF1 freigeben", w == {0: 1}, (w, rt6))
+plan6["excluded"] = []
+# Strompreis (voll=False): nie freigeben
+rt6.clear()
+for d in cfg6["devices"]:
+    d["dischargeAllowed"] = False
+z.evaluate(plan6, cfg6, st6((0, 1, 0), (1, 1, 0)), False, True, rt6, voll=False)
+w = z.evaluate(plan6, cfg6, st6((0, 1, 0), (1, 1, 0)), False, False, rt6, voll=False)
+check("6q Strompreis: auch bei allen voll keine Freigabe", w == {} and rt6[0]["owned"], (w, rt6))
 
 print("\n%d Fehler" % fails)
 sys.exit(1 if fails else 0)

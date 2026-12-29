@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 9.2.2.0
+
+- Zeitplan: ein voller Akku wird im Sperrfenster erst freigegeben, wenn alle Geräte voll sind (Diskussion #214, siehe Changelog Dashboard und Proxy 9.2.2).
+
 ## 9.2.1.0
 
 - Strompreis: keine Mini-Ladung mehr, wenn bis „Laden bis“ weniger als 0,5 % fehlen (siehe Changelog Dashboard und Proxy 9.2.1).

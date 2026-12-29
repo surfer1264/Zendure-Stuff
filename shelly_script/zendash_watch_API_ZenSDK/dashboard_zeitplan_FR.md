@@ -43,7 +43,7 @@ Ouverture via **Affichage → Planning**, la touche **Z** ou `http://<adresse-du
 - La commutation se fait **uniquement aux heures prévues**. Les modifications à la main valent jusqu'au prochain changement ; la carte affiche « modifié à la main · jusqu'à … ». Remettre l'interrupteur sur l'état prévu rend l'appareil au planning.
 - **Bloquer** fonctionne toujours. **Libérer** seulement si la cellule la plus faible dépasse `minVoltReset` (3,1 V par défaut) ; sinon nouvel essai toutes les 2 min (« attend la tension de cellule »).
 - La **charge manuelle** suspend le planning pour cet appareil.
-- **Batterie pleine** (`socLimit` 1) pendant un blocage : l'appareil est libéré pour laisser passer le solaire.
+- **Batterie pleine** (`socLimit` 1) pendant un blocage : la libération n'a lieu que lorsque **tous** les appareils sont pleins (à partir de 9.2.2). Le régulateur interdit alors l'injection (`gridReverse` 2), et sans libération le solaire n'arriverait pas dans la maison. Si un seul appareil est plein, il reste bloqué : le firmware laisse passer son solaire, et l'export charge les autres appareils. Chaque appareil est rebloqué séparément dès qu'il n'est plus signalé plein et que sa batterie fournit plus de 30 W.
 - **Appareil hors ligne :** le blocage fonctionne quand même, la libération seulement après son retour. Affichage « Planning · appareil hors ligne ».
 
 **Plages de charge :**
