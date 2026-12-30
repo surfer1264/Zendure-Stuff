@@ -190,8 +190,17 @@ und die Geräte aus `geraete.csv`.
 ### Eigene Einstellungen: `analyse_config_local.json`
 
 Damit eigene Werte ein Update überstehen, gehören sie nicht in `analyse.py`, sondern in die Datei
-`analyse_config_local.json` neben dem Skript. Sie wird nicht ins Git übernommen und bei einem Update
-nicht überschrieben.
+`analyse_config_local.json`. Sie wird nicht ins Git übernommen und bei einem Update nicht überschrieben.
+
+| So läuft die Auswertung | Ort der Datei |
+|---|---|
+| `analyse.py` von Hand | neben dem Skript |
+| mit eigenem Arbeitsordner (`--daten`, `ZENDURE_STAT_DIR`) | im Arbeitsordner |
+| Berichtsstatistik im Dashboard-Proxy | Ordner `statistik` neben der Proxy-Konfiguration |
+| Home-Assistant-App | `/data/statistik` ([so kommst du hin](../../zendash_watch_API_ZenSDK/HA_zendure_proxy/DOCS.md#einstellungen-der-auswertung-ändern)) |
+
+Die Datei wird nie von selbst angelegt. Ohne sie gelten die Standardwerte.
+
 
 - **Anlegen:** die Vorlage `analyse_config.json` kopieren und die Kopie `analyse_config_local.json`
   nennen. Die Vorlage selbst nicht ändern, sie wird bei einem Update ersetzt.
@@ -213,7 +222,7 @@ Beispiel (entspricht der Vorlage ohne `_hinweis`):
   "LOG_ORDNER": null,
   "LOG_MUSTER": "shelly_debug_*.log",
   "LOGS_PACKEN": true,
-  "ZEITRAUM_VON": "2026-10-06",
+  "ZEITRAUM_VON": null,
   "ZEITRAUM_BIS": null,
   "GERAETE": null,
   "TAKT_S": null,
@@ -238,7 +247,7 @@ Beispiel (entspricht der Vorlage ohne `_hinweis`):
 | `ZEITRAUM_BIS` | Ende der Auswertung (einschließlich); `None` = bis zum Ende der Logs. |
 | `GERAETE` | `None` = alle Geräte aus dem Log, in der Reihenfolge ihres ersten Auftretens. Oder eine Liste wie `["SF2400", "SF800"]`: nur diese, in dieser Reihenfolge. Namen genau wie im Log schreiben; Leerzeichen und Umlaute sind erlaubt (`["Keller Süd", "SF800"]`). |
 | `TAKT_S` | Taktlänge in Sekunden; `None` = automatisch aus dem Log (Median der Abstände). |
-| `MAX_LUECKE_S` | Lücken zwischen zwei Takten über diesem Wert zählen nicht als Energie bzw. Aktivzeit. |
+| `MAX_LUECKE_S` | Längere Lücken zwischen zwei Takten zählen höchstens mit diesem Wert (Sekunden) für Energie, Aktivzeit und erfasste Stunden. |
 | `VOLLER_TAG_H` | Ab so vielen erfassten Stunden gilt ein Tag als voll. |
 | `LEER_SCHWELLE_W` | Ist-Summe darunter = kein Speicher liefert. |
 | `SATT_SCHWELLE_W` | Ist-Summe ab hier = Speicher am Limit; solche Takte zählen nicht für die Regelgüte. `None` = automatisch aus der [Gerätekonfiguration](#grenze-am-leistungslimit) (ab 2.2.0). Eine Zahl gilt fest für alle Tage. |
@@ -266,6 +275,8 @@ Beispiel (entspricht der Vorlage ohne `_hinweis`):
 | `tagesstunden.csv` | Je voller Tag und Stunde: Summe von Netzsaldo und Speicher-Ausgang, Anzahl Takte, SOC-Häufigkeiten je Gerät (`SOC:Anzahl`). Daraus rechnet der Bericht den typischen Tagesverlauf für den gewählten Zeitraum (ab 2.2.0). |
 | `geraete.csv` | Die ausgewerteten Geräte: Name wie im Log, Spaltenschlüssel (z. B. `Keller Süd` → `keller_sued`), erster und letzter Tag im Log (`von`, `bis`). |
 | `cache/` | Zwischenspeicher: Auswertung je Log. Kann gelöscht werden, wird neu aufgebaut. |
+| `archiv/` | Nur im Dashboard-Proxy (ab 9.3.0): Tagesergebnisse, deren Log nach 60 Tagen gelöscht wurde. **Nicht löschen**, ohne Log nicht ersetzbar. |
+| `geraete_konfig.json` | Nur im Dashboard-Proxy (ab 9.3.0): Summe `maxOutput` aller Geräte mit Datum, siehe [Grenze am Leistungslimit](#grenze-am-leistungslimit). Schreibt der Proxy selbst, nicht von Hand ändern. |
 | `bericht.html` | Der Bericht: eine einzelne Datei, die ohne Internetverbindung funktioniert (Daten, Schriften und Zeichen-Skript eingebettet). |
 
 ### Inhalt des Berichts
@@ -315,12 +326,21 @@ die Summe `maxOutput` aller konfigurierten Geräte minus 20 W, z. B. 800 + 2000 
 4. für Tage vor der ersten Aufzeichnung: die älteste bekannte Gerätekonfiguration
 5. 1580 W, wenn nichts davon bekannt ist
 
-Die verwendete Grenze steht je Tag in `tage.csv` (`regel_grenze_w`).
+Die verwendete Grenze steht je Tag in `tage.csv` (`regel_grenze_w`). `analyse.py` nennt beim Lauf die Grenze des
+letzten Tages und ihre Herkunft, z. B. `Regelgüte bis 1580 W Ist-Summe (Summe maxOutput 1600 W − 20 W, aus der
+Gerätekonfiguration)`.
+
+`geraete_konfig.json` enthält nur Datum und Summe, keine Adressen, Namen oder Seriennummern. Ein Eintrag kommt nur
+dazu, wenn sich die Summe ändert. Jeder gilt ab seinem Datum, frühere Tage behalten ihre Grenze:
+
+```json
+[{"ab": "2026-12-30", "max_w": 1600}, {"ab": "2027-03-01", "max_w": 2800}]
+```
 
 ### Definitionen
 
 - **Takt**: eine Zeile `Netzsaldo: …` im Log.
-- **Energie**: Leistung × Zeit bis zum nächsten Takt; Lücken über `MAX_LUECKE_S` zählen nicht.
+- **Energie**: Leistung × Zeit bis zum nächsten Takt; längere Lücken zählen höchstens mit `MAX_LUECKE_S`.
   Der letzte Takt eines Logs zählt mit der Taktlänge `TAKT_S`.
 - **Netzbezug / Einspeisung**: Netzsaldo > 0 bzw. < 0. Der Netzsaldo im Log ist der tatsächliche Wert am
   Netzanschluss; Energie, Bezug und Einspeisung hängen nicht am Sollwert.
@@ -340,8 +360,8 @@ Die verwendete Grenze steht je Tag in `tage.csv` (`regel_grenze_w`).
   nahe 0 liegen. Weicht er an einem Tag um mehr als `BAND_W`/2 ab, meldet das Skript einen Hinweis:
   Dann ist womöglich eine Sollwert-Änderung im Log verschluckt worden.
 - **Aktivzeit**: Summe der Takte pro Tag, in denen ein Gerät mindestens `AKTIV_SCHWELLE_W` ins Haus abgibt
-  (positiver `Ist`-Wert), in Stunden. Jeder Takt zählt mit seiner Dauer bis zum nächsten Takt; Lücken über
-  `MAX_LUECKE_S` zählen nicht. „Mindestens ein Gerät“: Takte, in denen wenigstens ein Gerät selbst die Schwelle
+  (positiver `Ist`-Wert), in Stunden. Jeder Takt zählt mit seiner Dauer bis zum nächsten Takt; längere Lücken
+  zählen höchstens mit `MAX_LUECKE_S`. „Mindestens ein Gerät“: Takte, in denen wenigstens ein Gerät selbst die Schwelle
   erreicht – gleichzeitige Abgabe mehrerer Geräte zählt nur einmal.
 - **Voller Tag**: mindestens `VOLLER_TAG_H` Stunden erfasst. Nur volle Tage gehen in Tageswerte,
   Kennzahlen und Tagesprofil ein.

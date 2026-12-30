@@ -81,7 +81,7 @@ LOGS_PACKEN = True
 # Tageswerte, Kennzahlen und Tagesprofil im Bericht nutzen nur volle Tage
 # (siehe VOLLER_TAG_H) – angebrochene Tage am Rand fallen also automatisch weg.
 # Bei neuen Logs muss hier nichts geändert werden, solange ZEITRAUM_BIS = None ist.
-ZEITRAUM_VON = "2026-10-06"        # 20.09. ist ein Einzeltag 16 Tage davor und bleibt außen vor
+ZEITRAUM_VON = None                # None = ab dem ersten Log; Datum z. B. "2026-10-06"
 ZEITRAUM_BIS = None                # None = bis zum Ende der Logs
 
 # --- Geräte ------------------------------------------------------------------
@@ -94,7 +94,7 @@ GERAETE = None
 # --- Rechenregeln --------------------------------------------------------------
 TAKT_S = None                      # Taktlänge in s; None = automatisch aus dem Log (Median der Abstände).
                                    # Wird nur für den letzten Takt eines Logs gebraucht, sonst zählen die echten Abstände.
-MAX_LUECKE_S = 30                  # Lücken zwischen zwei Takten > 30 s zählen nicht als Energie
+MAX_LUECKE_S = 30                  # Lücken zwischen zwei Takten zählen höchstens mit 30 s
 VOLLER_TAG_H = 22                  # ab so vielen erfassten Stunden gilt ein Tag als voll
 LEER_SCHWELLE_W = 15               # Ist-Summe < 15 W  = Speicher liefert nichts (leer/Entladegrenze)
 SATT_SCHWELLE_W = None             # Ist-Summe ab hier = Speicher am Leistungslimit. None = automatisch (ab 2.2.0):
@@ -254,6 +254,19 @@ def satt_grenze(tag, startblock):
             summe_w = w
     summe_w = summe_w or startblock or (KONFIG[0][1] if KONFIG else None)
     return summe_w - SATT_ABSTAND_W if summe_w else SATT_ERSATZ_W
+
+
+def satt_herkunft(tag, grenze, startblock):
+    """Woher die Grenze dieses Tages kommt, für die Konsole. Reihenfolge wie satt_grenze()."""
+    if SATT_SCHWELLE_W is not None:
+        return "fest eingestellt"
+    if startblock and not any(ab <= tag for ab, _w in KONFIG):
+        quelle = "aus dem Startblock im Log"
+    elif KONFIG:
+        quelle = "aus der Gerätekonfiguration"
+    else:
+        return "Ersatzwert, Gerätekonfiguration nicht bekannt"
+    return f"Summe maxOutput {grenze + SATT_ABSTAND_W:.0f} W − {SATT_ABSTAND_W} W, {quelle}"
 
 
 def fingerabdruck():
@@ -968,8 +981,10 @@ def zusammensetzen(ergebnisse):
     csv_schreiben("tagesprofil.csv", pspalten, [[h] + [H[h].get(c) for c in pspalten[1:]] for h in stunden])
 
     # Grenze „am Leistungslimit“ (neuester Tag) und Hinweis, wenn ein fester Wert nicht zu den Geräten passt
-    print(f"Regelgüte bis {zeilen[-1]['regel_grenze_w']:.0f} W Ist-Summe" + (" (fest eingestellt)" if SATT_SCHWELLE_W is not None else ""))
-    summe_w = KONFIG[-1][1] if KONFIG else ergebnisse[-1][1]["zustand_ende"].get("max_w")
+    startblock = ergebnisse[-1][1]["zustand_ende"].get("max_w")
+    grenze = zeilen[-1]["regel_grenze_w"]
+    print(f"Regelgüte bis {grenze:.0f} W Ist-Summe ({satt_herkunft(zeilen[-1]['tag'], grenze, startblock)})")
+    summe_w = KONFIG[-1][1] if KONFIG else startblock
     if SATT_SCHWELLE_W is not None and summe_w and SATT_SCHWELLE_W != summe_w - SATT_ABSTAND_W:
         print(f"Hinweis: SATT_SCHWELLE_W steht fest auf {SATT_SCHWELLE_W} W, zur Gerätekonfiguration ({summe_w} W) passen "
               f"{summe_w - SATT_ABSTAND_W} W – null in {os.path.basename(CONFIG)} stellt auf automatisch")

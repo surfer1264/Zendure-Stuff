@@ -68,6 +68,24 @@ Wer die Auswertung lieber auf einem Rechner laufen lässt, lässt den Schalter a
 `bericht.html` wie bisher nach `/share/zendure/bericht.html` (z. B. über die Samba-Freigabe „share“).
 Ist die Statistik an und hat schon einen Bericht, zeigt die App diesen.
 
+### Einstellungen der Auswertung ändern
+
+Meist nicht nötig: Ohne eigene Datei gelten die Standardwerte, das Leistungslimit für die Regelgüte kommt aus
+`maxOutput` deiner Speicher. Eigene Werte stehen in `/data/statistik/analyse_config_local.json`. Die App legt diese
+Datei nicht selbst an. Es reichen die Werte, die abweichen sollen, z. B. `{ "BAND_W": 30 }`. Alle Einstellungen:
+[Easy Statistik](https://surfer1264.github.io/Zendure-Stuff/stat/auswertung/#einstellungen).
+
+`/data` ist der interne Ordner der App, über Samba oder den File Editor nicht erreichbar. Es geht über ein Terminal
+mit Zugriff auf Docker, z. B. die App „Advanced SSH & Web Terminal“ mit ausgeschaltetem „Protection mode“:
+
+```
+docker ps --format '{{.Names}}' | grep zendure_proxy
+docker exec -it <Name aus der ersten Zeile> vi /data/statistik/analyse_config_local.json
+```
+
+Danach „Protection mode“ wieder einschalten und auf der Seite Berichtsstatistik **Jetzt auswerten** drücken.
+`geraete_konfig.json` und den Ordner `archiv` dort nicht ändern oder löschen.
+
 ## Wo die Einstellungen liegen
 
 Alles liegt im dauerhaften Speicher der App (`/data`): Shelly-IP, Script-ID,
