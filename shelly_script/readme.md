@@ -59,7 +59,7 @@ Speicher, Controller, Helfer, KVS, Reserve (`minSoc`) und mehr – was die Wört
 
 ## Hinweise zur Nutzung
 
-- Die Suite ist ein privates Community-Projekt, kein Produkt von Zendure oder Shelly. Sie wird kostenlos und ohne Gewährleistung bereitgestellt ([MIT-Lizenz](https://github.com/surfer1264/Zendure-Stuff/blob/main/LICENSE)).
+- Die Suite ist ein privates Community-Projekt, kein Produkt von Zendure oder Shelly. Sie wird kostenlos und ohne Gewährleistung bereitgestellt ([MIT-Lizenz](doku/lizenz.md)).
 - Sie steuert echte Lade- und Entladeleistungen. Du setzt sie auf eigene Verantwortung ein und prüfst nach der Einrichtung, ob sich deine Anlage wie erwartet verhält.
 - Regeln zum Netzanschluss und zur Einspeisung (z. B. Anmeldung, Einspeisegrenzen) gelten weiter. Die Suite entbindet dich nicht davon.
 - Ob der Betrieb mit fremder Software die Herstellergarantie berührt, klärst du im Zweifel mit dem Hersteller.

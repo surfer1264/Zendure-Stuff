@@ -42,6 +42,7 @@ exclude_docs: |
 nav:
   - Start:
       - Startseite: readme.md
+      - Lizenz: doku/lizenz.md
       - Videos: doku/videos.md
       - Wenn etwas nicht klappt: doku/fehlersuche.md
   - Einstieg:

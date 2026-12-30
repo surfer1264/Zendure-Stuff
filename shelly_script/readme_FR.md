@@ -56,7 +56,7 @@ Batterie, Controller, assistant local, KVS, réserve (`minSoc`) et plus – ce q
 
 ## Remarques sur l'utilisation
 
-- La suite est un projet communautaire privé, pas un produit de Zendure ou de Shelly. Elle est fournie gratuitement et sans garantie ([licence MIT](https://github.com/surfer1264/Zendure-Stuff/blob/main/LICENSE)).
+- La suite est un projet communautaire privé, pas un produit de Zendure ou de Shelly. Elle est fournie gratuitement et sans garantie ([licence MIT](doku/lizenz_FR.md)).
 - Elle pilote de vraies puissances de charge et de décharge. Vous l'utilisez sous votre propre responsabilité et vérifiez après la mise en place que votre installation se comporte comme prévu.
 - Les règles de raccordement au réseau et d'injection (par ex. déclaration, limites d'injection) restent applicables. La suite ne vous en dispense pas.
 - En cas de doute, voyez avec le fabricant si l'utilisation d'un logiciel tiers affecte sa garantie.

@@ -56,7 +56,7 @@ Battery, Controller, helper, KVS, reserve (`minSoc`) and more – what the words
 
 ## Notes on use
 
-- The suite is a private community project, not a product of Zendure or Shelly. It is provided free of charge and without warranty ([MIT license](https://github.com/surfer1264/Zendure-Stuff/blob/main/LICENSE)).
+- The suite is a private community project, not a product of Zendure or Shelly. It is provided free of charge and without warranty ([MIT license](doku/lizenz_EN.md)).
 - It controls real charging and discharging power. You use it on your own responsibility and check after setup that your system behaves as expected.
 - Rules for grid connection and feed-in (e.g. registration, feed-in limits) still apply. The suite does not release you from them.
 - Whether running third-party software affects the manufacturer's warranty is something to clarify with the manufacturer if in doubt.
