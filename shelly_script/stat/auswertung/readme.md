@@ -2,12 +2,21 @@
 
 # Auswertung Zendure-Speicher
 
+> **Meist musst du hier nichts installieren.** Die Auswertung steckt schon im Dashboard-Proxy: im Programm für Windows
+> und Mac, in der Home-Assistant-App, im Synology-Paket und im Suite-Paket. Sie ist ab Werk aus. Einschalten im
+> Dashboard unter **Ansicht → [Berichtsstatistik](../../zendash_watch_API_ZenSDK/dashboard.md#berichtsstatistik)**.
+> Der Proxy schreibt dann das Log selbst mit und erstellt den Bericht jede Nacht.
+>
+> **Diese Seite beschreibt den Betrieb von Hand:** Log-Grabber und `analyse.py` auf dem eigenen Rechner.
+> Auch für den Proxy gelten [Bericht bedienen](#bericht-bedienen), [Einstellungen](#einstellungen) und
+> [Erklärung](#erklärung).
+
 Statistische Auswertung der Logs des Multi-Device-Controllers (Shelly-Skript) für einen
 oder mehrere Zendure-Speicher. Die Logs zeichnet der [Log-Grabber](../../Script_poller/readme.md#2-shelly-websocket-log-grabber)
 auf, siehe [Logs aufzeichnen](#logs-aufzeichnen). `analyse.py` liest die Logs ein und schreibt CSV-Dateien,
 `bericht.py` erzeugt daraus einen Bericht zum Öffnen im Browser.
 
-Version: **2.1.0** (steht als `VERSION` in `analyse.py` und erscheint in der Ausgabe und unten im Bericht).
+Version: **2.2.0** (steht als `VERSION` in `analyse.py` und erscheint in der Ausgabe und unten im Bericht).
 
 ## Download
 
@@ -20,9 +29,7 @@ Benötigt werden `analyse.py`, `bericht.py` und `zendure_fonts.css`, unter Windo
 
 ## Logs aufzeichnen
 
-> **Einfacher ab Dashboard-Proxy 8.10.0:** Die [Berichtsstatistik](../../zendash_watch_API_ZenSDK/dashboard.md#berichtsstatistik)
-> im Proxy schreibt das Log selbst mit und erstellt den Bericht jede Nacht. Dann ist hier nichts einzurichten.
-> Die Anleitung unten gilt für den Betrieb von Hand (Log-Grabber und `analyse.py`).
+Nur für den Betrieb von Hand nötig, der Dashboard-Proxy schreibt das Log selbst mit.
 
 `analyse.py` wertet die Konsolen-Ausgabe des Controller-Scripts aus, also das, was im Shelly unter
 „Scripts → Konsole“ durchläuft. Der Shelly speichert sie nicht. Sie muss von außen mitgeschrieben werden, und
