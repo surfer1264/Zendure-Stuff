@@ -102,6 +102,7 @@ nav:
         - zen_konsole (Speicher-Konsole abfragen): zen_konsole/readme.md
       - Vergleich mit anderen Lösungen: doku/Einordnung.md
       - Änderungen:
+        - Historie: doku/historie.md
         - Configurator: Multiconfigurator/CHANGELOG.md
         - Controller: Controller/CHANGELOG.md
         - Dashboard-Shelly: zendash_watch_API_ZenSDK/CHANGELOG.md
