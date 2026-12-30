@@ -7,8 +7,9 @@ name: HA-Apps spiegeln
 # Zendure-Stuff-Repo klonen.
 #
 # Gepflegt wird ausschliesslich hier - im Ziel-Repo werden die App-Ordner
-# bei jedem Lauf komplett ersetzt (rsync --delete). repository.yaml,
-# README.md und LICENSE im Ziel-Repo-Root bleiben unangetastet.
+# bei jedem Lauf komplett ersetzt (rsync --delete). LICENSE im Ziel-Repo-Root
+# kommt aus der LICENSE im Root dieses Repos (ab 30.12.2026). repository.yaml
+# und README.md im Ziel-Repo-Root bleiben unangetastet.
 #
 # Ausloeser (ab 20.12.2026): nur ein veroeffentlichtes Release, kein Push
 # auf main - Home Assistant meldet ein Update erst mit dem Release.
@@ -95,6 +96,9 @@ jobs:
               mv "target/$dst/readme.md" "target/$dst/README.md"
             fi
           done
+
+      - name: LICENSE kopieren
+        run: cp LICENSE target/LICENSE
 
       - name: Committen und pushen
         working-directory: target
