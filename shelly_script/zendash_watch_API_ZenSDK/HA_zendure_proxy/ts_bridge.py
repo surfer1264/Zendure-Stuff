@@ -1,3 +1,6 @@
+# Copyright (c) 2025-2026 surfer1264, MIT License
+# https://github.com/surfer1264/Zendure-Stuff
+# Diesen Hinweis in Kopien erhalten / Keep this notice in copies
 """
 Cloud-Bridge fuer zendure_proxy.py: ThingSpeak und ThingsBoard
 ==============================================================

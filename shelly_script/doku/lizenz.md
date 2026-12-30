@@ -26,6 +26,10 @@ Copyright (c) 2025-2026 <Name wie in der LICENSE>, https://github.com/surfer1264
 
 Dein eigener Code darf unter einer anderen Lizenz stehen. Für die übernommenen Teile gilt der Vermerk weiter.
 
+Am Anfang der Quelldateien steht ein kurzer Hinweis auf Copyright und Repository. Lass ihn beim Kopieren stehen. In den verkleinerten Dateien `*_mini.js` fehlt er, damit sie auf dem Shelly klein bleiben. Die Lizenz gilt für sie genauso.
+
+**Bitte:** Nenne die Suite auch sichtbar, zum Beispiel in deiner README oder in der App, mit einem Link zum [Repository](https://github.com/surfer1264/Zendure-Stuff) oder zur [Doku](https://surfer1264.github.io/Zendure-Stuff/). Das ist eine Bitte, keine Lizenzbedingung.
+
 ## Inhalte von anderen
 
 | Inhalt | Wo | Lizenz |

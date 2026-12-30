@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2025-2026 surfer1264, MIT License
+# https://github.com/surfer1264/Zendure-Stuff
+# Diesen Hinweis in Kopien erhalten / Keep this notice in copies
 """Erzeugt img/architektur_ha{,_EN,_FR}.svg – Home Assistant als Plattform für die zwei Apps, REST getrennt."""
 import sys, os
 

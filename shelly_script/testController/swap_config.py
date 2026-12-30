@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2025-2026 surfer1264, MIT License
+# https://github.com/surfer1264/Zendure-Stuff
+# Diesen Hinweis in Kopien erhalten / Keep this notice in copies
 """
 swap_config.py - tauscht den CONFIG-Block in einem Shelly-Skript aus.
 

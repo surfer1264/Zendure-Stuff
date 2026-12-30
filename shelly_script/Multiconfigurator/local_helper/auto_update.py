@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2025-2026 surfer1264, MIT License
+# https://github.com/surfer1264/Zendure-Stuff
+# Diesen Hinweis in Kopien erhalten / Keep this notice in copies
 """auto_update.py - Shelly-Scripte ohne Browser aktualisieren.
 
 Macht dasselbe wie der Update-Weg im Configurator, aber als Befehl, z. B.

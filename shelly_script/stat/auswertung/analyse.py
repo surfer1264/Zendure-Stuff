@@ -1,3 +1,6 @@
+# Copyright (c) 2025-2026 surfer1264, MIT License
+# https://github.com/surfer1264/Zendure-Stuff
+# Diesen Hinweis in Kopien erhalten / Keep this notice in copies
 """Statistische Auswertung der Multi-Device-Controller-Logs (ein oder mehrere Zendure-Speicher).
 Die Logs schreibt Script_poller/shelly_log_grabber.py mit (show_script_prefix und daily_log_rotation an).
 

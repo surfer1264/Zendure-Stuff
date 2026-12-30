@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2025-2026 surfer1264, MIT License
+# https://github.com/surfer1264/Zendure-Stuff
+# Diesen Hinweis in Kopien erhalten / Keep this notice in copies
 """
 Minifiziert ein Shelly-mJS-Skript, laesst dabei den "let CONFIG = { ... };"
 Block Byte-fuer-Byte unveraendert (Kommentare, Formatierung bleiben erhalten).

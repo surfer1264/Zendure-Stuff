@@ -26,6 +26,10 @@ Copyright (c) 2025-2026 <name as in LICENSE>, https://github.com/surfer1264/Zend
 
 Your own code may be under a different license. The notice continues to apply to the parts you took over.
 
+The source files start with a short note on copyright and repository. Leave it in place when you copy them. The minified files `*_mini.js` do not contain it, so that they stay small on the Shelly. The license applies to them just the same.
+
+**A request:** Please also mention the suite visibly, for example in your README or in the app, with a link to the [repository](https://github.com/surfer1264/Zendure-Stuff) or the [documentation](https://surfer1264.github.io/Zendure-Stuff/). This is a request, not a license condition.
+
 ## Content from others
 
 | Content | Where | License |

@@ -1,3 +1,7 @@
+// Copyright (c) 2025-2026 surfer1264, MIT License
+// https://github.com/surfer1264/Zendure-Stuff
+// Diesen Hinweis in Kopien erhalten / Keep this notice in copies
+//
 // Zendure Dynamic Output Controller - Multi-Device Version
 // Shelly mJS: Balancing mehrerer Zendure-Geraete gegen Pro 3EM/JSON-Zaehler
 // Konfiguration erfolgt ausschliesslich im CONFIG-Block unten

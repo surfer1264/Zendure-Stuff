@@ -26,6 +26,10 @@ Copyright (c) 2025-2026 <nom comme dans LICENSE>, https://github.com/surfer1264/
 
 Votre propre code peut être sous une autre licence. La mention reste valable pour les parties reprises.
 
+Les fichiers source commencent par une courte note sur le copyright et le dépôt. Laissez-la en place lorsque vous les copiez. Elle est absente des fichiers réduits `*_mini.js`, afin qu'ils restent petits sur le Shelly. La licence s'applique à eux de la même manière.
+
+**Une demande :** mentionnez aussi la suite de façon visible, par exemple dans votre README ou dans l'application, avec un lien vers le [dépôt](https://github.com/surfer1264/Zendure-Stuff) ou la [documentation](https://surfer1264.github.io/Zendure-Stuff/). C'est une demande, pas une condition de la licence.
+
 ## Contenus de tiers
 
 | Contenu | Où | Licence |
