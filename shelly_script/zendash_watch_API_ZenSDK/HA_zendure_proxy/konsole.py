@@ -154,12 +154,15 @@ _PAGE = r"""<!DOCTYPE html>
 <head>
 <script>(function(){var d=document.documentElement,s=null,f=null;
   try{s=localStorage.getItem('zendash_b_theme');f=localStorage.getItem('zendash_b_fontsize');}catch(e){}
-  try{if(s!=='dark'&&s!=='light'){var m=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;s=m&&!m.matches?'light':'dark';}
+  try{if(s!=='dark'&&s!=='light'){var m=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;s=m&&!m.matches?'light':'dark';
+      if(m&&m.addEventListener)m.addEventListener('change',function(e){d.setAttribute('data-theme',e.matches?'dark':'light');});}
     d.setAttribute('data-theme',s);}catch(e){}
   f=f||'large';if(f!=='normal')d.setAttribute('data-fontsize',f);})();</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1220">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="stylesheet" href="fonts.css">
 <title>Zendure Grid · Konsole</title>
 <style>
@@ -176,34 +179,36 @@ _PAGE = r"""<!DOCTYPE html>
   *{box-sizing:border-box;} html,body{margin:0;padding:0;}
   html{ font-size:100%; background:var(--bg); }
   html[data-fontsize="large"]{ font-size:115%; } html[data-fontsize="xlarge"]{ font-size:130%; } html[data-fontsize="xxlarge"]{ font-size:150%; }
-  body{ font-family:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color:var(--text); }
-  .app{ min-height:100vh; background-image:var(--bg-glow); padding:calc(1.25rem + env(safe-area-inset-top, 0px)) 16px 3.75rem; }
+  body{ font-family:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color:var(--text); background:var(--bg); }
+  .app{ min-height:100vh; background-image:var(--bg-glow); padding:calc(1.25rem + env(safe-area-inset-top, 0px)) 20px 3.75rem; }
   .shell{ max-width:40rem; margin:0 auto; }
   :focus-visible{ outline:2px solid var(--teal-text); outline-offset:3px; }
   h1,h2{ margin:0; font:inherit; }
   header{ display:flex; align-items:center; gap:.75rem; padding:.25rem .25rem 1.25rem; }
   .back{ display:inline-flex; align-items:center; justify-content:center; min-width:var(--tap); height:var(--tap); border-radius:999px;
     background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow); color:var(--text); text-decoration:none; font-size:1.1rem; }
-  .word{ font-family:'IBM Plex Mono',monospace; font-weight:600; letter-spacing:.14em; text-transform:uppercase; font-size:1.1rem; }
-  .word span{ color:var(--teal-text); }
-  .sub,.hint{ font-size:.82rem; color:var(--text-muted); line-height:1.45; }
+  .title{ display:flex; flex-direction:column; gap:.15rem; min-width:0; }
+  .title .word{ font-family:'IBM Plex Mono', monospace; font-feature-settings:'ss04' 1; font-weight:600; letter-spacing:.14em; text-transform:uppercase; font-size:1.1rem; }
+  .title .word span{ color:var(--teal-text); }
+  .title .sub{ font-size:.82rem; color:var(--text-muted); }
+  .hint{ font-size:.78rem; color:var(--text-muted); line-height:1.4; }
   .section-title{ font-size:.8rem; color:var(--text-muted); letter-spacing:.08em; text-transform:uppercase; margin:1.75rem .25rem .75rem; }
   .card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow); padding:1rem 1.125rem; }
-  dl{ display:grid; grid-template-columns:minmax(0,auto) minmax(0,1fr); gap:.5rem 1rem; margin:0; font-size:.92rem; }
+  dl{ display:grid; grid-template-columns:minmax(0,auto) minmax(0,1fr); gap:.45rem 1rem; margin:0; font-size:.9rem; }
   dt{ color:var(--text-muted); } dd{ margin:0; text-align:right; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
-  .warn{ color:var(--amber-text); }
+  .hint.warn{ color:var(--amber-text); font-size:.84rem; }
   .big{ font-size:1.7rem; font-weight:600; font-variant-numeric:tabular-nums; line-height:1.2; }
   .seg{ display:flex; flex-wrap:wrap; gap:.25rem; padding:.25rem; border-radius:var(--radius-md); background:var(--surface-2); border:1px solid var(--border); }
-  .seg button{ flex:1 1 auto; appearance:none; border:0; background:transparent; color:var(--text-muted); font:inherit; font-size:.88rem; font-weight:600; min-height:var(--tap); padding:0 .8rem; border-radius:var(--radius-sm); cursor:pointer; }
+  .seg button{ flex:1 1 auto; appearance:none; border:0; background:transparent; color:var(--text-muted); font:inherit; font-size:.82rem; font-weight:600; min-height:var(--tap); padding:0 .8rem; border-radius:var(--radius-sm); cursor:pointer; }
   .seg button[aria-pressed="true"]{ background:var(--teal-text); color:var(--surface); }
   .btns{ display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.875rem; }
-  .btn{ appearance:none; border:0; min-height:var(--tap); padding:0 1.1rem; border-radius:var(--radius-md); font:inherit; font-weight:600; cursor:pointer; background:var(--teal-text); color:var(--surface); }
+  .btn{ appearance:none; border:0; min-height:var(--tap); padding:0 1.25rem; border-radius:var(--radius-md); font:inherit; font-weight:600; cursor:pointer; background:var(--teal-text); color:var(--surface); }
   .btn.sec{ background:var(--surface); color:var(--teal-text); border:1px solid var(--border); box-shadow:var(--shadow); }
   .btn:disabled{ opacity:.5; cursor:default; }
   select,input{ width:100%; min-height:var(--tap); padding:0 .7rem; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--surface-2); color:var(--text); font:inherit; }
   label{ display:block; font-size:.82rem; color:var(--text-muted); } label + label{ margin-top:.75rem; }
   label select,label input{ display:block; margin-top:.25rem; }
-  pre{ background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:.6rem .75rem; font-family:'IBM Plex Mono',ui-monospace,monospace; font-size:.75rem; overflow:auto; max-height:22rem; margin:.875rem 0 0; }
+  pre{ background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:.6rem .75rem; font-family:'IBM Plex Mono',ui-monospace,monospace; font-size:.72rem; overflow:auto; max-height:22rem; margin:.875rem 0 0; }
   [hidden]{ display:none !important; }
   .foot{ margin:1.5rem .25rem 0; }
 </style>
@@ -211,7 +216,7 @@ _PAGE = r"""<!DOCTYPE html>
 <body>
 <div class="app"><div class="shell">
   <header><a class="back" href="./" id="back">←</a>
-    <div><h1 class="word" id="ttl"></h1><div class="sub" id="sub"></div></div></header>
+    <div class="title"><h1 class="word" id="ttl"></h1><div class="sub" id="sub"></div></div></header>
   <div class="seg" id="devs" role="group" hidden></div>
   <p class="hint warn" id="msg" role="status" aria-live="polite" hidden></p>
   <div id="body" hidden>
@@ -237,21 +242,21 @@ _PAGE = r"""<!DOCTYPE html>
 <script>
 (function(){
   var T = {
-    de:{ ttl:'Speicher|konsole', sub:'Was die Speicher über den Report hinaus wissen', back:'Zurück zum Dashboard',
+    de:{ ttl:'Speicher|konsole', sub:'Was die Speicher über den Report hinaus wissen', back:'Zurück zum Dashboard', devs:'Speicher auswählen',
       hUp:'Laufzeit', since:'Letzter Start: {t}', d1:'Tag', dn:'Tage', hVer:'Firmware je Baugruppe', hEn:'Energiezähler', enHint:'Zähler des Speichers. Ab wann er zählt, ist nicht bekannt.',
       enNot:'Der Zähler ist noch nicht bereit ({g}).', hPack:'Akkupacks', pack:'Pack {n}', cyc:'{n} Ladezyklen', noPass:'Ladezyklen liefert der Speicher nicht (kein Batteriepass)',
       hCmd:'Einzelner Befehl', cmdL:'Befehl', filtL:'Nur Zeilen mit', run:'Abfragen', copyOne:'Kopieren', copyAll:'Werte für Support kopieren', copyHint:'Ohne Seriennummern, Schlüssel und Adressen. Trotzdem vor dem Teilen kurz ansehen.',
       copied:'Kopiert.', noCopy:'Kopieren ging nicht. Bitte den Text von Hand markieren.', load:'wird abgefragt …', none:'keine Angabe', empty:'Keine passende Zeile.',
       unbekannt:'Dieser Speicher kennt den Befehl nicht.', ohne_konsole:'Dieser Speicher hat keine lokale Konsole. Nötig ist Netzwerk-Firmware 3.x.', offline:'Der Speicher antwortet nicht.', fehler:'Der Speicher meldet einen Fehler.', gesperrt:'Befehl nicht erlaubt.', geraet:'Speicher unbekannt.', proxy:'Der Proxy antwortet nicht.', noDev:'Keine Speicher bekannt. Ist der Dashboard-Shelly erreichbar?',
       foot:'Nur lesend. Abgefragt wird nur, solange du hier etwas aufrufst, nacheinander und jeder Befehl höchstens einmal je Minute.', gridInput:'Netzbezug', outputHome:'Abgabe ans Haus', solar:'Solar {n}' },
-    en:{ ttl:'Storage |console', sub:'What the batteries know beyond the report', back:'Back to the dashboard',
+    en:{ ttl:'Storage |console', sub:'What the batteries know beyond the report', back:'Back to the dashboard', devs:'Choose a battery',
       hUp:'Uptime', since:'Last start: {t}', d1:'day', dn:'days', hVer:'Firmware per module', hEn:'Energy counters', enHint:'Counted by the battery itself. When it started counting is unknown.',
       enNot:'The counter is not ready yet ({g}).', hPack:'Battery packs', pack:'Pack {n}', cyc:'{n} charge cycles', noPass:'Charge cycles are not reported (no battery passport)',
       hCmd:'Single command', cmdL:'Command', filtL:'Only lines containing', run:'Query', copyOne:'Copy', copyAll:'Copy values for support', copyHint:'Without serial numbers, keys and addresses. Still have a quick look before sharing.',
       copied:'Copied.', noCopy:'Copying failed. Please select the text by hand.', load:'querying …', none:'not reported', empty:'No matching line.',
       unbekannt:'This battery does not know the command.', ohne_konsole:'This battery has no local console. It needs network firmware 3.x.', offline:'The battery does not answer.', fehler:'The battery reports an error.', gesperrt:'Command not allowed.', geraet:'Unknown battery.', proxy:'The proxy does not answer.', noDev:'No batteries known. Is the dashboard Shelly reachable?',
       foot:'Read only. Queries run only while you use this page, one after the other and each command at most once a minute.', gridInput:'From the grid', outputHome:'To the home', solar:'Solar {n}' },
-    fr:{ ttl:'Console |batteries', sub:'Ce que les batteries savent au-delà du rapport', back:'Retour au tableau de bord',
+    fr:{ ttl:'Console |batteries', sub:'Ce que les batteries savent au-delà du rapport', back:'Retour au tableau de bord', devs:'Choisir une batterie',
       hUp:'Durée de fonctionnement', since:'Dernier démarrage : {t}', d1:'jour', dn:'jours', hVer:'Micrologiciel par module', hEn:'Compteurs d’énergie', enHint:'Compté par la batterie elle-même. Le début du comptage est inconnu.',
       enNot:'Le compteur n’est pas encore prêt ({g}).', hPack:'Packs de batterie', pack:'Pack {n}', cyc:'{n} cycles de charge', noPass:'Cycles non fournis par la batterie (pas de passeport batterie)',
       hCmd:'Commande seule', cmdL:'Commande', filtL:'Seulement les lignes contenant', run:'Interroger', copyOne:'Copier', copyAll:'Copier les valeurs pour l’assistance', copyHint:'Sans numéros de série, clés ni adresses. Jeter quand même un œil avant de partager.',
@@ -272,7 +277,7 @@ _PAGE = r"""<!DOCTYPE html>
     var a = document.createElement('dt'), c = document.createElement('dd'); a.textContent = r[0]; c.textContent = r[1]; if (r[2]) c.className = r[2]; el.append(a, c); }); }
   ['sub','hUp','hVer','hEn','hPack','hCmd','cmdL','filtL','run','copyOne','copyAll','copyHint','foot'].forEach(function(k){ $(k).textContent = t(k); });
   var tt = t('ttl').split('|'); $('ttl').textContent = tt[0]; var sp = document.createElement('span'); sp.textContent = tt[1]; $('ttl').append(sp);
-  document.title = 'Zendure Grid · ' + tt.join(''); $('back').setAttribute('aria-label', t('back')); $('back').title = t('back');
+  document.title = 'Zendure Grid · ' + tt.join(''); $('back').setAttribute('aria-label', t('back')); $('back').title = t('back'); $('devs').setAttribute('aria-label', t('devs'));
 
   var dev = null, lauf = 0, werte = {}, namen = {}, roh = null;
   function msg(s){ $('msg').hidden = !s; $('msg').textContent = s || ''; }
