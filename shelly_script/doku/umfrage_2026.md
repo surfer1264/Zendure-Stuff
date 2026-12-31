@@ -30,10 +30,10 @@
 | 8 | [Einfachere Updates](#8-geht-das-update-einfacher) | 1 | – | – | **schon vorhanden**: Configurator oder Auto-Update | **Keine weitere Umsetzung** |
 | 9 | [Peakshaving](#9-kann-die-suite-lastspitzen-kappen-peakshaving) | 2 | gering | groß | nicht umsetzen | **Derzeit keine Umsetzung geplant** |
 | 10 | [Bypass bei wenig Sonne](#10-kann-wenig-solarstrom-direkt-ins-haus-gehen) | 1 | keiner, eher Nachteil | nicht möglich | Entlade-Sperre erhöhen und Zeitplan nutzen | **Keine Umsetzung** |
-| 11 | [Home Assistant](#11-bekomme-ich-die-werte-als-entitäten-in-home-assistant) | 1 | mittel | für Nutzer klein bis mittel | vorhandene Vorlage und API nutzen | **Keine weitere Umsetzung** |
+| 11 | [Home Assistant](#11-bekomme-ich-die-werte-als-entitäten-in-home-assistant) | 1 | mittel | für Nutzer klein bis mittel | vorhandene Vorlage und API nutzen | **Obsolet**, keine Umsetzung nötig |
 | 12 | [E-Auto und Wallbox](#12-wie-verträgt-sich-die-suite-mit-einer-wallbox) | 1 | mittel | für Nutzer klein | Entladen per Automation sperren | **Keine weitere Umsetzung in der Suite** |
 | 13 | [Akkudetails](#13-wo-sehe-ich-temperatur-und-zellspannung-der-akkus) | 1 | – | – | auf 9.1.0 aktualisieren | **Erledigt mit 9.1.0** |
-| 14 | [Berichtsstatistik](#14-wo-finde-ich-die-berichtsstatistik-im-dashboard) | 1 | – | – | Berichtsstatistik einschalten | **Keine weitere Umsetzung**, erledigt mit 8.10.0 |
+| 14 | [Berichtsstatistik](#14-wo-finde-ich-die-berichtsstatistik-im-dashboard) | 1 | – | – | Berichtsstatistik einschalten | **Erledigt mit 8.10.0** |
 | 15 | [Versorgung bei vollen Akkus](#15-was-passiert-wenn-alle-akkus-voll-sind) | 1 | – | – | Einstellung `dynamic` prüfen | **Bereits vorhanden** mit `dynamic` |
 | 16 | [Preisplaner je Speicher](#16-kann-der-preisplaner-jeden-speicher-einzeln-begrenzen) | 1 | mittel | mittel | Ladegrenze je Gerät nutzen | **Zurückgestellt** |
 | 17 | [Wetter- und PV-Prognose](#17-kann-die-suite-prognosen-für-wetter-und-pv-nutzen) | 1 | mittel | groß | Zeitplan und Entlade-Sperre nutzen | **Zurückgestellt** |
@@ -293,7 +293,7 @@ Einschätzung:
 
 **Empfehlung:** Die Vorlage nutzen und nur die Werte abfragen, die wirklich gebraucht werden. Automationen sollen Einstellungen nur bei echtem Bedarf schreiben, weil sie im [Flash des Shellys](../Controller/kvs.md#flash-verschleiß) liegen.
 
-**Entscheidung Autor:** Keine weitere Umsetzung.
+**Entscheidung Autor:** Obsolet, keine Umsetzung nötig.
 
 ---
 
@@ -346,7 +346,7 @@ Einschätzung:
 
 **Empfehlung:** Die eigene Seite nutzen.
 
-**Entscheidung Autor:** Keine weitere Umsetzung, bereits erledigt mit Dashboard-Proxy 8.10.0.
+**Entscheidung Autor:** Erledigt mit Dashboard-Proxy 8.10.0.
 
 ---
 
