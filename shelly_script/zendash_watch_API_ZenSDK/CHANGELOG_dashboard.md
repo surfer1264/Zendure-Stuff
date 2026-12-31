@@ -18,6 +18,7 @@ Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard un
 - **HEMS** kurz: ja, nein, nicht abfragbar oder „–“ (keine Daten). Bisher standen dort Rohwert, Name und ID.
 - **KVS-Schlüssel und IP** in einer Zeile. Auf schmalen Karten bricht der Wert um.
 - **Schwächste Zelle:** Die Klammer „(Sperre < … V)“ ist entfallen, der Wert steht in der Zeile „Sperrschwelle Zelle“. Der Hilfetext öffnet sich jetzt dort.
+- **„Alle Werte“:** `socStatus` 0 („keine Kalibrierung“) und `acMode` 0 („Bereitschaft“) haben jetzt einen Text, bisher stand dort nur die Zahl.
 - Keine zusätzliche Abfrage.
 - Home-Assistant-App 9.4.1.0.
 
