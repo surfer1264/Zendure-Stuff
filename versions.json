@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-29T23:01:05Z",
+  "generated": "2026-12-31T12:05:59Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
@@ -455,13 +455,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "9.3.0",
+      "version": "9.4.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/1bbd80e46dba422f1553c7a3a7d39a75472e3bdb/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/92faa03a6d528335fef4e9154dbaa03da1f07895/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Tageswerte bleiben:** Nach 60 Tagen löscht der Proxy nur noch die Logdatei (`.log.gz`). Das Tagesergebnis (etwa 13 KB) zieht vorher nach `statistik/archiv/` um. `tage.csv`, `verlauf_15min.csv`, `tagesprofil.csv` und der Bericht enthalten diese Tage weiter. Bisher wären sie mit dem Log verschwunden. Den Ordner `archiv` nicht löschen, ohne Log lässt er sich nicht neu aufbauen.",
-        "**Aufgeräumt wird erst nach einer erfolgreichen Auswertung.** Ein Log ohne Tagesergebnis bleibt liegen.",
-        "**Regelgüte, Grenze „am Leistungslimit“:** Summe `maxOutput` aller konfigurierten Geräte minus 20 W statt fest 1580 W. Beispiele: 800 W → 780 W, 800 + 2000 W → 2780 W. Bisher zählten bei einem einzelnen 800-W-Gerät Takte am Limit als schlecht geregelt, bei mehr als 1600 W fielen gut geregelte Takte heraus. Bei zwei Geräten mit je 800 W ändert sich nichts."
+        "**Neue Seite „Speicherkonsole“** (`/konsole`, Menü „Ansicht“): je Speicher Laufzeit seit dem letzten Start, Firmware je Baugruppe, Energiezähler und Akkupacks, dazu einzelne Befehle mit Textfilter. Namen und Adressen kommen aus der vorhandenen Konfiguration. Nötig ist Netzwerk-Firmware 3.x.",
+        "**Nur lesend, nur auf Aktion des Nutzers:** kein Takt und keine Abfrage im Hintergrund. Je Speicher nacheinander mit 2 s Abstand, dieselbe Abfrage höchstens einmal je Minute.",
+        "**Immer maskiert:** Seriennummern, Schlüssel und IP-Adressen. Befehle, die Zugangsdaten liefern können, gibt es auf der Seite nicht."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -470,6 +470,15 @@
       },
       "history": [
         {
+          "version": "9.3.0",
+          "changes": [
+            "**Tageswerte bleiben:** Nach 60 Tagen löscht der Proxy nur noch die Logdatei (`.log.gz`). Das Tagesergebnis (etwa 13 KB) zieht vorher nach `statistik/archiv/` um. `tage.csv`, `verlauf_15min.csv`, `tagesprofil.csv` und der Bericht enthalten diese Tage weiter. Bisher wären sie mit dem Log verschwunden. Den Ordner `archiv` nicht löschen, ohne Log lässt er sich nicht neu aufbauen.",
+            "**Aufgeräumt wird erst nach einer erfolgreichen Auswertung.** Ein Log ohne Tagesergebnis bleibt liegen.",
+            "**Regelgüte, Grenze „am Leistungslimit“:** Summe `maxOutput` aller konfigurierten Geräte minus 20 W statt fest 1580 W. Beispiele: 800 W → 780 W, 800 + 2000 W → 2780 W. Bisher zählten bei einem einzelnen 800-W-Gerät Takte am Limit als schlecht geregelt, bei mehr als 1600 W fielen gut geregelte Takte heraus. Bei zwei Geräten mit je 800 W ändert sich nichts."
+          ],
+          "notice": null
+        },
+        {
           "version": "9.2.0",
           "changes": [
             "**Seite `/setup` neu („Shellys einrichten“):** drei Karten – Dashboard-Shelly (IP, Script-ID, wie bisher), Einspeisung im Energiefluss, Shellys im Netz suchen. Gestaltung wie Statistik, Strompreis und Zeitplan: hell und dunkel, DE/EN/FR, Knopfrollen nach den Design-Regeln. Ist noch kein Dashboard-Shelly eingetragen, geht die Seite wie bisher von selbst auf, IP und Script-ID lassen sich weiter von Hand eintragen.",
@@ -547,15 +556,6 @@
             "**Gleiche Gestaltung:** Farben, Hintergrund, Karten, Schalter und Knöpfe wie auf den anderen Proxy-Seiten. Die Kopfzeile hat den runden Zurück-Knopf. Die Schriftgröße aus dem Dashboard gilt jetzt auch hier, und Hell/Dunkel wechselt mit dem System.",
             "**Taste S:** öffnet im Dashboard die Statistik, auf der Statistik-Seite führt sie zurück zum Dashboard. Die Kürzel-Hilfe (`?`) nennt sie.",
             "Bedienung und Texte der Seite bleiben gleich."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.10.0",
-          "changes": [
-            "**Neue Seite „Berichtsstatistik“** (`/statistik`, im Menü „Ansicht“ unter Zeitplan und Strompreis). Ab Werk aus. Aus heißt: keine Verbindung zum Controller, keine Dateien.",
-            "**Mitschreiben:** Der Proxy liest das Log des Controller-Shellys per WebSocket (`/debug/log`) und schreibt es wie der Log-Grabber, eine Datei je Tag. Geschrieben wird gesammelt alle 10 Minuten und gleich gepackt: rund 150 kleine Schreibvorgänge und gut 300 KB am Tag statt 7,5 MB (SD-Karten schonen). Nach einem Stromausfall fehlen höchstens die letzten 10 Minuten, beim normalen Beenden nichts, unter Windows auch nicht beim Schließen des Fensters. Die Adresse des Controllers kommt von zendash (`kvsHost`, ab 4.7.1). Seriennummern und Schlüssel werden vor dem Schreiben ersetzt. Logs bleiben 60 Tage.",
-            "**Auswertung jede Nacht um 00:20** als eigener Prozess mit niedriger Priorität, dazu der Knopf „Jetzt auswerten“. Der Bericht erscheint wie bisher unter „Log-Bericht“ (`/bericht_zendure`)."
           ],
           "notice": null
         }
@@ -563,18 +563,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "9.3.0",
+      "version": "9.4.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/1bbd80e46dba422f1553c7a3a7d39a75472e3bdb/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/92faa03a6d528335fef4e9154dbaa03da1f07895/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Tageswerte bleiben:** Nach 60 Tagen löscht der Proxy nur noch die Logdatei (`.log.gz`). Das Tagesergebnis (etwa 13 KB) zieht vorher nach `statistik/archiv/` um. `tage.csv`, `verlauf_15min.csv`, `tagesprofil.csv` und der Bericht enthalten diese Tage weiter. Bisher wären sie mit dem Log verschwunden. Den Ordner `archiv` nicht löschen, ohne Log lässt er sich nicht neu aufbauen.",
-        "**Aufgeräumt wird erst nach einer erfolgreichen Auswertung.** Ein Log ohne Tagesergebnis bleibt liegen.",
-        "**Regelgüte, Grenze „am Leistungslimit“:** Summe `maxOutput` aller konfigurierten Geräte minus 20 W statt fest 1580 W. Beispiele: 800 W → 780 W, 800 + 2000 W → 2780 W. Bisher zählten bei einem einzelnen 800-W-Gerät Takte am Limit als schlecht geregelt, bei mehr als 1600 W fielen gut geregelte Takte heraus. Bei zwei Geräten mit je 800 W ändert sich nichts."
+        "**Neue Seite „Speicherkonsole“** (`/konsole`, Menü „Ansicht“): je Speicher Laufzeit seit dem letzten Start, Firmware je Baugruppe, Energiezähler und Akkupacks, dazu einzelne Befehle mit Textfilter. Namen und Adressen kommen aus der vorhandenen Konfiguration. Nötig ist Netzwerk-Firmware 3.x.",
+        "**Nur lesend, nur auf Aktion des Nutzers:** kein Takt und keine Abfrage im Hintergrund. Je Speicher nacheinander mit 2 s Abstand, dieselbe Abfrage höchstens einmal je Minute.",
+        "**Immer maskiert:** Seriennummern, Schlüssel und IP-Adressen. Befehle, die Zugangsdaten liefern können, gibt es auf der Seite nicht."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "9.3.0",
+          "changes": [
+            "**Tageswerte bleiben:** Nach 60 Tagen löscht der Proxy nur noch die Logdatei (`.log.gz`). Das Tagesergebnis (etwa 13 KB) zieht vorher nach `statistik/archiv/` um. `tage.csv`, `verlauf_15min.csv`, `tagesprofil.csv` und der Bericht enthalten diese Tage weiter. Bisher wären sie mit dem Log verschwunden. Den Ordner `archiv` nicht löschen, ohne Log lässt er sich nicht neu aufbauen.",
+            "**Aufgeräumt wird erst nach einer erfolgreichen Auswertung.** Ein Log ohne Tagesergebnis bleibt liegen.",
+            "**Regelgüte, Grenze „am Leistungslimit“:** Summe `maxOutput` aller konfigurierten Geräte minus 20 W statt fest 1580 W. Beispiele: 800 W → 780 W, 800 + 2000 W → 2780 W. Bisher zählten bei einem einzelnen 800-W-Gerät Takte am Limit als schlecht geregelt, bei mehr als 1600 W fielen gut geregelte Takte heraus. Bei zwei Geräten mit je 800 W ändert sich nichts."
+          ],
+          "notice": null
+        },
         {
           "version": "9.2.0",
           "changes": [
@@ -653,15 +662,6 @@
             "**Gleiche Gestaltung:** Farben, Hintergrund, Karten, Schalter und Knöpfe wie auf den anderen Proxy-Seiten. Die Kopfzeile hat den runden Zurück-Knopf. Die Schriftgröße aus dem Dashboard gilt jetzt auch hier, und Hell/Dunkel wechselt mit dem System.",
             "**Taste S:** öffnet im Dashboard die Statistik, auf der Statistik-Seite führt sie zurück zum Dashboard. Die Kürzel-Hilfe (`?`) nennt sie.",
             "Bedienung und Texte der Seite bleiben gleich."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.10.0",
-          "changes": [
-            "**Neue Seite „Berichtsstatistik“** (`/statistik`, im Menü „Ansicht“ unter Zeitplan und Strompreis). Ab Werk aus. Aus heißt: keine Verbindung zum Controller, keine Dateien.",
-            "**Mitschreiben:** Der Proxy liest das Log des Controller-Shellys per WebSocket (`/debug/log`) und schreibt es wie der Log-Grabber, eine Datei je Tag. Geschrieben wird gesammelt alle 10 Minuten und gleich gepackt: rund 150 kleine Schreibvorgänge und gut 300 KB am Tag statt 7,5 MB (SD-Karten schonen). Nach einem Stromausfall fehlen höchstens die letzten 10 Minuten, beim normalen Beenden nichts, unter Windows auch nicht beim Schließen des Fensters. Die Adresse des Controllers kommt von zendash (`kvsHost`, ab 4.7.1). Seriennummern und Schlüssel werden vor dem Schreiben ersetzt. Logs bleiben 60 Tage.",
-            "**Auswertung jede Nacht um 00:20** als eigener Prozess mit niedriger Priorität, dazu der Knopf „Jetzt auswerten“. Der Bericht erscheint wie bisher unter „Log-Bericht“ (`/bericht_zendure`)."
           ],
           "notice": null
         }
