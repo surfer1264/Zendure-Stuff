@@ -1,8 +1,8 @@
 # Konzept: zen_konsole in die Suite einbauen
 
-Stand 31.12.2026. Entwurf mit lauffähigem Prototyp, geprüft nur gegen nachgebildete Speicher, noch nicht am echten Gerät. Arbeitspapier, nicht Teil der Nutzer-Doku (auf der Doku-Seite ausgeschlossen).
+Stand 31.12.2026. Entschieden, noch nicht umgesetzt. Lauffähiger Prototyp, geprüft nur gegen nachgebildete Speicher, noch nicht am echten Gerät. Arbeitspapier, nicht Teil der Nutzer-Doku (auf der Doku-Seite ausgeschlossen).
 
-## Vorschlag
+## Lösung
 
 Die Konsole wird eine eigene Seite `/konsole` im Dashboard-Proxy, erreichbar über das Menü „Ansicht“. Der Proxy kennt Namen und IPs der Speicher schon, deshalb entfallen Kommandozeile und `config_local.py`. Die Seite liest nur. `zen_konsole.py` bleibt als Script nutzbar und liefert der Seite Abfrage und Maskierung.
 
@@ -12,20 +12,19 @@ Die Konsole wird eine eigene Seite `/konsole` im Dashboard-Proxy, erreichbar üb
 | --- | --- |
 | Aussehen und Aufbau der Seite | wie im Prototyp |
 | Gemeinsame Warteschlange mit „Alle Werte“ und HEMS-Abfrage | nein. Konsole und Dashboard sind im selben Tab nie gleichzeitig offen (Begründung unten) |
+| Sichtbarkeit | für alle, ohne Schalter |
+| Einzelbefehle | bleiben auf der Seite |
+| Energiezähler | werden gezeigt, mit Hinweis, dass der Beginn der Zählung unbekannt ist |
+| Messung am echten Gerät | nein, Freigabe ohne Messung |
+| `MQTT.GetConfig` | entfällt ganz, auch im Script `zen_konsole.py` (dort gesperrt) |
+| Diagnosepaket | nimmt `Device.GetError` je Speicher auf, nicht Laufzeit und Firmware |
+| Neustart oder neue Firmware melden | nein |
+| Version | Dashboard und Proxy 9.4.0 |
 | Feld `pass` im Report | ist der Bypass-Zustand, kein Passwort. Es wird angezeigt; im Prototyp als zen_konsole 1.0.1 behoben |
 
 ## Offene Fragen
 
-| Nr. | Frage | Vorschlag | Im Prototyp |
-| --- | --- | --- | --- |
-| 1 | Seite für alle sichtbar oder erst über einen Schalter? | für alle, sie liest nur und maskiert | für alle |
-| 2 | Einzelbefehle behalten oder nur die vier Übersichten? | behalten, sie helfen beim Support | dabei |
-| 3 | Energiezähler zeigen, obwohl unbekannt ist, ab wann sie zählen? | ja, mit Hinweis | dabei, mit Hinweis |
-| 4 | Verträgt der Speicher die Abfragen neben dem Controller? | vor der Freigabe messen (siehe unten) | 2 s Abstand |
-| 5 | `clientId` und `topic` auch im Script `zen_konsole.py` maskieren? | ja, `MQTT.GetConfig` könnte sonst Kennungen zeigen | nur auf der Webseite |
-| 6 | Laufzeit und Firmware ins Diagnosepaket aufnehmen? | ja, als Stufe 2 | nein |
-| 7 | Neustart oder neue Firmware eines Speichers melden? | nur bei Bedarf, denn der Proxy müsste dafür regelmäßig abfragen | nein |
-| 8 | In welcher Version erscheint die Seite? | nächste Version von Dashboard und Proxy, nach der Messung | trägt noch 9.3.0 |
+Keine. Alle Fragen sind am 31.12.2026 entschieden.
 
 ## Prototyp
 
@@ -34,7 +33,7 @@ Die Konsole wird eine eigene Seite `/konsole` im Dashboard-Proxy, erreichbar üb
 | Datei | Inhalt |
 | --- | --- |
 | [`vorschau.html`](konzept_zen_konsole/vorschau.html) | klickbare Vorschau mit erfundenen Werten; herunterladen und im Browser öffnen, kein Proxy nötig |
-| [`prototyp.patch`](konzept_zen_konsole/prototyp.patch) | der ganze Code: `konsole.py`, Einbau in Proxy und Dashboard, `zen_konsole.py` 1.0.1, Test |
+| [`prototyp.patch`](konzept_zen_konsole/prototyp.patch) | der ganze Code: `konsole.py`, Einbau in Proxy und Dashboard, `zen_konsole.py` 1.0.1 samt Readme, Test |
 
 Ausprobieren mit echten Speichern, im Wurzelordner des Repos auf einem eigenen Branch:
 
@@ -56,7 +55,7 @@ Danach im Browser `http://localhost:8000/konsole` öffnen. Ein schon laufender P
 
 | Weg | Dafür | Dagegen | Urteil |
 | --- | --- | --- | --- |
-| **Seite im Dashboard-Proxy** | kennt die Speicher, läuft auf allen Plattformen, auch am Handy bedienbar | ein Modul mehr | **Vorschlag** |
+| **Seite im Dashboard-Proxy** | kennt die Speicher, läuft auf allen Plattformen, auch am Handy bedienbar | ein Modul mehr | **gewählt** |
 | Configurator/Helfer | hat schon Speicherprüfung und Log-Mitschnitt | läuft nur bei Bedarf | nein |
 | Shelly-Script `zendash_watch` | kein Proxy nötig | kostet knappen Speicher auf dem Shelly | nein |
 | Script liest die Speicher aus der Proxy-Konfiguration | kleinste Änderung | bleibt Kommandozeile | nein |
@@ -91,21 +90,20 @@ Browser ── /konsole ──► zendure_proxy.py ──► konsole.py ──�
 
 **Der Controller fragt weiter alle 4 s**, auch bei offener Konsole. Das Projekt [zendure-local-pilot](https://github.com/zarzak12/zendure-local-pilot) nennt für die SolarFlow 4000 MIX Pro höchstens zwei gleichzeitige Verbindungen, die nach jeder Abfrage 5 s offen bleiben. Für SolarFlow 800 und 2400 Pro ist das nicht geprüft.
 
-**Messung vor der Freigabe (Frage 4):** 15 min Controller-Log ohne Konsole, dann 15 min mit wiederholtem Öffnen der Seite. Die Zahl der `httpGetError` darf nicht steigen. Steigt sie, den Abstand (`PAUSE_S`) erhöhen.
+**Bekanntes Restrisiko:** Freigegeben wird ohne Messung am echten Gerät (entschieden). Häufen sich bei offener Konsole die `httpGetError` im Controller-Log, ist der Abstand `PAUSE_S` in `konsole.py` die Stellschraube.
 
 ## Stufen
 
 | Stufe | Inhalt | Stand |
 | --- | --- | --- |
 | 1 | Seite, Menüeintrag, Befehlsliste, Takt, Test | Prototyp fertig |
-| 1b | Messung, Pakete, Doku, Version, Changelog | offen |
-| 2 | Laufzeit und Firmware ins Diagnosepaket | Frage 6 |
-| 3 | Neustart oder neue Firmware melden | Frage 7 |
+| 2 | `Device.GetError` ins Diagnosepaket, Pakete, Doku, Version 9.4.0, Changelog | offen |
 
-Nicht vorgesehen: Schalten über die Konsole, Verlauf, Werte an Home Assistant oder in die Cloud.
+Nicht vorgesehen: Meldungen bei Neustart oder neuer Firmware, Schalten über die Konsole, Verlauf, Werte an Home Assistant oder in die Cloud.
 
-## Was für ein Release noch fehlt
+## Was für 9.4.0 noch fehlt
 
+- **Diagnosepaket:** `Device.GetError` je Speicher, maskiert wie auf der Seite.
 - **Pakete:** `konsole.py` und `zen_konsole.py` in `build_spk.py`, HA-`Dockerfile` samt Kopien in `HA_zendure_proxy/` und HA-Spiegelung. In `build_suite.py` fehlt nur `konsole.py`.
 - **EXE:** `zen_konsole.py` liegt in einem anderen Ordner, daher bei PyInstaller `--paths` auf `shelly_script/zen_konsole` und `--hidden-import zen_konsole`.
 - **Doku:** `dashboard.md` (DE/EN/FR), `proxy_aufbau.md`, Readme der zen_konsole.

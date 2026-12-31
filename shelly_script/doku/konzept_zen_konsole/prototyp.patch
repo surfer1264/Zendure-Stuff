@@ -1,5 +1,25 @@
+diff --git a/shelly_script/zen_konsole/readme.md b/shelly_script/zen_konsole/readme.md
+index 4778cd0..dfc048c 100644
+--- a/shelly_script/zen_konsole/readme.md
++++ b/shelly_script/zen_konsole/readme.md
+@@ -61,13 +61,13 @@ Optionen: `--params '{"id":0}'` übergibt Parameter, `--filter TEXT` zeigt nur p
+ | Energie | `Energy.GetLedger` (Zähler je Kanal in Wattminuten, angezeigt in kWh) |
+ | Update | `OTA.GetStatus` |
+ | HEMS | `HEMS.GetConfig`, `HEMS.GetLcnStatus`, `HEMS.GetLcnTopology`, `HEMS.GetPriceTimeList` |
+-| Netz | `Wifi.GetConfig`, `MQTT.GetConfig`, `HA.Mqtt.GetStatus`, `HA.Mqtt.GetConfig` |
++| Netz | `Wifi.GetConfig`, `HA.Mqtt.GetStatus`, `HA.Mqtt.GetConfig` |
+ 
+ Nicht jedes Gerät kennt jeden Befehl, unbekannte meldet das Script als „unbekannt“.
+ 
+ ## Gut zu wissen
+ 
+-- **Nur lesend:** Aufgerufen werden nur Befehle mit `.Get` oder `.List` im Namen. `Energy.ExportJson` ist gesperrt, weil unklar ist, ob der Aufruf Daten für die Zendure-Cloud als abgeholt markiert.
++- **Nur lesend:** Aufgerufen werden nur Befehle mit `.Get` oder `.List` im Namen. `Energy.ExportJson` ist gesperrt, weil unklar ist, ob der Aufruf Daten für die Zendure-Cloud als abgeholt markiert. `MQTT.GetConfig` ist ab 1.0.1 gesperrt, weil die Antwort Zugangsdaten und Kennungen enthalten kann.
+ - **Maskiert:** Seriennummern, Geräte-ID, Schlüssel, MAC-Adressen, WLAN-Name und Passwort erscheinen als `***`. `--ohne-maske` zeigt die echten Werte – so eine Ausgabe nie teilen.
+ - **Ladezyklen** (`batCycleNbr`) liefert `Device.GetPack` nur, wenn die Firmware den Batteriepass eingeschaltet hat (`CONFIG_BATTERY_PASSPORT_ENABLE`, Menü 7). Bei Firmware 3.0.21 ist er aus.
+ - **Firmware-Nummern** wie `12309` sind kodiert: Hauptversion × 4096 + Unterversion × 256 + Patch, also 3.0.21. `65535` heißt „Baugruppe nicht vorhanden“.
 diff --git a/shelly_script/zen_konsole/zen_konsole.py b/shelly_script/zen_konsole/zen_konsole.py
-index 66cd70e..b6bc9fb 100644
+index 66cd70e..9d03a9f 100644
 --- a/shelly_script/zen_konsole/zen_konsole.py
 +++ b/shelly_script/zen_konsole/zen_konsole.py
 @@ -44,7 +44,7 @@ import sys
@@ -11,7 +31,20 @@ index 66cd70e..b6bc9fb 100644
  TIMEOUT_S = 8
  
  # Bekannte lesende Befehle (Netzwerk-Firmware 3.x). Quelle: eigene Tests an
-@@ -93,9 +93,17 @@ def maske_text(s):
+@@ -66,11 +66,10 @@ BEFEHLE = [
+     ("HEMS.GetLcnTopology", "HEMS-Verbund: Geraete"),
+     ("HEMS.GetPriceTimeList", "HEMS: Preis-/Zeitliste"),
+     ("Wifi.GetConfig", "WLAN-Einstellungen (wird maskiert)"),
+-    ("MQTT.GetConfig", "MQTT-Einstellungen (wird maskiert)"),
+     ("HA.Mqtt.GetStatus", "Home-Assistant-MQTT: Zustand"),
+     ("HA.Mqtt.GetConfig", "Home-Assistant-MQTT: Einstellungen (wird maskiert)"),
+ ]
+-GESPERRT = {"Energy.ExportJson"}
++GESPERRT = {"Energy.ExportJson", "MQTT.GetConfig"}   # MQTT.GetConfig: Zugangsdaten und Kennungen
+ NAMEN = {}   # ip -> Name aus config_local.py (nur fuer die Ausgabe)
+ 
+ 
+@@ -93,9 +92,17 @@ def maske_text(s):
      return RE_CFG_GEHEIM.sub(r"\1=***", s)
  
  
@@ -424,10 +457,10 @@ index 004e015..32d4551 100644
  
 diff --git a/shelly_script/zendash_watch_API_ZenSDK/zeitplan_tests/test_konsole.py b/shelly_script/zendash_watch_API_ZenSDK/zeitplan_tests/test_konsole.py
 new file mode 100644
-index 0000000..9a110c8
+index 0000000..0d03092
 --- /dev/null
 +++ b/shelly_script/zendash_watch_API_ZenSDK/zeitplan_tests/test_konsole.py
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,79 @@
 +"""Speicherkonsole (konsole.py): Sperrliste, Maske, Abstand, Zwischenspeicher, Seite.
 +Kein Netzwerk: zen_konsole.rpc ist nachgebildet."""
 +import sys, json, re, threading, time
@@ -473,6 +506,8 @@ index 0000000..9a110c8
 +check("1c dabei ging nichts an die Speicher", rufe == [])
 +check("1d alle Web-Befehle gelten im Kern als lesend", all(k.kern.nur_lesend(c) for c in k.BEFEHLE_WEB))
 +check("1e Liste ohne IP", "192.0.2" not in json.dumps(k.liste()))
++
++check("1f MQTT.GetConfig auch im Script gesperrt", not k.kern.nur_lesend("MQTT.GetConfig") and "MQTT.GetConfig" not in dict(k.kern.BEFEHLE))
 +
 +st, j = k.abfrage(0, "Sys.GetStatus")
 +check("2a Antwort", st == 200 and j["ok"] and j["daten"]["uptimeS"] == 5, j)
