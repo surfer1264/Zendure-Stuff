@@ -44,7 +44,7 @@ import sys
 import urllib.error
 import urllib.request
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 TIMEOUT_S = 8
 
 # Bekannte lesende Befehle (Netzwerk-Firmware 3.x). Quelle: eigene Tests an
@@ -66,11 +66,10 @@ BEFEHLE = [
     ("HEMS.GetLcnTopology", "HEMS-Verbund: Geraete"),
     ("HEMS.GetPriceTimeList", "HEMS: Preis-/Zeitliste"),
     ("Wifi.GetConfig", "WLAN-Einstellungen (wird maskiert)"),
-    ("MQTT.GetConfig", "MQTT-Einstellungen (wird maskiert)"),
     ("HA.Mqtt.GetStatus", "Home-Assistant-MQTT: Zustand"),
     ("HA.Mqtt.GetConfig", "Home-Assistant-MQTT: Einstellungen (wird maskiert)"),
 ]
-GESPERRT = {"Energy.ExportJson"}
+GESPERRT = {"Energy.ExportJson", "MQTT.GetConfig"}   # MQTT.GetConfig: Zugangsdaten und Kennungen
 NAMEN = {}   # ip -> Name aus config_local.py (nur fuer die Ausgabe)
 
 
@@ -93,9 +92,17 @@ def maske_text(s):
     return RE_CFG_GEHEIM.sub(r"\1=***", s)
 
 
+def ist_geheim(schluessel, wert):
+    """"pass" im Report ist der Bypass-Zustand (Zahl), kein Passwort. Als Text
+    bleibt ein Feld "pass" maskiert, in WLAN-/MQTT-Daten waere es eines."""
+    if str(schluessel).lower() == "pass" and isinstance(wert, int):
+        return False
+    return bool(RE_GEHEIM.search(str(schluessel))) and wert not in (None, "", 0)
+
+
 def maske(wert, schluessel=""):
     if isinstance(wert, dict):
-        return {k: ("***" if RE_GEHEIM.search(str(k)) and wert[k] not in (None, "", 0) else maske(v, k))
+        return {k: ("***" if ist_geheim(k, v) else maske(v, k))
                 for k, v in wert.items()}
     if isinstance(wert, list):
         return [maske(v) for v in wert]

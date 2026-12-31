@@ -1,6 +1,6 @@
 # Konzept: zen_konsole in die Suite einbauen
 
-Stand 31.12.2026. Entschieden, noch nicht umgesetzt. Lauffähiger Prototyp, geprüft nur gegen nachgebildete Speicher, noch nicht am echten Gerät. Arbeitspapier, nicht Teil der Nutzer-Doku (auf der Doku-Seite ausgeschlossen).
+Stand 31.12.2026. Umgesetzt in Dashboard/Proxy 9.4.0 (noch nicht veröffentlicht). Lauffähiger Prototyp, geprüft nur gegen nachgebildete Speicher, noch nicht am echten Gerät. Arbeitspapier, nicht Teil der Nutzer-Doku (auf der Doku-Seite ausgeschlossen).
 
 ## Lösung
 
@@ -36,15 +36,7 @@ Keine. Alle Fragen sind am 31.12.2026 entschieden.
 | [`vorschau.html`](konzept_zen_konsole/vorschau.html) | klickbare Vorschau mit erfundenen Werten; herunterladen und im Browser öffnen, kein Proxy nötig |
 | [`prototyp.patch`](konzept_zen_konsole/prototyp.patch) | der ganze Code: `konsole.py`, Einbau in Proxy und Dashboard, `zen_konsole.py` 1.0.1 samt Readme, Test |
 
-Ausprobieren mit echten Speichern, im Wurzelordner des Repos auf einem eigenen Branch:
-
-```
-git switch -c konsole
-git apply shelly_script/doku/konzept_zen_konsole/prototyp.patch
-python shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py
-```
-
-Danach im Browser `http://localhost:8000/konsole` öffnen. Ein schon laufender Proxy auf Port 8000 muss vorher beendet sein.
+Der Patch zeigt den Stand des Prototyps und gilt für 9.3.0. Maßgeblich ist der Code ab 9.4.0.
 
 ## Ausgangslage
 
@@ -99,14 +91,6 @@ Browser ── /konsole ──► zendure_proxy.py ──► konsole.py ──�
 | Stufe | Inhalt | Stand |
 | --- | --- | --- |
 | 1 | Seite, Menüeintrag, Befehlsliste, Takt, Test | Prototyp fertig |
-| 2 | `Device.GetError` ins Diagnosepaket, Pakete, Doku, Version 9.4.0, Changelog | offen |
+| 2 | `Device.GetError` ins Diagnosepaket, Pakete, Doku, Version 9.4.0, Changelog | fertig |
 
 Nicht vorgesehen: Meldungen bei Neustart oder neuer Firmware, Schalten über die Konsole, Verlauf, Werte an Home Assistant oder in die Cloud.
-
-## Was für 9.4.0 noch fehlt
-
-- **Diagnosepaket:** `Device.GetError` je Speicher, maskiert wie auf der Seite.
-- **Pakete:** `konsole.py` und `zen_konsole.py` in `build_spk.py`, HA-`Dockerfile` samt Kopien in `HA_zendure_proxy/` und HA-Spiegelung. In `build_suite.py` fehlt nur `konsole.py`.
-- **EXE:** `zen_konsole.py` liegt in einem anderen Ordner, daher bei PyInstaller `--paths` auf `shelly_script/zen_konsole` und `--hidden-import zen_konsole`.
-- **Doku:** `dashboard.md` (DE/EN/FR), `proxy_aufbau.md`, Readme der zen_konsole.
-- **Version und Changelog** von Dashboard und Proxy.

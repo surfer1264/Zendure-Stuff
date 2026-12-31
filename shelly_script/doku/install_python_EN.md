@@ -37,7 +37,7 @@ Put these files from the [folder on GitHub](https://github.com/surfer1264/Zendur
 
 - `zendure_proxy.py` – proxy
 - `zendure-dashboard-neu.html` – dashboard page, in the same folder or one level up
-- optional `zeitplan.py` ([schedule](../zendash_watch_API_ZenSDK/dashboard_zeitplan_EN.md)), `preise.py` ([electricity price](../zendash_watch_API_ZenSDK/dashboard_strompreis_EN.md)), `ts_bridge.py` (ThingSpeak/ThingsBoard), `statistik.py` ([report statistics](../zendash_watch_API_ZenSDK/dashboard_EN.md#report-statistics), plus the folder `stat/auswertung`)
+- optional `zeitplan.py` ([schedule](../zendash_watch_API_ZenSDK/dashboard_zeitplan_EN.md)), `preise.py` ([electricity price](../zendash_watch_API_ZenSDK/dashboard_strompreis_EN.md)), `ts_bridge.py` (ThingSpeak/ThingsBoard), `statistik.py` ([report statistics](../zendash_watch_API_ZenSDK/dashboard_EN.md#report-statistics), plus the folder `stat/auswertung`), `konsole.py` ([storage console](../zendash_watch_API_ZenSDK/dashboard_EN.md#storage-console), plus `zen_konsole/zen_konsole.py`)
 
 It is easier with the package [zendure_suite.zip](downloads_EN.md#python-version) or "Install on this computer", which contain everything.
 

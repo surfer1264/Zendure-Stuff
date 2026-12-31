@@ -43,7 +43,7 @@ The package uses two folders. Both are links set by DSM to the volume the packag
 | `/var/packages/zendureproxy/target` | `/volume1/@appstore/zendureproxy` | program files | replaced | deleted |
 | `/var/packages/zendureproxy/var` | `/volume1/@appdata/zendureproxy` | data (table below) | kept | deleted |
 
-**Program files** in `target`: `zendure_proxy.py`, `ts_bridge.py`, `zeitplan.py`, `preise.py`, `statistik.py`, `zendure-dashboard-neu.html` and, in the subfolder `auswertung/`, the log analysis (`analyse.py`, `bericht.py`, `analyse_config.json`, `zendure_fonts.css`).
+**Program files** in `target`: `zendure_proxy.py`, `ts_bridge.py`, `zeitplan.py`, `preise.py`, `statistik.py`, `konsole.py`, `zen_konsole.py`, `zendure-dashboard-neu.html` and, in the subfolder `auswertung/`, the log analysis (`analyse.py`, `bericht.py`, `analyse_config.json`, `zendure_fonts.css`).
 
 **Data** in `var` (a file only appears once the feature is used):
 

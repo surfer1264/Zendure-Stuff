@@ -43,7 +43,7 @@ Das Paket nutzt zwei Ordner. Beide sind Verweise von DSM auf das Volume, auf dem
 | `/var/packages/zendureproxy/target` | `/volume1/@appstore/zendureproxy` | Programmdateien | ersetzt | gelöscht |
 | `/var/packages/zendureproxy/var` | `/volume1/@appdata/zendureproxy` | Daten (Tabelle unten) | bleibt | gelöscht |
 
-**Programmdateien** in `target`: `zendure_proxy.py`, `ts_bridge.py`, `zeitplan.py`, `preise.py`, `statistik.py`, `zendure-dashboard-neu.html` und im Unterordner `auswertung/` die Log-Auswertung (`analyse.py`, `bericht.py`, `analyse_config.json`, `zendure_fonts.css`).
+**Programmdateien** in `target`: `zendure_proxy.py`, `ts_bridge.py`, `zeitplan.py`, `preise.py`, `statistik.py`, `konsole.py`, `zen_konsole.py`, `zendure-dashboard-neu.html` und im Unterordner `auswertung/` die Log-Auswertung (`analyse.py`, `bericht.py`, `analyse_config.json`, `zendure_fonts.css`).
 
 **Daten** in `var` (eine Datei entsteht erst, wenn die Funktion genutzt wird):
 

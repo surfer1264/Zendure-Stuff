@@ -37,7 +37,7 @@ Placer ces fichiers du [dossier sur GitHub](https://github.com/surfer1264/Zendur
 
 - `zendure_proxy.py` – proxy
 - `zendure-dashboard-neu.html` – page du tableau de bord, dans le même dossier ou un niveau au-dessus
-- en option `zeitplan.py` ([planning](../zendash_watch_API_ZenSDK/dashboard_zeitplan_FR.md)), `preise.py` ([prix de l'électricité](../zendash_watch_API_ZenSDK/dashboard_strompreis_FR.md)), `ts_bridge.py` (ThingSpeak/ThingsBoard), `statistik.py` ([statistiques du rapport](../zendash_watch_API_ZenSDK/dashboard_FR.md#statistiques-du-rapport), plus le dossier `stat/auswertung`)
+- en option `zeitplan.py` ([planning](../zendash_watch_API_ZenSDK/dashboard_zeitplan_FR.md)), `preise.py` ([prix de l'électricité](../zendash_watch_API_ZenSDK/dashboard_strompreis_FR.md)), `ts_bridge.py` (ThingSpeak/ThingsBoard), `statistik.py` ([statistiques du rapport](../zendash_watch_API_ZenSDK/dashboard_FR.md#statistiques-du-rapport), plus le dossier `stat/auswertung`), `konsole.py` ([console des batteries](../zendash_watch_API_ZenSDK/dashboard_FR.md#console-des-batteries), plus `zen_konsole/zen_konsole.py`)
 
 C'est plus simple avec le paquet [zendure_suite.zip](downloads_FR.md#version-python) ou « Installer sur cet ordinateur », qui contiennent tout.
 

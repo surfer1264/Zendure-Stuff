@@ -65,6 +65,7 @@ Die Seite startet **gesperrt** und zeigt nur an („Nur Anzeige“). Das **Schlo
 | **Zeitplan** | öffnet den [Zeitplan](#zeitplan), nur wenn der Proxy ihn kennt |
 | **Strompreis** | öffnet den [Strompreis](#strompreis), nur wenn der Proxy ihn kennt |
 | **Berichtsstatistik** | öffnet die [Berichtsstatistik](#berichtsstatistik), nur wenn der Proxy sie kennt (ab 8.10.0) |
+| **Speicherkonsole** | öffnet die [Speicherkonsole](#speicherkonsole), nur wenn der Proxy sie kennt (ab 9.4.0) |
 | **Shellys einrichten** | öffnet die Seite `/setup`: Dashboard-Shelly, Einspeisung, Shellys im Netz suchen (ab 9.2.0), siehe [Einrichten](#einrichten) |
 | **Einspeisung** | Anzeige der zusätzlichen Einspeisung im Energiefluss ein/aus, Link „einrichten“ auf `/setup`, siehe [Einspeisung im Energiefluss](#einspeisung-im-energiefluss) |
 
@@ -119,6 +120,17 @@ Ab 9.1.0 zeigt das Symbol rechts im Kopf der Gerätekarte alle Werte eines Speic
 - Der Proxy fragt den Speicher (`GET http://<IP-Speicher>/properties/report`) nur, solange das Fenster offen ist: beim Öffnen und dann alle 32 s. Der Wechsel zwischen Gerät und Packs fragt nicht neu. Die Shellys sind nicht beteiligt.
 - Angezeigt werden nur Werte mit bekannter Bedeutung, umgerechnet und mit Einheit, der Rohwert beim Darüberfahren. Seriennummern nur mit den letzten 4 Zeichen.
 - Antwortet der Speicher nicht, bleibt der letzte Stand mit Hinweis und Alter stehen.
+
+### Speicherkonsole
+
+Ab 9.4.0 zeigt die Seite `/konsole` (Menü „Ansicht“ → **Speicherkonsole**), was die lokale Konsole der Speicher zusätzlich zum Report kennt: Laufzeit seit dem letzten Start, Firmware je Baugruppe, Energiezähler und Akkupacks. Unter **Einzelner Befehl** lassen sich weitere Werte abfragen und nach Text filtern.
+
+- Nötig ist ein Speicher mit Netzwerk-Firmware 3.x. Ohne lokale Konsole zeigt die Seite einen Hinweis.
+- **Nur lesend, nur auf Knopfdruck:** Seite öffnen oder Speicher antippen holt die Übersicht einmal, **Abfragen** genau einen Befehl. Danach fragt die Seite nichts mehr, auch wenn sie offen bleibt. Dieselbe Abfrage geht höchstens einmal je Minute an den Speicher. Die Shellys sind nicht beteiligt.
+- Seriennummern, Schlüssel und IP-Adressen erscheinen immer als `***`. **Werte für Support kopieren** legt die Übersicht in die Zwischenablage. Vor dem Teilen kurz ansehen.
+- Ab wann die Energiezähler zählen, ist nicht bekannt.
+- Die **Diagnose** enthält je Speicher den Fehlerzustand (`Device.GetError`) so, wie der Speicher ihn meldet.
+- Für die Kommandozeile gibt es dasselbe als Script: [zen_konsole](../zen_konsole/readme.md).
 
 ### Energiefluss
 
@@ -320,6 +332,8 @@ Alle Adressen hängen an `http://<Proxy-Adresse>:8000/`, in Home Assistant an di
 | `/versions` | Versionen und Versions-Manifest |
 | `/hems` | [HEMS-Status](#hems) je Speicher als JSON (ab 8.11.0) |
 | `/report?dev=<id>` | [Alle Werte](#alle-werte): Report eines Speichers als JSON, nur Geräte aus `config_api` (ab 9.1.0) |
+| `/konsole` | [Speicherkonsole](#speicherkonsole), braucht `konsole.py` und `zen_konsole.py` (ab 9.4.0) |
+| `/konsole_geraete`, `/konsole_api?dev=<id>&cmd=<Befehl>` | Speicher und erlaubte Befehle, eine Antwort maskiert als JSON (ab 9.4.0) |
 | `/standort` | Standort des Dashboard-Shellys für die Sonnenzeiten |
 
 ## Gut zu wissen

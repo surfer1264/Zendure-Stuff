@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" width="1000" height="470" role="img" aria-label="Dashboard-Proxy statisch: zendure_proxy.py importiert ts_bridge.py, zeitplan.py, preise.py und statistik.py; statistik.py startet analyse.py als eigenen Prozess">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" width="1000" height="470" role="img" aria-label="Dashboard-Proxy statisch: zendure_proxy.py importiert ts_bridge.py, zeitplan.py, preise.py, statistik.py und konsole.py; konsole.py importiert zen_konsole.py; statistik.py startet analyse.py als eigenen Prozess">
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5F5E5A"/></marker>
     <marker id="at" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1D9E75"/></marker>
@@ -40,6 +40,15 @@
   <text x="860" y="187" class="t" fill="#27500A">statistik.py</text>
   <text x="860" y="206" class="s" fill="#3B6D11">Log und Auswertung</text>
   <text x="860" y="222" class="s" fill="#3B6D11">optional</text>
+  <path class="f" d="M260,125 L260,272 L140,272 L140,308" marker-end="url(#a)"/>
+  <rect x="40" y="310" width="200" height="76" rx="8" fill="#FFFFFF" stroke="#888780"/>
+  <text x="140" y="337" class="t" fill="#444441">konsole.py</text>
+  <text x="140" y="356" class="s" fill="#5F5E5A">Speicherkonsole</text>
+  <text x="140" y="372" class="s" fill="#5F5E5A">optional</text>
+  <path class="f" d="M240,348 L278,348" marker-end="url(#a)"/>
+  <rect x="280" y="310" width="200" height="60" rx="8" fill="#FFFFFF" stroke="#888780"/>
+  <text x="380" y="337" class="t" fill="#444441">zen_konsole.py</text>
+  <text x="380" y="356" class="s" fill="#5F5E5A">Abfrage und Maskierung</text>
   <path class="q" d="M860,236 L860,308" marker-end="url(#ao)"/>
   <rect x="760" y="310" width="200" height="60" rx="8" fill="#EAF3DE" stroke="#639922"/>
   <text x="860" y="337" class="t" fill="#27500A">analyse.py</text>

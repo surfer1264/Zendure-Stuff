@@ -111,13 +111,22 @@ try:
 except ImportError:
     statistik = None
 
+# Speicherkonsole ebenfalls optional (ab 9.4.0): fehlen konsole.py oder zen_konsole.py,
+# gibt es kein /konsole. Liest nur, und nur auf Abruf.
+try:
+    import konsole
+    if not konsole.verfuegbar():
+        konsole = None
+except ImportError:
+    konsole = None
+
 # Versionsstand des Proxys. Proxy und Dashboard tragen dieselbe Nummer,
 # unabhaengig vom Shelly-Script (ab 5.0.0, siehe CHANGELOG_dashboard.md).
 # APP_TYPE ist ein fester Bezeichner fuer versions.json (Manifest-Workflow).
-# ts_bridge.py, zeitplan.py, preise.py und statistik.py tragen dieselbe Nummer als VERSION
-# (ab 6.2.2, preise.py ab 8.2.0, statistik.py ab 8.10.0) - bei jeder neuen Version alle mitziehen.
+# ts_bridge.py, zeitplan.py, preise.py, statistik.py und konsole.py tragen dieselbe Nummer als VERSION
+# (ab 6.2.2, preise.py ab 8.2.0, statistik.py ab 8.10.0, konsole.py ab 9.4.0) - bei jeder neuen Version alle mitziehen.
 APP_TYPE = "zdmc-proxy"
-APP_VERSION = "9.3.0"
+APP_VERSION = "9.4.0"
 APP_CHANGELOG = "CHANGELOG_dashboard.md"
 
 # ---------------------------------------------------------------
@@ -1717,6 +1726,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._json(200, stand)
             return
 
+        if path in ("/konsole", "/konsole/", "/konsole_geraete", "/konsole_api"):
+            self.get_konsole(path, query)
+            return
+
         if path == "/proxy_fehler":
             # Fehlerzaehler des Tages fuer die Fusszeile des Dashboards
             self._json(200, fehler_stand())
@@ -1726,7 +1739,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             # Abfrage des Dashboards, ob es den Link zum Bericht zeigen soll. Als GET,
             # weil Home-Assistant-Ingress HEAD-Anfragen nicht durchreicht.
             body = json.dumps({"vorhanden": find_bericht() is not None,
-                               "statistik": statistik is not None}).encode("utf-8")
+                               "statistik": statistik is not None,
+                               "konsole": konsole is not None}).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -1979,6 +1993,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._json(200, {"ok": ok, "error": error})
         except Exception as e:
             self._json(500, {"ok": False, "error": "Interner Fehler: {}".format(e)})
+
+    def get_konsole(self, path, query):
+        """Speicherkonsole: Seite, Geraeteliste, ein Befehl aus der festen Liste."""
+        if konsole is None:
+            self.send_error(404, "Konsole nicht verfuegbar: konsole.py oder zen_konsole.py fehlt neben dem Proxy")
+        elif path == "/konsole/":
+            self._redirect("../konsole")
+        elif path == "/konsole":
+            self._html(konsole.page_html())
+        elif path == "/konsole_geraete":
+            self._json(200, konsole.liste())
+        else:
+            q = urllib.parse.parse_qs(query)
+            dev = q.get("dev", [""])[0]
+            if not re.match(r"^[0-9]{1,3}$", dev):
+                self._json(400, {"ok": False, "art": "geraet"})
+                return
+            self._json(*konsole.abfrage(int(dev), q.get("cmd", [""])[0]))
 
     def post_statistik(self):
         if statistik is None:
@@ -2290,6 +2322,21 @@ def shelly_get(endpoint, query="", timeout=TIMEOUT):
         raise
 
 
+def konsole_geraete():
+    """Fuer die Speicherkonsole: Speicher aus config_api als {id: {"ip", "name"}}.
+    Hat seit dem Start noch kein Dashboard gefragt, holt der Proxy sie einmal selbst."""
+    with HEMS_LOCK:
+        ips = dict(HEMS["ips"])
+    if not ips:
+        try:
+            namen_merken(shelly_get("config_api", timeout=CONFIG_TIMEOUT))
+        except Exception:
+            return {}
+        with HEMS_LOCK:
+            ips = dict(HEMS["ips"])
+    return {i: {"ip": ip, "name": GERAETE_NAMEN.get(i, "Speicher {}".format(i + 1))} for i, ip in ips.items()}
+
+
 def get_lan_ip():
     # Ermittelt die LAN-IP dieses Rechners (ohne eine echte Verbindung
     # aufzubauen) - fuer eine hilfreiche Ausgabe, von welcher Adresse aus
@@ -2351,7 +2398,7 @@ def modul_versionen():
     zendure_proxy.py erneuert). Dateien vor 6.2.2 haben keine VERSION."""
     zeilen = []
     for datei, modul in (("ts_bridge.py", ts_bridge), ("zeitplan.py", zeitplan), ("preise.py", preise),
-                         ("statistik.py", statistik)):
+                         ("statistik.py", statistik), ("konsole.py", konsole)):
         if modul is None:
             continue
         v = getattr(modul, "VERSION", None)
@@ -3025,6 +3072,7 @@ def diag_sammeln(namen_behalten=False):
     # Diagnosepaket, nicht als Befund im Selbstcheck.
     L.append("")
     L.append("== HEMS (lokale Konsole der Speicher) ==")
+    mit_konsole = []
     for d in devs:
         ip = d.get("ip").strip() if isinstance(d.get("ip"), str) else ""
         if not RE_IPV4.match(ip):
@@ -3035,10 +3083,20 @@ def diag_sammeln(namen_behalten=False):
         if s is not None:
             L.append("{}: sysState {}{} - {}".format(nm(d), s, " ({})".format(x["name"]) if x.get("name") else "",
                                                     "in HEMS eingebunden, Zendure regelt mit" if s else "nicht in HEMS"))
+            mit_konsole.append(d)
         elif x.get("unsupported"):
             L.append("{}: nicht abfragbar - Firmware ohne lokale Konsole ({})".format(nm(d), x.get("error")))
         else:
             L.append("{}: nicht erreichbar ({})".format(nm(d), x.get("error")))
+    # Fehlerzustand (ab 9.4.0): Antwort maskiert und unveraendert, ohne Deutung.
+    # Nur Speicher, deren Konsole eben geantwortet hat.
+    if konsole is not None and mit_konsole:
+        L.append("")
+        L.append("== Fehlerzustand der Speicher (Device.GetError) ==")
+        for d in mit_konsole:
+            _s, x = konsole.abfrage(d.get("id"), "Device.GetError")
+            L.append("{}: {}".format(nm(d), json.dumps(x["daten"], ensure_ascii=False) if x.get("ok")
+                                     else "nicht lesbar ({})".format(x.get("art"))))
     if zs is not None:
         L.append("")
         L.append("== Zeitplan ==")
@@ -3425,6 +3483,9 @@ def main():
     if statistik is not None:
         statistik.LOG = not (QUIET or SILENT)
         statistik.start(data_dir(), shelly_get, say_always)
+
+    if konsole is not None:
+        konsole.start(konsole_geraete)
 
     try:
         # Mehrere gleichzeitige Anfragen: waehrend der Proxy auf den Shelly

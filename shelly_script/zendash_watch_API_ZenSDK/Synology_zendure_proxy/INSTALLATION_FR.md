@@ -43,7 +43,7 @@ Le paquet utilise deux dossiers. Ce sont des liens créés par DSM vers le volum
 | `/var/packages/zendureproxy/target` | `/volume1/@appstore/zendureproxy` | fichiers du programme | remplacés | supprimés |
 | `/var/packages/zendureproxy/var` | `/volume1/@appdata/zendureproxy` | données (tableau ci-dessous) | conservées | supprimées |
 
-**Fichiers du programme** dans `target` : `zendure_proxy.py`, `ts_bridge.py`, `zeitplan.py`, `preise.py`, `statistik.py`, `zendure-dashboard-neu.html` et, dans le sous-dossier `auswertung/`, l’analyse des journaux (`analyse.py`, `bericht.py`, `analyse_config.json`, `zendure_fonts.css`).
+**Fichiers du programme** dans `target` : `zendure_proxy.py`, `ts_bridge.py`, `zeitplan.py`, `preise.py`, `statistik.py`, `konsole.py`, `zen_konsole.py`, `zendure-dashboard-neu.html` et, dans le sous-dossier `auswertung/`, l’analyse des journaux (`analyse.py`, `bericht.py`, `analyse_config.json`, `zendure_fonts.css`).
 
 **Données** dans `var` (un fichier n’apparaît que quand la fonction est utilisée) :
 

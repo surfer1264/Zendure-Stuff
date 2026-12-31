@@ -4,6 +4,8 @@
 
 Neuere Zendure-Speicher (Netzwerk-Firmware 3.x) beantworten neben dem Report `GET /properties/report` weitere Befehle über `POST /rpc`, zum Beispiel Laufzeit seit dem letzten Start, Firmware je Baugruppe oder Energiezähler. zen_konsole fragt sie ab und zeigt die Antworten lesbar an. Es ist ein einzelnes Python-Script und **liest nur**: Es schaltet und schreibt nichts auf den Speichern.
 
+Wer den Dashboard-Proxy ab 9.4.0 nutzt, findet die wichtigsten Werte ohne Einrichtung im Browser: [Speicherkonsole](../zendash_watch_API_ZenSDK/dashboard.md#speicherkonsole).
+
 ## Voraussetzungen
 
 - Python ab 3.8, keine Zusatzpakete.
@@ -61,13 +63,13 @@ Optionen: `--params '{"id":0}'` übergibt Parameter, `--filter TEXT` zeigt nur p
 | Energie | `Energy.GetLedger` (Zähler je Kanal in Wattminuten, angezeigt in kWh) |
 | Update | `OTA.GetStatus` |
 | HEMS | `HEMS.GetConfig`, `HEMS.GetLcnStatus`, `HEMS.GetLcnTopology`, `HEMS.GetPriceTimeList` |
-| Netz | `Wifi.GetConfig`, `MQTT.GetConfig`, `HA.Mqtt.GetStatus`, `HA.Mqtt.GetConfig` |
+| Netz | `Wifi.GetConfig`, `HA.Mqtt.GetStatus`, `HA.Mqtt.GetConfig` |
 
 Nicht jedes Gerät kennt jeden Befehl, unbekannte meldet das Script als „unbekannt“.
 
 ## Gut zu wissen
 
-- **Nur lesend:** Aufgerufen werden nur Befehle mit `.Get` oder `.List` im Namen. `Energy.ExportJson` ist gesperrt, weil unklar ist, ob der Aufruf Daten für die Zendure-Cloud als abgeholt markiert.
+- **Nur lesend:** Aufgerufen werden nur Befehle mit `.Get` oder `.List` im Namen. `Energy.ExportJson` ist gesperrt, weil unklar ist, ob der Aufruf Daten für die Zendure-Cloud als abgeholt markiert. `MQTT.GetConfig` ist ab 1.0.1 gesperrt, weil die Antwort Zugangsdaten und Kennungen enthalten kann.
 - **Maskiert:** Seriennummern, Geräte-ID, Schlüssel, MAC-Adressen, WLAN-Name und Passwort erscheinen als `***`. `--ohne-maske` zeigt die echten Werte – so eine Ausgabe nie teilen.
 - **Ladezyklen** (`batCycleNbr`) liefert `Device.GetPack` nur, wenn die Firmware den Batteriepass eingeschaltet hat (`CONFIG_BATTERY_PASSPORT_ENABLE`, Menü 7). Bei Firmware 3.0.21 ist er aus.
 - **Firmware-Nummern** wie `12309` sind kodiert: Hauptversion × 4096 + Unterversion × 256 + Patch, also 3.0.21. `65535` heißt „Baugruppe nicht vorhanden“.

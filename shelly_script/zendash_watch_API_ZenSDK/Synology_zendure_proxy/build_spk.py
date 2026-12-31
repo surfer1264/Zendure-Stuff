@@ -47,6 +47,8 @@ DATEIEN = [
     (os.path.join(PROXY_ORDNER, "zeitplan.py"), "zeitplan.py"),
     (os.path.join(PROXY_ORDNER, "preise.py"), "preise.py"),
     (os.path.join(PROXY_ORDNER, "statistik.py"), "statistik.py"),
+    (os.path.join(PROXY_ORDNER, "konsole.py"), "konsole.py"),
+    (os.path.join(os.path.dirname(PROXY_ORDNER), "zen_konsole", "zen_konsole.py"), "zen_konsole.py"),
     (os.path.join(PROXY_ORDNER, "zendure-dashboard-neu.html"), "zendure-dashboard-neu.html"),
     (os.path.join(STAT_ORDNER, "analyse.py"), "auswertung/analyse.py"),
     (os.path.join(STAT_ORDNER, "bericht.py"), "auswertung/bericht.py"),

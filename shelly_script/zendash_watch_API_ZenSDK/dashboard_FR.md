@@ -65,6 +65,7 @@ La page démarre **verrouillée** et ne fait qu'afficher (« Affichage seul »).
 | **Planning** | ouvre le [planning](#planning), seulement si le proxy le fournit |
 | **Prix de l'électricité** | ouvre le [prix de l'électricité](#prix-de-lélectricité), seulement si le proxy le fournit |
 | **Statistiques du rapport** | ouvre les [statistiques du rapport](#statistiques-du-rapport), seulement si le proxy les fournit (à partir de 8.10.0) |
+| **Console des batteries** | ouvre la [console des batteries](#console-des-batteries), seulement si le proxy la fournit (à partir de 9.4.0) |
 | **Configurer les Shelly** | ouvre la page `/setup` : Shelly du tableau de bord, injection, chercher des Shelly (à partir de 9.2.0), voir [Configuration](#configurer) |
 | **Injection** | affiche ou masque l'injection supplémentaire dans le flux d'énergie, lien « configurer » vers `/setup`, voir [Injection dans le flux d'énergie](#injection-dans-le-flux-dénergie) |
 
@@ -119,6 +120,17 @@ Dès 9.1.0, l’icône à droite dans l’en-tête de la carte d’appareil affi
 - Le proxy interroge la batterie (`GET http://<IP-batterie>/properties/report`) seulement tant que la fenêtre est ouverte : à l’ouverture, puis toutes les 32 s. Passer de l’appareil aux packs ne déclenche pas de nouvelle requête. Les Shelly ne sont pas concernés.
 - Seules les valeurs de signification connue sont affichées, converties et avec unité, la valeur brute au survol. Numéros de série seulement avec les 4 derniers caractères.
 - Si la batterie ne répond pas, les dernières valeurs restent affichées avec un avis et leur âge.
+
+### Console des batteries
+
+À partir de 9.4.0, la page `/konsole` (menu « Affichage » → **Console des batteries**) montre ce que la console locale des batteries connaît en plus du rapport : durée de fonctionnement depuis le dernier démarrage, micrologiciel par module, compteurs d'énergie et packs. **Commande seule** interroge d'autres valeurs, avec un filtre de texte.
+
+- La batterie doit avoir le micrologiciel réseau 3.x. Sans console locale, la page affiche une remarque.
+- **Lecture seule, uniquement sur demande :** ouvrir la page ou toucher une batterie charge l'aperçu une fois, **Interroger** exactement une commande. Ensuite la page n'interroge plus rien, même si elle reste ouverte. La même requête n'atteint la batterie qu'une fois par minute au plus. Les Shelly ne sont pas concernés.
+- Numéros de série, clés et adresses IP apparaissent toujours sous la forme `***`. **Copier les valeurs pour l'assistance** place l'aperçu dans le presse-papiers. Jeter un œil avant de partager.
+- Le début du comptage des compteurs d'énergie est inconnu.
+- Le **diagnostic** contient l'état d'erreur de chaque batterie (`Device.GetError`) tel que la batterie le signale.
+- La même chose existe en script pour la ligne de commande : [zen_konsole](../zen_konsole/readme.md) (en allemand).
 
 ### Flux d'énergie
 
@@ -320,6 +332,8 @@ Toutes les adresses sont relatives à `http://<adresse-du-proxy>:8000/`, dans Ho
 | `/versions` | versions et manifeste des versions |
 | `/hems` | [état HEMS](#hems) par batterie en JSON (dès 8.11.0) |
 | `/report?dev=<id>` | [Toutes les valeurs](#toutes-les-valeurs) : rapport d’une batterie en JSON, seulement les appareils de `config_api` (dès 9.1.0) |
+| `/konsole` | [console des batteries](#console-des-batteries), nécessite `konsole.py` et `zen_konsole.py` (à partir de 9.4.0) |
+| `/konsole_geraete`, `/konsole_api?dev=<id>&cmd=<commande>` | batteries et commandes autorisées, une réponse masquée en JSON (à partir de 9.4.0) |
 | `/standort` | position du Shelly tableau de bord pour les heures du soleil |
 
 ## Bon à savoir

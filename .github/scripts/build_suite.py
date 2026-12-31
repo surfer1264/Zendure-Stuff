@@ -59,7 +59,7 @@ TEILE = {
         ],
     },
     "dashboard": {
-        "titel": "Dashboard-Proxy mit Zeitplan, Cloud-Upload und Berichtsstatistik",
+        "titel": "Dashboard-Proxy mit Zeitplan, Cloud-Upload, Berichtsstatistik und Speicherkonsole",
         "python": True,
         "dateien": [
             "zendash_watch_API_ZenSDK/zendure_proxy.py",
@@ -67,6 +67,9 @@ TEILE = {
             "zendash_watch_API_ZenSDK/preise.py",
             "zendash_watch_API_ZenSDK/ts_bridge.py",
             "zendash_watch_API_ZenSDK/statistik.py",
+            # Speicherkonsole (ab 9.4.0); zen_konsole.py steht auch im Teil "zen_konsole"
+            "zendash_watch_API_ZenSDK/konsole.py",
+            "zen_konsole/zen_konsole.py",
             "zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
             "zendash_watch_API_ZenSDK/local_helper/proxy.cmd",
             # Log-Auswertung fuer die Berichtsstatistik (ab 8.10.0); dieselben

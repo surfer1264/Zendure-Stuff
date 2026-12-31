@@ -15,8 +15,9 @@ name: Build & Release Dashboard-Proxy
 # (https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py)
 # HTML_PATH:  shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html
 # (https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html)
-# ts_bridge.py, zeitplan.py, preise.py und statistik.py liegen neben PROXY_PATH und
+# ts_bridge.py, zeitplan.py, preise.py, statistik.py und konsole.py liegen neben PROXY_PATH und
 # werden von PyInstaller ueber den import automatisch mit eingebaut.
+# KONSOLE_PATH: Ordner von zen_konsole.py, das konsole.py importiert (ab 9.4.0).
 # STAT_PATH: die Log-Auswertung (analyse.py, bericht.py, Vorlage, Schriften) fuer
 # die Berichtsstatistik (ab 8.10.0); landet in der exe im Ordner auswertung/.
 # Die exe startet sie mit "--statistik-auswertung <Ordner>" selbst.
@@ -49,6 +50,7 @@ env:
   # Das Dashboard (das klassische zendure-dashboard.html ist seit 5.5.0 entfernt)
   HTML_PATH: shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html
   STAT_PATH: shelly_script/stat/auswertung
+  KONSOLE_PATH: shelly_script/zen_konsole
 
 jobs:
   build:
@@ -89,6 +91,7 @@ jobs:
         # im Script.
         run: >-
           pyinstaller --onefile --console --name zendure_proxy
+          --paths "${{ env.KONSOLE_PATH }}" --hidden-import zen_konsole
           --add-data "${{ env.HTML_PATH }}${{ matrix.data_sep }}."
           --add-data "${{ env.STAT_PATH }}/analyse.py${{ matrix.data_sep }}auswertung"
           --add-data "${{ env.STAT_PATH }}/bericht.py${{ matrix.data_sep }}auswertung"

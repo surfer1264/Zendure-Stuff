@@ -41,6 +41,7 @@ TESTS = [
     "test_statistik_log.py",  # Berichtsstatistik: Controller-Log herunterladen (ab 9.0.2)
     "test_statistik_archiv.py",  # Berichtsstatistik: Archiv ohne Logs, Grenze der Regelguete (ab 9.3.0)
     "test_shelly_setup.py",  # Seite /setup: vier Einspeise-Shellys, Leistungsfeld, Suche (ab 9.2.0)
+    "test_konsole.py",    # Speicherkonsole: Befehlsliste, Maske, Abstand, nur auf Aktion (ab 9.4.0)
 ]
 
 

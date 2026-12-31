@@ -8,6 +8,22 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 9.4.0
+
+**Ziel:** Laufzeit, Firmware und Energiezähler der Speicher im Browser ansehen, ohne Kommandozeile.
+
+- **Neue Seite „Speicherkonsole“** (`/konsole`, Menü „Ansicht“): je Speicher Laufzeit seit dem letzten Start, Firmware je Baugruppe, Energiezähler und Akkupacks, dazu einzelne Befehle mit Textfilter. Namen und Adressen kommen aus der vorhandenen Konfiguration. Nötig ist Netzwerk-Firmware 3.x.
+- **Nur lesend, nur auf Aktion des Nutzers:** kein Takt und keine Abfrage im Hintergrund. Je Speicher nacheinander mit 2 s Abstand, dieselbe Abfrage höchstens einmal je Minute.
+- **Immer maskiert:** Seriennummern, Schlüssel und IP-Adressen. Befehle, die Zugangsdaten liefern können, gibt es auf der Seite nicht.
+- **Diagnose:** neuer Abschnitt mit dem Fehlerzustand je Speicher (`Device.GetError`), unverändert, wie der Speicher ihn meldet.
+- `zen_konsole.py` 1.0.1: Der Bypass-Zustand `pass` wird angezeigt statt als `***`. `MQTT.GetConfig` ist gesperrt.
+- Neue Dateien `konsole.py` und `zen_konsole.py` in EXE, Home-Assistant-App, Synology- und Suite-Paket. Fehlen sie, läuft der Proxy ohne die Seite weiter.
+- Geprüft gegen nachgebildete Speicher. Am echten Gerät neben dem laufenden Controller noch nicht gemessen.
+- Tests: neu `test_konsole.py`.
+- Home-Assistant-App 9.4.0.0.
+
+Keine Änderung am Shelly-Script und am CONFIG-Block nötig.
+
 ## Changelog 9.3.0
 
 **Ziel:** Die Berichtsstatistik behält ihre Tageswerte dauerhaft und bewertet die Regelgüte passend zu den konfigurierten Geräten.

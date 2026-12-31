@@ -1116,6 +1116,7 @@
             <div class="set-row" id="planRow" hidden><span><span class="lbl" id="planLbl" data-i18n="setPlan">Zeitplan</span><span class="hint" data-i18n="setPlanHint">Lade- und Entladefenster festlegen</span></span><a class="icon-btn" href="zeitplan" aria-labelledby="planLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M12 14v3l2 1"/></svg></a></div>
             <div class="set-row" id="priceRow" hidden><span><span class="lbl" id="priceLbl" data-i18n="setPrice">Strompreis</span><span class="hint" data-i18n="setPriceHint">Börsenpreis heute und morgen, Steuern nach Preis</span></span><a class="icon-btn" href="preise" aria-labelledby="priceLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M6 16v-4M10 16V8M14 16v-6M18 16V5"/></svg></a></div>
             <div class="set-row" id="statRow" hidden><span><span class="lbl" id="statLbl" data-i18n="setStat">Berichtsstatistik</span><span class="hint" data-i18n="setStatHint">Controller-Log mitschreiben, Bericht jede Nacht</span></span><a class="icon-btn" href="statistik" aria-labelledby="statLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg></a></div>
+            <div class="set-row" id="consRow" hidden><span><span class="lbl" id="consLbl" data-i18n="setCons">Speicherkonsole</span><span class="hint" data-i18n="setConsHint">Laufzeit, Firmware und Energiezähler der Speicher</span></span><a class="icon-btn" href="konsole" aria-labelledby="consLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3"/><path d="M13 15h4"/></svg></a></div>
             <div class="set-row"><span><span class="lbl" id="shellysLbl" data-i18n="setShellys">Shellys einrichten</span><span class="hint" data-i18n="setShellysHint">Dashboard-Shelly, Einspeisung, Shellys im Netz suchen</span></span><a class="icon-btn" href="setup" aria-labelledby="shellysLbl"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg></a></div>
             <div class="set-row"><span><span class="lbl" data-i18n="setKeys">Tastenkürzel</span><span class="hint" data-i18n="setKeysHint">Z Zeitplan · P Strompreis · B Bericht · T Details · O Übersicht · H Hilfe · ? Kürzel</span></span></div>
             <div class="set-row" id="feedRow" hidden><span><span class="lbl" id="feedLbl" data-i18n="setFeed">Einspeisung</span><span class="hint"><span data-i18n="setFeedHint">Zusätzliche Einspeisung (Shelly) im Energiefluss</span> · <a href="setup#einspeisung" data-i18n="setFeedLink">einrichten</a> <span class="feed-msg" id="feedMsg" role="status" aria-live="polite"></span></span></span><button type="button" class="sw-btn" id="feedToggle" role="switch" aria-checked="false" aria-labelledby="feedLbl" hidden></button></div>
@@ -1319,7 +1320,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "9.3.0";
+  const APP_VERSION = "9.4.0";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -1782,6 +1783,7 @@
   Object.assign(STRINGS.de, {
     viewDevices: 'Geräte', viewFlow: 'Energiefluss', viewDetails: 'Details', viewAria: 'Ansicht wählen', flowScopeAria: 'Geräte im Energiefluss',
     setPlan: 'Zeitplan', setPlanHint: 'Lade- und Entladefenster festlegen',
+    setCons: 'Speicherkonsole', setConsHint: 'Laufzeit, Firmware und Energiezähler der Speicher',
     setStat: 'Berichtsstatistik', setStatHint: 'Controller-Log mitschreiben, Bericht jede Nacht',
     setPrice: 'Strompreis', setPriceHint: 'Börsenpreis heute und morgen, Steuern nach Preis', priceBis: ' bis ca. {t}', priceBisM: ' bis ca. morgen {t}', pricePaused: 'Preisplan pausiert, von Hand geändert', priceCharge: 'Strompreis · lädt', priceFree: 'Strompreis · Nulleinspeisung', priceLocked: 'Strompreis · wartet, Entladen gesperrt', priceWait: 'Strompreis · wird geprüft',
     setKeys: 'Tastenkürzel', setKeysHint: 'Z Zeitplan · P Strompreis · B Bericht · T Details · O Übersicht · H Hilfe · ? Kürzel',
@@ -1824,6 +1826,7 @@
   Object.assign(STRINGS.en, {
     viewDevices: 'Devices', viewFlow: 'Energy flow', viewDetails: 'Details', viewAria: 'Choose view', flowScopeAria: 'Devices in the energy flow',
     setPlan: 'Schedule', setPlanHint: 'Set charge and discharge windows',
+    setCons: 'Storage console', setConsHint: 'Uptime, firmware and energy counters of the batteries',
     setStat: 'Report statistics', setStatHint: 'Record the controller log, report every night',
     setPrice: 'Electricity price', setPriceHint: 'Exchange price today and tomorrow, control by price', priceBis: ' until approx. {t}', priceBisM: ' until approx. {t} tomorrow', pricePaused: 'Price plan paused, changed by hand', priceCharge: 'Price · charging', priceFree: 'Price · zero feed-in', priceLocked: 'Price · waiting, discharging blocked', priceWait: 'Price · being checked',
     setKeys: 'Keyboard shortcuts', setKeysHint: 'Z schedule · P price · B report · T details · O overview · H help · ? shortcuts',
@@ -1866,6 +1869,7 @@
   Object.assign(STRINGS.fr, {
     viewDevices: 'Appareils', viewFlow: 'Flux d’énergie', viewDetails: 'Détails', viewAria: 'Choisir l’affichage', flowScopeAria: 'Appareils dans le flux d’énergie',
     setPlan: 'Planning', setPlanHint: 'Définir les plages de charge et de décharge',
+    setCons: 'Console des batteries', setConsHint: 'Durée de fonctionnement, micrologiciel et compteurs d’énergie',
     setStat: 'Statistiques du rapport', setStatHint: 'Enregistrer le journal du contrôleur, rapport chaque nuit',
     setPrice: 'Prix de l’électricité', setPriceHint: 'Prix de bourse aujourd’hui et demain, pilotage selon le prix', priceBis: ' jusqu’à env. {t}', priceBisM: ' jusqu’à env. {t} demain', pricePaused: 'Plan de prix en pause, modifié à la main', priceCharge: 'Prix · charge', priceFree: 'Prix · zéro injection', priceLocked: 'Prix · attente, décharge bloquée', priceWait: 'Prix · vérification',
     setKeys: 'Raccourcis clavier', setKeysHint: 'Z planning · P prix · B rapport · T détails · O vue d’ensemble · H aide · ? raccourcis',
@@ -5330,6 +5334,7 @@
   }).then(function(j){
     if (j && j.vorhanden) document.getElementById('berichtLine').hidden = false;
     if (j && j.statistik) document.getElementById('statRow').hidden = false;    // Ansichtsmenue, ab 8.10.0
+    if (j && j.konsole) document.getElementById('consRow').hidden = false;    // ab 9.4.0
   }).catch(function(){});
 
   // Alle gemerkten Ansichtseinstellungen auf Standard (Sprache bleibt):

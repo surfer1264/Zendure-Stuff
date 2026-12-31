@@ -65,6 +65,7 @@ The page starts **locked** and only displays ("View only"). The **padlock** enab
 | **Schedule** | opens the [schedule](#schedule), only if the proxy provides it |
 | **Electricity price** | opens the [electricity price](#electricity-price), only if the proxy provides it |
 | **Report statistics** | opens the [report statistics](#report-statistics), only if the proxy provides them (from 8.10.0) |
+| **Storage console** | opens the [storage console](#storage-console), only if the proxy provides it (from 9.4.0) |
 | **Set up Shellys** | opens the `/setup` page: dashboard Shelly, feed-in, search for Shellys (from 9.2.0), see [Setup](#setting-up) |
 | **Feed-in** | shows or hides the additional feed-in in the energy flow, link “set up” to `/setup`, see [Feed-in in the energy flow](#feed-in-in-the-energy-flow) |
 
@@ -119,6 +120,17 @@ From 9.1.0 the icon on the right of the device card head shows all values of a b
 - The proxy asks the battery (`GET http://<IP-battery>/properties/report`) only while the window is open: when opening and then every 32 s. Switching between device and packs does not ask again. The Shellys are not involved.
 - Only values with a known meaning are shown, converted and with unit, the raw value on hover. Serial numbers only with their last 4 characters.
 - If the battery does not answer, the last known values stay with a note and their age.
+
+### Storage console
+
+From 9.4.0 the page `/konsole` ("View" menu → **Storage console**) shows what the local console of the batteries knows in addition to the report: uptime since the last start, firmware per module, energy counters and battery packs. **Single command** queries further values, with a text filter.
+
+- The battery needs network firmware 3.x. Without a local console the page shows a note.
+- **Read only, only on request:** opening the page or tapping a battery fetches the overview once, **Query** exactly one command. After that the page asks nothing more, even if it stays open. The same query reaches the battery at most once a minute. The Shellys are not involved.
+- Serial numbers, keys and IP addresses always appear as `***`. **Copy values for support** puts the overview on the clipboard. Have a quick look before sharing.
+- When the energy counters started counting is unknown.
+- The **diagnostics** contain the error state of each battery (`Device.GetError`) as the battery reports it.
+- The same is available as a command line script: [zen_konsole](../zen_konsole/readme.md) (German).
 
 ### Energy flow
 
@@ -320,6 +332,8 @@ All addresses are relative to `http://<proxy-address>:8000/`, in Home Assistant 
 | `/versions` | versions and version manifest |
 | `/hems` | [HEMS status](#hems) per storage as JSON (from 8.11.0) |
 | `/report?dev=<id>` | [All values](#all-values): report of one battery as JSON, only devices from `config_api` (from 9.1.0) |
+| `/konsole` | [storage console](#storage-console), needs `konsole.py` and `zen_konsole.py` (from 9.4.0) |
+| `/konsole_geraete`, `/konsole_api?dev=<id>&cmd=<command>` | batteries and allowed commands, one masked answer as JSON (from 9.4.0) |
 | `/standort` | location of the dashboard Shelly for the sun times |
 
 ## Good to know

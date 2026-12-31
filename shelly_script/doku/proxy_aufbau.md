@@ -4,7 +4,7 @@
 
 [← zurück zu „So arbeiten die Teile zusammen“](architektur.md)
 
-Der Dashboard-Proxy besteht aus fünf Python-Dateien, die zusammen **ein Programm** bilden. Diese Seite zeigt, wer wen lädt, wer zur Laufzeit mit wem spricht und wer schalten darf. Sie richtet sich an alle, die am Proxy mitentwickeln oder einen Fehler suchen. Stand: 9.1.2.
+Der Dashboard-Proxy besteht aus sechs Python-Dateien, die zusammen **ein Programm** bilden. Diese Seite zeigt, wer wen lädt, wer zur Laufzeit mit wem spricht und wer schalten darf. Sie richtet sich an alle, die am Proxy mitentwickeln oder einen Fehler suchen. Stand: 9.4.0.
 
 ## Die Dateien
 
@@ -15,17 +15,19 @@ Der Dashboard-Proxy besteht aus fünf Python-Dateien, die zusammen **ein Program
 | `preise.py` | holt Börsenpreise und entscheidet je Viertelstunde | `/preise` | [Strompreis](../zendash_watch_API_ZenSDK/dashboard_strompreis.md) |
 | `ts_bridge.py` | sendet Messwerte in die Cloud | `/thingspeak`, `/thingsboard` | [ThingSpeak](../zendash_watch_API_ZenSDK/thingspeak.md) · [ThingsBoard](../zendash_watch_API_ZenSDK/thingsboard.md) |
 | `statistik.py` | schreibt das Controller-Log mit und startet die Auswertung | `/statistik` | [Berichtsstatistik](../zendash_watch_API_ZenSDK/dashboard.md#berichtsstatistik) |
+| `konsole.py` | fragt die lokale Konsole der Speicher auf Knopfdruck ab, nur lesend | `/konsole` | [Speicherkonsole](../zendash_watch_API_ZenSDK/dashboard.md#speicherkonsole) |
 
-Jedes Modul erzeugt seine Seite selbst. Alle fünf Dateien tragen dieselbe Versionsnummer. Passt eine nicht dazu, steht beim Start eine Warnung im Protokoll.
+Jedes Modul erzeugt seine Seite selbst. Alle sechs Dateien tragen dieselbe Versionsnummer. Passt eine nicht dazu, steht beim Start eine Warnung im Protokoll.
 
 ## Statisch: wer lädt wen
 
 ![Dashboard-Proxy statisch](../img/proxy_statisch.svg)
 
 - **Nur der Proxy importiert die Module.** Sie importieren weder den Proxy noch sich gegenseitig. So entstehen keine Import-Kreise, und jedes Modul lässt sich einzeln testen.
-- **Alle vier Module sind optional.** Fehlt eine Datei, läuft der Proxy ohne diese Funktion weiter, ihre Seite meldet dann 404.
+- **Alle fünf Module sind optional.** Fehlt eine Datei, läuft der Proxy ohne diese Funktion weiter, ihre Seite meldet dann 404.
 - **Die Auswertung läuft als eigener Prozess** mit niedriger Priorität. `statistik.py` startet dafür `analyse.py`, das am Ende `bericht.py` aufruft. In der EXE startet sich der Proxy dafür selbst mit `--statistik-auswertung`.
-- **Kopien für Home Assistant:** Die fünf Dateien liegen zusätzlich in `HA_zendure_proxy/` und müssen dort gleich bleiben.
+- **Abfrage und Maskierung der Konsole** stehen nur in `zen_konsole.py`, das es auch als eigenes Script gibt. `konsole.py` lädt es, sucht es neben dem Proxy oder in `zen_konsole/` und lässt nur eine feste Befehlsliste zu.
+- **Kopien für Home Assistant:** Die sechs Dateien und `zen_konsole.py` liegen zusätzlich in `HA_zendure_proxy/` und müssen dort gleich bleiben.
 
 ## Dynamisch: wer spricht mit wem
 
@@ -46,7 +48,7 @@ Beim Start übergibt der Proxy jedem Modul die Funktionen, die es braucht. Danac
 | `preise` → `zeitplan.preis_stand()` | Wird wirklich nach Preis geschaltet, oder ist er pausiert? |
 | `preise` → `zeitplan.wecken()` | Einstellungen geändert: gleich prüfen, nicht erst zur nächsten Minute |
 
-**Direkte Verbindungen** am Weg über Shelly 2 vorbei: `statistik.py` liest das Log vom Controller-Shelly per WebSocket. `zendure_proxy.py` fragt für „Alle Werte“ und die HEMS-Anzeige die Speicher selbst ab, dazu bis zu vier Shellys, die eine zusätzliche Einspeisung messen. Auf der Seite `/setup` sucht er auf Knopfdruck im /24-Netz des Dashboard-Shellys nach Shellys (`GET /shelly` an jede Adresse, ab 9.2.0).
+**Direkte Verbindungen** am Weg über Shelly 2 vorbei: `statistik.py` liest das Log vom Controller-Shelly per WebSocket. `zendure_proxy.py` fragt für „Alle Werte“ und die HEMS-Anzeige die Speicher selbst ab, dazu bis zu vier Shellys, die eine zusätzliche Einspeisung messen. `konsole.py` fragt die Speicher nur auf Aktion des Nutzers, nacheinander mit 2 s Abstand. Auf der Seite `/setup` sucht er auf Knopfdruck im /24-Netz des Dashboard-Shellys nach Shellys (`GET /shelly` an jede Adresse, ab 9.2.0).
 
 ### Die Module kurz
 
