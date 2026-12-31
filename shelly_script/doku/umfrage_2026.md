@@ -24,7 +24,7 @@
 | 2 | [Fehlernummern im Dashboard](#2-warum-werden-fehler-wie-14-oder-75-nicht-angezeigt) | 1 | mittel | – | Diagnose oder Zendure-App nutzen | **Teilweise umgesetzt mit 9.4.0**, ohne Deutung der Fehler |
 | 3 | [Neustart der Speicher](#3-kann-ich-den-speicher-aus-dem-dashboard-neu-starten) | 1 | gering | lokal nicht möglich | nicht umsetzen | **Keine Umsetzung möglich** |
 | 4 | [Mehrere Systeme](#4-kann-ich-zwei-oder-drei-systeme-in-einem-dashboard-sehen) | 1 | unklar | unbekannt | Anforderung klären | **Bedarf klären** |
-| 5 | [Android-App](#5-gibt-es-eine-android-app) | 1 | hoch | | Zugriff auf das Dashboard per VPN | **Keine Umsetzung** |
+| 5 | [Android-App](#5-gibt-es-eine-android-app) | 1 | hoch | | Zugriff auf das Dashboard per VPN | **Keine Umsetzung erforderlich** |
 | 6 | [Zeitplan ohne laufenden Proxy](#6-muss-der-proxy-für-zeitplan-und-kalibrierung-immer-laufen) | 2 | hoch | für Nutzer klein | Proxy 24/7 betreiben | **Keine Umsetzung**, keine Alternative zum Proxy 24/7 |
 | 7 | [Zeitplan je Gerät](#7-kann-jedes-gerät-einen-eigenen-zeitplan-haben) | 1 | nicht erkennbar | groß | konkretes Problem beschreiben | **Keine Umsetzung** |
 | 8 | [Einfachere Updates](#8-geht-das-update-einfacher) | 1 | – | – | **schon vorhanden**: Configurator oder Auto-Update | **Keine weitere Umsetzung** |
@@ -159,7 +159,7 @@ Was die gemeldeten Werte bedeuten, ist nicht dokumentiert. Deshalb fehlt die Int
 
 **Empfehlung:** Per **VPN** ins Heimnetz auf das Dashboard zugreifen, dann funktioniert es auch unterwegs. Viele Router bringen ein VPN schon mit, eine Anleitung für die Fritz!Box steht unter [Zugriff von unterwegs](../zendash_watch_API_ZenSDK/termux.md#6-fritzbox-und-zugriff-von-unterwegs). Den Proxy **nie** per Portweiterleitung ins Internet stellen, denn er hat [keinen Passwortschutz](../zendash_watch_API_ZenSDK/dashboard.md#gut-zu-wissen).
 
-**Entscheidung Autor:** Keine Umsetzung.
+**Entscheidung Autor:** Keine Umsetzung erforderlich.
 
 ---
 
