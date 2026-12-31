@@ -1,16 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 448" width="760" height="448" role="img" aria-label="Welche Teile der Suite werden genutzt?: Controller 33, Watchdog und API 29, Configurator 28, Dashboard 28, Zeitplaner 17, Berichtsstatistik 15, ThingSpeak 4, ThingsBoard 3, Preisplaner 1">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 448" width="760" height="448" role="img" aria-label="Welche Teile der Suite werden genutzt?: Controller 40, Watchdog und API 35, Configurator 34, Dashboard 32, Zeitplaner 19, Berichtsstatistik 16, ThingSpeak 4, ThingsBoard 3, Preisplaner 2">
 <style>text{font-family:Inter,"Segoe UI",Helvetica,Arial,sans-serif;fill:#2C2C2A}.h{font-size:18px;font-weight:600}.u{font-size:13px;fill:#5F5E5A}.l{font-size:14px;text-anchor:end}.v{font-size:14px;font-weight:600}.p{font-weight:400;fill:#5F5E5A}</style>
 <rect width="760" height="448" rx="14" fill="#FCFCFA"/>
 <text class="h" x="24" y="36">Welche Teile der Suite werden genutzt?</text>
-<text class="u" x="24" y="58">33 Nutzer, Mehrfachnennungen möglich</text>
-<text class="l" x="178" y="97">Controller</text><path d="M190,80h426.0q4,0 4,4v16q0,4 -4,4h-426.0z" fill="#257de0"/><text class="v" x="630.0" y="97">33 <tspan class="p">(100 %)</tspan></text>
-<text class="l" x="178" y="135">Watchdog und API</text><path d="M190,118h373.9q4,0 4,4v16q0,4 -4,4h-373.9z" fill="#257de0"/><text class="v" x="577.9" y="135">29 <tspan class="p">(88 %)</tspan></text>
-<text class="l" x="178" y="173">Configurator</text><path d="M190,156h360.8q4,0 4,4v16q0,4 -4,4h-360.8z" fill="#257de0"/><text class="v" x="564.8" y="173">28 <tspan class="p">(85 %)</tspan></text>
-<text class="l" x="178" y="211">Dashboard</text><path d="M190,194h360.8q4,0 4,4v16q0,4 -4,4h-360.8z" fill="#257de0"/><text class="v" x="564.8" y="211">28 <tspan class="p">(85 %)</tspan></text>
-<text class="l" x="178" y="249">Zeitplaner</text><path d="M190,232h217.5q4,0 4,4v16q0,4 -4,4h-217.5z" fill="#257de0"/><text class="v" x="421.5" y="249">17 <tspan class="p">(52 %)</tspan></text>
-<text class="l" x="178" y="287">Berichtsstatistik</text><path d="M190,270h191.5q4,0 4,4v16q0,4 -4,4h-191.5z" fill="#257de0"/><text class="v" x="395.5" y="287">15 <tspan class="p">(45 %)</tspan></text>
-<text class="l" x="178" y="325">ThingSpeak</text><path d="M190,308h48.1q4,0 4,4v16q0,4 -4,4h-48.1z" fill="#257de0"/><text class="v" x="252.1" y="325">4 <tspan class="p">(12 %)</tspan></text>
-<text class="l" x="178" y="363">ThingsBoard</text><path d="M190,346h35.1q4,0 4,4v16q0,4 -4,4h-35.1z" fill="#257de0"/><text class="v" x="239.1" y="363">3 <tspan class="p">(9 %)</tspan></text>
-<text class="l" x="178" y="401">Preisplaner</text><path d="M190,384h9.0q4,0 4,4v16q0,4 -4,4h-9.0z" fill="#257de0"/><text class="v" x="213.0" y="401">1 <tspan class="p">(3 %)</tspan></text>
+<text class="u" x="24" y="58">40 Nutzer, Mehrfachnennungen möglich</text>
+<text class="l" x="178" y="97">Controller</text><path d="M190,80h426.0q4,0 4,4v16q0,4 -4,4h-426.0z" fill="#257de0"/><text class="v" x="630.0" y="97">40 <tspan class="p">(100 %)</tspan></text>
+<text class="l" x="178" y="135">Watchdog und API</text><path d="M190,118h372.2q4,0 4,4v16q0,4 -4,4h-372.2z" fill="#257de0"/><text class="v" x="576.2" y="135">35 <tspan class="p">(88 %)</tspan></text>
+<text class="l" x="178" y="173">Configurator</text><path d="M190,156h361.5q4,0 4,4v16q0,4 -4,4h-361.5z" fill="#257de0"/><text class="v" x="565.5" y="173">34 <tspan class="p">(85 %)</tspan></text>
+<text class="l" x="178" y="211">Dashboard</text><path d="M190,194h340.0q4,0 4,4v16q0,4 -4,4h-340.0z" fill="#257de0"/><text class="v" x="544.0" y="211">32 <tspan class="p">(80 %)</tspan></text>
+<text class="l" x="178" y="249">Zeitplaner</text><path d="M190,232h200.2q4,0 4,4v16q0,4 -4,4h-200.2z" fill="#257de0"/><text class="v" x="404.2" y="249">19 <tspan class="p">(48 %)</tspan></text>
+<text class="l" x="178" y="287">Berichtsstatistik</text><path d="M190,270h168.0q4,0 4,4v16q0,4 -4,4h-168.0z" fill="#257de0"/><text class="v" x="372.0" y="287">16 <tspan class="p">(40 %)</tspan></text>
+<text class="l" x="178" y="325">ThingSpeak</text><path d="M190,308h39.0q4,0 4,4v16q0,4 -4,4h-39.0z" fill="#257de0"/><text class="v" x="243.0" y="325">4 <tspan class="p">(10 %)</tspan></text>
+<text class="l" x="178" y="363">ThingsBoard</text><path d="M190,346h28.2q4,0 4,4v16q0,4 -4,4h-28.2z" fill="#257de0"/><text class="v" x="232.2" y="363">3 <tspan class="p">(8 %)</tspan></text>
+<text class="l" x="178" y="401">Preisplaner</text><path d="M190,384h17.5q4,0 4,4v16q0,4 -4,4h-17.5z" fill="#257de0"/><text class="v" x="221.5" y="401">2 <tspan class="p">(5 %)</tspan></text>
 <path d="M190,74V430" stroke="#C9C8C2"/>
 </svg>

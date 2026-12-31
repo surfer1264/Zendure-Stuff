@@ -4,7 +4,7 @@
 
 [← zurück zur Startseite](../readme.md) · [Was die Suite kann](szscs.md) · [Voraussetzungen und kompatible Geräte](kompatible_geraete.md)
 
-51 Personen haben am 27. und 28. Dezember 2026 geantwortet: **33 nutzen die Suite, 18 noch nicht**. Hier stehen ihre Wünsche und der häufigste Hinderungsgrund, nach Themen gebündelt, jeweils mit Analyse, möglicher Lösung und Empfehlung. Danke an alle, die mitgemacht haben!
+61 Personen haben vom 27. bis 31. Dezember 2026 geantwortet: **40 nutzen die Suite, 21 noch nicht**. Hier stehen ihre Wünsche und der häufigste Hinderungsgrund, nach Themen gebündelt, jeweils mit Analyse, möglicher Lösung und Empfehlung. Danke an alle, die mitgemacht haben!
 
 **So ist die Seite zu lesen:**
 
@@ -21,7 +21,7 @@
 | Nr. | Thema | Nennungen | Nutzen | Aufwand | Empfehlung | Entscheidung Autor |
 |---|---|---|---|---|---|---|
 | 1 | [Weitere PV-Anlagen anzeigen](#1-kann-das-dashboard-weitere-pv-anlagen-anzeigen) | 3 | mittel | – | auf 9.2.0 aktualisieren | **Erledigt mit 9.2.0** |
-| 2 | [Fehlernummern im Dashboard](#2-warum-werden-fehler-wie-14-oder-75-nicht-angezeigt) | 1 | mittel | lokal nicht möglich | in der Zendure-App nachsehen | **Keine Umsetzung** |
+| 2 | [Fehlernummern im Dashboard](#2-warum-werden-fehler-wie-14-oder-75-nicht-angezeigt) | 1 | mittel | – | Diagnose oder Zendure-App nutzen | **Teilweise umgesetzt mit 9.4.0**, ohne Deutung der Fehler |
 | 3 | [Neustart der Speicher](#3-kann-ich-den-speicher-aus-dem-dashboard-neu-starten) | 1 | gering | lokal nicht möglich | nicht umsetzen | **Keine Umsetzung möglich** |
 | 4 | [Mehrere Systeme](#4-kann-ich-zwei-oder-drei-systeme-in-einem-dashboard-sehen) | 1 | unklar | unbekannt | Anforderung klären | **Bedarf klären** |
 | 5 | [Android-App](#5-gibt-es-eine-android-app) | 1 | hoch | | Zugriff auf das Dashboard per VPN | **Keine Umsetzung** |
@@ -35,35 +35,37 @@
 | 13 | [Akkudetails](#13-wo-sehe-ich-temperatur-und-zellspannung-der-akkus) | 1 | – | – | auf 9.1.0 aktualisieren | **Erledigt mit 9.1.0** |
 | 14 | [Berichtsstatistik](#14-wo-finde-ich-die-berichtsstatistik-im-dashboard) | 1 | – | – | Berichtsstatistik einschalten | **Keine weitere Umsetzung**, erledigt mit 8.10.0 |
 | 15 | [Versorgung bei vollen Akkus](#15-was-passiert-wenn-alle-akkus-voll-sind) | 1 | – | – | Einstellung `dynamic` prüfen | **Bereits vorhanden** mit `dynamic` |
-| 16 | [Ältere Geräte (Hyper, Hub)](#16-mein-speicher-kann-kein-zensdk-geht-es-trotzdem) | 12 | hoch | groß | Fremdprojekt [zendure-shelly-suite-addon-mqtt](https://github.com/3IUN/zendure-shelly-suite-addon-mqtt) | **Keine direkte Umsetzung in der Shelly Suite**, aber Anbindung bei Nutzung der Bridge |
+| 16 | [Preisplaner je Speicher](#16-kann-der-preisplaner-jeden-speicher-einzeln-begrenzen) | 1 | mittel | mittel | Ladegrenze je Gerät nutzen | **Zurückgestellt** |
+| 17 | [Wetter- und PV-Prognose](#17-kann-die-suite-prognosen-für-wetter-und-pv-nutzen) | 1 | mittel | groß | Zeitplan und Entlade-Sperre nutzen | **Zurückgestellt** |
+| 18 | [Ältere Geräte (Hyper, Hub)](#18-mein-speicher-kann-kein-zensdk-geht-es-trotzdem) | 13 | hoch | groß | Fremdprojekt [zendure-shelly-suite-addon-mqtt](https://github.com/3IUN/zendure-shelly-suite-addon-mqtt) | **Keine direkte Umsetzung in der Shelly Suite**, aber Anbindung bei Nutzung der Bridge |
 
 ---
 
 ## Zahlen zur Nutzung
 
-Angaben der **33 Personen**, die die Suite schon nutzen (Stand 28. Dezember 2026, 15 Uhr). Mehrfachnennungen waren möglich, die Prozentwerte ergeben deshalb zusammen mehr als 100 %.
+Angaben der **40 Personen**, die die Suite schon nutzen (Stand 31. Dezember 2026). Mehrfachnennungen waren möglich, die Prozentwerte ergeben deshalb zusammen mehr als 100 %.
 
 ### Welche Teile der Suite werden genutzt?
 
-![Genutzte Teile der Suite, 33 Nutzer: Controller 33, Watchdog und API 29, Configurator 28, Dashboard 28, Zeitplaner 17, Berichtsstatistik 15, ThingSpeak 4, ThingsBoard 3, Preisplaner 1](../img/umfrage_2026_komponenten.svg)
+![Genutzte Teile der Suite, 40 Nutzer: Controller 40, Watchdog und API 35, Configurator 34, Dashboard 32, Zeitplaner 19, Berichtsstatistik 16, ThingSpeak 4, ThingsBoard 3, Preisplaner 2](../img/umfrage_2026_komponenten.svg)
 
-- **Der Controller läuft bei allen**, Watchdog und API sowie das Dashboard bei mehr als acht von zehn.
-- **Den Zeitplaner nutzt rund die Hälfte**, die Berichtsstatistik knapp die Hälfte.
-- **Der Preisplaner** kommt bisher nur einmal vor.
+- **Der Controller läuft bei allen**, Watchdog und API sowie das Dashboard bei mindestens acht von zehn.
+- **Den Zeitplaner nutzt knapp die Hälfte**, die Berichtsstatistik vier von zehn.
+- **Der Preisplaner** kommt bisher nur zweimal vor.
 
 ### Welche Zugangswege werden genutzt?
 
-![Zugangswege, 33 Nutzer: Home Assistant (App) 19, Windows (EXE) 13, Python nativ 10, Mac (Executable) 1, Synology (App) 1](../img/umfrage_2026_zugangswege.svg)
+![Zugangswege, 40 Nutzer: Home Assistant (App) 22, Windows (EXE) 16, Python nativ 10, Synology (App) 2, Mac (Executable) 1](../img/umfrage_2026_zugangswege.svg)
 
-- **Home Assistant** ist der häufigste Weg, 12 Personen nutzen nur diesen.
-- **20 Personen nutzen einen Weg, 12 zwei Wege**, zum Beispiel Windows zusammen mit Home Assistant. Eine Person hat nichts angegeben.
+- **Home Assistant** ist der häufigste Weg, 14 Personen nutzen nur diesen.
+- **25 Personen nutzen einen Weg, 13 zwei Wege**, zum Beispiel Windows zusammen mit Home Assistant. Zwei Personen haben nichts angegeben.
 - „Python nativ“ fasst Windows, Mac, Linux und Raspberry Pi OS zusammen, so stand es in der Umfrage.
 
 ---
 
 ## Ich nutze die Suite schon
 
-33 Personen, Weiterempfehlung im Schnitt **9,76 von 10**. Die Hälfte hat keinen offenen Wunsch, zum Beispiel:
+40 Personen, Weiterempfehlung im Schnitt **9,78 von 10**. Rund die Hälfte hat keinen offenen Wunsch, zum Beispiel:
 
 > „Nix, für meine Ansprüche passt es so perfekt!“
 
@@ -98,14 +100,16 @@ Angaben der **33 Personen**, die die Suite schon nutzen (Stand 28. Dezember 2026
 
 **Analyse:** Das Dashboard zeigt, was die Speicher **lokal** in ihrem Report melden. Fehlernummern wie 14 oder 75 sind darin nicht enthalten. Diese Meldungen kommen aus der Zendure-Cloud und erscheinen deshalb nur in der Zendure-App.
 
-**Lösung:** Lokal nicht möglich, weil die Information im Report fehlt. Eine Abfrage der Cloud widerspräche dem Grundgedanken der Suite, ohne Cloud zu arbeiten.
+**Lösung:** Seit **9.4.0** liest der Dashboard-Proxy zumindest den Fehlerzustand aus der **lokalen Konsole** der Speicher. Er steht je Speicher in der **Diagnose**, unverändert so, wie der Speicher ihn meldet. Nötig ist Netzwerk-Firmware 3.x, Einzelheiten unter [Speicherkonsole](../zendash_watch_API_ZenSDK/dashboard.md#speicherkonsole).
 
-- **Nutzen:** Fehler wären ohne Zendure-App sichtbar.
-- **Aufwand:** entfällt, lokal nicht umsetzbar.
+Was die gemeldeten Werte bedeuten, ist nicht dokumentiert. Deshalb fehlt die Interpretation, und das Dashboard zeigt keinen Klartext an. Ob sie den Nummern aus der App entsprechen, ist ebenfalls offen. Eine Abfrage der Cloud widerspräche dem Grundgedanken der Suite, ohne Cloud zu arbeiten.
 
-**Empfehlung:** Speist ein Speicher unerwartet nichts ein, in der Zendure-App nach einer Fehlermeldung sehen.
+- **Nutzen:** mittel. Ein Fehlerzustand ist auch ohne Zendure-App zu finden, aber nicht zu deuten.
+- **Aufwand:** Auslesen ist erledigt. Eine Anzeige mit Klartext braucht zuerst eine Dokumentation von Zendure.
 
-**Entscheidung Autor:** Keine Umsetzung.
+**Empfehlung:** Speist ein Speicher unerwartet nichts ein, eine Diagnose erstellen und zusätzlich in der Zendure-App nach einer Fehlermeldung sehen.
+
+**Entscheidung Autor:** Teilweise umgesetzt mit Dashboard-Proxy 9.4.0. Keine Deutung der Fehler, solange die Dokumentation fehlt.
 
 ---
 
@@ -316,7 +320,7 @@ Einschätzung:
 
 > „Anzeige aller PV, Detailinfo zu den Akkus (Temp, Volt niedrigste Zelle, höchste Zelle)“
 
-**Analyse:** Das ist seit **9.1.0** eingebaut. Die meisten Teilnehmer nutzen noch 9.0.4 und kennen das neue Fenster deshalb nicht. Zur PV-Anzeige siehe [Weitere PV-Anlagen](#1-kann-das-dashboard-weitere-pv-anlagen-anzeigen).
+**Analyse:** Das ist seit **9.1.0** eingebaut. Viele Teilnehmer nutzten bei der Umfrage noch 9.0.4 und kennen das neue Fenster deshalb nicht. Zur PV-Anzeige siehe [Weitere PV-Anlagen](#1-kann-das-dashboard-weitere-pv-anlagen-anzeigen).
 
 **Lösung:** Dashboard-Proxy aktualisieren, dann das Symbol rechts im Kopf der Gerätekarte antippen. Das Fenster [Alle Werte](../zendash_watch_API_ZenSDK/dashboard.md#alle-werte) zeigt je Akkupack Ladestand, Leistung, kleinste und größte Zellspannung und Temperatur.
 
@@ -363,13 +367,49 @@ Einschätzung:
 
 ---
 
-## Ich nutze die Suite noch nicht
+### Strompreis und Prognose
 
-18 Personen. Mehr als die Hälfte hat einen Speicher, den die Suite nicht unterstützt. Einmal wurde Peakshaving genannt, siehe [Thema 9](#9-kann-die-suite-lastspitzen-kappen-peakshaving). Die übrigen Gründe, etwa fehlende Zeit, fehlende Shellys oder kein Bedarf, sind hier nicht ausgeführt.
+#### 16. Kann der Preisplaner jeden Speicher einzeln begrenzen?
+
+> „Im Preisplaner-Modus sollte es bei mehreren Akkus möglich sein, für jeden Speicher ein eigenes Ladelimit festzulegen (z. B. Akku 1 nur bis 80 % laden oder ganz ausschließen, während Akku 2 bis 100 % lädt).“
+
+**Analyse:** Der [Preisplaner](../zendash_watch_API_ZenSDK/dashboard_strompreis.md) behandelt alle Speicher als ein System, wie der Zeitplan (siehe Thema 7). „Laden bis“ gilt für alle Geräte gemeinsam. Zusätzlich beachtet er die Ladegrenze (`maxSoc`) jedes einzelnen Geräts. Sie gilt aber immer, nicht nur beim Laden nach Preis.
+
+**Lösung:** Eine Einstellung „Laden bis“ je Speicher und ein Schalter „nimmt am Preisplan teil“. Die Rechnung müsste dann mit unterschiedlichen Lademengen je Gerät umgehen.
+
+- **Nutzen:** mittel, für Anlagen mit mehreren verschieden genutzten Speichern.
+- **Aufwand:** mittel. Betroffen sind Rechnung, Vorschau, Schalten und Bedienung.
+
+**Empfehlung:** Bis dahin die Ladegrenze je Gerät in der Konfiguration setzen, wenn sie dauerhaft gelten darf.
+
+**Entscheidung Autor:** Zurückgestellt.
 
 ---
 
-### 16. Mein Speicher kann kein zenSDK. Geht es trotzdem?
+#### 17. Kann die Suite Prognosen für Wetter und PV nutzen?
+
+> „mir fällt doch noch was ein: Wetter bzw PV Prognosen“
+
+**Analyse:** Die Suite regelt nach Messwerten und kennt den Ertrag der nächsten Stunden nicht. Für die Nulleinspeisung ist das nicht nötig. Hilfreich wäre eine Prognose vor allem für den [Preisplaner](../zendash_watch_API_ZenSDK/dashboard_strompreis.md): Er rechnet heute nur für Speicher, die ausschließlich aus dem Netz geladen werden. Mit eigener Solaranlage müsste er abschätzen, wie viel die Sonne noch liefert.
+
+**Lösung:** Der Proxy holt eine Prognose von einem Wetterdienst und berücksichtigt sie beim Laden und Entladen.
+
+- **Nutzen:** mittel, vor allem für Speicher mit Solarmodulen und dynamischem Stromtarif.
+- **Aufwand:** groß. Nötig sind Angaben zu Standort und Modulen, ein Dienst im Internet und eine Rechnung, die mit falschen Prognosen zurechtkommt.
+
+**Empfehlung:** Bis dahin mit [Zeitplan](../zendash_watch_API_ZenSDK/dashboard_zeitplan.md) und [Entlade-Sperre](../zendash_watch_API_ZenSDK/dashboard.md#was-du-einstellen-kannst) arbeiten (siehe Thema 10).
+
+**Entscheidung Autor:** Zurückgestellt.
+
+---
+
+## Ich nutze die Suite noch nicht
+
+21 Personen. Rund die Hälfte hat einen Speicher, den die Suite nicht unterstützt. Einmal wurde Peakshaving genannt, siehe [Thema 9](#9-kann-die-suite-lastspitzen-kappen-peakshaving). Die übrigen Gründe, etwa fehlende Zeit, fehlende Shellys oder kein Bedarf, sind hier nicht ausgeführt.
+
+---
+
+### 18. Mein Speicher kann kein zenSDK. Geht es trotzdem?
 
 > „Habe leider 3 Hyper, und somit ausgeschlossen.“
 >
@@ -379,7 +419,7 @@ Einschätzung:
 >
 > „Geräte nicht kompatibel, Neukauf nicht geplant.“
 
-Zehn Personen nennen diesen Grund: fünfmal Hyper, zweimal Hub 1200, einmal Hub 2000, zweimal ohne Modell. Auch zwei Personen, die die Suite schon nutzen, wünschen sich das:
+Zehn Personen nennen diesen Grund: fünfmal Hyper, zweimal Hub 1200, einmal Hub 2000, zweimal ohne Modell. Auch drei Personen, die die Suite schon nutzen, wünschen sich das, zum Beispiel:
 
 > „MQTT-Schnittstelle für ältere Geräte […]“
 >
