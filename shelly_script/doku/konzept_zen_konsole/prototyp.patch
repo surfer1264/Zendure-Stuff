@@ -457,10 +457,10 @@ index 004e015..32d4551 100644
  
 diff --git a/shelly_script/zendash_watch_API_ZenSDK/zeitplan_tests/test_konsole.py b/shelly_script/zendash_watch_API_ZenSDK/zeitplan_tests/test_konsole.py
 new file mode 100644
-index 0000000..0d03092
+index 0000000..b8680a4
 --- /dev/null
 +++ b/shelly_script/zendash_watch_API_ZenSDK/zeitplan_tests/test_konsole.py
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,81 @@
 +"""Speicherkonsole (konsole.py): Sperrliste, Maske, Abstand, Zwischenspeicher, Seite.
 +Kein Netzwerk: zen_konsole.rpc ist nachgebildet."""
 +import sys, json, re, threading, time
@@ -539,6 +539,8 @@ index 0000000..0d03092
 +keys = [set(re.findall(r"(?:^|[ ,{\n])([A-Za-z_0-9]+):'", b)) for b in re.split(r"\n    (?:de|en|fr):\{", p.split("var T = {")[1].split("\n  };")[0])[1:]]
 +check("5a Texte DE/EN/FR vollstaendig", len(keys) == 3 and keys[0] == keys[1] == keys[2] and len(keys[0]) > 35, [len(x) for x in keys])
 +check("5b Elemente vorhanden", all('id="%s"' % i in p for i in set(re.findall(r"\$\('(\w+)'\)", p))))
++src = open(k.__file__, encoding="utf-8").read()
++check("6 nur auf Aktion: kein Takt auf der Seite, kein Hintergrund-Thread", not re.search(r"setInterval|visibilitychange|threading\.(Thread|Timer)", src))
 +sys.exit(1 if fails else 0)
 diff --git a/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html b/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html
 index 0be5446..9815672 100644

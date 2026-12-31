@@ -15,6 +15,7 @@ Die Konsole wird eine eigene Seite `/konsole` im Dashboard-Proxy, erreichbar üb
 | Sichtbarkeit | für alle, ohne Schalter |
 | Einzelbefehle | bleiben auf der Seite |
 | Energiezähler | werden gezeigt, mit Hinweis, dass der Beginn der Zählung unbekannt ist |
+| Abfragen | nur durch Aktionen des Nutzers, nie fortlaufend |
 | Messung am echten Gerät | nein, Freigabe ohne Messung |
 | `MQTT.GetConfig` | entfällt ganz, auch im Script `zen_konsole.py` (dort gesperrt) |
 | Diagnosepaket | nimmt `Device.GetError` je Speicher auf, nicht Laufzeit und Firmware |
@@ -81,8 +82,9 @@ Browser ── /konsole ──► zendure_proxy.py ──► konsole.py ──�
 1. **Nur lesen, feste Liste.** Der Browser nennt Geräte-ID und Befehl, sonst nichts. Freie Befehle, Parameter und Adressen gibt es nur im Script.
 2. **Immer maskiert, auch IPs.** Ein Schalter wie `--ohne-maske` fehlt bewusst, denn der Proxy ist im ganzen Heimnetz erreichbar.
 3. **Weggelassen:** `Wifi.GetConfig`, `MQTT.GetConfig`, `HA.Mqtt.GetConfig` (Zugangsdaten), `HEMS.GetConfig`, `HEMS.GetLcnTopology`, `HEMS.GetPriceTimeList` (für den Einstieg nicht nötig), `Device.GetStatus` (entspricht „Alle Werte“), `Energy.ExportJson` (gesperrt).
-4. **Der Controller hat Vorrang.** Abgefragt wird nur bei offener Seite, je Speicher nacheinander mit 2 s Abstand. Eine Antwort gilt 60 s für alle Browser.
-5. **Nichts speichern, nichts protokollieren.**
+4. **Der Controller hat Vorrang.** Je Speicher laufen Abfragen nacheinander mit 2 s Abstand. Eine Antwort gilt 60 s für alle Browser.
+5. **Nur auf Aktion des Nutzers.** Seite öffnen oder Speicher antippen holt die vier Übersichten einmal, „Abfragen“ einen Befehl. Danach ruht die Seite, auch wenn sie offen bleibt. Es gibt keinen Takt und keine Abfrage im Hintergrund.
+6. **Nichts speichern, nichts protokollieren.**
 
 ## Verbindungen am Speicher
 
