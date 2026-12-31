@@ -4,7 +4,7 @@
 
 [← zurück zu „So arbeiten die Teile zusammen“](architektur.md)
 
-Der Dashboard-Proxy besteht aus sechs Python-Dateien, die zusammen **ein Programm** bilden. Diese Seite zeigt, wer wen lädt, wer zur Laufzeit mit wem spricht und wer schalten darf. Sie richtet sich an alle, die am Proxy mitentwickeln oder einen Fehler suchen. Stand: 9.4.0.
+Der Dashboard-Proxy besteht aus sechs Python-Dateien, die zusammen **ein Programm** bilden. Diese Seite zeigt, wer wen lädt, wer zur Laufzeit mit wem spricht und wer schalten darf. Sie richtet sich an alle, die am Proxy mitentwickeln oder einen Fehler suchen. Stand: 9.4.1.
 
 ## Die Dateien
 

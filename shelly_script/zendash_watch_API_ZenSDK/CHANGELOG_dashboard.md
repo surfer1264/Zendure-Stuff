@@ -8,6 +8,21 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 9.4.1
+
+**Ziel:** „Technische Details“ auf der Gerätekarte zeigen nur noch, was nicht schon im Fenster „Alle Werte“ steht.
+
+- **Entfallen:** `acMode`, `socLimit`, `gridReverse`, `heatState` und die Zeilen „Akku 1“, „Akku 2“ … stehen in „Alle Werte“. „Entladen / Netzladen“ steht als Hinweis auf der Karte, `inputLimit` (Leistung des manuellen Ladens) im Reiter „Laden“.
+- **Neu:** „Anzahl Packs“ (ab zendash_watch 4.9.0, sonst „–“) und „Kleinste minVol“, direkt über der Sperrschwelle.
+- **Gelb bei Abweichung** zwischen Soll und Gerät: `minSoc` und Offgrid nach 75 s, `maxSoc` / `socSet` sofort. Dieselben Bedingungen wie bei den Hinweisen auf der Karte.
+- **HEMS** kurz: ja, nein, nicht abfragbar oder „–“ (keine Daten). Bisher standen dort Rohwert, Name und ID.
+- **KVS-Schlüssel und IP** in einer Zeile. Auf schmalen Karten bricht der Wert um.
+- **Schwächste Zelle:** Die Klammer „(Sperre < … V)“ ist entfallen, der Wert steht in der Zeile „Sperrschwelle Zelle“. Der Hilfetext öffnet sich jetzt dort.
+- Keine zusätzliche Abfrage.
+- Home-Assistant-App 9.4.1.0.
+
+Keine Änderung am Shelly-Script und am CONFIG-Block nötig.
+
 ## Changelog 9.4.0
 
 **Ziel:** Laufzeit, Firmware und Energiezähler der Speicher im Browser ansehen, ohne Kommandozeile.

@@ -89,7 +89,7 @@ Nicht beim Tippen in Eingabefeldern und nicht mit Strg, Alt oder Cmd.
 
 ### Gerätekarte
 
-Der Umschalter **Geräte | Energiefluss** wechselt die Ansicht. Der runde Knopf **Details** (`</>`) daneben blendet KVS-Schlüssel (z. B. `zdmc_setpoint`), IP-Adressen und Rohcodes (`acMode`, `socLimit`, `gridReverse`) ein. Beide Einstellungen gelten pro Browser.
+Der Umschalter **Geräte | Energiefluss** wechselt die Ansicht. Der runde Knopf **Details** (`</>`) daneben blendet KVS-Schlüssel (z. B. `zdmc_setpoint`), IP-Adressen und den Block **Technische Details** auf jeder Gerätekarte ein. Beide Einstellungen gelten pro Browser.
 
 | Bereich | Inhalt |
 | --- | --- |
@@ -100,7 +100,7 @@ Der Umschalter **Geräte | Energiefluss** wechselt die Ansicht. Der runde Knopf 
 | **Hinweise** | nur Abweichungen: voll oder leer gesperrt, `socSet`/`minSoc` abweichend, Export verboten, Entladen gesperrt, manuelles Laden aktiv, in HEMS eingebunden (ab 8.11.0, siehe [HEMS](#hems)). Sonst „Keine Hinweise“. Ab 6.8.0 mit zendash 4.7.0 steht der Grund dabei: „Entladen gesperrt · Spannungssperre / Zeitplan / von Hand / extern (z. B. Home Assistant)“. Liegt die schwächste Zelle unter der Warnschwelle des Watchdogs (`minVoltWarn`), erscheint rot „Zelle unter Warnschwelle“, auch wenn Entladen erlaubt ist |
 | **Zeitplan** | nur bei aktivem [Zeitplan](#zeitplan): Zustand und nächster Wechsel, z. B. „Plan · gesperrt bis 17:00“, darunter eine Leiste für heute (türkis = Nulleinspeisung, orange = Entladen fix, blau = Laden, roter Strich = jetzt). Antippen öffnet den Zeitplan |
 | **Einstellungen** | Reiter **Regelung · Offgrid · Laden**, nur im entsperrten Zustand. „Offgrid“ nur bei Geräten mit Offgrid-Ausgang. Beim Laden der Seite und beim Entsperren steht jede Karte auf „Regelung“; nicht übernommene Entwürfe werden verworfen |
-| **Technische Details** | Rohwerte, nur mit **Details**. Ab zendash_watch 4.9.0 auch je Akkupack „Akku 1“, „Akku 2“ …: wärmster Messwert und schwächste Zelle. `outputHomePower` ist die vom Gerät gemeldete Abgabe ans Haus (ab 8.0.3). Die Leistung in der Karte wird dagegen aus PV, Akku und Offgrid berechnet. Ab 8.2.0 steht dieser Wert als „gerechnet“ darunter: Weichen beide dauerhaft ab, hängt der Wert im Gerät. Ab 9.1.0 stehen Einstellungen und Technische Details in allen Karten direkt unter dem übrigen Inhalt, gleiche Zeilen nebeneinander; eine zu lange Bezeichnung wird mit „…“ gekürzt (ganz beim Darüberfahren). |
+| **Technische Details** | nur mit **Details**: Sollwert und Wert am Gerät (`minSoc`, `maxSoc` / `socSet`, Offgrid), Anzahl der Akkupacks (ab zendash_watch 4.9.0), kühlstes Pack, kleinste `minVol`, Sperrschwelle, HEMS, KVS-Schlüssel und IP. **Gelb** heißt: Soll und Gerät weichen ab (`minSoc` und Offgrid erst nach 75 s). `outputHomePower` ist die vom Gerät gemeldete Abgabe ans Haus, „gerechnet“ darunter die Abgabe aus PV, Akku und Offgrid. Weichen beide dauerhaft ab, hängt der Wert im Gerät. Ab 9.4.1 stehen `acMode`, `socLimit`, `gridReverse`, `heatState` und die Werte je Akkupack nur noch in [Alle Werte](#alle-werte). Gleiche Zeilen stehen in allen Karten nebeneinander; eine zu lange Bezeichnung wird mit „…“ gekürzt (ganz beim Darüberfahren) |
 
 ### HEMS
 
@@ -109,7 +109,7 @@ Ab 8.11.0 zeigt die Gerätekarte den Hinweis **„In HEMS eingebunden – Zendur
 - Der Proxy fragt dafür die lokale Konsole des Speichers (neuere Firmware): `POST http://<IP-Speicher>/rpc` mit `{"method":"HEMS.GetLcnStatus"}`. Maßgeblich ist `sysState`: 0 = nicht in HEMS, jeder andere Wert = in HEMS.
 - Gefragt wird nur bei offenem Dashboard, je Speicher höchstens alle 5 Minuten. Die Antwort ist etwa 600 Bytes groß. Die Shellys sind nicht beteiligt.
 - Antwortet ein Speicher nicht oder kennt seine Firmware die Konsole noch nicht, gibt es keinen Hinweis.
-- Unter **Details** steht die Zeile HEMS immer (ab 8.11.1): der Rohwert, z. B. `3 · HEMS_MASTER_LCN_METER_CTRL_SURPLUS · ID …`, „nicht abfragbar (Firmware ohne lokale Konsole)“ oder `–`, solange keine Daten vorliegen.
+- Unter **Details** steht die Zeile HEMS immer: „ja“, „nein“, „nicht abfragbar“ (Firmware ohne lokale Konsole) oder `–`, solange keine Daten vorliegen.
 - Die **Diagnose** für den Support fragt jeden Speicher beim Erstellen frisch ab und schreibt das Ergebnis in den Abschnitt „HEMS“: in HEMS oder nicht, Firmware ohne Konsole, nicht erreichbar (ab 8.11.1). Im Selbstcheck erscheint HEMS nicht.
 
 ### Alle Werte
@@ -221,8 +221,8 @@ Der Controller überträgt den Modus nur bei einer Änderung in der KVS, nicht b
 | --- | --- |
 | **Netzbezug / Einspeisung** | Netzsaldo mit Richtung und Vergleich zum Sollwert, Kurve der letzten 2 min |
 | **Solarflow-Leistung** | Summe aller Speicher (+ gibt ab, − lädt), Ø Ladestand, Kurve. Die Kurven beginnen nach dem Neuladen neu |
-| **Schwächste Zelle** | nur unter Last aussagekräftig. Bei überwachten Speichern mit Sperrschwelle („Sperre < 2,90 V“): gelb unter `minVoltReset`, rot unter `minVoltWarn`. Sonst gelb unter 3,0 V, rot unter 2,8 V |
-| **Status** | Klartext, z. B. „voll, Laden gesperrt“, „leer, Entladen gesperrt“, „Export verboten“. Mit **Details** zusätzlich der Rohcode (`socLimit 1`, `gridReverse 2`) |
+| **Schwächste Zelle** | nur unter Last aussagekräftig. Bei überwachten Speichern (Sperrschwelle unter **Details**): gelb unter `minVoltReset`, rot unter `minVoltWarn`. Sonst gelb unter 3,0 V, rot unter 2,8 V |
+| **Status** | Klartext, z. B. „voll, Laden gesperrt“, „leer, Entladen gesperrt“, „Export verboten“. Die Rohcodes (`socLimit`, `gridReverse`) stehen in [Alle Werte](#alle-werte) |
 | **Abweichungen** | Gerät weicht von der Konfiguration ab, z. B. „Ladegrenze 90 % · abweichend, Konfiguration 100 %“, „Reserve am Gerät 15 % · abweichend, KVS 20 %“. Reserve und Offgrid erst nach etwa 1 min Abweichung. Ursache meist App oder Home Assistant |
 | **Kurzfassung** | „Entladen: erlaubt · Netzladen: gesperrt“ |
 | **Fußzeile** | Versionen (gelb bei unpassendem Script), letzte Aktualisierung, **Hilfe**, Links zu ThingSpeak und ThingsBoard ([ThingSpeak](thingspeak.md), [ThingsBoard](thingsboard.md)). `config_api` und `status_api` nur mit **Details** |
@@ -365,5 +365,5 @@ Allgemeine Ursachen und die Fehlersuche der anderen Teile: **[Wenn etwas nicht k
 | Keine Zeitplan-Zeile in der Gerätekarte | Zeitplan aus, keine Fenster, Gerät folgt dem Plan nicht oder wird vom Watchdog nicht überwacht (`watch: true`) |
 | Zeitplan schaltet zur falschen Uhrzeit | Uhrzeit bzw. Zeitzone des Proxy-Rechners prüfen; `/zeitplan` zeigt die Proxy-Zeit |
 | Nichts lässt sich bedienen | Seite gesperrt – Schloss antippen |
-| KVS-Schlüssel, IP-Adressen, Rohcodes fehlen | Knopf **Details** (`</>`) oder Taste **T** |
+| KVS-Schlüssel, IP-Adressen fehlen | Knopf **Details** (`</>`) oder Taste **T**. Rohcodes wie `acMode`: [Alle Werte](#alle-werte) |
 | „Konnte Port 8000 nicht oeffnen“ | Proxy läuft schon oder Port belegt |

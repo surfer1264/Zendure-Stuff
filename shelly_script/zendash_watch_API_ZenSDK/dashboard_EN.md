@@ -89,7 +89,7 @@ Not while typing in an input field and not with Ctrl, Alt or Cmd.
 
 ### Device card
 
-The **Devices | Energy flow** switch changes the view. The round **Details** button (`</>`) next to it shows KVS keys (e.g. `zdmc_setpoint`), IP addresses and raw codes (`acMode`, `socLimit`, `gridReverse`). Both settings apply per browser.
+The **Devices | Energy flow** switch changes the view. The round **Details** button (`</>`) next to it shows KVS keys (e.g. `zdmc_setpoint`), IP addresses and the **Technical details** block on each device card. Both settings apply per browser.
 
 | Area | Content |
 | --- | --- |
@@ -100,7 +100,7 @@ The **Devices | Energy flow** switch changes the view. The round **Details** but
 | **Notices** | deviations only: full or empty blocked, `socSet`/`minSoc` differing, export blocked, discharge disabled (from 6.8.0 with zendash 4.7.0 with the reason: voltage lock / schedule / by hand / external, e.g. Home Assistant; a weakest cell below the watchdog warning threshold `minVoltWarn` shows in red as "cell below warning threshold", even if discharging is allowed), manual charging active, part of HEMS (from 8.11.0, see [HEMS](#hems)). Otherwise "No notices" |
 | **Schedule** | only with an active [schedule](#schedule): state and next change, e.g. "Schedule · blocked until 17:00", below it a bar for today (teal = zero feed-in, orange = fixed discharge, blue = charge, red line = now). Tap opens the schedule |
 | **Settings** | tabs **Control · Off-grid · Charge**, only when unlocked. "Off-grid" only for devices with an off-grid output. After loading the page and after unlocking each card shows "Control"; drafts not applied are discarded |
-| **Technical details** | raw values, only with **Details**. From zendash_watch 4.9.0 also per battery pack "Battery 1", "Battery 2" …: warmest reading and weakest cell. `outputHomePower` is the output to the home as reported by the device (from 8.0.3). The power shown on the card is calculated from PV, battery and off-grid instead. From 8.2.0 that value is shown below it as "calculated": if the two differ permanently, the value is stuck in the device. From 9.1.0 settings and technical details sit directly below the rest of the card in all cards, with matching rows side by side; a label that is too long is shortened with "…" (in full on hover). |
+| **Technical details** | only with **Details**: target value and value on the device (`minSoc`, `maxSoc` / `socSet`, off-grid), number of battery packs (from zendash_watch 4.9.0), coolest pack, lowest `minVol`, cell lock threshold, HEMS, KVS keys and IP. **Yellow** means: target and device differ (`minSoc` and off-grid only after 75 s). `outputHomePower` is the output to the home as reported by the device, "calculated" below it is the output from PV, battery and off-grid. If the two differ permanently, the value is stuck in the device. From 9.4.1 `acMode`, `socLimit`, `gridReverse`, `heatState` and the values per battery pack are only in [All values](#all-values). Matching rows sit side by side in all cards; a label that is too long is shortened with "…" (in full on hover) |
 
 ### HEMS
 
@@ -109,7 +109,7 @@ From 8.11.0 the device card shows the notice **"In HEMS – Zendure also regulat
 - The proxy asks the local console of the storage (newer firmware): `POST http://<storage-IP>/rpc` with `{"method":"HEMS.GetLcnStatus"}`. What counts is `sysState`: 0 = not in HEMS, any other value = in HEMS.
 - It only asks while the dashboard is open, at most every 5 minutes per storage. The answer is about 600 bytes. The Shellys are not involved.
 - If a storage does not answer or its firmware has no console yet, there is no notice.
-- **Details** always shows the HEMS row (from 8.11.1): the raw value, e.g. `3 · HEMS_MASTER_LCN_METER_CTRL_SURPLUS · ID …`, "not available (firmware without local console)" or `–` as long as there is no data.
+- **Details** always shows the HEMS row: "yes", "no", "not available" (firmware without local console) or `–` as long as there is no data.
 - The **diagnosis** for support queries each storage freshly when it is created and writes the result to the "HEMS" section: in HEMS or not, firmware without console, not reachable (from 8.11.1). HEMS does not appear in the self-check.
 
 ### All values
@@ -221,8 +221,8 @@ The Controller only transfers the mode when it changes in the KVS, not at start 
 | --- | --- |
 | **Grid import / export** | grid balance with direction and comparison to the setpoint, curve of the last 2 min |
 | **Solarflow power** | sum of all batteries (+ delivering, − charging), average state of charge, curve. The curves restart after a reload |
-| **Weakest cell** | meaningful only under load. For monitored batteries with lock threshold ("lock < 2.90 V"): yellow below `minVoltReset`, red below `minVoltWarn`. Otherwise yellow below 3.0 V, red below 2.8 V |
-| **Status** | plain text, e.g. "full, charging blocked", "empty, discharge blocked", "export blocked". With **Details** also the raw code (`socLimit 1`, `gridReverse 2`) |
+| **Weakest cell** | meaningful only under load. For monitored batteries (threshold under **Details**): yellow below `minVoltReset`, red below `minVoltWarn`. Otherwise yellow below 3.0 V, red below 2.8 V |
+| **Status** | plain text, e.g. "full, charging blocked", "empty, discharge blocked", "export blocked". The raw codes (`socLimit`, `gridReverse`) are in [All values](#all-values) |
 | **Deviations** | device differs from the configuration, e.g. "Charge limit 90 % · differs, configuration 100 %", "Reserve on device 15 % · differs, KVS 20 %". Reserve and off-grid only after about 1 min. Cause is usually the app or Home Assistant |
 | **Summary** | "Discharge: allowed · Grid charging: blocked" |
 | **Footer** | versions (yellow if the script does not match), last update, **Help**, links to [ThingSpeak](thingspeak.md) and [ThingsBoard](thingsboard.md). `config_api` and `status_api` only with **Details** |
@@ -365,5 +365,5 @@ General causes and troubleshooting of the other parts: **[If something does not 
 | No schedule line in the device card | schedule off, no windows, device does not follow the schedule or is not monitored by the watchdog (`watch: true`) |
 | Schedule switches at the wrong time | check time or time zone of the proxy computer; `/zeitplan` shows the proxy time |
 | Nothing can be operated | page locked – tap the padlock |
-| KVS keys, IP addresses, raw codes missing | **Details** button (`</>`) or key **T** |
+| KVS keys, IP addresses missing | **Details** button (`</>`) or key **T**. Raw codes such as `acMode`: [All values](#all-values) |
 | "Konnte Port 8000 nicht oeffnen" | proxy already running or port in use |

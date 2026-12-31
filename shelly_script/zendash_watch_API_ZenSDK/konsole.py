@@ -26,7 +26,7 @@ import re
 import threading
 import time
 
-VERSION = "9.4.0"
+VERSION = "9.4.1"
 
 TTL_S = 60          # so lange gilt eine Antwort (mehrere Browser teilen sie)
 TTL_FEHLER_S = 10   # nach einem Fehler frueher wieder fragen

@@ -89,7 +89,7 @@ Pas pendant la saisie dans un champ, ni avec Ctrl, Alt ou Cmd.
 
 ### Carte d'appareil
 
-La bascule **Appareils | Flux d'énergie** change de vue. Le bouton rond **Détails** (`</>`) à côté affiche les clés KVS (p. ex. `zdmc_setpoint`), les adresses IP et les codes bruts (`acMode`, `socLimit`, `gridReverse`). Les deux réglages valent par navigateur.
+La bascule **Appareils | Flux d'énergie** change de vue. Le bouton rond **Détails** (`</>`) à côté affiche les clés KVS (p. ex. `zdmc_setpoint`), les adresses IP et le bloc **Détails techniques** sur chaque carte. Les deux réglages valent par navigateur.
 
 | Zone | Contenu |
 | --- | --- |
@@ -100,7 +100,7 @@ La bascule **Appareils | Flux d'énergie** change de vue. Le bouton rond **Déta
 | **Remarques** | seulement les écarts : pleine ou vide bloquée, `socSet`/`minSoc` différents, export interdit, décharge bloquée, charge manuelle active, intégré à HEMS (dès 8.11.0, voir [HEMS](#hems)). Sinon « Aucune remarque ». À partir de 6.8.0 avec zendash 4.7.0, la raison s'affiche : « décharge désactivée · blocage tension / planning / à la main / externe (p. ex. Home Assistant) ». Si la cellule la plus faible passe sous le seuil d'alerte du watchdog (`minVoltWarn`), « cellule sous le seuil d'alerte » s'affiche en rouge, même si la décharge est autorisée |
 | **Planning** | seulement avec un [planning](#planning) actif : état et prochain changement, p. ex. « Planning · bloqué jusqu'à 17:00 », en dessous une barre pour aujourd'hui (turquoise = injection zéro, orange = décharge fixe, bleu = charge, trait rouge = maintenant). Un appui ouvre le planning |
 | **Réglages** | onglets **Régulation · Hors réseau · Charge**, seulement déverrouillé. « Hors réseau » seulement pour les appareils avec sortie hors réseau. Après le chargement de la page et après le déverrouillage, chaque carte est sur « Régulation » ; les brouillons non appliqués sont abandonnés |
-| **Détails techniques** | valeurs brutes, seulement avec **Détails**. À partir de zendash_watch 4.9.0, aussi par pack « Batterie 1 », « Batterie 2 » … : valeur la plus chaude et cellule la plus faible. `outputHomePower` est la puissance vers la maison indiquée par l’appareil (à partir de 8.0.3). La puissance affichée sur la carte est en revanche calculée à partir du PV, de la batterie et du hors réseau. À partir de 8.2.0, cette valeur figure en dessous (« calculé ») : si les deux diffèrent durablement, la valeur est bloquée dans l’appareil. Dès 9.1.0, les réglages et les détails techniques se trouvent dans toutes les cartes juste sous le reste du contenu, les mêmes lignes côte à côte ; un libellé trop long est raccourci par « … » (en entier au survol). |
+| **Détails techniques** | seulement avec **Détails** : valeur cible et valeur sur l’appareil (`minSoc`, `maxSoc` / `socSet`, hors réseau), nombre de packs (à partir de zendash_watch 4.9.0), pack le plus frais, `minVol` la plus basse, seuil de blocage, HEMS, clés KVS et IP. **Jaune** signifie : la cible et l’appareil diffèrent (`minSoc` et hors réseau seulement après 75 s). `outputHomePower` est la puissance vers la maison indiquée par l’appareil, « calculé » en dessous celle issue du PV, de la batterie et du hors réseau. Si les deux diffèrent durablement, la valeur est bloquée dans l’appareil. Dès 9.4.1, `acMode`, `socLimit`, `gridReverse`, `heatState` et les valeurs par pack ne figurent plus que dans [Toutes les valeurs](#toutes-les-valeurs). Les mêmes lignes sont côte à côte dans toutes les cartes ; un libellé trop long est raccourci par « … » (en entier au survol) |
 
 ### HEMS
 
@@ -109,7 +109,7 @@ La bascule **Appareils | Flux d'énergie** change de vue. Le bouton rond **Déta
 - Le proxy interroge pour cela la console locale de la batterie (firmware récent) : `POST http://<IP-batterie>/rpc` avec `{"method":"HEMS.GetLcnStatus"}`. Seul compte `sysState` : 0 = pas dans HEMS, toute autre valeur = dans HEMS.
 - Il n'interroge que lorsque le tableau de bord est ouvert, au plus toutes les 5 minutes par batterie. La réponse fait environ 600 octets. Les Shelly ne sont pas concernés.
 - Si une batterie ne répond pas ou si son firmware n'a pas encore de console, aucune remarque ne s'affiche.
-- **Détails** montre toujours la ligne HEMS (à partir de 8.11.1) : la valeur brute, p. ex. `3 · HEMS_MASTER_LCN_METER_CTRL_SURPLUS · ID …`, « non interrogeable (firmware sans console locale) » ou `–` tant qu'il n'y a pas de données.
+- **Détails** montre toujours la ligne HEMS : « oui », « non », « non interrogeable » (firmware sans console locale) ou `–` tant qu'il n'y a pas de données.
 - Le **diagnostic** pour le support interroge chaque batterie à nouveau lors de sa création et écrit le résultat dans la section « HEMS » : dans HEMS ou non, firmware sans console, injoignable (à partir de 8.11.1). HEMS n'apparaît pas dans l'autocontrôle.
 
 ### Toutes les valeurs
@@ -221,8 +221,8 @@ Le Controller ne transmet le mode que lorsqu'il change dans le KVS, ni au démar
 | --- | --- |
 | **Soutirage / injection réseau** | solde réseau avec sens et comparaison à la consigne, courbe des 2 dernières minutes |
 | **Puissance Solarflow** | somme de toutes les batteries (+ restitue, − charge), état de charge moyen, courbe. Les courbes repartent à zéro après un rechargement |
-| **Cellule la plus faible** | significative seulement en charge. Pour les batteries surveillées avec seuil de blocage (« blocage < 2,90 V ») : jaune sous `minVoltReset`, rouge sous `minVoltWarn`. Sinon jaune sous 3,0 V, rouge sous 2,8 V |
-| **État** | en clair, p. ex. « pleine, charge bloquée », « vide, décharge bloquée », « export interdit ». Avec **Détails** aussi le code brut (`socLimit 1`, `gridReverse 2`) |
+| **Cellule la plus faible** | significative seulement en charge. Pour les batteries surveillées (seuil sous **Détails**) : jaune sous `minVoltReset`, rouge sous `minVoltWarn`. Sinon jaune sous 3,0 V, rouge sous 2,8 V |
+| **État** | en clair, p. ex. « pleine, charge bloquée », « vide, décharge bloquée », « export interdit ». Les codes bruts (`socLimit`, `gridReverse`) se trouvent dans [Toutes les valeurs](#toutes-les-valeurs) |
 | **Écarts** | l'appareil diffère de la configuration, p. ex. « Limite de charge 90 % · différent, configuration 100 % », « Réserve sur l'appareil 15 % · différent, KVS 20 % ». Réserve et hors réseau seulement après environ 1 min. Cause habituelle : app ou Home Assistant |
 | **Résumé** | « Décharge : autorisée · Charge réseau : bloquée » |
 | **Pied de page** | versions (jaune si le script ne correspond pas), dernière mise à jour, **Aide**, liens vers [ThingSpeak](thingspeak.md) et [ThingsBoard](thingsboard.md). `config_api` et `status_api` seulement avec **Détails** |
@@ -365,5 +365,5 @@ Causes générales et dépannage des autres parties : **[En cas de problème](..
 | Pas de ligne de planning sur la carte d'appareil | planning arrêté, aucune plage, l'appareil ne suit pas le planning ou n'est pas surveillé par le watchdog (`watch: true`) |
 | Le planning commute à la mauvaise heure | vérifier l'heure ou le fuseau horaire de l'ordinateur du proxy ; `/zeitplan` affiche l'heure du proxy |
 | Aucune commande ne réagit | page verrouillée – toucher le cadenas |
-| Clés KVS, adresses IP, codes bruts absents | bouton **Détails** (`</>`) ou touche **T** |
+| Clés KVS, adresses IP absentes | bouton **Détails** (`</>`) ou touche **T**. Codes bruts comme `acMode` : [Toutes les valeurs](#toutes-les-valeurs) |
 | « Konnte Port 8000 nicht oeffnen » | proxy déjà lancé ou port occupé |

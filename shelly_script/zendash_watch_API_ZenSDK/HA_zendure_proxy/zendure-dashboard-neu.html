@@ -797,6 +797,10 @@
   .kv-row + .kv-row{ margin-top:.25rem; }
   .kv .k{ color:var(--text-muted); min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .kv .v{ color:var(--text); text-align:right; flex:none; white-space:nowrap; }
+  .kv-row.warn .v{ color:var(--amber-text); }
+  .kv-row.wrap{ gap:.5rem; }
+  .kv-row.wrap .k{ flex:none; }
+  .kv-row.wrap .v{ flex:0 1 auto; min-width:0; white-space:normal; }
 
   /* Fenster "Alle Werte" (ab 9.1.0): Geraet als Gehaeuse, Akkupacks als Module */
   html[data-theme="dark"]{ --aw-seg-on:#4FD1C5; --aw-seg-off:rgba(255,255,255,0.07); --aw-edge:#0A111F; --aw-metal:#22304D; }
@@ -1320,7 +1324,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "9.4.0";
+  const APP_VERSION = "9.4.1";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -1356,7 +1360,6 @@
       helpGridReverse: '2 - Überschuss exportieren verboten für das Gerät; 1 - Export erlaubt. Im gridReverseMode „dynamic“ entscheidet der Controller selbstständig über die Einstellung.',
       helpInputLimit: 'Wählt nur die Leistung. Wirksam erst mit „Manuelles Laden starten“.',
       helpManual: 'Endet von selbst, sobald das Gerät voll meldet (Auto-Stop), auch bei geschlossenem Dashboard.',
-      cellLock: 'Sperre < {v} V',
       helpCellLock: 'Sperrschwelle des Watchdogs (minVoltWarn). Fällt die schwächste Zelle dieses Geräts unter {warn} V, sendet der Watchdog eine Meldung und schaltet das Entladen ab – der Schalter „Entladen erlaubt“ geht auf aus. Wieder einschalten nur von Hand. Erneut sperren kann der Watchdog erst, wenn die Spannung zwischendurch über {reset} V (minVoltReset) gestiegen ist. Gelb: unter {reset} V, rot: unter {warn} V.',
       helpPack: 'PV = gesamter Solareingang des Geräts. Offgrid = Leistung am Offgrid-Ausgang (nur bei Geräten mit Offgrid-Steckdose). °C = Gerätetemperatur. min = schwächste Zelle aller Akkupacks, nur unter Last aussagekräftig. Gelb unter 3,0 V, rot unter 2,8 V.',
       fsAria: 'Vollbild umschalten', fsEnter: 'Vollbild', fsExit: 'Vollbild beenden',
@@ -1454,7 +1457,7 @@
       errTimeout: 'Zeitüberschreitung', errUnreach: 'nicht erreichbar', errShelly: 'Fehler vom Shelly',
       errDetail: 'Zeitüberschreitung {a} · nicht erreichbar {b} · Fehler vom Shelly {c} (Zähler des Proxys, beginnt um Mitternacht und bei jedem Proxy-Start neu)',
       unreachable: 'nicht erreichbar',
-      flagFeeding: 'speist ein', flagCharging: 'lädt/bereit', flagStandby: 'Bereitschaft',
+      flagFeeding: 'speist ein', flagCharging: 'lädt/bereit',
       flagSocSetDiff: 'abweichend, Konfiguration {max} %',
       flagMinSocDiff: 'abweichend, KVS {kvs} %',
       flagFull: 'voll, Laden gesperrt', flagEmpty: 'leer, Entladen gesperrt', flagFree: 'frei',
@@ -1485,7 +1488,6 @@
       helpGridReverse: '2 - exporting surplus is blocked for this device; 1 - export allowed. In gridReverseMode "dynamic" the controller decides on this setting by itself.',
       helpInputLimit: 'Only selects the power. Takes effect with “Start manual charging”.',
       helpManual: 'Stops by itself as soon as the device reports full (auto-stop), even with the dashboard closed.',
-      cellLock: 'lock < {v} V',
       helpCellLock: 'Watchdog lock threshold (minVoltWarn). If the weakest cell of this device drops below {warn} V, the watchdog sends a notification and disables discharging – the “Discharge allowed” switch turns off. Re-enable only manually. The watchdog can lock again only after the voltage has risen above {reset} V (minVoltReset) in between. Amber: below {reset} V, red: below {warn} V.',
       helpPack: 'PV = total solar input of the device. Offgrid = power at the off-grid output (only on devices with an off-grid socket). °C = device temperature. min = weakest cell across all battery packs, only meaningful under load. Amber below 3.0 V, red below 2.8 V.',
       fsAria: 'Toggle full screen', fsEnter: 'Full screen', fsExit: 'Exit full screen',
@@ -1583,7 +1585,7 @@
       errTimeout: 'timeout', errUnreach: 'unreachable', errShelly: 'error from Shelly',
       errDetail: 'timeout {a} · unreachable {b} · error from Shelly {c} (proxy counter, resets at midnight and on every proxy start)',
       unreachable: 'unreachable',
-      flagFeeding: 'feeding in', flagCharging: 'charging/stby', flagStandby: 'standby',
+      flagFeeding: 'feeding in', flagCharging: 'charging/stby',
       flagSocSetDiff: 'differs, configuration {max} %',
       flagMinSocDiff: 'differs, KVS {kvs} %',
       flagFull: 'full, charging blocked', flagEmpty: 'empty, discharge blocked', flagFree: 'free',
@@ -1614,7 +1616,6 @@
       helpGridReverse: '2 - exportation du surplus interdite pour l’appareil\u00a0; 1 - exportation autorisée. En gridReverseMode «\u00a0dynamic\u00a0», le contrôleur décide lui-même de ce réglage.',
       helpInputLimit: 'Choisit seulement la puissance. Effective avec «\u00a0Démarrer la charge manuelle\u00a0».',
       helpManual: 'S’arrête d’elle-même dès que l’appareil signale qu’il est plein (arrêt automatique), même tableau de bord fermé.',
-      cellLock: 'blocage < {v}\u00a0V',
       helpCellLock: 'Seuil de blocage du watchdog (minVoltWarn). Si la cellule la plus faible de cet appareil passe sous {warn}\u00a0V, le watchdog envoie une notification et désactive la décharge – l’interrupteur «\u00a0Décharge autorisée\u00a0» passe sur arrêt. Réactivation uniquement à la main. Le watchdog ne peut bloquer à nouveau qu’après une remontée de la tension au-dessus de {reset}\u00a0V (minVoltReset). Orange\u00a0: sous {reset}\u00a0V, rouge\u00a0: sous {warn}\u00a0V.',
       helpPack: 'PV = entrée solaire totale de l’appareil. Offgrid = puissance sur la sortie hors réseau (uniquement sur les appareils avec prise hors réseau). °C = température de l’appareil. min = cellule la plus faible de tous les packs, significative seulement en charge. Orange sous 3,0\u00a0V, rouge sous 2,8\u00a0V.',
       fsAria: 'Basculer en plein écran', fsEnter: 'Plein écran', fsExit: 'Quitter le plein écran',
@@ -1712,7 +1713,7 @@
       errTimeout: 'délai dépassé', errUnreach: 'injoignable', errShelly: 'erreur du Shelly',
       errDetail: 'délai dépassé {a} · injoignable {b} · erreur du Shelly {c} (compteur du proxy, remis à zéro à minuit et à chaque démarrage)',
       unreachable: 'injoignable',
-      flagFeeding: 'injecte', flagCharging: 'charge/veille', flagStandby: 'veille',
+      flagFeeding: 'injecte', flagCharging: 'charge/veille',
       flagSocSetDiff: 'différent, configuration {max} %',
       flagMinSocDiff: 'différent, KVS {kvs}\u00a0%',
       flagFull: 'pleine, charge bloquée', flagEmpty: 'vide, décharge bloquée', flagFree: 'libre',
@@ -1815,12 +1816,12 @@
     chipOff: 'Aus', chipMax: 'Max',
     ogOff: 'Aus', ogOn: 'Ein', ogEco: 'Öko', ogOffDesc: 'Steckdose stromlos', ogOnDesc: 'Dauerhaft eingeschaltet', ogEcoDesc: 'Soll sich bei Leerlauf selbst abschalten',
     ogHw: 'Am Gerät: {m}', ogNoKvs: 'noch nicht in der KVS – das Regel-Script ändert am Gerät nichts',
-    plainOg: 'Offgrid am Gerät {m}', flagOgDiff: 'abweichend, KVS {kvs}', techOg: 'Offgrid KVS / Gerät', techPackLow: 'Kühlstes Pack', techPack: 'Akku {n}', techCalc: '– gerechnet', techPackSleep: 'schläft', frostOn: 'Kältewarnung', heatOn: 'Heizung an', heatOff: 'Heizung aus',
+    plainOg: 'Offgrid am Gerät {m}', flagOgDiff: 'abweichend, KVS {kvs}', techOg: 'Offgrid KVS / Gerät', techPackLow: 'Kühlstes Pack', techPackCount: 'Anzahl Packs', techMinVol: 'Kleinste minVol', techCalc: '– gerechnet', techPackSleep: 'schläft', frostOn: 'Kältewarnung', heatOn: 'Heizung an', heatOff: 'Heizung aus',
     diagLink: 'Diagnose', diagTitle: 'Selbstcheck und Diagnose für den Support',
     flagDischargeOff: 'Entladen gesperrt', byVolt: 'Spannungssperre', byPlan: 'Zeitplan', byDash: 'von Hand', byExt: 'extern (z. B. Home Assistant)',
     flagCellLow: 'Zelle unter Warnschwelle ({v} V < {w} V)', planVoltLock: 'Plan · Spannungssperre',
     helpDaBy: 'Wer das Entladen gesperrt hat (zendash ab 4.7.0): Spannungssperre = Watchdog wegen zu niedriger Zellspannung, Zeitplan = Proxy nach Plan, von Hand = Schalter im Dashboard, extern = ein anderes Programm über die API, z. B. Home Assistant. Nach einem Neustart von zendash ist der Grund bis zum nächsten Schreiben unbekannt.', flagChargeOff: 'Laden aus dem Netz gesperrt', flagManualOn: 'manuelles Laden aktiv · Regelung pausiert',
-    techMinSoc: 'minSoc KVS / Gerät', techLock: 'Entladen / Netzladen', techKvs: 'KVS-Schlüssel', techIp: 'IP', techHems: 'HEMS (sysState)', techHemsNo: 'nicht abfragbar (Firmware ohne lokale Konsole)',
+    techMinSoc: 'minSoc KVS / Gerät', techKvs: 'KVS · IP', techHems: 'HEMS', techHemsNo: 'nicht abfragbar',
     techCellLock: 'Sperrschwelle Zelle', yes: 'ja', no: 'nein'
   });
   Object.assign(STRINGS.en, {
@@ -1858,12 +1859,12 @@
     chipOff: 'Off', chipMax: 'Max',
     ogOff: 'Off', ogOn: 'On', ogEco: 'Eco', ogOffDesc: 'Socket without power', ogOnDesc: 'Always on', ogEcoDesc: 'Should switch itself off when idle',
     ogHw: 'On device: {m}', ogNoKvs: 'not in the KVS yet – the control script leaves the device unchanged',
-    plainOg: 'Off-grid on device {m}', flagOgDiff: 'differs, KVS {kvs}', techOg: 'Off-grid KVS / device', techPackLow: 'Coolest pack', techPack: 'Battery {n}', techCalc: '– calculated', techPackSleep: 'asleep', frostOn: 'cold warning', heatOn: 'heater on', heatOff: 'heater off',
+    plainOg: 'Off-grid on device {m}', flagOgDiff: 'differs, KVS {kvs}', techOg: 'Off-grid KVS / device', techPackLow: 'Coolest pack', techPackCount: 'Number of packs', techMinVol: 'Lowest minVol', techCalc: '– calculated', techPackSleep: 'asleep', frostOn: 'cold warning', heatOn: 'heater on', heatOff: 'heater off',
     diagLink: 'Diagnostics', diagTitle: 'Self-check and diagnostics for support',
     flagDischargeOff: 'discharge disabled', byVolt: 'voltage lock', byPlan: 'schedule', byDash: 'by hand', byExt: 'external (e.g. Home Assistant)',
     flagCellLow: 'cell below warning threshold ({v} V < {w} V)', planVoltLock: 'Schedule · voltage lock',
     helpDaBy: 'Who disabled discharging (zendash 4.7.0 or later): voltage lock = watchdog because of low cell voltage, schedule = proxy following the plan, by hand = switch in the dashboard, external = another program via the API, e.g. Home Assistant. After a zendash restart the reason is unknown until the next write.', flagChargeOff: 'grid charging disabled', flagManualOn: 'manual charging active · control paused',
-    techMinSoc: 'minSoc KVS / device', techLock: 'Discharge / grid charging', techKvs: 'KVS keys', techIp: 'IP', techHems: 'HEMS (sysState)', techHemsNo: 'not available (firmware without local console)',
+    techMinSoc: 'minSoc KVS / device', techKvs: 'KVS · IP', techHems: 'HEMS', techHemsNo: 'not available',
     techCellLock: 'Cell lock threshold', yes: 'yes', no: 'no'
   });
   Object.assign(STRINGS.fr, {
@@ -1901,12 +1902,12 @@
     chipOff: 'Arrêt', chipMax: 'Max',
     ogOff: 'Arrêt', ogOn: 'Marche', ogEco: 'Éco', ogOffDesc: 'Prise hors tension', ogOnDesc: 'Toujours allumée', ogEcoDesc: 'Devrait s’éteindre d’elle-même en l’absence de charge',
     ogHw: 'Sur l’appareil\u00a0: {m}', ogNoKvs: 'pas encore dans la KVS – le script de régulation ne modifie pas l’appareil',
-    plainOg: 'Hors réseau sur l’appareil {m}', flagOgDiff: 'différent, KVS {kvs}', techOg: 'Hors réseau KVS / appareil', techPackLow: 'Pack le plus frais', techPack: 'Batterie {n}', techCalc: '– calculé', techPackSleep: 'en veille', frostOn: 'alerte de froid', heatOn:'chauffage activé', heatOff: 'chauffage désactivé',
+    plainOg: 'Hors réseau sur l’appareil {m}', flagOgDiff: 'différent, KVS {kvs}', techOg: 'Hors réseau KVS / appareil', techPackLow: 'Pack le plus frais', techPackCount: 'Nombre de packs', techMinVol: 'minVol la plus basse', techCalc: '– calculé', techPackSleep: 'en veille', frostOn: 'alerte de froid', heatOn:'chauffage activé', heatOff: 'chauffage désactivé',
     diagLink: 'Diagnostic', diagTitle: 'Autocontrôle et diagnostic pour le support',
     flagDischargeOff: 'décharge désactivée', byVolt: 'blocage tension', byPlan: 'planning', byDash: 'à la main', byExt: 'externe (p. ex. Home Assistant)',
     flagCellLow: 'cellule sous le seuil d’alerte ({v}\u00a0V < {w}\u00a0V)', planVoltLock: 'Planning · blocage tension',
     helpDaBy: 'Qui a désactivé la décharge (zendash 4.7.0 ou plus récent)\u00a0: blocage tension = watchdog pour tension de cellule trop basse, planning = proxy selon le planning, à la main = interrupteur du tableau de bord, externe = un autre programme via l’API, p. ex. Home Assistant. Après un redémarrage de zendash, la raison est inconnue jusqu’à la prochaine écriture.', flagChargeOff: 'charge réseau désactivée', flagManualOn: 'charge manuelle active · régulation en pause',
-    techMinSoc: 'minSoc KVS / appareil', techLock: 'Décharge / charge réseau', techKvs: 'Clés KVS', techIp: 'IP', techHems: 'HEMS (sysState)', techHemsNo: 'non interrogeable (firmware sans console locale)',
+    techMinSoc: 'minSoc KVS / appareil', techKvs: 'KVS · IP', techHems: 'HEMS', techHemsNo: 'non interrogeable',
     techCellLock: 'Seuil de blocage cellule', yes: 'oui', no: 'non'
   });
   // Fenster "Alle Werte" (ab 9.1.0)
@@ -4662,62 +4663,49 @@
   function renderTech(d){
     const box = document.getElementById('tech-' + d.id);
     if (!box) return;
-    const acTxt = d.acMode === 2 ? t('flagFeeding') : (d.acMode === 1 ? t('flagCharging') : t('flagStandby'));
-    const slTxt = d.socLimit === 1 ? t('flagFull') : (d.socLimit === 2 ? t('flagEmpty') : t('flagFree'));
-    const grTxt = d.gridReverse === 2 ? t('flagExportBlocked') : (d.gridReverse === 1 ? t('flagExportAllowed') : '?');
     const v = function(x){ return (x === null || x === undefined) ? '–' : x; };
+    // Zeile: [Bezeichnung, Wert, Optionen]. warn = Soll und Ist weichen ab (gelb),
+    // help = Hilfetext zum Antippen, wrap = Wert darf am " · " umbrechen.
+    // Ab 9.4.1 nur noch, was "Alle Werte" nicht zeigt (Soll/Ist, Konfiguration),
+    // dazu die Kurzwerte der Akkupacks und outputHomePower mit Gegenrechnung.
+    // Hinweise und Farbe nutzen dieselben Bedingungen (renderFlags): minSoc und
+    // Offgrid erst nach MINSOC_DIFF_MS, maxSoc/socSet sofort.
+    const socSetDiff = d.online && d.socSet !== null && d.socSet !== undefined && d.maxSoc !== undefined &&
+      Math.round(Number(d.socSet)) !== Math.round(Number(d.maxSoc));
     const rows = [
-      ['acMode', v(d.acMode) + ' · ' + acTxt],
-      ['socLimit', v(d.socLimit) + ' · ' + slTxt],
-      ['gridReverse', v(d.gridReverse) + ' · ' + grTxt],
-      [t('techMinSoc'), v(d.minSoc) + ' % / ' + v(d.minSocHw) + ' %'],
-      ['maxSoc / socSet', v(d.maxSoc) + ' % / ' + v(d.socSet) + ' %'],
-      ['inputLimit', v(d.inputLimit) + ' W'],
-      // Rohwert des Geraets; die Kachel rechnet ohne ihn (acPower). Darunter die
-      // gerechnete Hausabgabe, damit ein haengender Wert auffaellt (ab 8.2.0)
-      ['outputHomePower', (d.home === null || d.home === undefined) ? '–' : d.home + ' W'],
-      [t('techCalc'), d.online && typeof d.packIn === 'number' && typeof d.packOut === 'number' ? Math.max(0, d.power) + ' W' : '–'],
-      [t('techLock'), t(d.dischargeAllowed ? 'yes' : 'no') + ' / ' + t(d.reverse ? 'yes' : 'no')],
-      [t('techKvs'), 'zdmc_dev' + d.id + '_*'],
-      [t('techIp'), v(d.ip)]
+      [t('techMinSoc'), v(d.minSoc) + ' % / ' + v(d.minSocHw) + ' %', { warn: d.online && minSocDiffPersists(d) }],
+      ['maxSoc / socSet', v(d.maxSoc) + ' % / ' + v(d.socSet) + ' %', { warn: socSetDiff }]
     ];
     // Zeilen gelten fuer alle Karten oder keine: gleich viele Zeilen halten
-    // die Einstellungen darueber auf gleicher Hoehe (fehlt der Wert: "–").
+    // gleiche Zeilen nebeneinander (fehlt der Wert: "–").
     if (hubs.some(function(h){ return h.gridOffMode !== null || h.gridOffModeHw !== null; })) {
-      rows.splice(5, 0, [t('techOg'), v(d.gridOffMode) + ' / ' + v(d.gridOffModeHw)]);
+      rows.push([t('techOg'), v(d.gridOffMode) + ' / ' + v(d.gridOffModeHw), { warn: d.online && ogDiffPersists(d) }]);
     }
-    // HEMS immer zeigen (ab 8.11.1): Wert, "Firmware ohne Konsole" oder "–" (keine Daten)
-    const hx = hemsInfo[d.id];
-    rows.push([t('techHems'), hx && typeof hx.sysState === 'number'
-      ? hx.sysState + (hx.name ? ' · ' + hx.name : '') + (hx.hemsId ? ' · ID ' + hx.hemsId : '')
-      : (hx && hx.unsupported ? t('techHemsNo') : '–')]);
+    // Rohwert des Geraets; die Kachel rechnet ohne ihn (acPower). Darunter die
+    // gerechnete Hausabgabe, damit ein haengender Wert auffaellt (ab 8.2.0)
+    rows.push(['outputHomePower', (d.home === null || d.home === undefined) ? '–' : d.home + ' W']);
+    rows.push([t('techCalc'), d.online && typeof d.packIn === 'number' && typeof d.packOut === 'number' ? Math.max(0, d.power) + ' W' : '–']);
+    // Akkupacks: Anzahl (Liste packs, ab Script 4.9.0), kuehlstes Pack, schwaechste Zelle
+    rows.push([t('techPackCount'), d.packs ? d.packs.length : '–']);
     if (hubs.some(function(h){ return h.packTempLow !== null; })) {
       rows.push([t('techPackLow'), d.packTempLow === null ? '–' : d.packTempLow + ' °C']);
     }
-    // Je Akkupack waermster Wert und schwaechste Zelle (ab Script 4.9.0).
-    // Gleich viele Zeilen auf allen Karten: fehlende Packs mit "–".
-    const nPacks = hubs.reduce(function(m, h){ return Math.max(m, h.packs ? h.packs.length : 0); }, 0);
-    for (let i = 0; i < nPacks; i++){
-      const pk = d.packs && d.packs[i];
-      let txt = '–';
-      if (pk){
-        const temp = typeof pk[0] === 'number' ? pk[0] + ' °C' : '–';
-        const volt = typeof pk[1] !== 'number' ? '–' : (pk[1] > 0 ? fmtVolt(pk[1] / 100) + ' V' : t('techPackSleep'));
-        txt = temp + ' · ' + volt;
-      }
-      rows.push([t('techPack', { n: i + 1 }), txt]);
-    }
-    if (hubs.some(function(h){ return h.heatState !== null; })) {
-      rows.push(['heatState', v(d.heatState) + (d.heatState === 1 ? ' · ' + t('heatOn') : (d.heatState === 0 ? ' · ' + t('heatOff') : ''))]);
-    }
+    rows.push([t('techMinVol'), d.minVol > 0 ? fmtVolt(d.minVol / 100) + ' V' : '–']);
     if (wdVolt && hubs.some(function(h){ return h.watch; })) {
-      rows.push([t('techCellLock'), d.watch ? fmtVolt(wdVolt.warn) + ' V' : '–']);
+      rows.push([t('techCellLock'), d.watch ? fmtVolt(wdVolt.warn) + ' V' : '–', { help: d.watch ? 'helpCellLock' : '' }]);
     }
+    // HEMS immer zeigen (ab 8.11.1): ja, nein, nicht abfragbar oder "–" (keine Daten)
+    const hx = hemsInfo[d.id];
+    rows.push([t('techHems'), hx && typeof hx.sysState === 'number' ? t(hx.sysState !== 0 ? 'yes' : 'no')
+      : (hx && hx.unsupported ? t('techHemsNo') : '–')]);
+    rows.push([t('techKvs'), 'zdmc_dev' + d.id + '_* · ' + v(d.ip), { wrap: true }]);
     box.textContent = '';
     rows.forEach(function(r){
+      const o = r[2] || {};
       // ab 9.1.0 je Zeile ein Behaelter; gekuerzte Bezeichnung ganz im Tooltip
-      const row = document.createElement('div'); row.className = 'kv-row';
+      const row = document.createElement('div'); row.className = 'kv-row' + (o.wrap ? ' wrap' : '') + (o.warn ? ' warn' : '');
       const k = document.createElement('span'); k.className = 'k'; k.textContent = r[0]; k.title = r[0];
+      if (o.help) { k.className = 'k help-mark'; k.setAttribute('data-help', o.help); k.tabIndex = 0; }
       const val = document.createElement('span'); val.className = 'v'; val.textContent = String(r[1]);
       row.appendChild(k); row.appendChild(val);
       box.appendChild(row);
@@ -4765,16 +4753,14 @@
       // Im Ruhezustand liegen alle Zellen dicht beieinander - aussagekraeftig
       // wird der Wert erst unter Last.
       // Ueberwachtes Geraet mit bekannten Watchdog-Schwellen: Farben nach
-      // diesen Schwellen und Sperrschwelle in Klammern (Hilfe per Antippen).
+      // diesen Schwellen; die Sperrschwelle steht in den Technischen Details.
       // Sonst wie bisher feste Richtwerte 3,0 / 2,8 V.
       const thr = (wdVolt && d.watch) ? wdVolt : null;
       const cls = thr
         ? (volt < thr.warn ? 'crit' : (volt < thr.reset ? 'low' : ''))
         : (volt < 2.8 ? 'crit' : (volt < 3.0 ? 'low' : ''));
       const txt = t('cellWeak') + ' ' + fmtVolt(volt) + ' V';
-      let part = cls ? '<span class="' + cls + '">' + txt + '</span>' : txt;
-      // Sperrschwelle nur mit "Technische Details" (.raw)
-      if (thr) part += '<span class="raw"> <span class="help-mark" data-help="helpCellLock">(' + t('cellLock', { v: fmtVolt(thr.warn) }) + ')</span></span>';
+      const part = cls ? '<span class="' + cls + '">' + txt + '</span>' : txt;
       cellPart = '<span class="cell-line">' + part + '</span>';
     }
 
