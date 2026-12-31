@@ -8,6 +8,21 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 9.5.0
+
+**Ziel:** Der Hintergrund im Energiefluss zeigt, was die PV gerade liefert.
+
+- **Mehr Wolken bei wenig PV:** Unter 70 % des besten Werts der letzten 14 Tage zur selben Uhrzeit kommen nacheinander bis zu vier Wolken dazu. Grundlage ist dieselbe Trübung wie bisher, also erst nach mindestens drei Vergleichstagen und nicht bei vollem Akku. Form und Unschärfe der Wolken sind unverändert.
+- **Wolkenschatten** ziehen unter jeder Wolke über die Hügel. Nur bei Tag, bei trübem Himmel schwächer.
+- **Solardach glänzt** nach der aktuellen PV-Leistung, bezogen auf den höchsten Wert der letzten 14 Tage (mindestens 300 W). Der Glanz wandert mit der Sonne.
+- **Hochkant am Handy** ist das Haus jetzt im Bild, vorher waren nur Hügel zu sehen.
+- **Behoben:** Auf schmalen Karten erschien die große Wolke bei jedem Durchlauf mitten im Bild. Wolken starten jetzt außerhalb.
+- Wolken und Schatten bewegen sich nur in der Stufe „Bewegung“, bei „Bild“ stehen sie still. Bei „Bewegung reduzieren“ am Gerät ebenfalls.
+- Gerechnet wird weiter im Browser, keine zusätzliche Abfrage. Am Proxy ändert sich nur die Versionsnummer.
+- Home-Assistant-App 9.5.0.0.
+
+Keine Änderung am Shelly-Script und am CONFIG-Block nötig.
+
 ## Changelog 9.4.1
 
 **Ziel:** „Technische Details“ auf der Gerätekarte zeigen nur noch, was nicht schon im Fenster „Alle Werte“ steht.

@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 9.5.0.0
+
+- Hintergrund im Energiefluss: mehr Wolken bei wenig PV, Wolkenschatten auf den Hügeln, das Solardach glänzt nach PV-Leistung. Am Handy hochkant ist das Haus im Bild.
+
 ## 9.4.1.0
 
 - „Technische Details“ auf der Gerätekarte gekürzt: Rohwerte, die schon in „Alle Werte“ stehen, sind entfallen. Neu sind Anzahl der Akkupacks und kleinste Zellspannung, Abweichungen zwischen Soll und Gerät sind gelb (siehe Changelog Dashboard und Proxy 9.4.1).

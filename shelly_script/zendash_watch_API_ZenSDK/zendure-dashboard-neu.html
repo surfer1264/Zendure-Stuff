@@ -926,7 +926,8 @@
 
   /* Hintergrund nach Tageszeit (Aus | Bild | Bewegung). Farben und Positionen
      setzt updateSky() einmal pro Minute; bewegt werden nur Wolken (transform)
-     und Sterne (opacity) - beides ohne Neuzeichnen der Seite. */
+     und Sterne (opacity) - beides ohne Neuzeichnen der Seite - und ab 9.5.0
+     die Wolkenschatten im SVG der Landschaft. */
   .flow-wrap{ position:relative; overflow:hidden; }
   .flow-head{ position:relative; z-index:1; display:flex; flex-wrap:wrap; align-items:center; gap:.5rem .75rem; }
   .flow-wrap .flow-scroll{ position:relative; z-index:1; }
@@ -973,18 +974,36 @@
   @keyframes skyMeteor{ 0%{ opacity:0; transform:translate(0,0) rotate(25deg); } 2%{ opacity:1; }
     6%{ opacity:0; transform:translate(13rem,6rem) rotate(25deg); } 100%{ opacity:0; transform:translate(13rem,6rem) rotate(25deg); } }
   .sky-sun{ border-radius:50%; }
-  .sky-track{ left:0; width:100%; height:5.5rem; }
-  .sky-track .sky-cloud{ position:absolute; left:0; top:0; width:19rem; height:100%; }
-  .sky-track.c1{ top:9%; transform:translateX(18%); }
-  .sky-track.c2{ top:24%; transform:translateX(58%); }
-  .sky-track.c2 .sky-cloud{ width:14rem; height:75%; }
+  /* Wolken: c1 und c2 immer, c3 bis c6 nur bei wenig PV (ab 9.5.0, updateSky()).
+     Wolke cN und ihr Schatten sN teilen Breite (--cw), Ort im festen Bild (--p),
+     Dauer und Versatz und laufen deshalb genau uebereinander. */
+  .sky .c1, .sky .s1{ --cw:19rem; --p:.18; --d:190s; --v:-60s; }
+  .sky .c2, .sky .s2{ --cw:14rem; --p:.58; --d:240s; --v:-170s; }
+  .sky .c3, .sky .s3{ --cw:17rem; --p:.78; --d:215s; --v:-150s; }
+  .sky .c4, .sky .s4{ --cw:13rem; --p:.36; --d:260s; --v:-95s; }
+  .sky .c5, .sky .s5{ --cw:16rem; --p:-.12; --d:200s; --v:-20s; }
+  .sky .c6, .sky .s6{ --cw:12rem; --p:.9; --d:230s; --v:-215s; }
+  .sky-track{ left:0; width:100%; height:5.5rem; transform:translateX(calc(var(--p) * 100%)); transition:opacity 1.2s; }
+  .sky-track .sky-cloud{ position:absolute; left:0; top:0; width:var(--cw); height:100%; }
+  .sky-track.c1{ top:9%; } .sky-track.c2{ top:24%; } .sky-track.c3{ top:3%; }
+  .sky-track.c4{ top:33%; } .sky-track.c5{ top:15%; } .sky-track.c6{ top:27%; }
+  .sky-track.c2 .sky-cloud{ height:75%; } .sky-track.c3 .sky-cloud{ height:85%; } .sky-track.c4 .sky-cloud{ height:70%; }
+  .sky-track.c5 .sky-cloud{ height:95%; } .sky-track.c6 .sky-cloud{ height:65%; }
+  .sky-track.more{ opacity:0; visibility:hidden; }
+  /* Wolkenschatten im SVG der Landschaft: --x0/--vis = sichtbarer Ausschnitt,
+     --k = SVG-Einheiten je px, gesetzt von skyGeom() */
+  .sky-sh{ --h:calc(var(--cw) * .5 * var(--k, 1)); opacity:0; visibility:hidden; transition:opacity 1.2s;
+    transform:translateX(calc(var(--x0, 0px) + var(--p) * var(--vis, 1040px) + var(--h))); }
   .sky-hills{ left:0; bottom:0; width:100%; height:34%; }
-  .flow-wrap.bg-move .sky-track.c1{ animation:skyDrift 190s linear infinite; animation-delay:-60s; }
-  .flow-wrap.bg-move .sky-track.c2{ animation:skyDrift 240s linear infinite; animation-delay:-170s; }
+  .flow-wrap.bg-move .sky-track{ animation:skyDrift var(--d) linear var(--v) infinite; }
+  /* steps: etwa 10 Bilder/s reichen bei diesem Tempo, das SVG wird sonst bei jedem Bild neu gezeichnet */
+  .flow-wrap.bg-move .sky-sh{ animation:skyShade var(--d) steps(2200) var(--v) infinite; }
   .flow-wrap.bg-move .sky-star{ animation:skyTwinkle 3.2s ease-in-out infinite; }
-  @keyframes skyDrift{ from{ transform:translateX(-30%); } to{ transform:translateX(100%); } }
+  @keyframes skyDrift{ from{ transform:translateX(calc(-1 * var(--cw))); } to{ transform:translateX(100%); } }
+  @keyframes skyShade{ from{ transform:translateX(calc(var(--x0, 0px) - var(--h))); }
+    to{ transform:translateX(calc(var(--x0, 0px) + var(--vis, 1040px) + var(--h))); } }
   @keyframes skyTwinkle{ 0%,100%{ opacity:.25; } 50%{ opacity:.95; } }
-  @media (prefers-reduced-motion: reduce){ .flow-wrap.bg-move .sky-track, .flow-wrap.bg-move .sky-star, .flow-wrap.bg-meteor .sky-meteor{ animation:none; } }
+  @media (prefers-reduced-motion: reduce){ .flow-wrap.bg-move .sky-track, .flow-wrap.bg-move .sky-sh, .flow-wrap.bg-move .sky-star, .flow-wrap.bg-meteor .sky-meteor{ animation:none; } }
   /* Kacheln und Linien auf dem Bild: deckend genug zum Lesen */
   html[data-theme="dark"] .flow-wrap.bg-on .fnode{ background-color:rgba(27,39,64,.96); }
   html[data-theme="dark"] .flow-wrap.bg-on .fnode.hubn{ background-color:rgba(15,26,45,.96); }
@@ -1203,13 +1222,24 @@
         <div class="sky-sun" id="skySun"></div>
         <div class="sky-track c1"><div class="sky-cloud"></div></div>
         <div class="sky-track c2"><div class="sky-cloud"></div></div>
+        <div class="sky-track c3 more"><div class="sky-cloud"></div></div>
+        <div class="sky-track c4 more"><div class="sky-cloud"></div></div>
+        <div class="sky-track c5 more"><div class="sky-cloud"></div></div>
+        <div class="sky-track c6 more"><div class="sky-cloud"></div></div>
         <svg class="sky-hills" viewBox="0 0 1040 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="skyShG"><stop offset="0" stop-color="#0A1A22" stop-opacity=".36"></stop><stop offset=".35" stop-color="#0A1A22" stop-opacity=".27"></stop><stop offset=".7" stop-color="#0A1A22" stop-opacity=".09"></stop><stop offset="1" stop-color="#0A1A22" stop-opacity="0"></stop></radialGradient>
+            <linearGradient id="skyGlG" gradientUnits="userSpaceOnUse" x1="184" y1="0" x2="236" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"></stop><stop id="skyGlMid" offset=".5" stop-color="#FFF8E0"></stop><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"></stop></linearGradient>
+            <clipPath id="skyClipFar"><path d="M0 70 C 140 40, 300 85, 480 62 S 820 30, 1040 66 L1040 170 L0 170 Z"></path></clipPath>
+            <clipPath id="skyClipNear"><path d="M0 132 C 180 116, 360 150, 560 134 S 880 122, 1040 140 L1040 170 L0 170 Z"></path></clipPath>
+          </defs>
           <path id="skyFar" d="M0 70 C 140 40, 300 85, 480 62 S 820 30, 1040 66 L1040 170 L0 170 Z"></path>
           <path class="sky-snow" data-k=".55" d="M0 70 C 140 40, 300 85, 480 62 S 820 30, 1040 66 L1040 170 L0 170 Z"></path>
           <path id="skyMid" d="M0 100 C 200 76, 380 118, 600 96 S 900 80, 1040 104 L1040 170 L0 170 Z"></path>
           <path class="sky-field" id="skyField" d="M640 98 C 720 88, 820 82, 900 86 L 930 130 L 610 132 Z"></path>
           <path class="sky-field" id="skyFieldLines" d="M630 106 L915 98 M622 114 L922 110 M616 122 L926 121" fill="none" stroke-width="1.5"></path>
           <path class="sky-snow" data-k=".7" d="M0 100 C 200 76, 380 118, 600 96 S 900 80, 1040 104 L1040 170 L0 170 Z"></path>
+          <g clip-path="url(#skyClipFar)"><g class="sky-sh s1"><ellipse cy="92" rx="190" ry="34" fill="url(#skyShG)"></ellipse></g><g class="sky-sh s2"><ellipse cy="97" rx="145" ry="34" fill="url(#skyShG)"></ellipse></g><g class="sky-sh s3"><ellipse cy="102" rx="172" ry="34" fill="url(#skyShG)"></ellipse></g><g class="sky-sh s4"><ellipse cy="92" rx="135" ry="34" fill="url(#skyShG)"></ellipse></g><g class="sky-sh s5"><ellipse cy="97" rx="160" ry="34" fill="url(#skyShG)"></ellipse></g><g class="sky-sh s6"><ellipse cy="102" rx="122" ry="34" fill="url(#skyShG)"></ellipse></g></g>
           <path id="skyTrees" d="M96 140 L110 102 L124 140 Z M834 136 L849 96 L864 136 Z M870 138 L881 110 L892 138 Z"></path>
           <path class="sky-snow" data-k="1" d="M104 117 L110 102 L116 117 Z M843 112 L849 96 L855 112 Z M877 121 L881 110 L885 121 Z"></path>
           <path class="sky-trunk" d="M292 136 L292 110 M772 132 L772 104" stroke-width="3"></path>
@@ -1219,10 +1249,12 @@
           <g id="skyBlossom" fill="#FFFFFF"><circle cx="284" cy="100" r="1.6"></circle><circle cx="295" cy="96" r="1.4"></circle><circle cx="301" cy="106" r="1.6"></circle><circle cx="288" cy="110" r="1.3"></circle><circle cx="297" cy="113" r="1.5"></circle><circle cx="762" cy="94" r="1.6"></circle><circle cx="775" cy="90" r="1.4"></circle><circle cx="783" cy="100" r="1.6"></circle><circle cx="767" cy="105" r="1.4"></circle><circle cx="778" cy="108" r="1.5"></circle></g>
           <path id="skyNear" d="M0 132 C 180 116, 360 150, 560 134 S 880 122, 1040 140 L1040 170 L0 170 Z"></path>
           <path class="sky-snow" data-k=".85" d="M0 132 C 180 116, 360 150, 560 134 S 880 122, 1040 140 L1040 170 L0 170 Z"></path>
+          <g clip-path="url(#skyClipNear)" opacity=".75"><g class="sky-sh s1"><ellipse cy="150" rx="190" ry="26" fill="url(#skyShG)"></ellipse></g><g class="sky-sh s2"><ellipse cy="155" rx="145" ry="26" fill="url(#skyShG)"></ellipse></g><g class="sky-sh s3"><ellipse cy="160" rx="172" ry="26" fill="url(#skyShG)"></ellipse></g><g class="sky-sh s4"><ellipse cy="150" rx="135" ry="26" fill="url(#skyShG)"></ellipse></g><g class="sky-sh s5"><ellipse cy="155" rx="160" ry="26" fill="url(#skyShG)"></ellipse></g><g class="sky-sh s6"><ellipse cy="160" rx="122" ry="26" fill="url(#skyShG)"></ellipse></g></g>
           <rect id="skyHouse" x="176" y="104" width="68" height="30"></rect>
           <path id="skyRoof" d="M168 106 L210 80 L252 106 Z"></path>
           <path class="sky-snow" data-k="1" d="M166 107 L210 79 L254 107 L247 107 L210 84 L173 107 Z"></path>
-          <path d="M184 102 L210 86 L236 102 Z" fill="#20375A"></path>
+          <path id="skyPanel" d="M184 102 L210 86 L236 102 Z" fill="#20375A"></path>
+          <path id="skyGlint" d="M184 102 L210 86 L236 102 Z" fill="url(#skyGlG)" opacity="0"></path>
           <path d="M197 94 L223 94 M210 86 L210 102" stroke="#3B5A86" stroke-width="1"></path>
           <rect class="sky-win" x="185" y="112" width="12" height="10"></rect>
           <rect class="sky-win" x="223" y="112" width="12" height="10"></rect>
@@ -1324,7 +1356,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "9.4.1";
+  const APP_VERSION = "9.5.0";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
@@ -2319,17 +2351,21 @@
   // Truebung nach PV: die aktuelle PV-Leistung aller Geraete wird mit dem besten
   // Wert der letzten 14 Tage in derselben Viertelstunde verglichen (merkt sich der
   // Browser). Kommt deutlich weniger, wird die Sonne etwas blasser und der
-  // Wolkenschleier etwas dichter. Bei vollem Akku regelt das Geraet PV ab - dann
+  // Wolkenschleier etwas dichter, ab 9.5.0 kommen auch Wolken dazu. Bei vollem Akku regelt das Geraet PV ab - dann
   // weder lernen noch trueben. Ohne mindestens 3 Vergleichstage: klarer Himmel.
   const PVREF_KEY = 'zendash_neu_pvref';
   let pvRef = {};
   try { const v = JSON.parse(localStorage.getItem(PVREF_KEY)); if (v && typeof v === 'object') pvRef = v; } catch (e) {}
   let pvDim = 0, pvDimShown = 0, pvRefSaved = 0;
+  // Dachglanz (ab 9.5.0): PV jetzt im Verhaeltnis zum hoechsten Wert der letzten
+  // 14 Tage (0..1), mindestens 300 W als Bezug - sonst glaenzt am ersten Tag schon wenig PV voll
+  const SKY_GLOSS_MIN = 300;
+  let pvGloss = 0, pvGlossShown = 0;
   function skyDayKey(dt){ return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2); }
   function skyPvSample(){
     const on = hubs.filter(function(h){ return h.online; });
     const withPv = on.filter(function(h){ return h.pv !== null && h.pv !== undefined; });
-    let target = 0;
+    let target = 0, gloss = 0;
     if (withPv.length) {
       const pv = withPv.reduce(function(s, h){ return s + Math.max(0, Number(h.pv) || 0); }, 0);
       const full = on.some(function(h){ return h.socLimit === 1 || (h.soc !== null && h.soc !== undefined && Number(h.soc) >= socTop(h) - 1); });
@@ -2347,11 +2383,16 @@
       }
       let best = 0, days = 0;
       Object.keys(pvRef).forEach(function(k){ const v = Array.isArray(pvRef[k]) ? (Number(pvRef[k][slot]) || 0) : 0; if (v > 0) days++; if (v > best) best = v; });
+      let top = Math.max(SKY_GLOSS_MIN, pv);
+      Object.keys(pvRef).forEach(function(k){ if (Array.isArray(pvRef[k])) pvRef[k].forEach(function(v){ if (Number(v) > top) top = Number(v); }); });
+      gloss = pv / top;
       if (!full && days >= 3 && best >= 40) target = skyClamp((0.7 - pv / best) / 0.5, 0, 1);
     }
     pvDim = pvDim * 0.7 + target * 0.3;   // geglaettet: kurze Schatten wirken nicht sofort
     if (pvDim < 0.01) pvDim = 0;
-    if (Math.abs(pvDim - pvDimShown) > 0.08) updateSky();
+    pvGloss = pvGloss * 0.7 + gloss * 0.3;
+    if (pvGloss < 0.01) pvGloss = 0;
+    if (Math.abs(pvDim - pvDimShown) > 0.08 || Math.abs(pvGloss - pvGlossShown) > 0.08) updateSky();
   }
   const SKY_KF = [
     [-18, ['#03060F', '#07102A', '#0E1B38']],
@@ -2443,6 +2484,23 @@
     b.title = lbl;
     b.classList.toggle('active', mode !== 'off');
   }
+  // Sichtbarer Ausschnitt der Landschaft (ab 9.5.0). Auf schmalen Karten (Handy
+  // hochkant) links ausrichten, sonst liegt das Haus ausserhalb. Die Masse
+  // brauchen die Wolkenschatten, damit sie unter ihrer Wolke bleiben.
+  function skyGeom(){
+    const el = document.querySelector('#flowSky .sky-hills');
+    const b = el ? el.getBoundingClientRect() : null;
+    if (!b || !b.width || !b.height) return;
+    const sc = Math.max(b.width / 1040, b.height / 170), vis = b.width / sc, narrow = vis < 700;
+    el.setAttribute('preserveAspectRatio', (narrow ? 'xMin' : 'xMid') + 'YMax slice');
+    el.style.setProperty('--x0', (narrow ? 0 : (1040 - vis) / 2).toFixed(1) + 'px');
+    el.style.setProperty('--vis', vis.toFixed(1) + 'px');
+    el.style.setProperty('--k', (1 / sc).toFixed(4));
+  }
+  function skyShow(el, op){
+    el.style.opacity = op.toFixed(2);
+    el.style.visibility = op > 0 ? 'visible' : 'hidden';   // unsichtbar: nicht zeichnen
+  }
   function updateSky(){
     if (!skyReady) return;
     const wrap = document.getElementById('flowWrap');
@@ -2462,6 +2520,7 @@
     if (!on) wrap.classList.remove('sky-night');
     if (!on || wrap.hidden || document.hidden) return;   // unsichtbar: nichts rechnen
     buildSkyStars();
+    skyGeom();
     const SR = up.getHours() * 60 + up.getMinutes(), SS = down.getHours() * 60 + down.getMinutes();
     const DAY = SS - SR, NIGHT = 1440 - DAY;
     const tod = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
@@ -2527,6 +2586,20 @@
     const blob = 'radial-gradient(ellipse 34% 46% at 30% 58%, ' + cc + ' 0%, transparent 72%), radial-gradient(ellipse 30% 58% at 52% 44%, ' + cc +
       ' 0%, transparent 72%), radial-gradient(ellipse 32% 42% at 74% 60%, ' + cc + ' 0%, transparent 72%)';
     document.querySelectorAll('#flowSky .sky-cloud').forEach(function(el){ el.style.background = blob; });
+    // Bewoelkung nach PV (ab 9.5.0): bis zu vier Wolken mehr, nacheinander eingeblendet.
+    // Schatten nur bei Tag, bei truebem Himmel schwaecher
+    const shadeOp = isDay ? skyClamp((elev - 2) / 10, 0, 1) * (1 - 0.55 * dim) : 0;
+    for (let i = 1; i <= 6; i++) {
+      const cloudOp = i <= 2 ? 1 : skyClamp(dim * 4 - (i - 3), 0, 1);
+      if (i > 2) skyShow(document.querySelector('#flowSky .sky-track.c' + i), cloudOp);
+      document.querySelectorAll('#flowSky .sky-sh.s' + i).forEach(function(el){ skyShow(el, cloudOp * shadeOp); });
+    }
+    // Solardach glaenzt nach PV, der Glanz wandert mit der Sonne
+    pvGlossShown = pvGloss;
+    const gloss = isDay ? pvGloss : 0;
+    document.getElementById('skyPanel').setAttribute('fill', skyCss(skyMix(skyHex('#20375A'), skyHex('#5FA4EA'), gloss)));
+    document.getElementById('skyGlint').setAttribute('opacity', (gloss * gloss * 0.95).toFixed(2));
+    document.getElementById('skyGlMid').setAttribute('offset', skyClamp(0.2 + 0.6 * sunF, 0.2, 0.8).toFixed(2));
     // Landschaft: Nacht- und Tagfarben nach Licht gemischt, im Morgen-/Abendrot waermer
     // Jahreszeit: Tag des Jahres, auf der Suedhalbkugel um ein halbes Jahr versetzt
     const sd = sunLoc.lat < 0 ? ((doy + 182 - 1) % 365) + 1 : doy;
@@ -2577,6 +2650,7 @@
     updateSky();
   });
   document.addEventListener('visibilitychange', function(){ if (!document.hidden) updateSky(); });
+  if (window.ResizeObserver) new ResizeObserver(skyGeom).observe(document.getElementById('flowWrap'));   // Drehen, Vollbild, Ansichtsgroesse
   skyReady = true;
   updateSky();
 
