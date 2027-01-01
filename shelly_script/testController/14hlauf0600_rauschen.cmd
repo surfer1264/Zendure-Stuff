@@ -1,5 +1,5 @@
 set LOGFILE=14tageslauf.log
-set RELEASE=542
+set RELEASE=543
 
 del %LOGFILE%
 del closed_loop_result.csv

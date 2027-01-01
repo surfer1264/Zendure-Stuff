@@ -270,7 +270,7 @@ Der Wert wird gegen `CONFIG.devices[N].maxInputPower` geprüft (siehe Konfigurat
 > ℹ️ **Regelung pausiert:** Solange `dischargeAllowed = 0`, `reverse = 0`
 > **und** `inputLimit > 0` gelten, wird das Gerät in `applyOutputs()`
 > komplett übersprungen – kein Plan, kein Schreibvorgang (Log:
-> `manuelles Laden aktiv (X W) - Regelung fuer dieses Geraet pausiert`).
+> Statuszeile mit `(manuelles Laden)` am Ende, `Soll` = Ladelimit).
 > Seine Ladeleistung fließt weiter in die `Ist-Summe` ein; die übrigen
 > Geräte gleichen sie daher **nicht** durch Entladen aus.
 

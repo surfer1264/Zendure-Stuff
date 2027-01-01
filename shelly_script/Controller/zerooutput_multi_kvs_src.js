@@ -6,7 +6,7 @@
 // Shelly mJS: Balancing mehrerer Zendure-Geraete gegen Pro 3EM/JSON-Zaehler
 // Konfiguration erfolgt ausschliesslich im CONFIG-Block unten
 let SCRIPT_TYPE = "zdmc-controller";
-let VERSION = "5.4.2";
+let VERSION = "5.4.3";
 let CONFIG_SCHEMA = 1;
 let CONFIG = {
   devices: [
@@ -1943,9 +1943,14 @@ function applyOutputs(output, myCycle) {
     // unberuehrt, bis der Nutzer "Manuelles Laden beenden" klickt (dann
     // wird inputLimit wieder 0 und dieser Zweig greift nicht mehr).
     if (cfg.dischargeAllowed === false && cfg.reverse === false && cfg.inputLimit > 0) {
+      // v5.4.3: Zeile wie die normale Statuszeile (Soll = Ladelimit), damit SOC
+      // und Ist auch waehrend des manuellen Ladens im Log stehen (Auswertung)
       print(
-        "  " + cfg.label + ": manuelles Laden aktiv (" + cfg.inputLimit +
-        " W) - Regelung fuer dieses Geraet pausiert"
+        "  " + cfg.label + ": SOC " + (ds.available ? ds.soc + "%" : "n/a") +
+        " | socL " + ds.socLimit +
+        " | gridR " + (ds.gridReverse === null ? "n/a" : ds.gridReverse) +
+        " | Ist " + ds.zenPower + " W | Soll " + (-cfg.inputLimit) +
+        " W | acMode 1 (" + acModeLabel(1) + ") (manuelles Laden)"
       );
       continue;
     }

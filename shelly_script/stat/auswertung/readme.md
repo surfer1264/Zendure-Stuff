@@ -292,6 +292,8 @@ Beispiel (entspricht der Vorlage ohne `_hinweis`):
 - **So gerechnet**: Jede Diagrammkarte lässt sich unten aufklappen und zeigt, aus welcher Logzeile und mit welcher
   Formel der Wert entsteht – mit den Schwellwerten aus den aktuellen Einstellungen.
 - **Verlauf über die Zeit**: SOC je Gerät, Netzsaldo und Speicher-Ausgang (15-Minuten-Mittel).
+  Die SOC-Linie ist unterbrochen, wo Gerätewerte im Log fehlen: bei manuellem Laden mit Controller vor 5.4.3
+  (auch wenn Zeitplan oder Strompreis es starten), bei nicht erreichbarem Gerät oder ohne Log über mehr als 60 Minuten.
 - **Pro Tag**: Energie nach Herkunft (gestapelt), Aktivzeit je Gerät, Deckung, Regelgüte,
   Stellbefehle je Gerät, Störungen, Zyklusdauer (Ø, max und Intervall; nur mit Logs ab Controller 5.2.6),
   Verteilung der Zyklusdauer (Anteil je Klasse als 100-%-Stapel; nur mit Logs ab Controller 5.3.6).

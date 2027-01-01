@@ -1,5 +1,17 @@
 # Changelog Controller
 
+## v5.4.3
+
+**Ziel:** Ladezustand und Leistung stehen auch während des manuellen Ladens im Log, damit der Auswertungsbericht dort keine Lücken mehr hat.
+
+- **Statuszeile beim manuellen Laden:** Lädt ein Gerät manuell (Dashboard, Zeitplan oder Strompreis), schreibt der Controller jetzt die normale Gerätezeile mit `(manuelles Laden)` am Ende, zum Beispiel `SF2400: SOC 24% | socL 0 | gridR 1 | Ist -802 W | Soll -800 W | acMode 1 (Import/Idle) (manuelles Laden)`. `Soll` ist das eingestellte Ladelimit (`inputLimit`). Bisher stand dort nur `manuelles Laden aktiv (800 W) - Regelung fuer dieses Geraet pausiert`, ohne SOC und Ist
+- **Auswertung:** Die SOC-Linie im Bericht läuft beim manuellen Laden durch, und die Ladeleistung je Gerät wird miterfasst. `analyse.py` bleibt unverändert. Logs älterer Versionen behalten die Lücke, dort fehlen die Werte
+- Keine zusätzliche Abfrage: Die Werte wurden auch bisher in jedem Zyklus gelesen. Regelverhalten unverändert
+- **Geprüft:** Simulationsvergleich mit 5.4.2 (14 h, Seed 42): Stellbefehle, Netzwerte und SoC identisch. Zusätzlich 3 h mit einer Stunde manuellem Laden beider Geräte: ebenfalls identisch, alle 15-Minuten-Werte in der Auswertung vorhanden
+- Die Mini ist 133 Bytes größer (43 352 Bytes). Der Speicherbedarf auf dem Shelly ist nicht gemessen
+
+Wer den alten Text `manuelles Laden aktiv` in eigenen Log-Auswertungen sucht, muss auf `(manuelles Laden)` umstellen. Keine Änderung am CONFIG-Block nötig.
+
 ## v5.4.2
 
 **Ziel:** Speicher hinter einer Bridge (z. B. MQTT-Bridge für den Hyper) werden gelesen und geregelt, und ein nicht lesbares Gerät kann den Start nicht mehr zum Absturz bringen (Discussion #207).

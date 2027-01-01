@@ -2191,11 +2191,13 @@ Wird **pro Gerät und Zyklus** direkt nach der Netzsaldo-Zeile ausgegeben (einge
 - `[DRYRUN - wird nicht geschrieben]` — Gerät ist im Simulationsmodus (`dryRun: true`), es wird nichts an das Gerät gesendet.
 
 **Sonderfall manuelles AC-Laden:** Für ein Gerät im manuellen AC-Laden
-([Live-Einstellungen: überschreibbare Werte](kvs.md#live-überschreibbare-werte)) erscheint statt der Statuszeile nur:
+([Live-Einstellungen: überschreibbare Werte](kvs.md#live-überschreibbare-werte)) endet die Statuszeile mit `(manuelles Laden)`. `Soll` ist dann das eingestellte Ladelimit (`inputLimit`, negativ), die Regelung ist für dieses Gerät pausiert:
 
 ```
-  SF800Pro: manuelles Laden aktiv (500 W) - Regelung fuer dieses Geraet pausiert
+  SF800Pro: SOC 62% | socL 0 | gridR 1 | Ist -495 W | Soll -500 W | acMode 1 (Import/Idle) (manuelles Laden)
 ```
+
+Bis 5.4.2 stand hier nur `manuelles Laden aktiv (500 W) - Regelung fuer dieses Geraet pausiert`, ohne `SOC` und `Ist`. Im Auswertungsbericht fehlen für diese Zeiten deshalb Ladezustand und Leistung des Geräts.
 
 ⚠️ **Aktualität im Sparmodus:** In Skip-Zyklen (Kapitel 8.12) stammen `SOC`,
 `socL`, `gridR` und `Ist` aus dem letzten Voll-Poll und können bis zu
