@@ -160,6 +160,7 @@ SolarFlow 800 Pro (3 Akkupacks, entlädt, Offgrid in Betrieb):
 - Changelog-Stil wie bestehend: **Ziel** in einem Satz, dann Stichpunkte nach Wirkung, Messwerte (Peak, Laufzeit) wenn vorhanden, Schlusssatz „Keine Änderung am CONFIG-Block nötig.“ oder was der Nutzer anpassen muss.
 - `manifest_meta.json` (`helperMin`) anpassen, wenn ein Script eine neuere Helfer-Version voraussetzt.
 - **Nach jedem Commit eine Änderungstabelle** in der Antwort (Spalten „Datei | Änderung“): welche Dateien inhaltlich geändert wurden (kurz was) und welche nur die Versionsnummer bekommen haben. HA-Kopien, Tests, Doku und Changelogs zusammengefasst darunter. Grundlage ist der tatsächliche Diff (`git show <commit> -U0 -- <datei>`), nicht das Gedächtnis.
+- **Release-Text:** beginnt immer mit dem Kasten „⚖️ Lizenz: Bitte die Links mitnehmen“, unverändert aus dem letzten Release übernommen.
 - Update-Hinweise (`versions.json`, Workflow „Versions-Manifest“) und die HA-Apps (Workflow „HA-Apps spiegeln“) folgen nur einem veröffentlichten Release, nicht einem Push und nicht einem Pre-Release. Wird ein bestehendes Release auf einen neuen Stand gesetzt, beide Workflows danach von Hand mit dem Tag starten (`gh workflow run versions-manifest.yml -f tag=<TAG>`, ebenso `mirror-ha-apps.yml`).
 
 ## Tests
