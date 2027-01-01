@@ -1,16 +1,16 @@
 {
   "manifestVersion": 1,
   "hashAlgo": "sha256-noconfig-v1",
-  "generated": "2026-12-31T12:05:59Z",
+  "generated": "2027-01-01T09:58:31Z",
   "helperMin": "1.0",
   "scripts": {
     "zdmc-controller": {
-      "version": "5.4.2",
+      "version": "5.4.3",
       "schema": 1,
       "file": "shelly_script/Controller/zerooutput_multi_kvs_mini.js",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/77eca8b98ba1dae98d282b62128f93547b006ee9/shelly_script/Controller/zerooutput_multi_kvs_mini.js",
-      "size": 43219,
-      "codeHash": "sha256:7094708d213aafacbdd7f5518320d8830d20c8c70aecbd59be2cbc69f1870e52",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fef10e9006e1a8214ec2f10c7f951a20d2c06e8d/shelly_script/Controller/zerooutput_multi_kvs_mini.js",
+      "size": 43352,
+      "codeHash": "sha256:66da1216ffcfd73cbb42ec09b82624f49dc013dd03100848facdc645903117c2",
       "configKeys": [
         "apiKey",
         "charge",
@@ -62,14 +62,25 @@
         "webhookUrl"
       ],
       "changes": [
-        "**Report mit Leerzeichen lesbar:** Der Controller liest die Werte seit 5.3.0 direkt aus dem Text und erwartete kompaktes JSON (`\"electricLevel\":54`), wie Zendure es liefert. Bridges in Python antworten mit Leerzeichen (`\"electricLevel\": 54`). Dann fand der Controller weder SoC noch Seriennummer und schrieb nie etwas (Log: `Fehler beim Parsen der Antwort`). Leerraum nach dem Doppelpunkt wird jetzt übersprungen, wie im zendash-Script",
-        "**Kein Stack-Überlauf beim Start:** Ohne Seriennummer wurden SoC-Sync und KVS-Syncs übersprungen und riefen den nächsten Schritt sofort auf. Die ganze Startkette lief dann ohne Pause durch, und auf dem Shelly lief der Stack über (`Too much recursion` in `runKvsSyncs`, das Script stoppte). Diese Wege gehen jetzt über `Timer.set(0)`, wie der Dry-Run-Weg schon bisher",
-        "**Geprüft:** gegen die echte HTTP-Schnittstelle der MQTT-Bridge (lokal, dryRun): Lesen, SoC-Sync und Schreiben funktionieren. Ein Gerät, das nie antwortet, wird übersprungen, der Start läuft weiter. Simulationsvergleich mit 5.4.1 (14 h, Seed 42): alle Stellbefehle, Netzwerte und SoC identisch, ein Wechsel von `gridReverse` einen Zyklus später (Zeit-Zittern wie zwischen zwei Läufen desselben Scripts)"
+        "**Statuszeile beim manuellen Laden:** Lädt ein Gerät manuell (Dashboard, Zeitplan oder Strompreis), schreibt der Controller jetzt die normale Gerätezeile mit `(manuelles Laden)` am Ende, zum Beispiel `SF2400: SOC 24% | socL 0 | gridR 1 | Ist -802 W | Soll -800 W | acMode 1 (Import/Idle) (manuelles Laden)`. `Soll` ist das eingestellte Ladelimit (`inputLimit`). Bisher stand dort nur `manuelles Laden aktiv (800 W) - Regelung fuer dieses Geraet pausiert`, ohne SOC und Ist",
+        "**Auswertung:** Die SOC-Linie im Bericht läuft beim manuellen Laden durch, und die Ladeleistung je Gerät wird miterfasst. `analyse.py` bleibt unverändert. Logs älterer Versionen behalten die Lücke, dort fehlen die Werte",
+        "Keine zusätzliche Abfrage: Die Werte wurden auch bisher in jedem Zyklus gelesen. Regelverhalten unverändert"
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/Controller/CHANGELOG.md",
       "requires": {},
       "history": [
+        {
+          "version": "5.4.2",
+          "schema": 1,
+          "codeHash": "sha256:7094708d213aafacbdd7f5518320d8830d20c8c70aecbd59be2cbc69f1870e52",
+          "changes": [
+            "**Report mit Leerzeichen lesbar:** Der Controller liest die Werte seit 5.3.0 direkt aus dem Text und erwartete kompaktes JSON (`\"electricLevel\":54`), wie Zendure es liefert. Bridges in Python antworten mit Leerzeichen (`\"electricLevel\": 54`). Dann fand der Controller weder SoC noch Seriennummer und schrieb nie etwas (Log: `Fehler beim Parsen der Antwort`). Leerraum nach dem Doppelpunkt wird jetzt übersprungen, wie im zendash-Script",
+            "**Kein Stack-Überlauf beim Start:** Ohne Seriennummer wurden SoC-Sync und KVS-Syncs übersprungen und riefen den nächsten Schritt sofort auf. Die ganze Startkette lief dann ohne Pause durch, und auf dem Shelly lief der Stack über (`Too much recursion` in `runKvsSyncs`, das Script stoppte). Diese Wege gehen jetzt über `Timer.set(0)`, wie der Dry-Run-Weg schon bisher",
+            "**Geprüft:** gegen die echte HTTP-Schnittstelle der MQTT-Bridge (lokal, dryRun): Lesen, SoC-Sync und Schreiben funktionieren. Ein Gerät, das nie antwortet, wird übersprungen, der Start läuft weiter. Simulationsvergleich mit 5.4.1 (14 h, Seed 42): alle Stellbefehle, Netzwerte und SoC identisch, ein Wechsel von `gridReverse` einen Zyklus später (Zeit-Zittern wie zwischen zwei Läufen desselben Scripts)"
+          ],
+          "notice": null
+        },
         {
           "version": "5.4.0",
           "schema": 1,
@@ -162,17 +173,6 @@
             "**Entlade-Hysterese per KVS änderbar:** `dischargeResetMargin` (Prozentpunkte über `minSoc`, ab denen ein bis zur Reserve entladenes Gerät wieder entladen darf) lässt sich jetzt live über `zdmc_dischargeResetMargin` ändern, systemweit für alle Geräte. Der Key wird beim Start mit dem CONFIG-Wert (Standard 3) angelegt, falls er fehlt.",
             "Gültig sind ganze Zahlen von 3 bis 79, andere Werte werden ignoriert.",
             "Untergrenze jetzt 3 statt 1. Ein im CONFIG-Block gesetzter Wert unter 3 wird beim Start auf 3 angehoben."
-          ],
-          "notice": null
-        },
-        {
-          "version": "5.2.3",
-          "schema": 1,
-          "codeHash": "sha256:6ad5392a4ab376f49873386bb53031e8638ca9cf68948a9b0b30144ec09d153f",
-          "changes": [
-            "**Sprungfaktor optional im CONFIG-Block:** Der Faktor der schnellen Flanke (`JUMP_FACTOR`, bisher fest 0,9) lässt sich jetzt mit `jumpFactor` im CONFIG-Block setzen. Der Eintrag ist optional: Fehlt er, gilt wie bisher 0,9.",
-            "Ein gesetzter Wert hat Vorrang vor dem Standard und wird auf 0,4 bis 0,9 begrenzt (nie über 0,9).",
-            "Ungültige Werte (keine Zahl) werden ignoriert, dann gilt 0,9."
           ],
           "notice": null
         }
@@ -455,13 +455,13 @@
     },
     "zdmc-dashboard": {
       "kind": "app",
-      "version": "9.4.0",
+      "version": "9.5.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/92faa03a6d528335fef4e9154dbaa03da1f07895/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fef10e9006e1a8214ec2f10c7f951a20d2c06e8d/shelly_script/zendash_watch_API_ZenSDK/zendure-dashboard-neu.html",
       "changes": [
-        "**Neue Seite „Speicherkonsole“** (`/konsole`, Menü „Ansicht“): je Speicher Laufzeit seit dem letzten Start, Firmware je Baugruppe, Energiezähler und Akkupacks, dazu einzelne Befehle mit Textfilter. Namen und Adressen kommen aus der vorhandenen Konfiguration. Nötig ist Netzwerk-Firmware 3.x.",
-        "**Nur lesend, nur auf Aktion des Nutzers:** kein Takt und keine Abfrage im Hintergrund. Je Speicher nacheinander mit 2 s Abstand, dieselbe Abfrage höchstens einmal je Minute.",
-        "**Immer maskiert:** Seriennummern, Schlüssel und IP-Adressen. Befehle, die Zugangsdaten liefern können, gibt es auf der Seite nicht."
+        "**Mehr Wolken bei wenig PV:** Unter 70 % des besten Werts der letzten 14 Tage zur selben Uhrzeit kommen nacheinander bis zu vier Wolken dazu. Grundlage ist dieselbe Trübung wie bisher, also erst nach mindestens drei Vergleichstagen und nicht bei vollem Akku. Form und Unschärfe der Wolken sind unverändert.",
+        "**Wolkenschatten** ziehen unter jeder Wolke über die Hügel. Nur bei Tag, bei trübem Himmel schwächer.",
+        "**Solardach glänzt** nach der aktuellen PV-Leistung, bezogen auf den höchsten Wert der letzten 14 Tage (mindestens 300 W). Der Glanz wandert mit der Sonne."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
@@ -470,6 +470,15 @@
       },
       "history": [
         {
+          "version": "9.4.0",
+          "changes": [
+            "**Neue Seite „Speicherkonsole“** (`/konsole`, Menü „Ansicht“): je Speicher Laufzeit seit dem letzten Start, Firmware je Baugruppe, Energiezähler und Akkupacks, dazu einzelne Befehle mit Textfilter. Namen und Adressen kommen aus der vorhandenen Konfiguration. Nötig ist Netzwerk-Firmware 3.x.",
+            "**Nur lesend, nur auf Aktion des Nutzers:** kein Takt und keine Abfrage im Hintergrund. Je Speicher nacheinander mit 2 s Abstand, dieselbe Abfrage höchstens einmal je Minute.",
+            "**Immer maskiert:** Seriennummern, Schlüssel und IP-Adressen. Befehle, die Zugangsdaten liefern können, gibt es auf der Seite nicht."
+          ],
+          "notice": null
+        },
+        {
           "version": "9.3.0",
           "changes": [
             "**Tageswerte bleiben:** Nach 60 Tagen löscht der Proxy nur noch die Logdatei (`.log.gz`). Das Tagesergebnis (etwa 13 KB) zieht vorher nach `statistik/archiv/` um. `tage.csv`, `verlauf_15min.csv`, `tagesprofil.csv` und der Bericht enthalten diese Tage weiter. Bisher wären sie mit dem Log verschwunden. Den Ordner `archiv` nicht löschen, ohne Log lässt er sich nicht neu aufbauen.",
@@ -547,15 +556,6 @@
             "**Hinweis „In HEMS eingebunden – Zendure regelt mit“** in der Gerätekarte. Grundlage ist `sysState` aus der lokalen Konsole des Geräts (`POST /rpc`, Methode `HEMS.GetLcnStatus`, neuere Firmware): 0 = nicht in HEMS, jeder andere Wert = in HEMS. Unter **Details** steht der Rohwert mit Namen und HEMS-ID.",
             "**Abfrage im Proxy, nicht auf den Shellys:** nur wenn das Dashboard offen ist, je Speicher höchstens alle 5 Minuten, nacheinander, Antwort etwa 600 Bytes. Die IPs kommen aus der Geräteliste des Shellys. Neue Seite `/hems`.",
             "Ältere Firmware ohne Konsole oder ein Speicher ohne Antwort: kein Hinweis, keine Fehlermeldung. Bei einem Aussetzer bleibt der letzte Stand."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.10.2",
-          "changes": [
-            "**Gleiche Gestaltung:** Farben, Hintergrund, Karten, Schalter und Knöpfe wie auf den anderen Proxy-Seiten. Die Kopfzeile hat den runden Zurück-Knopf. Die Schriftgröße aus dem Dashboard gilt jetzt auch hier, und Hell/Dunkel wechselt mit dem System.",
-            "**Taste S:** öffnet im Dashboard die Statistik, auf der Statistik-Seite führt sie zurück zum Dashboard. Die Kürzel-Hilfe (`?`) nennt sie.",
-            "Bedienung und Texte der Seite bleiben gleich."
           ],
           "notice": null
         }
@@ -563,18 +563,27 @@
     },
     "zdmc-proxy": {
       "kind": "app",
-      "version": "9.4.0",
+      "version": "9.5.0",
       "file": "shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
-      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/92faa03a6d528335fef4e9154dbaa03da1f07895/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
+      "url": "https://raw.githubusercontent.com/surfer1264/Zendure-Stuff/fef10e9006e1a8214ec2f10c7f951a20d2c06e8d/shelly_script/zendash_watch_API_ZenSDK/zendure_proxy.py",
       "changes": [
-        "**Neue Seite „Speicherkonsole“** (`/konsole`, Menü „Ansicht“): je Speicher Laufzeit seit dem letzten Start, Firmware je Baugruppe, Energiezähler und Akkupacks, dazu einzelne Befehle mit Textfilter. Namen und Adressen kommen aus der vorhandenen Konfiguration. Nötig ist Netzwerk-Firmware 3.x.",
-        "**Nur lesend, nur auf Aktion des Nutzers:** kein Takt und keine Abfrage im Hintergrund. Je Speicher nacheinander mit 2 s Abstand, dieselbe Abfrage höchstens einmal je Minute.",
-        "**Immer maskiert:** Seriennummern, Schlüssel und IP-Adressen. Befehle, die Zugangsdaten liefern können, gibt es auf der Seite nicht."
+        "**Mehr Wolken bei wenig PV:** Unter 70 % des besten Werts der letzten 14 Tage zur selben Uhrzeit kommen nacheinander bis zu vier Wolken dazu. Grundlage ist dieselbe Trübung wie bisher, also erst nach mindestens drei Vergleichstagen und nicht bei vollem Akku. Form und Unschärfe der Wolken sind unverändert.",
+        "**Wolkenschatten** ziehen unter jeder Wolke über die Hügel. Nur bei Tag, bei trübem Himmel schwächer.",
+        "**Solardach glänzt** nach der aktuellen PV-Leistung, bezogen auf den höchsten Wert der letzten 14 Tage (mindestens 300 W). Der Glanz wandert mit der Sonne."
       ],
       "notice": null,
       "changelogUrl": "https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md",
       "requires": {},
       "history": [
+        {
+          "version": "9.4.0",
+          "changes": [
+            "**Neue Seite „Speicherkonsole“** (`/konsole`, Menü „Ansicht“): je Speicher Laufzeit seit dem letzten Start, Firmware je Baugruppe, Energiezähler und Akkupacks, dazu einzelne Befehle mit Textfilter. Namen und Adressen kommen aus der vorhandenen Konfiguration. Nötig ist Netzwerk-Firmware 3.x.",
+            "**Nur lesend, nur auf Aktion des Nutzers:** kein Takt und keine Abfrage im Hintergrund. Je Speicher nacheinander mit 2 s Abstand, dieselbe Abfrage höchstens einmal je Minute.",
+            "**Immer maskiert:** Seriennummern, Schlüssel und IP-Adressen. Befehle, die Zugangsdaten liefern können, gibt es auf der Seite nicht."
+          ],
+          "notice": null
+        },
         {
           "version": "9.3.0",
           "changes": [
@@ -653,15 +662,6 @@
             "**Hinweis „In HEMS eingebunden – Zendure regelt mit“** in der Gerätekarte. Grundlage ist `sysState` aus der lokalen Konsole des Geräts (`POST /rpc`, Methode `HEMS.GetLcnStatus`, neuere Firmware): 0 = nicht in HEMS, jeder andere Wert = in HEMS. Unter **Details** steht der Rohwert mit Namen und HEMS-ID.",
             "**Abfrage im Proxy, nicht auf den Shellys:** nur wenn das Dashboard offen ist, je Speicher höchstens alle 5 Minuten, nacheinander, Antwort etwa 600 Bytes. Die IPs kommen aus der Geräteliste des Shellys. Neue Seite `/hems`.",
             "Ältere Firmware ohne Konsole oder ein Speicher ohne Antwort: kein Hinweis, keine Fehlermeldung. Bei einem Aussetzer bleibt der letzte Stand."
-          ],
-          "notice": null
-        },
-        {
-          "version": "8.10.2",
-          "changes": [
-            "**Gleiche Gestaltung:** Farben, Hintergrund, Karten, Schalter und Knöpfe wie auf den anderen Proxy-Seiten. Die Kopfzeile hat den runden Zurück-Knopf. Die Schriftgröße aus dem Dashboard gilt jetzt auch hier, und Hell/Dunkel wechselt mit dem System.",
-            "**Taste S:** öffnet im Dashboard die Statistik, auf der Statistik-Seite führt sie zurück zum Dashboard. Die Kürzel-Hilfe (`?`) nennt sie.",
-            "Bedienung und Texte der Seite bleiben gleich."
           ],
           "notice": null
         }
