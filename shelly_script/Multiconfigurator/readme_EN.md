@@ -121,7 +121,7 @@ Without a browser and on a schedule: [`auto_update.py`](#9-auto-update-auto_upda
 
 - All values are carried over, including those the wizard does not ask for (e.g. `dampingFactor`, `interval`, Watchdog thresholds). New settings get their default value.
 - **Back up the current version:** checkbox "Back up the current version before uploading" (on by default, helper only). Saves the previous script as a file, e.g. `zerooutput_multi_kvs_v5.3.12_backup_261113-0915.js`. The file contains credentials (tokens, passwords, phone numbers) – do not share it. To go back: [upload the file manually](#uploading-a-script-manually).
-- **Control interval (`interval`):** recommended 3000 ms + 500 ms per device (1 device 3500 ms, 2 devices 4000 ms, 3 devices 4500 ms), set on a new setup. The result page shows value and recommendation; can be set to the recommendation or a custom value of at least 3000 ms. If a carried-over value differs, "Keep" is offered as well; without a choice the previous value stays.
+- **Control interval (`interval`):** recommended 3000 ms + 500 ms per device (1 device 3500 ms, 2 devices 4000 ms, 3 devices 4500 ms), plus 500 ms per bridge device (address with port and name), set on a new setup. The result page shows value and recommendation; can be set to the recommendation or a custom value of at least 3000 ms. If a carried-over value differs, "Keep" is offered as well; without a choice the previous value stays.
 - **Switching debug output:** choose "Update", tick or untick the box, upload.
 
 ### Update without the helper

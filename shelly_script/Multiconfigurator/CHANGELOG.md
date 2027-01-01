@@ -1,5 +1,17 @@
 # Changelog Multi-Configurator und lokaler Helfer
 
+## 3.6.2
+
+**Ziel:** Die Empfehlung fürs Regel-Intervall berücksichtigt Bridge-Geräte anderer Anbieter.
+
+- **Bridge-Geräte werden erkannt:** an der Adresse mit Port und Name, z. B. `192.168.178.20:8090/hyper`. Zendure-Speicher haben eine reine IP.
+- **Neue Formel:** 3000 ms + 500 ms je Gerät + 500 ms je Bridge-Gerät. Beispiel: 2 Speicher + 1 Bridge-Gerät = 5000 ms. Ohne Bridge bleibt alles wie bisher.
+- Hinweise und Zusammenfassung nennen die Bridges nur, wenn es welche gibt („3 Gerät(en), davon 1 Bridge“).
+- Beim Update bleibt ein eigener Wert erhalten; weicht er von der neuen Empfehlung ab, erscheint wie gewohnt der Hinweis mit „Empfehlung übernehmen“ / „Beibehalten“.
+- DE/EN/FR.
+
+Keine Änderung am CONFIG-Block nötig.
+
 ## 3.6.1
 
 **Ziel:** Der Configurator liefert nur noch Shelly-Scripte aus einem veröffentlichten Release, nie einen Zwischenstand.

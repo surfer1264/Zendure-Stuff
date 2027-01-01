@@ -121,7 +121,7 @@ Ohne Browser und zeitgesteuert geht es mit [`auto_update.py`](#9-auto-update-aut
 
 - Alle Werte werden übernommen, auch solche, die der Assistent nicht abfragt (z. B. `dampingFactor`, `interval`, Watchdog-Schwellen). Neue Einstellungen erhalten ihren Standardwert.
 - **Alten Stand sichern:** Häkchen „Vor dem Hochladen alten Stand sichern“ (Standard an, nur mit Helfer). Speichert das bisherige Script als Datei, z. B. `zerooutput_multi_kvs_v5.3.12_backup_261113-0915.js`. Die Datei enthält Zugangsdaten (Tokens, Passwörter, Telefonnummern) – nicht weitergeben. Zurück zum alten Stand: Datei [von Hand hochladen](#script-von-hand-hochladen).
-- **Regel-Intervall (`interval`):** Empfehlung 3000 ms + 500 ms je Gerät (1 Gerät 3500 ms, 2 Geräte 4000 ms, 3 Geräte 4500 ms), bei Neueinrichtung gesetzt. Die Ergebnisseite zeigt Wert und Empfehlung; änderbar auf die Empfehlung oder einen eigenen Wert ab 3000 ms. Bei abweichendem übernommenem Wert gibt es zusätzlich „Beibehalten“; ohne Auswahl bleibt der bisherige Wert.
+- **Regel-Intervall (`interval`):** Empfehlung 3000 ms + 500 ms je Gerät (1 Gerät 3500 ms, 2 Geräte 4000 ms, 3 Geräte 4500 ms), dazu 500 ms je Bridge-Gerät (Adresse mit Port und Name), bei Neueinrichtung gesetzt. Die Ergebnisseite zeigt Wert und Empfehlung; änderbar auf die Empfehlung oder einen eigenen Wert ab 3000 ms. Bei abweichendem übernommenem Wert gibt es zusätzlich „Beibehalten“; ohne Auswahl bleibt der bisherige Wert.
 - **Debug-Ausgaben umschalten:** „Updaten“ wählen, Häkchen setzen bzw. entfernen, hochladen.
 
 ### Update ohne Helfer
