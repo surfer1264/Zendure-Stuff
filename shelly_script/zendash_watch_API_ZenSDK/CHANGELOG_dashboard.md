@@ -8,6 +8,17 @@ Es gibt drei Changelogs:
 
 Ab 5.0.0 zählen Dashboard und Proxy unabhängig vom Shelly-Script. Dashboard und Proxy tragen untereinander dieselbe Nummer. Welche Script-Version mindestens nötig ist, steht im jeweiligen Abschnitt. Bis 4.1.0 trugen alle drei dieselbe Nummer, Änderungen bis 3.5.12 stehen im [Changelog des Shelly-Scripts](CHANGELOG.md).
 
+## Changelog 9.5.1
+
+**Ziel:** Das Fenster „Alle Werte“ lässt sich am iPhone wieder schließen.
+
+- **Behoben:** Als App vom Home-Bildschirm lag der Kopf des Fensters unter der Statusleiste des iPhones, das X war nicht erreichbar. Das Fenster hält jetzt oben und unten den Abstand ein, den das Gerät vorgibt. Auf Geräten ohne diese Ränder ändert sich nichts.
+- Beim Antippen eines Akkupacks springt die Ansicht nicht mehr unter die Statusleiste.
+- Am Proxy ändert sich nur die Versionsnummer.
+- Home-Assistant-App 9.5.1.0.
+
+Keine Änderung am Shelly-Script und am CONFIG-Block nötig.
+
 ## Changelog 9.5.0
 
 **Ziel:** Der Hintergrund im Energiefluss zeigt, was die PV gerade liefert.

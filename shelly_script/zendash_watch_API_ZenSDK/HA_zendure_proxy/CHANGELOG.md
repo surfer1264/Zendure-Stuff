@@ -2,6 +2,10 @@
 
 Hier steht nur, was sich in der App ändert. Die Einzelheiten stehen im [Changelog Dashboard und Proxy](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG_dashboard.md), das Shelly-Script hat einen [eigenen Changelog](https://github.com/surfer1264/Zendure-Stuff/blob/main/shelly_script/zendash_watch_API_ZenSDK/CHANGELOG.md).
 
+## 9.5.1.0
+
+- Behoben: Am iPhone lag das X im Fenster „Alle Werte“ unter der Statusleiste (siehe Changelog Dashboard und Proxy 9.5.1).
+
 ## 9.5.0.0
 
 - Hintergrund im Energiefluss: mehr Wolken bei wenig PV, Wolkenschatten auf den Hügeln, das Solardach glänzt nach PV-Leistung. Am Handy hochkant ist das Haus im Bild.

@@ -65,7 +65,7 @@ import urllib.request
 
 # Immer gleich APP_VERSION in zendure_proxy.py (ab 6.2.2). Der Proxy meldet
 # beim Start, wenn die Dateien aus verschiedenen Versionen stammen.
-VERSION = "9.5.0"
+VERSION = "9.5.1"
 
 TS_URL = "https://api.thingspeak.com/update"
 TS_FILE = "zendure_thingspeak_config.json"

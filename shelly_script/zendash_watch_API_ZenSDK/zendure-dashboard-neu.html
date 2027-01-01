@@ -866,7 +866,10 @@
   @media (max-width:700px){
     dialog.aw{ width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; margin:0; border-radius:0; border:0; }
     .aw-wrap{ grid-template-columns:minmax(0, 1fr); gap:1rem; }
-    .aw-pane{ padding:.9rem .9rem 1.4rem; }
+    /* Vollbild: in der Home-Bildschirm-App liegt das Fenster unter der
+       Statusleiste des iPhones, env() haelt Kopf und "Schliessen" frei (ab 9.5.1) */
+    .aw-pane{ padding:calc(.9rem + env(safe-area-inset-top, 0px)) .9rem calc(1.4rem + env(safe-area-inset-bottom, 0px)); }
+    .aw-detail{ scroll-margin-top:calc(.5rem + env(safe-area-inset-top, 0px)); }
   }
 
   /* Energiefluss */
@@ -1356,7 +1359,7 @@
   // Seit 5.5.0 traegt diese Seite die Kennung (das klassische Dashboard ist
   // entfernt).
   const APP_TYPE = "zdmc-dashboard";
-  const APP_VERSION = "9.5.0";
+  const APP_VERSION = "9.5.1";
   const APP_CHANGELOG = "CHANGELOG_dashboard.md";
   const VERSION = APP_VERSION;
   const MIN_SCRIPT = "4.1.0";
